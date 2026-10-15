@@ -1,0 +1,22 @@
+{
+  "id": "mikrotik-hap-ax2",
+  "kind": "switch",
+  "vendor": "MikroTik",
+  "model": "hAP ax² (C52iG-5HaxD2HaxD)",
+  "units": 1,
+  "match": "C52iG-5HaxD2HaxD|hAP ax",
+  "source": "5 гигабитных портов в ряд: ether1 — WAN/PoE-in, ether2–5 — LAN; Wi-Fi 6 (2,4 и 5 ГГц) на схеме не показан. Данные портов — по SNMP (на RouterOS включить SNMP; номера интерфейсов могут не совпасть с номерами портов — не проверялось)",
+  "ports": {
+    "count": 5,
+    "block": 5,
+    "rows": 1,
+    "label": "1 GbE · LAN"
+  },
+  "uplinks": {
+    "ports": [
+      1
+    ],
+    "label": "1 GbE · WAN · PoE in"
+  },
+  "sfp": []
+}

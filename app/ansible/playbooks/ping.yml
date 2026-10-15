@@ -1,0 +1,9 @@
+# name: Ping all hosts
+# description: Проверка доступности всех хостов из inventory. Безопасно (read-only).
+---
+- name: Ping all hosts
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Ping
+      ansible.builtin.ping:

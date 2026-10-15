@@ -1,0 +1,9 @@
+# Run from prebuilt GitHub Container Registry images instead of building locally:
+#   CMD_IMAGE_PREFIX=ghcr.io/<owner>/<repository> CMD_IMAGE_TAG=latest \
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml -f docker-compose.ghcr.yml up -d
+# (put these values into .env)
+services:
+  app:
+    image: ${CMD_IMAGE_PREFIX:?set CMD_IMAGE_PREFIX}-app:${CMD_IMAGE_TAG:-latest}
+  terminal:
+    image: ${CMD_IMAGE_PREFIX:?set CMD_IMAGE_PREFIX}-terminal:${CMD_IMAGE_TAG:-latest}

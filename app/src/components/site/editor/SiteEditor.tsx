@@ -1,0 +1,117 @@
+'use client'
+
+// Редактор площадки (только admin). Разделы описаны в lib/site/schema.ts, формы — в forms.tsx.
+// У раздела два вида: форма и JSON. Сохранение — PUT /api/site/config; «Вернуть из файла» — DELETE.
+// Правки ложатся поверх site.json и действуют сразу: сборщики подхватывают их на следующем опросе.
+
+import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
+import { SlidersHorizontal, Braces, LayoutList, RotateCcw, Save } from 'lucide-react'
+import InfoHint from '@/components/InfoHint'
+import { SECTIONS, type Section } from '@/lib/site/schema'
+import { CustomTilesForm, DevicesForm, JsonForm, ModulesForm, RackForm, ServicesForm, type EditorMeta } from './forms'
+
+interface Config extends EditorMeta { sections: Record<Section, unknown>; overridden: string[] }
+// разделы, у которых есть форма; остальные правятся только как JSON
+const HAS_FORM: Section[] = ['modules', 'services', 'devices', 'rack', 'customTiles']
+const pretty = (v: unknown) => JSON.stringify(v ?? null, null, 2)
+
+export default function SiteEditor() {
+  const t = useTranslations('site.edit')
+  const router = useRouter()
+  const [cfg, setCfg] = useState<Config | null>(null)
+  const [section, setSection] = useState<Section>('modules')
+  const [draft, setDraft] = useState<unknown>(null)
+  const [json, setJson] = useState<string | null>(null)      // не null — раздел открыт как JSON
+  const [err, setErr] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [saved, setSaved] = useState(false)
+
+  const open = (c: Config, s: Section) => {
+    setSection(s); setDraft(c.sections[s] ?? (s === 'customTiles' ? [] : c.sections[s])); setErr(null); setSaved(false)
+    setJson(HAS_FORM.includes(s) ? null : pretty(c.sections[s]))
+  }
+  useEffect(() => {
+    fetch('/api/site/config', { cache: 'no-store' })
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
+      .then((c: Config) => { setCfg(c); open(c, 'modules') })
+      .catch(e => setErr(e instanceof Error ? e.message : String(e)))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  if (!cfg) return err ? <div className="text-xs text-red-400">{err}</div> : null
+
+  const dirty = json !== null ? json !== pretty(cfg.sections[section]) : JSON.stringify(draft) !== JSON.stringify(cfg.sections[section])
+  const call = async (method: 'PUT' | 'DELETE', value?: unknown) => {
+    setBusy(true); setErr(null); setSaved(false)
+    try {
+      const res = await fetch(method === 'PUT' ? '/api/site/config' : `/api/site/config?section=${section}`, {
+        method, headers: method === 'PUT' ? { 'Content-Type': 'application/json' } : undefined,
+        body: method === 'PUT' ? JSON.stringify({ section, value }) : undefined,
+      })
+      const body = await res.json().catch(() => ({}))
+      if (!res.ok) { setErr(body.error ?? `HTTP ${res.status}`); return }
+      setCfg(body); setDraft(body.sections[section]); if (json !== null) setJson(pretty(body.sections[section]))
+      setSaved(true); router.refresh()
+    } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
+  }
+  const save = () => {
+    if (json === null) return void call('PUT', draft)
+    try { void call('PUT', JSON.parse(json)) } catch (e) { setErr(`${t('jsonError')}: ${e instanceof Error ? e.message : ''}`) }
+  }
+  const toggleJson = () => {
+    setErr(null)
+    if (json === null) return setJson(pretty(draft))
+    try { setDraft(JSON.parse(json)); setJson(null) } catch (e) { setErr(`${t('jsonError')}: ${e instanceof Error ? e.message : ''}`) }
+  }
+  const meta: EditorMeta = { modules: cfg.modules, templates: cfg.templates, guests: cfg.guests }
+  const form = { value: draft as never, onChange: (v: unknown) => { setDraft(v); setSaved(false) }, meta }
+
+  return (
+    <div className="bg-surface border border-border rounded-xl p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <SlidersHorizontal size={16} className="ic-compute" />
+        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
+        <InfoHint text={t('hint')} />
+      </div>
+
+      <div className="flex flex-wrap gap-1 mb-4">
+        {SECTIONS.map(s => (
+          <button key={s} type="button" onClick={() => { if (!dirty || confirm(t('discard'))) open(cfg, s) }}
+            className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-xs border transition-colors ${s === section ? 'bg-accent/15 text-accent border-accent/30' : 'text-text-muted border-transparent hover:text-text-primary hover:bg-hover/5'}`}>
+            {t(`sec.${s}`)}
+            {cfg.overridden.includes(s) && <span className="h-1.5 w-1.5 rounded-full bg-accent" title={t('changed')} />}
+          </button>
+        ))}
+      </div>
+
+      <div className="mb-3 text-xs text-text-muted">{t(`about.${section}`)}</div>
+
+      {json !== null ? <JsonForm text={json} onChange={v => { setJson(v); setSaved(false) }} error={null} />
+        : section === 'modules' ? <ModulesForm {...form} />
+        : section === 'services' ? <ServicesForm {...form} />
+        : section === 'devices' ? <DevicesForm {...form} />
+        : section === 'customTiles' ? <CustomTilesForm {...form} />
+        : <RackForm {...form} />}
+
+      <div className="mt-4 flex flex-wrap items-center gap-2">
+        <button type="button" onClick={save} disabled={busy || !dirty} className="flex items-center gap-1.5 rounded border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs text-accent hover:bg-accent/20 disabled:opacity-40">
+          <Save size={12} /> {busy ? t('saving') : t('save')}
+        </button>
+        {HAS_FORM.includes(section) && (
+          <button type="button" onClick={toggleJson} className="flex items-center gap-1.5 rounded border border-border px-3 py-1.5 text-xs text-text-muted hover:text-text-primary">
+            {json === null ? <><Braces size={12} /> {t('asJson')}</> : <><LayoutList size={12} /> {t('asForm')}</>}
+          </button>
+        )}
+        {cfg.overridden.includes(section) && (
+          <button type="button" disabled={busy} onClick={() => { if (confirm(t('resetConfirm'))) void call('DELETE') }} className="flex items-center gap-1.5 rounded border border-border px-3 py-1.5 text-xs text-text-muted hover:text-yellow-400">
+            <RotateCcw size={12} /> {t('reset')}
+          </button>
+        )}
+        {saved && !err && <span className="text-xs text-accent">{t('saved')}</span>}
+        {err && <span className="text-xs text-red-400">{err}</span>}
+      </div>
+    </div>
+  )
+}

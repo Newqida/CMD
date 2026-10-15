@@ -1,0 +1,18 @@
+# Инвентарь Ansible для вкладки Scripts → Playbooks. Это образец: свой файл положите рядом с docker-compose.yml
+# (например ansible-inventory.yml) и смонтируйте в docker-compose.override.yml:
+#       - ./ansible-inventory.yml:/app/ansible/inventory.yml:ro
+# Ключ для подключения — terminal-keys/id_ed25519 (в контейнере /ansible-keys/id_ed25519).
+all:
+  vars:
+    ansible_user: root
+    ansible_ssh_private_key_file: /ansible-keys/id_ed25519
+    ansible_python_interpreter: auto_silent
+  children:
+    proxmox:
+      hosts:
+        proxmox:
+          ansible_host: PROXMOX_IP
+    gateway:
+      hosts:
+        gateway:
+          ansible_host: GATEWAY_IP

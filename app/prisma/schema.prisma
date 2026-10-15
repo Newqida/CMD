@@ -1,0 +1,230 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// Инфраструктура — CT/VM
+model Node {
+  id          Int      @id @default(autoincrement())
+  vmid        Int      @unique
+  hostname    String
+  type        NodeType
+  status      String   @default("unknown")
+  vlan        Int
+  ip          String?
+  cpu         Int
+  ram         Int
+  disk        String?
+  os          String?
+  description String?
+  domain      String?
+  tags        String[]
+  services    Service[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("nodes")
+}
+
+enum NodeType {
+  CT
+  VM
+}
+
+// Сервисы запущенные на нодах
+model Service {
+  id          Int     @id @default(autoincrement())
+  name        String
+  nodeId      Int?
+  node        Node?   @relation(fields: [nodeId], references: [id])
+  host        String?
+  port        Int?
+  url         String?
+  status      String  @default("unknown")
+  description String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("services")
+}
+
+// Скрипты
+model Script {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?
+  content     String
+  language    String   @default("bash")
+  tags        String[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("scripts")
+}
+
+// Wiki статьи
+model Article {
+  id         Int      @id @default(autoincrement())
+  title      String
+  content    String
+  category   String
+  tags       String[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@map("articles")
+}
+
+// Глобальные настройки приложения. Key-value чтобы можно было добавлять новые
+// без миграций. Currently used: demoMode (bool as "true"/"false" string).
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+
+  @@map("app_settings")
+}
+
+// Позиции нод на /infrastructure/map — для multi-device sync. Fallback:
+// localStorage `infra-map-positions-v1` продолжает работать когда API недоступен.
+// Ключ nodeId — тот же формат что в /api/infrastructure/graph:
+//   "host:pve", "lxc:100", "qemu:230", "ext:cloudflare".
+model NodePosition {
+  nodeId    String   @id
+  x         Float
+  y         Float
+  updatedAt DateTime @updatedAt
+
+  @@map("node_positions")
+}
+
+// Пользователи + RBAC
+// Bootstrap: если БД пустая, NextAuth.authorize() создаёт первого юзера из
+// ADMIN_USERNAME + ADMIN_PASSWORD env с role=admin. Дальше все юзеры — из БД.
+model User {
+  id           String    @id @default(cuid())
+  username     String    @unique
+  email        String?   @unique
+  name         String?
+  passwordHash String
+  role         Role      @default(viewer)
+  locale       Locale    @default(en)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  lastLoginAt  DateTime?
+  invitedBy    String?
+  invitedByRel User?     @relation("invites", fields: [invitedBy], references: [id])
+  invites      User[]    @relation("invites")
+
+  @@map("users")
+}
+
+enum Role {
+  viewer
+  editor
+  admin
+}
+
+enum Locale {
+  en
+  ru
+  pl
+}
+
+// Приглашения — admin создаёт → шарит URL юзеру → тот вводит password
+// → создаётся User + инвайт помечается usedAt.
+model Invite {
+  id        String    @id @default(cuid())
+  token     String    @unique
+  email     String
+  role      Role      @default(viewer)
+  createdBy String
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+  usedByUser String?  // User.id после activate
+
+  @@map("invites")
+}
+
+// Firewall правила — редактируются через /firewall → Custom Rules tab.
+// Применяются в отдельный iptables chain "cc-rules" через cc-firewall-cmd
+// rules-apply. Не заменяют базовый rc.firewall.
+model FirewallRule {
+  id        Int      @id @default(autoincrement())
+  enabled   Boolean  @default(true)
+  priority  Int      @default(100)
+  srcIp     String?
+  dstIp     String?
+  proto     String   @default("any") // tcp / udp / icmp / any
+  dport     String?                  // "80" или "1000:2000"
+  action    String   @default("ACCEPT") // ACCEPT / DROP / REJECT
+  comment   String?
+  createdBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("firewall_rules")
+}
+
+// Лог изменений
+model ChangeLog {
+  id          Int      @id @default(autoincrement())
+  action      String
+  entityType  String
+  entityId    Int?
+  description String
+  createdAt   DateTime @default(now())
+
+  @@map("change_logs")
+}
+
+// Оборудование, добавленное вручную на /infrastructure: то, что CMD не видит сам (ИБП, роутер, патч-панель, KVM…)
+model ManualDevice {
+  id        Int      @id @default(autoincrement())
+  name      String
+  kind      String   @default("other") // server / storage / switch / router / ap / ups / pdu / other
+  model     String?
+  location  String?
+  ip        String?
+  mac       String?
+  serial    String?
+  notes     String?
+  createdBy String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("manual_devices")
+}
+
+// Машины для веб-терминала, добавленные с сайта (в дополнение к TERMINAL_ALLOWED_HOSTS из .env)
+model TerminalHost {
+  id        Int      @id @default(autoincrement())
+  alias     String   @unique
+  host      String
+  port      Int      @default(22)
+  user      String   @default("root")
+  note      String?
+  createdBy String?
+  createdAt DateTime @default(now())
+
+  @@map("terminal_hosts")
+}
+
+// Журнал сессий веб-терминала: кто, куда и когда подключался
+model TerminalSession {
+  id        Int       @id @default(autoincrement())
+  username  String
+  alias     String
+  target    String
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+
+  @@index([startedAt])
+  @@map("terminal_sessions")
+}

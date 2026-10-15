@@ -1,0 +1,145 @@
+'use client'
+
+// Формы разделов редактора площадки. Каждая получает значение раздела и отдаёт изменённое через onChange;
+// незнакомые поля записи (например, платы и USB-связи сервера) не трогает — они правятся в режиме JSON.
+
+import { useTranslations } from 'next-intl'
+import { BACKEND_KINDS, DEVICE_KINDS } from '@/lib/site/schema'
+import { Field, Num, Pick, Rows, Text } from './fields'
+
+export interface EditorMeta {
+  modules: string[]
+  templates: { id: string; kind: string; name: string }[]
+  guests: { vmid: number; name: string }[]
+}
+interface FormProps<T> { value: T; onChange: (v: T) => void; meta: EditorMeta }
+type Rec = Record<string, unknown>
+const s = (x: unknown) => (typeof x === 'string' ? x : x == null ? '' : String(x))
+
+export function ModulesForm({ value, onChange, meta }: FormProps<Record<string, boolean>>) {
+  const t = useTranslations('site')
+  return (
+    <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
+      {meta.modules.map(id => {
+        const on = value[id] !== false
+        return (
+          <label key={id} className="flex items-start gap-3 rounded-lg border border-border/60 bg-background/30 px-3 py-2 cursor-pointer">
+            <input type="checkbox" className="mt-1 accent-[rgb(var(--accent))]" checked={on} onChange={e => onChange({ ...value, [id]: e.target.checked })} />
+            <span className="min-w-0">
+              <span className="block font-mono text-xs text-text-primary">{id}</span>
+              <span className="block text-xs text-text-muted">{t(`mod.gives.${id}`)}</span>
+            </span>
+          </label>
+        )
+      })}
+    </div>
+  )
+}
+
+interface Service { domain: string; title: string; backend: { kind: string; vmid?: number | ''; port?: number | '' } }
+export function ServicesForm({ value, onChange, meta }: FormProps<Service[]>) {
+  const t = useTranslations('site.edit')
+  return (
+    <Rows<Service> rows={value} onChange={onChange} make={() => ({ domain: '', title: '', backend: { kind: 'guest', vmid: '', port: '' } })} addLabel={t('add')} removeLabel={t('remove')} emptyLabel={t('none')}>
+      {(r, set) => (
+        <>
+          <Field label={t('f.domain')}><Text mono value={r.domain} onChange={domain => set({ domain })} placeholder="app.example.com" /></Field>
+          <Field label={t('f.title')}><Text value={r.title} onChange={title => set({ title })} /></Field>
+          <Field label={t('f.backend')}>
+            <Pick value={r.backend.kind} onChange={kind => set({ backend: { ...r.backend, kind } })} options={BACKEND_KINDS.map(k => ({ value: k, label: t(`backend.${k}`) }))} />
+          </Field>
+          <div className="grid grid-cols-2 gap-3">
+            {r.backend.kind === 'guest' && (
+              <Field label={t('f.guest')}>
+                <Pick value={s(r.backend.vmid)} onChange={v => set({ backend: { ...r.backend, vmid: v === '' ? '' : Number(v) } })}
+                  options={[{ value: '', label: '—' }, ...meta.guests.map(g => ({ value: String(g.vmid), label: `${g.vmid} · ${g.name}` })),
+                    ...(r.backend.vmid && !meta.guests.some(g => g.vmid === r.backend.vmid) ? [{ value: String(r.backend.vmid), label: String(r.backend.vmid) }] : [])]} />
+              </Field>
+            )}
+            {r.backend.kind !== 'static' && <Field label={t('f.port')}><Num value={r.backend.port ?? ''} onChange={port => set({ backend: { ...r.backend, port } })} /></Field>}
+          </div>
+        </>
+      )}
+    </Rows>
+  )
+}
+
+interface Device extends Rec { id: string; kind: string; name: string; ip?: string; macs?: string[] }
+export function DevicesForm({ value, onChange }: FormProps<Device[]>) {
+  const t = useTranslations('site.edit')
+  return (
+    <Rows<Device> rows={value} onChange={onChange} make={() => ({ id: '', kind: 'other', name: '' })} addLabel={t('add')} removeLabel={t('remove')} emptyLabel={t('none')}>
+      {(r, set) => (
+        <>
+          <Field label={t('f.id')}><Text mono value={r.id} onChange={id => set({ id })} placeholder="router" /></Field>
+          <Field label={t('f.name')}><Text value={r.name} onChange={name => set({ name })} /></Field>
+          <Field label={t('f.kind')}><Pick value={r.kind} onChange={kind => set({ kind })} options={DEVICE_KINDS.map(k => ({ value: k, label: t(`dkind.${k}`) }))} /></Field>
+          <Field label={t('f.ip')}><Text mono value={r.ip ?? ''} onChange={ip => set({ ip })} /></Field>
+          <Field label={t('f.macs')} className="sm:col-span-2 lg:col-span-4"><Text mono value={(r.macs ?? []).join(', ')} onChange={v => set({ macs: v.split(/[\s,;]+/).filter(Boolean) })} placeholder="aa:bb:cc:dd:ee:ff, …" /></Field>
+        </>
+      )}
+    </Rows>
+  )
+}
+
+interface RackRow extends Rec { device: string; template: string; title?: string; attachedTo?: string; pool?: string; raid?: string; metrics?: Record<string, unknown> }
+const METRIC_KEYS: Record<string, string[]> = { server: ['instance', 'ipmiJob', 'ipmiInstance', 'enclosure'], shelf: ['enclosure'], switch: ['switch'] }
+export function RackForm({ value, onChange, meta }: FormProps<RackRow[]>) {
+  const t = useTranslations('site.edit')
+  const kindOf = (tpl: string) => meta.templates.find(x => x.id === tpl)?.kind ?? ''
+  return (
+    <Rows<RackRow> rows={value} onChange={onChange} make={() => ({ device: '', template: meta.templates[0]?.id ?? '' })} addLabel={t('add')} removeLabel={t('remove')} emptyLabel={t('none')}>
+      {(r, set) => {
+        const kind = kindOf(r.template)
+        const metric = (k: string) => (
+          <Field key={k} label={t(`m.${k}`)}><Text mono value={s(r.metrics?.[k])} onChange={v => set({ metrics: { ...(r.metrics ?? {}), [k]: v } })} /></Field>
+        )
+        return (
+          <>
+            <Field label={t('f.device')}><Text mono value={r.device} onChange={device => set({ device })} placeholder="server1" /></Field>
+            <Field label={t('f.template')}><Pick value={r.template} onChange={template => set({ template })} options={meta.templates.map(x => ({ value: x.id, label: `${x.name} · ${t(`tkind.${x.kind}`)}` }))} /></Field>
+            <Field label={t('f.caption')} className="sm:col-span-2"><Text value={r.title ?? ''} onChange={title => set({ title })} /></Field>
+            {(METRIC_KEYS[kind] ?? []).map(metric)}
+            {kind === 'server' && <Field label={t('f.raid')}><Text value={r.raid ?? ''} onChange={raid => set({ raid })} placeholder="PERC H730 · RAID 1" /></Field>}
+            {kind === 'shelf' && (
+              <>
+                <Field label={t('f.attachedTo')}>
+                  <Pick value={r.attachedTo ?? ''} onChange={attachedTo => set({ attachedTo })} options={[{ value: '', label: t('auto') }, ...value.filter(x => kindOf(x.template) === 'server' && x.device).map(x => ({ value: x.device, label: x.device }))]} />
+                </Field>
+                <Field label={t('f.pool')}><Text mono value={r.pool ?? ''} onChange={pool => set({ pool })} /></Field>
+              </>
+            )}
+          </>
+        )
+      }}
+    </Rows>
+  )
+}
+
+interface Tile extends Rec { title: string; query: string; unit?: string; warn?: number | ''; bad?: number | ''; decimals?: number | '' }
+export function CustomTilesForm({ value, onChange }: FormProps<Tile[]>) {
+  const t = useTranslations('site.edit')
+  return (
+    <Rows<Tile> rows={value ?? []} onChange={onChange} make={() => ({ title: '', query: '', unit: '' })} addLabel={t('add')} removeLabel={t('remove')} emptyLabel={t('none')}>
+      {(r, set) => (
+        <>
+          <Field label={t('f.title')}><Text value={r.title} onChange={title => set({ title })} /></Field>
+          <Field label={t('f.unit')}><Text value={r.unit ?? ''} onChange={unit => set({ unit })} placeholder="°C, %, W…" /></Field>
+          <Field label={t('f.warn')}><Num value={r.warn ?? ''} onChange={warn => set({ warn })} /></Field>
+          <Field label={t('f.bad')}><Num value={r.bad ?? ''} onChange={bad => set({ bad })} /></Field>
+          <Field label={t('f.query')} className="sm:col-span-2 lg:col-span-4"><Text mono value={r.query} onChange={query => set({ query })} placeholder='node_load1{instance="server"}' /></Field>
+        </>
+      )}
+    </Rows>
+  )
+}
+
+/** Раздел как текст JSON — для полей, которых нет в форме, и разделов без своей формы. */
+export function JsonForm({ text, onChange, error }: { text: string; onChange: (v: string) => void; error: string | null }) {
+  return (
+    <div>
+      <textarea className="input-field font-mono text-xs leading-relaxed" rows={Math.min(28, Math.max(8, text.split('\n').length + 1))} spellCheck={false} value={text} onChange={e => onChange(e.target.value)} />
+      {error && <div className="mt-1 text-xs text-red-400">{error}</div>}
+    </div>
+  )
+}

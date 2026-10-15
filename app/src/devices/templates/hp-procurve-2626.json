@@ -1,0 +1,25 @@
+{
+  "id": "hp-procurve-2626",
+  "kind": "switch",
+  "vendor": "ProCurve",
+  "model": "Switch 2626",
+  "units": 1,
+  "source": "лицевая панель — по «Installation and Getting Started Guide» серии HP 2600",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "10/100"
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26
+    ],
+    "label": "10/100/1000"
+  },
+  "sfp": [
+    25,
+    26
+  ],
+  "match": "ProCurve.*2626|J4900"
+}

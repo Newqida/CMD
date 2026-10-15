@@ -1,0 +1,6 @@
+[Unit]
+Description=CMD switch metrics (свитч via SNMP) -> node_exporter textfile
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/sw-textfile.py

@@ -1,0 +1,31 @@
+# Не отправлять в Docker build context (иначе COPY . . тащит сотни МБ и
+# раздувает контекст / забивает диск). Зависимости ставятся внутри образа
+# через `npm ci`, Next билдится внутри — хостовые артефакты не нужны.
+node_modules
+.next
+out
+
+# VCS / CI
+.git
+.gitignore
+.github
+
+# Секреты и локальное окружение (env инжектится через docker-compose env_file)
+.env
+.env.*
+!.env.example
+
+# Инструменты/кэши
+.husky
+tsconfig.tsbuildinfo
+npm-debug.log*
+.eslintcache
+coverage
+
+# Docker (сам себя копировать не нужно)
+Dockerfile
+.dockerignore
+
+# OS
+.DS_Store
+Thumbs.db

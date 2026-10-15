@@ -1,0 +1,128 @@
+{
+  "_comment": "Site description template. Copy it to site.json and fill in your own values. No secrets here.",
+  "loki": {
+    "url": "http://PROMETHEUS_HOST:3100"
+  },
+  "gateway": {
+    "vmid": 0,
+    "sshHost": "root@GATEWAY_IP",
+    "ips": [
+      "GATEWAY_IP"
+    ],
+    "zones": [
+      {
+        "device": "eth0",
+        "zone": "lan",
+        "vlan": null
+      }
+    ]
+  },
+  "devices": [
+    {
+      "id": "router",
+      "kind": "router",
+      "name": "ISP router",
+      "ip": "ROUTER_IP",
+      "macs": []
+    },
+    {
+      "id": "switch",
+      "kind": "switch",
+      "name": "Switch",
+      "ip": "SWITCH_IP"
+    },
+    {
+      "id": "server",
+      "kind": "server",
+      "name": "Server",
+      "macs": [
+        "aa:bb:cc:dd:ee:ff"
+      ]
+    }
+  ],
+  "services": [
+    {
+      "domain": "app.example.com",
+      "title": "App",
+      "backend": {
+        "kind": "guest",
+        "vmid": 101,
+        "port": 8080
+      }
+    }
+  ],
+  "portNames": {
+    "8080": "App"
+  },
+  "stack": {
+    "prometheusVmid": 0,
+    "grafanaVmid": 0,
+    "cmdVmid": 0
+  },
+  "rack": [
+    {
+      "device": "switch",
+      "template": "generic-switch-24",
+      "metrics": {
+        "switch": "SNMP_NAME"
+      }
+    },
+    {
+      "device": "server",
+      "template": "generic-server-1u",
+      "cards": [
+        {
+          "slot": 1,
+          "name": "SAS HBA",
+          "sasPorts": 2
+        }
+      ],
+      "metrics": {
+        "instance": "NODE_EXPORTER_INSTANCE",
+        "ipmiJob": "ipmi",
+        "nics": [
+          "eth0",
+          "eth1"
+        ],
+        "sysDisk": "sda"
+      }
+    },
+    {
+      "device": "shelf",
+      "template": "generic-shelf-24",
+      "pool": "tank",
+      "metrics": {
+        "enclosure": "ENCLOSURE_LABEL"
+      },
+      "attachedTo": "server"
+    }
+  ],
+  "modules": {
+    "ipmi": true,
+    "smart": true,
+    "enclosure": false,
+    "switch": false,
+    "flows": false,
+    "gateway": false,
+    "security": false,
+    "probes": true,
+    "cloudflare": false,
+    "zerotier": false
+  },
+  "grafana": {
+    "url": ""
+  },
+  "expectedDown": [],
+  "external": {
+    "cloudflare": {
+      "domain": ""
+    },
+    "zerotier": {
+      "network": "",
+      "members": []
+    },
+    "idrac": {
+      "ip": ""
+    }
+  }
+}

@@ -1,0 +1,45 @@
+'use client'
+
+// Общие поля и редактор списка для форм редактора площадки.
+import type { ReactNode } from 'react'
+import { Plus, Trash2 } from 'lucide-react'
+
+export function Field({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
+  return <label className={`block min-w-0 ${className}`}><span className="input-label">{label}</span>{children}</label>
+}
+
+export function Text({ value, onChange, placeholder, mono }: { value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean }) {
+  return <input className={`input-field ${mono ? 'font-mono' : ''}`} value={value} placeholder={placeholder} onChange={e => onChange(e.target.value)} />
+}
+
+export function Num({ value, onChange }: { value: number | ''; onChange: (v: number | '') => void }) {
+  return <input className="input-field font-mono" type="number" min={0} value={value} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
+}
+
+export function Pick({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
+  return <select className="input-field" value={value} onChange={e => onChange(e.target.value)}>{options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+}
+
+/** Список записей: каждая — рамка с полями и кнопкой удаления, снизу «Добавить». */
+export function Rows<T>({ rows, onChange, make, addLabel, removeLabel, emptyLabel, children }: {
+  rows: T[]; onChange: (rows: T[]) => void; make: () => T
+  addLabel: string; removeLabel: string; emptyLabel: string
+  children: (row: T, set: (patch: Partial<T>) => void, index: number) => ReactNode
+}) {
+  return (
+    <div className="space-y-2">
+      {rows.length === 0 && <div className="text-xs text-text-muted py-2">{emptyLabel}</div>}
+      {rows.map((row, i) => (
+        <div key={i} className="rounded-lg border border-border/60 bg-background/30 p-3 flex items-start gap-3">
+          <div className="grid flex-1 min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {children(row, patch => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r))), i)}
+          </div>
+          <button type="button" title={removeLabel} onClick={() => onChange(rows.filter((_, j) => j !== i))} className="mt-6 p-1.5 text-text-muted hover:text-red-400 shrink-0"><Trash2 size={14} /></button>
+        </div>
+      ))}
+      <button type="button" onClick={() => onChange([...rows, make()])} className="flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-xs text-text-muted hover:text-accent hover:border-accent/40 transition-colors">
+        <Plus size={12} /> {addLabel}
+      </button>
+    </div>
+  )
+}

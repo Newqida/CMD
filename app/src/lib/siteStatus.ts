@@ -1,0 +1,102 @@
+// Состояние площадки для страницы «Площадка»: что подключено, какие модули дают данные, что стоит на схеме
+// и что осталось заполнить руками. Только чтение: правки делаются в site.json (см. INSTALL.md).
+import { moduleDef } from '@/modules/registry'
+import { loadInventory, moduleOn, prometheusConfigured, prometheusAuth, MODULES, type ModuleName } from '@/lib/inventory'
+import { TEMPLATES } from '@/lib/devices'
+import { query } from '@/lib/collect/prom'
+import { get } from '@/lib/collect/store'
+import { hasCredentials } from '@/lib/collect/clients/proxmox'
+import type { HardwareSnapshot } from '@/lib/collect/collectors/hardware'
+
+// модуль → выражение, которое должно вернуть хотя бы один ряд (то же, что в scripts/check-site.py)
+
+export type ModuleState = 'ok' | 'noData' | 'off' | 'available'
+export interface SiteStatus {
+  level: 0 | 1 | 2
+  connections: { id: 'proxmox' | 'prometheus' | 'loki' | 'alertmanager'; configured: boolean; ok: boolean | null; detail: string }[]
+  modules: { id: ModuleName; enabled: boolean; hasData: boolean | null; state: ModuleState }[]
+  rack: { device: string; title: string; kind: string; template: string; templateFound: boolean; items: Record<string, number> }[]
+  todo: { id: 'rack' | 'gateway' | 'devices' | 'services' | 'cards' | 'instance'; done: boolean }[]
+  counts: { guests: number; templates: number }
+}
+
+async function reachable(url: string, path: string, auth?: { username: string; password: string }): Promise<boolean> {
+  try {
+    const headers = auth ? { Authorization: 'Basic ' + Buffer.from(`${auth.username}:${auth.password}`).toString('base64') } : undefined
+    const r = await fetch(url.replace(/\/$/, '') + path, { signal: AbortSignal.timeout(4000), cache: 'no-store', headers })
+    return r.ok
+  } catch { return false }
+}
+
+export async function collectSiteStatus(): Promise<SiteStatus> {
+  const inv = loadInventory()
+  const promOn = prometheusConfigured(inv)
+  const promUrl = process.env.PROMETHEUS_URL || inv.prometheus.url
+  const lokiUrl = process.env.LOKI_URL || inv.loki.url
+  const amUrl = process.env.ALERTMANAGER_URL || inv.alertmanager.url
+
+  const guests = get<unknown[]>('normal.guests')
+  const pveOk = hasCredentials() ? (guests ? !guests.stale && Array.isArray(guests.data) : null) : false
+  const [promOk, lokiOk, amOk] = await Promise.all([
+    promOn ? reachable(promUrl, '/-/healthy', prometheusAuth()) : Promise.resolve(false),
+    lokiUrl ? reachable(lokiUrl, '/loki/api/v1/labels') : Promise.resolve(false),
+    amUrl ? reachable(amUrl, '/-/healthy') : Promise.resolve(false),
+  ])
+
+  const modules = await Promise.all(MODULES.map(async (id) => {
+    const enabled = moduleOn(id, inv)
+    let hasData: boolean | null = null
+    const def = moduleDef(id)
+    const expr = def?.check
+    if (expr) {
+      if (promOk) { try { hasData = (await query(expr)).length > 0 } catch { hasData = null } } else hasData = false
+    } else if (def?.env.length) hasData = def.env.every((k) => Boolean(process.env[k]))
+    const state: ModuleState = enabled ? (hasData === false ? 'noData' : 'ok') : hasData ? 'available' : 'off'
+    return { id, enabled, hasData, state }
+  }))
+
+  const hwE = get<HardwareSnapshot>('normal.hardware')
+  const hw = hwE && !hwE.stale && hwE.data && 'servers' in hwE.data ? hwE.data : null
+  const rack = (inv.rack ?? []).map((r) => {
+    const tpl = TEMPLATES[r.template]
+    const items: Record<string, number> = {}
+    if (hw && tpl) {
+      if (tpl.kind === 'server') {
+        const d = hw.servers.find((x) => x.key === r.device)
+        if (d) Object.assign(items, { bays: d.bays.length, disks: d.bays.filter((b) => b.disk).length, nics: d.nics.length, fans: d.fans.length, psus: d.psus.length })
+      } else if (tpl.kind === 'shelf') {
+        const d = hw.shelves.find((x) => x.key === r.device)
+        if (d) Object.assign(items, { bays: d.bays.length, disks: d.bays.filter((b) => b.disk).length, fans: d.fans.length, psus: d.psus.length })
+      } else {
+        const d = hw.switches.find((x) => x.key === r.device)
+        if (d) Object.assign(items, { ports: d.ports.length, portsUp: d.ports.filter((p) => p.up).length })
+      }
+    }
+    return { device: r.device, title: r.title ?? (tpl ? `${tpl.vendor} ${tpl.model}` : r.device), kind: tpl?.kind ?? '?', template: r.template, templateFound: Boolean(tpl), items }
+  })
+
+  const servers = (inv.rack ?? []).filter((r) => TEMPLATES[r.template]?.kind === 'server')
+  const hasHba = modules.find((m) => m.id === 'enclosure')?.enabled && (inv.rack ?? []).some((r) => TEMPLATES[r.template]?.kind === 'shelf')
+  const todo: SiteStatus['todo'] = [
+    { id: 'rack', done: rack.length > 0 },
+    { id: 'instance', done: servers.length > 0 && servers.every((r) => r.metrics?.instance || inv.host.prometheusInstance) },
+    { id: 'devices', done: inv.devices.length > 0 },
+    { id: 'gateway', done: inv.gateway.vmid > 0 || inv.gateway.ips.length > 0 },
+    { id: 'services', done: inv.services.length > 0 },
+    ...(hasHba ? [{ id: 'cards' as const, done: servers.some((r) => (r.cards ?? []).some((c) => (c.sasPorts ?? 0) > 0)) }] : []),
+  ]
+  const extra = modules.filter((m) => m.state === 'ok' && ['enclosure', 'switch', 'flows', 'gateway', 'security'].includes(m.id)).length
+  const level: SiteStatus['level'] = !promOk ? 0 : extra > 0 ? 2 : 1
+
+  return {
+    level,
+    connections: [
+      { id: 'proxmox', configured: hasCredentials(), ok: pveOk, detail: inv.host.name || inv.host.ip },
+      { id: 'prometheus', configured: promOn, ok: promOn ? promOk : null, detail: promUrl },
+      { id: 'loki', configured: Boolean(lokiUrl), ok: lokiUrl ? lokiOk : null, detail: lokiUrl },
+      { id: 'alertmanager', configured: Boolean(amUrl), ok: amUrl ? amOk : null, detail: amUrl },
+    ],
+    modules, rack, todo,
+    counts: { guests: inv.nodes.length, templates: Object.keys(TEMPLATES).length },
+  }
+}

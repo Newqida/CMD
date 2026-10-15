@@ -1,0 +1,50 @@
+#!/bin/bash
+# cc-host-cmd — command dispatcher для SSH ключа cc-app@shutdown.
+# Форс-команда в authorized_keys ставит SSH_ORIGINAL_COMMAND в реальный запрос
+# клиента, а мы whitelistим только:
+#   cc-ping           — проверка живости
+#   cc-shutdown       — полный zfs-off хоста
+#   cc-fan-auto       — вентиляторы сервер → автоматическое управление BMC
+#   cc-fan-manual N   — ручная скорость N% (целое 20..100)
+# Вентиляторы — через ЛОКАЛЬНЫЙ BMC (/dev/ipmi0, in-band): сеть iDRAC не нужна
+# (iDRAC в режиме dedicated, порт не подключён — lanplus из CMD не работает). 2026-10-05.
+LOGFILE="/var/log/cc-host-cmd.log"
+ts() { date -Iseconds; }
+log() { echo "[$(ts)] client=${SSH_CLIENT%% *} cmd='$1' verdict='$2'" >> "$LOGFILE"; }
+
+# сервер OEM raw: 0x30 0x30 0x01 0x00/0x01 — авто выкл/вкл; 0x30 0x30 0x02 0xff 0xXX — XX% всем вентиляторам
+fan_auto() { ipmitool raw 0x30 0x30 0x01 0x01 >/dev/null; }
+fan_manual() {
+  ipmitool raw 0x30 0x30 0x01 0x00 >/dev/null && \
+  ipmitool raw 0x30 0x30 0x02 0xff "0x$(printf '%02x' "$1")" >/dev/null
+}
+
+case "$SSH_ORIGINAL_COMMAND" in
+  cc-ping)
+    log "$SSH_ORIGINAL_COMMAND" "ok"
+    echo "pong from $(hostname) $(date -Iseconds)"
+    ;;
+  cc-shutdown)
+    log "$SSH_ORIGINAL_COMMAND" "trigger"
+    # Detach: скрипт может занять минуты (stop VMs, export ZFS), не блокируем HTTP request
+    setsid /usr/local/bin/zfs-off < /dev/null > /var/log/zfs-off-cc.log 2>&1 &
+    echo "shutdown initiated, pid=$!"
+    ;;
+  cc-fan-auto)
+    if fan_auto; then log "$SSH_ORIGINAL_COMMAND" "ok"; echo "fan: auto"
+    else log "$SSH_ORIGINAL_COMMAND" "ipmi-error"; echo "cc: ipmitool failed" >&2; exit 1; fi
+    ;;
+  *)
+    # cc-fan-manual N — строго одно целое 20..100, без лишних символов
+    if [[ "$SSH_ORIGINAL_COMMAND" =~ ^cc-fan-manual\ ([0-9]{2,3})$ ]] && \
+       (( 10#${BASH_REMATCH[1]} >= 20 && 10#${BASH_REMATCH[1]} <= 100 )); then
+      pct=$((10#${BASH_REMATCH[1]}))
+      if fan_manual "$pct"; then log "$SSH_ORIGINAL_COMMAND" "ok"; echo "fan: manual ${pct}%"
+      else log "$SSH_ORIGINAL_COMMAND" "ipmi-error"; echo "cc: ipmitool failed" >&2; exit 1; fi
+    else
+      log "$SSH_ORIGINAL_COMMAND" "denied"
+      echo "cc: forbidden command: '$SSH_ORIGINAL_COMMAND'" >&2
+      exit 126
+    fi
+    ;;
+esac

@@ -1,0 +1,45 @@
+{
+  "id": "dell-poweredge-r610",
+  "kind": "server",
+  "vendor": "Dell",
+  "model": "PowerEdge R610",
+  "units": 1,
+  "source": "расположение — по фото владельца и составу портов из документации Dell; с чертежами не сверялось",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": true,
+    "optical": "PLDS DVD-ROM DS-8D3SH",
+    "bays": {
+      "count": 6,
+      "cols": 3,
+      "rows": 2,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 6
+  },
+  "back": {
+    "slots": [
+      1,
+      2
+    ],
+    "bmc": {
+      "label": "iDRAC",
+      "name": "iDRAC6"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 4,
+      "prefix": "Gb",
+      "chip": "Broadcom BCM5709 · 1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "717 W · hot-plug"
+    }
+  },
+  "match": "PowerEdge R610"
+}

@@ -1,0 +1,12 @@
+{
+  "_comment": "Example. Normally scripts/audit.sh writes this file from Proxmox data — you do not have to fill it in by hand.",
+  "host": { "name": "pve", "displayName": "pve", "ip": "PROXMOX_IP", "cpuModel": "", "ram": "", "pveVer": "", "prometheusInstance": "" },
+  "prometheus": { "url": "http://PROMETHEUS_HOST:9090" },
+  "alertmanager": { "url": "" },
+  "external": { "cloudflare": { "domain": "" }, "zerotier": { "network": "" }, "idrac": { "ip": "" } },
+  "power": { "blockedVmids": [] },
+  "nodes": [
+    { "vmid": 101, "name": "app", "type": "lxc", "vlan": null, "ip": "10.0.0.11", "instance": null }
+  ],
+  "vlans": []
+}

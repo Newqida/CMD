@@ -1,0 +1,44 @@
+# Environment
+.env
+.env.local
+
+# Dependencies
+app/node_modules/
+
+# Next.js build
+app/.next/
+
+# TypeScript incremental cache
+app/tsconfig.tsbuildinfo
+
+# Husky 9 auto-generated runtime (recreated by `npm install` via prepare script)
+app/.husky/_/
+
+# Docker volumes
+postgres_data/
+
+# Host-specific generated inventory (scripts/audit.sh). Template: inventory.example.json.
+inventory.json
+# Local compose override (per-host mounts, e.g. inventory.json)
+docker-compose.override.yml
+
+# OS
+.DS_Store
+Thumbs.db
+# Local SSH keys — never commit
+host-shutdown-key/
+terminal-keys/
+firewall-key/
+# Site description (manual, per-host). Template: site.example.json.
+site.json
+# Runtime data (backups, docs) created by install.sh
+data/
+# Site-local Ansible inventory
+ansible-inventory.yml
+
+# Python
+__pycache__/
+*.pyc
+
+# site-specific strings checked by scripts/publish.sh
+.publish-deny

@@ -1,0 +1,25 @@
+import TerminalPane from './TerminalPane'
+import HostsManager from '@/components/terminal/HostsManager'
+import { listHosts } from '@/lib/terminal/hosts'
+import { getServerSession } from 'next-auth'
+import { authOptions, hasRole } from '@/lib/auth'
+import PageHeading from '@/components/layout/PageHeading'
+import { getTranslations } from 'next-intl/server'
+
+export const dynamic = 'force-dynamic'
+
+// Список машин — .env и добавленные с сайта (lib/terminal/hosts.ts). Мост всё равно проверяет машину по своему списку.
+export default async function TerminalPage() {
+  const t = await getTranslations('pages')
+  const tu = await getTranslations('ui')
+  const hosts = (await listHosts()).map(h => ({ alias: h.alias, label: h.alias, ip: h.host }))
+  const role = (await getServerSession(authOptions))?.user?.role
+  return (
+    <div className="h-full flex flex-col gap-3">
+      <PageHeading english={t('terminal')} kanji="端末" hint={tu('termNote')} />
+
+      <TerminalPane hosts={hosts} />
+      {role && hasRole(role, 'admin') && <HostsManager />}
+    </div>
+  )
+}

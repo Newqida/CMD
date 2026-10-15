@@ -1,0 +1,16 @@
+{
+  "name": "cc-terminal",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0",
+    "ssh2": "^1.16.0",
+    "jose": "^5.9.6",
+    "cookie": "^1.0.1",
+    "dockerode": "^4.0.2"
+  }
+}

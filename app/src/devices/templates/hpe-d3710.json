@@ -1,0 +1,27 @@
+{
+  "id": "hpe-d3710",
+  "kind": "shelf",
+  "vendor": "HPE",
+  "model": "D3710",
+  "units": 2,
+  "source": "5 колонок × 5 рядов, диски горизонтально — по фото владельца; нумерация отсеков по колонкам не сверена",
+  "front": {
+    "bays": {
+      "count": 25,
+      "cols": 5,
+      "rows": 5,
+      "first": 1,
+      "orientation": "horizontal"
+    }
+  },
+  "back": {
+    "fans": 2,
+    "psus": 2,
+    "ioModules": [
+      "A",
+      "B"
+    ],
+    "portsPerModule": 2
+  },
+  "match": "D3710"
+}

@@ -1,0 +1,26 @@
+// Пункты навигации — общие для бокового меню (Sidebar) и верхнего (TopNav).
+// also — другие разделы, которые открываются вкладками внутри пункта (пункт подсвечен и на них).
+import {
+  LayoutDashboard, Server, GitBranch, Camera, Network, BellRing, Archive, SquareTerminal,
+  Terminal as TerminalIcon, BookOpen, MapPinned, Settings, type LucideIcon,
+} from 'lucide-react'
+
+export interface NavItem { key: string; href: string; icon: LucideIcon; also?: string[] }
+
+export const NAVIGATION: NavItem[] = [
+  { key: 'dashboard',      href: '/',               icon: LayoutDashboard },
+  { key: 'infrastructure', href: '/infrastructure', icon: Server },
+  { key: 'architecture',   href: '/architecture',   icon: GitBranch },
+  { key: 'inventory',      href: '/inventory',      icon: Camera },
+  { key: 'network',        href: '/network',        icon: Network },
+  { key: 'events',         href: '/alerts',         icon: BellRing, also: ['/logs'] },
+  { key: 'backups',        href: '/backups',        icon: Archive },
+  { key: 'terminal',       href: '/terminal',       icon: SquareTerminal },
+  { key: 'scripts',        href: '/scripts',        icon: TerminalIcon },
+  { key: 'knowledge',      href: '/wiki',           icon: BookOpen, also: ['/docs'] },
+  { key: 'site',           href: '/site',           icon: MapPinned },
+  { key: 'settings',       href: '/settings',       icon: Settings },
+]
+
+const under = (path: string, href: string) => path === href || (href !== '/' && path.startsWith(`${href}/`))
+export const isNavActive = (item: NavItem, path: string) => under(path, item.href) || (item.also ?? []).some((h) => under(path, h))

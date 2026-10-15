@@ -1,0 +1,27 @@
+import PageHeading from '@/components/layout/PageHeading'
+import PageTabs from '@/components/layout/PageTabs'
+import { getTranslations } from 'next-intl/server'
+import LogsView from './LogsView'
+
+export const dynamic = 'force-dynamic'
+
+// Container list — соответствует ALLOWED_CONTAINERS env cc-terminal.
+// Меняешь env → меняешь этот список.
+const CONTAINERS = [
+  { name: 'cc-app',      label: 'Next.js app',      role: 'app' },
+  { name: 'cc-postgres', label: 'PostgreSQL 16',    role: 'db'  },
+  { name: 'cc-nginx',    label: 'Nginx (reverse proxy)', role: 'proxy' },
+  { name: 'cc-terminal', label: 'WS terminal bridge',    role: 'ws'   },
+]
+
+export default async function LogsPage() {
+  const t = await getTranslations('pages')
+  const tn = await getTranslations('nav')
+  return (
+    <div className="space-y-6">
+      <PageHeading english={t('logs')} hint={t('hint.logs')} kanji="記錄" />
+      <PageTabs tabs={[{ href: '/alerts', label: tn('alerts') }, { href: '/logs', label: tn('logs') }]} />
+      <LogsView containers={CONTAINERS} />
+    </div>
+  )
+}

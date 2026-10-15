@@ -1,0 +1,46 @@
+{
+  "id": "dell-poweredge-r630-8sff",
+  "kind": "server",
+  "vendor": "Dell",
+  "model": "PowerEdge R630 (8×2.5\")",
+  "units": 1,
+  "match": "PowerEdge R630",
+  "source": "состав портов — по документации Dell R630; расположение отсеков типовое, с реальным сервером не сверялось",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": true,
+    "optical": null,
+    "bays": {
+      "count": 8,
+      "cols": 4,
+      "rows": 2,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 7
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3
+    ],
+    "bmc": {
+      "label": "iDRAC",
+      "name": "iDRAC8"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 4,
+      "prefix": "Gb",
+      "chip": "сетевая дочерняя плата (NDC), 4 порта"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  }
+}

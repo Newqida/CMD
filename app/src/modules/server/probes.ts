@@ -1,0 +1,8 @@
+// Модуль probes — доступность сайтов и сроки сертификатов через blackbox_exporter.
+import type { ModuleCollector } from './types'
+import { collectProbes } from '@/lib/collect/collectors/monitoring'
+
+const collectors: ModuleCollector[] = [
+  { name: 'probes', level: 'normal', storeKey: 'normal.probes', run: collectProbes },
+]
+export default collectors

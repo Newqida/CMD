@@ -1,0 +1,776 @@
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Geist:wght@100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;600;700&family=Noto+Serif+JP:wght@700;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  /* Dark theme (default). next-themes ставит class="dark" на <html>.
+     Тот же набор переменных используется как fallback в :root —
+     это нужно для первого рендера до гидрации, чтобы избежать flash. */
+  :root, .dark {
+    --bg:           13 17 23;     /* #0d1117 */
+    --surface:      22 27 34;     /* #161b22 */
+    --accent:        0 229 160;   /* #00e5a0 */
+    --secondary:     0 132 255;   /* #0084ff */
+    --text-primary:230 237 243;   /* #e6edf3 */
+    --text-muted:  139 148 158;   /* #8b949e */
+    --border:       48  54  61;   /* #30363d */
+    --hover:       255 255 255;   /* white at low alpha */
+    /* Per-page accent (PageAccentSync ставит на pathname change) — teal default */
+    --page-accent-r: 0;
+    --page-accent-g: 219;
+    --page-accent-b: 231;
+  }
+
+  .light {
+    --bg:           248 250 252;  /* slate-50 */
+    --surface:      255 255 255;  /* white */
+    --accent:         5 150 105;  /* emerald-600, контрастнее на белом */
+    --secondary:     37  99 235;  /* blue-600 */
+    --text-primary:  15  23  42;  /* slate-900 */
+    --text-muted:   100 116 139;  /* slate-500 */
+    --border:       226 232 240;  /* slate-200 */
+    --hover:         15  23  42;  /* dark at low alpha */
+  }
+
+  /* Палитры — общеизвестные цветовые схемы с их штатными значениями (тёмный и светлый вариант у каждой).
+     data-palette на <html> ставит PaletteProvider. Каскад: .dark/.light задают базу, палитра переопределяет все цвета.
+     Значения для кружков-превью продублированы в PaletteSelector.tsx. */
+  /* === CATPPUCCIN — Mocha (тёмная) / Latte (светлая) === */
+  [data-palette="catppuccin"].dark, :root[data-palette="catppuccin"] {
+    --bg: 24 24 37;  /* #181825 */
+    --surface: 30 30 46;  /* #1e1e2e */
+    --border: 49 50 68;  /* #313244 */
+    --text-primary: 205 214 244;  /* #cdd6f4 */
+    --text-muted: 166 173 200;  /* #a6adc8 */
+    --accent: 203 166 247;  /* #cba6f7 */
+    --secondary: 137 180 250;  /* #89b4fa */
+    --hover: 255 255 255;
+  }
+  [data-palette="catppuccin"].light {
+    --bg: 230 233 239;  /* #e6e9ef */
+    --surface: 239 241 245;  /* #eff1f5 */
+    --border: 204 208 218;  /* #ccd0da */
+    --text-primary: 76 79 105;  /* #4c4f69 */
+    --text-muted: 108 111 133;  /* #6c6f85 */
+    --accent: 136 57 239;  /* #8839ef */
+    --secondary: 30 102 245;  /* #1e66f5 */
+    --hover: 76 79 105;
+  }
+
+  /* === TOKYO NIGHT — Night (тёмная) / Day (светлая) === */
+  [data-palette="tokyonight"].dark, :root[data-palette="tokyonight"] {
+    --bg: 22 22 30;  /* #16161e */
+    --surface: 26 27 38;  /* #1a1b26 */
+    --border: 47 51 77;  /* #2f334d */
+    --text-primary: 192 202 245;  /* #c0caf5 */
+    --text-muted: 154 165 206;  /* #9aa5ce */
+    --accent: 122 162 247;  /* #7aa2f7 */
+    --secondary: 187 154 247;  /* #bb9af7 */
+    --hover: 255 255 255;
+  }
+  [data-palette="tokyonight"].light {
+    --bg: 213 214 219;  /* #d5d6db */
+    --surface: 225 226 231;  /* #e1e2e7 */
+    --border: 180 181 185;  /* #b4b5b9 */
+    --text-primary: 52 59 88;  /* #343b58 */
+    --text-muted: 86 90 110;  /* #565a6e */
+    --accent: 52 84 138;  /* #34548a */
+    --secondary: 90 74 120;  /* #5a4a78 */
+    --hover: 52 59 88;
+  }
+
+  /* === NORD — Polar Night (тёмная) / Snow Storm (светлая) === */
+  [data-palette="nord"].dark, :root[data-palette="nord"] {
+    --bg: 46 52 64;  /* #2e3440 */
+    --surface: 59 66 82;  /* #3b4252 */
+    --border: 76 86 106;  /* #4c566a */
+    --text-primary: 236 239 244;  /* #eceff4 */
+    --text-muted: 180 189 204;  /* #b4bdcc */
+    --accent: 136 192 208;  /* #88c0d0 */
+    --secondary: 129 161 193;  /* #81a1c1 */
+    --hover: 255 255 255;
+  }
+  [data-palette="nord"].light {
+    --bg: 229 233 240;  /* #e5e9f0 */
+    --surface: 236 239 244;  /* #eceff4 */
+    --border: 216 222 233;  /* #d8dee9 */
+    --text-primary: 46 52 64;  /* #2e3440 */
+    --text-muted: 76 86 106;  /* #4c566a */
+    --accent: 94 129 172;  /* #5e81ac */
+    --secondary: 59 127 138;  /* #3b7f8a */
+    --hover: 46 52 64;
+  }
+
+  /* === GRUVBOX — Dark hard / Light === */
+  [data-palette="gruvbox"].dark, :root[data-palette="gruvbox"] {
+    --bg: 29 32 33;  /* #1d2021 */
+    --surface: 40 40 40;  /* #282828 */
+    --border: 60 56 54;  /* #3c3836 */
+    --text-primary: 235 219 178;  /* #ebdbb2 */
+    --text-muted: 168 153 132;  /* #a89984 */
+    --accent: 250 189 47;  /* #fabd2f */
+    --secondary: 131 165 152;  /* #83a598 */
+    --hover: 255 255 255;
+  }
+  [data-palette="gruvbox"].light {
+    --bg: 242 229 188;  /* #f2e5bc */
+    --surface: 251 241 199;  /* #fbf1c7 */
+    --border: 213 196 161;  /* #d5c4a1 */
+    --text-primary: 60 56 54;  /* #3c3836 */
+    --text-muted: 124 111 100;  /* #7c6f64 */
+    --accent: 181 118 20;  /* #b57614 */
+    --secondary: 7 102 120;  /* #076678 */
+    --hover: 60 56 54;
+  }
+
+  /* === DRACULA — классическая (тёмная) / Alucard (светлая) === */
+  [data-palette="dracula"].dark, :root[data-palette="dracula"] {
+    --bg: 33 34 44;  /* #21222c */
+    --surface: 40 42 54;  /* #282a36 */
+    --border: 68 71 90;  /* #44475a */
+    --text-primary: 248 248 242;  /* #f8f8f2 */
+    --text-muted: 167 171 196;  /* #a7abc4 */
+    --accent: 189 147 249;  /* #bd93f9 */
+    --secondary: 255 121 198;  /* #ff79c6 */
+    --hover: 255 255 255;
+  }
+  [data-palette="dracula"].light {
+    --bg: 239 237 220;  /* #efeddc */
+    --surface: 255 251 235;  /* #fffbeb */
+    --border: 207 207 222;  /* #cfcfde */
+    --text-primary: 31 31 31;  /* #1f1f1f */
+    --text-muted: 108 102 75;  /* #6c664b */
+    --accent: 100 74 201;  /* #644ac9 */
+    --secondary: 163 20 77;  /* #a3144d */
+    --hover: 31 31 31;
+  }
+
+  /* === ROSÉ PINE — Main (тёмная) / Dawn (светлая) === */
+  [data-palette="rosepine"].dark, :root[data-palette="rosepine"] {
+    --bg: 25 23 36;  /* #191724 */
+    --surface: 31 29 46;  /* #1f1d2e */
+    --border: 64 61 82;  /* #403d52 */
+    --text-primary: 224 222 244;  /* #e0def4 */
+    --text-muted: 144 140 170;  /* #908caa */
+    --accent: 235 188 186;  /* #ebbcba */
+    --secondary: 196 167 231;  /* #c4a7e7 */
+    --hover: 255 255 255;
+  }
+  [data-palette="rosepine"].light {
+    --bg: 242 233 225;  /* #f2e9e1 */
+    --surface: 250 244 237;  /* #faf4ed */
+    --border: 223 218 217;  /* #dfdad9 */
+    --text-primary: 87 82 121;  /* #575279 */
+    --text-muted: 121 117 147;  /* #797593 */
+    --accent: 180 99 122;  /* #b4637a */
+    --secondary: 40 105 131;  /* #286983 */
+    --hover: 87 82 121;
+  }
+
+  * {
+    box-sizing: border-box;
+    border-color: rgb(var(--border));
+  }
+
+  body {
+    background-color: rgb(var(--bg));
+    color: rgb(var(--text-primary));
+    font-family: theme('fontFamily.mono');
+  }
+
+  /* Native <option> в тёмной теме — большинство браузеров игнорят CSS
+     от select-parent и рисуют по OS-defaults (белый фон, чёрный текст),
+     из-за чего в dark UI options читались "серым по серому". Форсируем
+     app-цвета — работает в Chromium/Firefox/Safari 16+. */
+  option,
+  select option {
+    background-color: rgb(var(--bg));
+    color: rgb(var(--text-primary));
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: rgb(var(--surface));
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgb(var(--border));
+    border-radius: 3px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgb(var(--text-muted));
+  }
+
+  /* ============================================================
+     Preset — layout style layer поверх theme + palette.
+     data-preset='main'     (default) — sidebar видим, TopNav скрыт
+     data-preset='japan'              — бумага и тушь: свои цвета, засечки, листы без рамок, меню-шапка
+     ============================================================ */
+
+  :root[data-preset="main"] .top-nav, :root[data-preset="graphite"] .top-nav, :root[data-preset="slate"] .top-nav {
+    display: none;
+  }
+
+  /* ==========================================================
+     PRESET: japan — «бумага и тушь». Намеренно ничем не похож на Main:
+     светлая бумага васи вместо тёмного фона (в тёмной теме — ночная тушь), заголовки с засечками,
+     карточки без рамок и скруглений — лист с чертой туши сверху, киноварь как единственный акцент,
+     меню — ровная полоса-шапка, узор сэйгайха (волны) на фоне. Цвета у оформления свои, палитра на него не действует.
+     ========================================================== */
+  :root[data-preset="japan"] .main-sidebar {
+    display: none;
+  }
+  :root[data-preset="japan"], :root[data-preset="japan"].dark {
+    --bg:            21  19  15;  /* #15130f тушь */
+    --surface:       29  26  21;  /* #1d1a15 */
+    --border:        58  53  44;  /* #3a352c */
+    --text-primary: 235 227 210;  /* #ebe3d2 бумага */
+    --text-muted:   163 154 136;  /* #a39a88 */
+    --accent:       232  87  63;  /* #e8573f киноварь */
+    --secondary:    127 163 199;  /* #7fa3c7 индиго */
+    --hover:        255 250 240;
+  }
+  :root[data-preset="japan"].light {
+    --bg:           243 238 227;  /* #f3eee3 васи */
+    --surface:      250 246 236;  /* #faf6ec */
+    --border:       217 208 191;  /* #d9d0bf */
+    --text-primary:  31  28  24;  /* #1f1c18 суми */
+    --text-muted:   107  99  87;  /* #6b6357 */
+    --accent:       200  52  31;  /* #c8341f сю-иро */
+    --secondary:     38  74 110;  /* #264a6e аи */
+    --hover:         31  28  24;
+  }
+  :root[data-preset="japan"] { background-color: rgb(var(--bg)); }
+  :root[data-preset="japan"] body {
+    background-color: transparent;
+    font-family: 'Hanken Grotesk', 'Geist', system-ui, sans-serif; /* Geist — тот же вид для кириллицы и польских букв */
+  }
+  :root[data-preset="japan"] .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+  /* Фон: волны сэйгайха едва заметной тушью и красный круг солнца в правом верхнем углу */
+  :root[data-preset="japan"] body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    --w: rgb(var(--text-primary) / 0.05);
+    background-image:
+      radial-gradient(circle at 50% 100%, transparent 9px, var(--w) 9px, var(--w) 10px, transparent 10px, transparent 14px, var(--w) 14px, var(--w) 15px, transparent 15px, transparent 19px, var(--w) 19px, var(--w) 20px, transparent 20px),
+      radial-gradient(circle at 50% 100%, transparent 9px, var(--w) 9px, var(--w) 10px, transparent 10px, transparent 14px, var(--w) 14px, var(--w) 15px, transparent 15px, transparent 19px, var(--w) 19px, var(--w) 20px, transparent 20px);
+    background-size: 40px 20px;
+    background-position: 0 0, 20px 10px;
+  }
+  :root[data-preset="japan"] body::after {
+    content: '';
+    position: fixed;
+    top: -9rem;
+    right: -6rem;
+    width: 24rem;
+    height: 24rem;
+    border-radius: 50%;
+    z-index: -1;
+    pointer-events: none;
+    background: rgb(var(--accent) / 0.10);
+  }
+
+  /* Карточка — лист бумаги: без рамки и скруглений, сверху черта тушью */
+  :root[data-preset="japan"] .bg-surface {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  :root[data-preset="japan"] main .bg-surface.border {
+    border-color: transparent;
+    border-top: 2px solid rgb(var(--text-primary));
+    border-radius: 0;
+    box-shadow: 0 1px 0 rgb(var(--border));
+    transition: border-top-color .2s ease;
+  }
+  :root[data-preset="japan"] main .bg-surface.border:hover { border-top-color: rgb(var(--accent)); }
+  :root[data-preset="japan"] main .rounded-xl, :root[data-preset="japan"] main .rounded-lg,
+  :root[data-preset="japan"] main .rounded-md, :root[data-preset="japan"] main .rounded { border-radius: 2px; }
+
+  /* Воздух между блоками */
+  :root[data-preset="japan"] main > div.space-y-4 > * + * { margin-top: 1.5rem; }
+  :root[data-preset="japan"] main > div.space-y-4 > .grid { gap: 1.5rem; }
+
+  /* Заголовки — с засечками; подписи карточек обычным регистром вместо капса */
+  :root[data-preset="japan"] main h1, :root[data-preset="japan"] main h2 {
+    font-family: 'Noto Serif', 'Noto Serif JP', Georgia, serif;
+    font-weight: 700;
+    letter-spacing: 0;
+  }
+  :root[data-preset="japan"] main h1 { font-size: 1.75rem; line-height: 1.2; }
+  :root[data-preset="japan"] main h2 { font-size: 1rem; text-transform: none; }
+  :root[data-preset="japan"] main h1::after {
+    content: '';
+    display: block;
+    width: 2.5rem;
+    height: 3px;
+    margin-top: 0.4rem;
+    background: rgb(var(--accent));
+  }
+  :root[data-preset="japan"] main .bg-surface .uppercase.tracking-wide {
+    font-family: 'Noto Serif', 'Noto Serif JP', Georgia, serif;
+    text-transform: none;
+    letter-spacing: 0;
+    font-size: 1rem;
+    font-weight: 600;
+    color: rgb(var(--text-primary));
+  }
+
+  /* Меню — шапка во всю ширину с двойной чертой снизу; активный пункт подчёркнут киноварью, логотип — печать-ханко */
+  :root[data-preset="japan"] .top-nav {
+    margin: 0;
+    max-width: none;
+    border-radius: 0;
+    border-width: 0 0 3px 0;
+    border-style: double;
+    border-color: rgb(var(--text-primary));
+    background: rgb(var(--bg));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+  :root[data-preset="japan"] .top-nav a { border-radius: 0; }
+  :root[data-preset="japan"] .top-nav a[class*="bg-page-accent"] {
+    background: transparent;
+    border-color: transparent;
+    color: rgb(var(--text-primary));
+    box-shadow: inset 0 -2px 0 rgb(var(--accent));
+  }
+  :root[data-preset="japan"] .top-nav .rounded-full.bg-accent { border-radius: 3px; }
+
+  /* ==========================================================
+     PRESET: standard — «Standart». Портируемая база: top nav
+     вместо sidebar, солидные непрозрачные карточки, без фонового
+     изображения и glass. Ничего хост-специфичного — эталон для
+     переноса дашборда на другой сервер.
+     ========================================================== */
+  :root[data-preset="standard"] .main-sidebar {
+    display: none;
+  }
+  :root[data-preset="standard"] body::before {
+    content: none;
+  }
+  :root[data-preset="standard"] body {
+    background-color: rgb(var(--bg));
+  }
+  /* Солидные карточки — тот же surface, но с явной рамкой и без
+     backdrop-blur, чтобы не зависеть от фона. */
+  :root[data-preset="standard"] .bg-surface {
+    background-color: rgb(var(--surface));
+    border-color: rgb(var(--border));
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    box-shadow: none;
+  }
+
+}
+
+/* Live overlay для /infrastructure/map — пульсация border при CPU spike.
+   Используется через arbitrary-value animation в InfraNodes.tsx. */
+@keyframes pulseBorder {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(0, 229, 160, 0.45); }
+  50%      { box-shadow: 0 0 0 4px rgba(0, 229, 160, 0.05); }
+}
+
+/* Единый стиль текстовых инпутов и select'ов в модалках/формах.
+   Приподнят над surface (bg-black/40) — визуально отделён от бэкграунда,
+   inset shadow создаёт "утопленную" карточку, focus подсвечивает accent. */
+/* Liquid Glass tokens — используются в /network prototypes.
+   Изолированно (:root не переопределяем), применяем через классы. */
+:root {
+  --lg-glass-bg:        rgba(29, 32, 38, 0.3);
+  --lg-glass-border:    rgba(255, 255, 255, 0.1);
+  --lg-glow:            rgba(0, 219, 231, 0.2);
+  --lg-primary:         #00dbe7;   /* surface-tint / accent teal (яркий cyan) */
+  --lg-primary-dim:     #00dbe7;
+  --lg-tertiary:        #36ffc4;   /* running dot glow */
+  --lg-tertiary-glow:   rgba(54, 255, 196, 0.6);
+  --lg-error:           #ff6b6b;
+  --lg-error-glow:      rgba(255, 107, 107, 0.5);
+  --lg-on-surface:      #e1e2eb;
+  --lg-on-surface-var:  #b9cacb;
+}
+
+@layer components {
+  /* Liquid Glass card — база для всех секций Overview / Domain / VPN */
+  .glass-card {
+    background:     var(--lg-glass-bg);
+    border:         1px solid var(--lg-glass-border);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    transition:     border-color 0.3s, box-shadow 0.3s;
+  }
+  .glass-card:hover {
+    border-color: rgba(0, 219, 231, 0.4);
+    box-shadow:   0 0 24px -4px var(--lg-glow);
+  }
+  .glass-row {
+    background:     rgba(255, 255, 255, 0.03);
+    border:         1px solid rgba(255, 255, 255, 0.05);
+    transition:     border-color 0.2s, background 0.2s;
+  }
+  .glass-row:hover {
+    background:     rgba(255, 255, 255, 0.06);
+    border-color:   rgba(0, 219, 231, 0.3);
+  }
+  /* Running dot с teal glow (tertiary-fixed) */
+  .status-dot-up {
+    background:  var(--lg-tertiary);
+    box-shadow:  0 0 8px var(--lg-tertiary-glow);
+  }
+  .status-dot-down {
+    background:  var(--lg-error);
+    box-shadow:  0 0 6px var(--lg-error-glow);
+    opacity:     0.7;
+  }
+  .status-dot-idle {
+    background: rgba(185, 202, 203, 0.35);
+  }
+  /* VLAN tag pill в углу карточки */
+  .vlan-pill {
+    display:       inline-flex;
+    align-items:   center;
+    padding:       2px 8px;
+    border-radius: 6px;
+    background:    rgba(0, 219, 231, 0.10);
+    color:         var(--lg-primary-dim);
+    border:        1px solid rgba(0, 219, 231, 0.20);
+    font-family:   'JetBrains Mono', monospace;
+    font-size:     11px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    font-weight:   500;
+  }
+  .vlan-pill.danger {
+    background:    rgba(255, 107, 107, 0.10);
+    color:         var(--lg-error);
+    border-color:  rgba(255, 107, 107, 0.25);
+  }
+  .lg-heading {
+    font-family: 'Space Grotesk', 'Hanken Grotesk', 'Geist', system-ui, sans-serif;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+  }
+  .lg-mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-size:   11px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color:       var(--lg-on-surface-var);
+  }
+
+  /* Page-accent utilities — цвет диктуется текущим маршрутом (PageAccentSync).
+     Работают в связке с --page-accent-{r,g,b}. */
+  .text-page-accent      { color: rgb(var(--page-accent-r), var(--page-accent-g), var(--page-accent-b)); }
+  .bg-page-accent-15     { background-color: rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b) / 0.15); }
+  .bg-page-accent-10     { background-color: rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b) / 0.10); }
+  .border-page-accent-30 { border-color: rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b) / 0.30); }
+  .border-page-accent-40 { border-color: rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b) / 0.40); }
+  .glow-page-accent      { box-shadow: 0 0 24px -4px rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b) / 0.35); }
+  .stroke-page-accent    { stroke: rgb(var(--page-accent-r), var(--page-accent-g), var(--page-accent-b)); }
+
+  .input-field {
+    @apply w-full bg-black/40 border border-white/10 rounded-md px-3 py-2
+           text-sm text-text-primary placeholder:text-text-muted
+           focus:outline-none focus:border-accent/60 focus:bg-black/50
+           transition-colors;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.02);
+  }
+  .input-field:focus {
+    box-shadow: inset 0 0 0 1px rgba(0, 229, 160, 0.15),
+                0 0 0 3px rgba(0, 229, 160, 0.08);
+  }
+  .input-label {
+    @apply block text-xs text-text-muted uppercase tracking-wider mb-1.5;
+  }
+}
+
+/* ── /infrastructure: схема железа (HardwareRack) ─────────────────────────────
+   Длительности задаются inline (animation-duration) из живых метрик:
+   индикатор диска мигает чаще при большем IOPS, вентилятор крутится быстрее при больших об/мин. */
+@keyframes hw-led-blink {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.15; }
+}
+@keyframes hw-fault-pulse {
+  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(248, 113, 113, 0.55); }
+  50%      { opacity: 0.55; box-shadow: 0 0 0 4px rgba(248, 113, 113, 0); }
+}
+@keyframes hw-fan-spin {
+  to { transform: rotate(360deg); }
+}
+@keyframes hw-flow {
+  to { stroke-dashoffset: -24; }
+}
+@keyframes hw-flow-x {
+  to { background-position: 24px 0; }
+}
+.hw-led-activity { animation: hw-led-blink 1s steps(2, jump-none) infinite; }
+.hw-led-fault    { animation: hw-fault-pulse 1.2s ease-in-out infinite; }
+.hw-fan          { animation: hw-fan-spin 1s linear infinite; transform-origin: 50% 50%; transform-box: fill-box; }
+.hw-cable        { stroke-dasharray: 6 6; animation: hw-flow 0.9s linear infinite; }
+.hw-link {
+  background-image: linear-gradient(90deg, rgb(var(--accent) / 0.9) 50%, transparent 50%);
+  background-size: 12px 2px;
+  animation: hw-flow-x 0.9s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-led-activity, .hw-led-fault, .hw-fan, .hw-cable, .hw-link { animation: none; }
+}
+
+
+/* ── Узкий экран: телефон или зум браузера от 200 % ─────────────────────────────────────────────
+   При зуме ширина окна в CSS-пикселях уменьшается так же, как на телефоне, поэтому правила общие.
+   Боковое меню занимало бы пол-экрана — вместо него показываем верхнее; отступы меньше;
+   поля ввода и списки не шире своего контейнера; длинные слова переносятся, а не вылезают. */
+@media (max-width: 1023px) {
+  :root .main-sidebar { display: none !important; }
+  :root .top-nav { display: flex !important; }
+  .top-nav { overflow-x: auto; max-width: calc(100vw - 1rem); margin-left: 0.5rem; margin-right: 0.5rem; border-radius: 1rem; }
+  main { padding: 0.75rem !important; }
+}
+main select, main input, main textarea { max-width: 100%; min-width: 0; }
+main { overflow-wrap: break-word; }
+main table { overflow-wrap: normal; }
+
+
+/* ── Размер шрифта ──────────────────────────────────────────────────────────────────────────────
+   Размеры заданы в rem, а корневой размер плавно растёт с шириной окна: до 1920 px — 16 px, на широких
+   мониторах — до 19 px. Границы тоже в rem, поэтому настройка «размер текста» в браузере и зум продолжают работать.
+   Шкала: подписи-капс 11 px · вторичный текст 12 px · основной 14 px · значения 16–24 px. Меньше 11 px текста нет
+   (кроме схемы железа — она рисунок фиксированной ширины и масштабируется целиком). */
+html { font-size: clamp(1rem, 0.7rem + 0.25vw, 1.1875rem); }
+.font-mono, table { font-variant-numeric: tabular-nums; }
+
+
+/* ── Цвета значков в заголовках карточек: один цвет на тему (нагрузка, тепло, воздух, питание, диски, сеть, защита).
+   Используются по всему сайту классами .ic-*; значения — приглушённые, чтобы не спорить с акцентом палитры. */
+:root {
+  --ic-compute: 96 165 250;   /* вычисления, узел, гости */
+  --ic-thermal: 251 146 60;   /* температура */
+  --ic-air:     34 211 238;   /* вентиляторы */
+  --ic-power:   250 204 21;   /* питание */
+  --ic-storage: 192 132 252;  /* диски, хранилище */
+  --ic-network: 52 211 153;   /* сеть, доступность */
+  --ic-security: 251 113 133; /* шлюз, защита */
+}
+.ic-compute { color: rgb(var(--ic-compute)); } .ic-thermal { color: rgb(var(--ic-thermal)); } .ic-air { color: rgb(var(--ic-air)); }
+.ic-power { color: rgb(var(--ic-power)); } .ic-storage { color: rgb(var(--ic-storage)); } .ic-network { color: rgb(var(--ic-network)); }
+.ic-security { color: rgb(var(--ic-security)); }
+
+/* ── Оформление Main: карточка мягко подсвечивается цветом акцента при наведении ── */
+:root[data-preset="main"] main .bg-surface.border {
+  transition: border-color .25s ease, box-shadow .25s ease;
+}
+:root[data-preset="main"] main .bg-surface.border:hover {
+  border-color: rgb(var(--accent) / 0.35);
+  box-shadow: 0 0 0 1px rgb(var(--accent) / 0.08), 0 10px 32px -16px rgb(var(--accent) / 0.45);
+}
+
+/* ── Оформление Standard: «деловой» вид, заметно отличающийся от Main и Japan —
+   обычный шрифт без засечек вместо моноширинного (цифры остаются моноширинными), прямые углы,
+   карточки без рамки с тенью, более светлая поверхность, верхнее меню прямоугольной полосой. ── */
+:root[data-preset="standard"] body { font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+:root[data-preset="standard"] .font-mono { font-family: 'JetBrains Mono', monospace; }
+:root[data-preset="standard"] main .bg-surface {
+  border-color: transparent;
+  border-radius: 6px;
+  background-color: rgb(var(--surface));
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 6px 18px -10px rgb(0 0 0 / 0.5);
+}
+:root[data-preset="standard"] main .rounded-xl, :root[data-preset="standard"] main .rounded-lg { border-radius: 6px; }
+:root[data-preset="standard"] .top-nav { border-radius: 0; margin: 0; max-width: none; border-left: 0; border-right: 0; border-top: 0; background: rgb(var(--surface)); backdrop-filter: none; }
+:root[data-preset="standard"] main h2 { letter-spacing: 0.04em; }
+
+
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   Оформления по образцам владельца (2026-10-12). У каждого свои цвета (палитра на них не действует),
+   свой шрифт, своя форма карточек и свои цвета значков .ic-*. Тёмный и светлый вариант — по переключателю темы.
+     aurora    — фиолетовое свечение, стеклянные карточки, меню-капсула сверху
+     graphite  — монохромный графит: всё серое, заголовки капсом вразрядку, красный только для тревог
+     slate     — сине-серый «горный» вид: мягкие объёмные карточки, плавающее боковое меню
+     blueprint — чертёж: толстая обводка, жёсткая тень, скруглённый шрифт
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── AURORA ── */
+:root[data-preset="aurora"], :root[data-preset="aurora"].dark {
+  --bg: 10 6 32; --surface: 22 17 51; --border: 46 38 92; --text-primary: 240 238 255; --text-muted: 160 154 200;
+  --accent: 124 77 255; --secondary: 192 132 252; --hover: 255 255 255;
+  --ic-compute: 167 139 250; --ic-thermal: 244 114 182; --ic-air: 129 140 248; --ic-power: 232 121 249;
+  --ic-storage: 192 132 252; --ic-network: 139 92 246; --ic-security: 251 113 133;
+}
+:root[data-preset="aurora"].light {
+  --bg: 244 241 255; --surface: 255 255 255; --border: 221 214 250; --text-primary: 26 16 64; --text-muted: 104 96 148;
+  --accent: 91 33 245; --secondary: 147 51 234; --hover: 26 16 64;
+  --ic-compute: 109 40 217; --ic-thermal: 219 39 119; --ic-air: 79 70 229; --ic-power: 192 38 211;
+  --ic-storage: 147 51 234; --ic-network: 124 58 237; --ic-security: 225 29 72;
+}
+:root[data-preset="aurora"] { background-color: rgb(var(--bg)); }
+:root[data-preset="aurora"] body { background-color: transparent; font-family: 'Inter', 'Geist', system-ui, sans-serif; }
+:root[data-preset="aurora"] .font-mono { font-family: 'JetBrains Mono', monospace; }
+:root[data-preset="aurora"] .main-sidebar { display: none; }
+:root[data-preset="aurora"] body::before {
+  content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60rem 34rem at 50% -10rem, rgb(var(--accent) / 0.55), transparent 65%),
+    radial-gradient(38rem 28rem at 100% 100%, rgb(var(--secondary) / 0.16), transparent 70%);
+}
+:root[data-preset="aurora"] main .bg-surface.border {
+  background-color: rgb(var(--surface) / 0.72);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-color: rgb(var(--hover) / 0.08);
+  border-radius: 16px;
+  transition: box-shadow .25s ease, border-color .25s ease;
+}
+:root[data-preset="aurora"] main .bg-surface.border:hover {
+  border-color: rgb(var(--accent) / 0.45);
+  box-shadow: 0 16px 40px -18px rgb(var(--accent) / 0.65);
+}
+:root[data-preset="aurora"] .top-nav { background-color: rgb(var(--surface) / 0.6); border-color: rgb(var(--hover) / 0.08); }
+:root[data-preset="aurora"] .top-nav a[class*="bg-page-accent"] { background: rgb(var(--accent)); color: #fff; border-color: transparent; }
+
+/* ── GRAPHITE ── */
+:root[data-preset="graphite"], :root[data-preset="graphite"].dark {
+  --bg: 24 25 28; --surface: 32 33 37; --border: 52 53 58; --text-primary: 236 236 236; --text-muted: 142 144 150;
+  --accent: 230 230 230; --secondary: 160 163 170; --hover: 255 255 255;
+  --ic-compute: 200 200 204; --ic-thermal: 225 70 70; --ic-air: 200 200 204; --ic-power: 200 200 204;
+  --ic-storage: 200 200 204; --ic-network: 200 200 204; --ic-security: 225 70 70;
+}
+:root[data-preset="graphite"].light {
+  --bg: 232 233 235; --surface: 245 245 246; --border: 208 209 212; --text-primary: 28 29 32; --text-muted: 100 102 108;
+  --accent: 40 41 45; --secondary: 90 92 98; --hover: 28 29 32;
+  --ic-compute: 70 72 78; --ic-thermal: 200 40 40; --ic-air: 70 72 78; --ic-power: 70 72 78;
+  --ic-storage: 70 72 78; --ic-network: 70 72 78; --ic-security: 200 40 40;
+}
+:root[data-preset="graphite"] body { font-family: 'Montserrat', 'Geist', system-ui, sans-serif; }
+:root[data-preset="graphite"] .font-mono { font-family: 'JetBrains Mono', monospace; }
+:root[data-preset="graphite"] main .bg-surface.border {
+  border-color: transparent; border-radius: 2px;
+  box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.75);
+}
+:root[data-preset="graphite"] main .rounded-xl, :root[data-preset="graphite"] main .rounded-lg, :root[data-preset="graphite"] main .rounded-md { border-radius: 2px; }
+:root[data-preset="graphite"] main h1 { text-transform: uppercase; letter-spacing: 0.2em; font-weight: 800; }
+:root[data-preset="graphite"] main .uppercase.tracking-wide, :root[data-preset="graphite"] main h2 { letter-spacing: 0.18em; font-weight: 700; }
+:root[data-preset="graphite"] .main-sidebar { background: rgb(var(--bg)); border-right-color: rgb(var(--border) / 0.6); }
+:root[data-preset="graphite"] .main-sidebar nav a { text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.75rem; border-radius: 0; }
+:root[data-preset="graphite"] .main-sidebar nav a[class*="page-accent"] {
+  background: transparent; border-color: transparent; color: rgb(var(--text-primary));
+  box-shadow: inset 2px 0 0 rgb(var(--accent));
+}
+:root[data-preset="graphite"] .top-nav a[class*="bg-page-accent"] { background: rgb(var(--hover) / 0.08); color: rgb(var(--text-primary)); border-color: transparent; }
+
+/* ── SLATE ── */
+:root[data-preset="slate"], :root[data-preset="slate"].dark {
+  --bg: 30 35 43; --surface: 40 46 56; --border: 58 66 79; --text-primary: 226 232 240; --text-muted: 139 151 168;
+  --accent: 148 178 214; --secondary: 110 130 160; --hover: 255 255 255;
+  --ic-compute: 148 178 214; --ic-thermal: 214 170 148; --ic-air: 160 200 214; --ic-power: 214 200 148;
+  --ic-storage: 170 164 214; --ic-network: 148 204 190; --ic-security: 214 150 164;
+  --slate-ridge: 255 255 255;
+}
+:root[data-preset="slate"].light {
+  --bg: 226 231 238; --surface: 240 243 247; --border: 203 211 222; --text-primary: 30 38 50; --text-muted: 92 104 122;
+  --accent: 52 84 124; --secondary: 84 104 134; --hover: 30 38 50;
+  --ic-compute: 52 84 124; --ic-thermal: 150 90 60; --ic-air: 50 110 130; --ic-power: 130 110 40;
+  --ic-storage: 90 80 150; --ic-network: 40 120 100; --ic-security: 150 60 80;
+  --slate-ridge: 30 38 50;
+}
+:root[data-preset="slate"] { background-color: rgb(var(--bg)); }
+:root[data-preset="slate"] body { background-color: transparent; font-family: 'Geist', 'Inter', system-ui, sans-serif; }
+:root[data-preset="slate"] .font-mono { font-family: 'JetBrains Mono', monospace; }
+/* силуэт горного хребта внизу окна — едва заметный */
+:root[data-preset="slate"] body::before {
+  content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 46vh; z-index: -1; pointer-events: none;
+  background: rgb(var(--slate-ridge) / 0.045);
+  clip-path: polygon(0 100%, 0 62%, 9% 44%, 15% 55%, 24% 22%, 31% 40%, 38% 30%, 47% 58%, 56% 12%, 63% 34%, 70% 26%, 79% 52%, 88% 36%, 95% 50%, 100% 42%, 100% 100%);
+}
+:root[data-preset="slate"] main .bg-surface.border {
+  border-color: transparent; border-radius: 14px;
+  background-image: linear-gradient(180deg, rgb(var(--hover) / 0.035), rgb(var(--hover) / 0));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 14px 30px -18px rgb(0 0 0 / 0.6);
+}
+:root[data-preset="slate"] .main-sidebar {
+  top: 0.75rem; height: calc(100vh - 1.5rem); margin: 0.75rem 0 0.75rem 0.75rem;
+  border: 0; border-radius: 16px;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 14px 30px -18px rgb(0 0 0 / 0.6);
+}
+
+/* ── BLUEPRINT ── */
+:root[data-preset="blueprint"], :root[data-preset="blueprint"].dark {
+  --bg: 22 24 66; --surface: 34 37 96; --border: 150 158 255; --text-primary: 228 231 255; --text-muted: 160 166 230;
+  --accent: 138 146 255; --secondary: 190 196 255; --hover: 255 255 255;
+  --ic-compute: 190 196 255; --ic-thermal: 190 196 255; --ic-air: 190 196 255; --ic-power: 190 196 255;
+  --ic-storage: 190 196 255; --ic-network: 190 196 255; --ic-security: 190 196 255;
+}
+:root[data-preset="blueprint"].light {
+  --bg: 190 196 245; --surface: 232 235 252; --border: 44 46 122; --text-primary: 30 31 92; --text-muted: 76 79 150;
+  --accent: 91 99 240; --secondary: 44 46 122; --hover: 30 31 92;
+  --ic-compute: 44 46 122; --ic-thermal: 44 46 122; --ic-air: 44 46 122; --ic-power: 44 46 122;
+  --ic-storage: 44 46 122; --ic-network: 44 46 122; --ic-security: 44 46 122;
+}
+:root[data-preset="blueprint"] body { font-family: 'Nunito', 'Geist', system-ui, sans-serif; font-weight: 600; }
+:root[data-preset="blueprint"] .font-mono { font-family: 'JetBrains Mono', monospace; }
+:root[data-preset="blueprint"] .main-sidebar { display: none; }
+:root[data-preset="blueprint"] main .bg-surface.border {
+  border: 2.5px solid rgb(var(--border)); border-radius: 10px;
+  box-shadow: 5px 5px 0 rgb(var(--accent) / 0.55);
+  transition: transform .15s ease, box-shadow .15s ease;
+}
+:root[data-preset="blueprint"] main .bg-surface.border:hover { transform: translate(-1px, -1px); box-shadow: 7px 7px 0 rgb(var(--accent) / 0.55); }
+:root[data-preset="blueprint"] main .bg-surface .bg-surface.border, :root[data-preset="blueprint"] main .bg-surface .border { box-shadow: none; }
+:root[data-preset="blueprint"] .lucide { stroke-width: 2.5; }
+:root[data-preset="blueprint"] .top-nav {
+  border: 2.5px solid rgb(var(--border)); border-radius: 12px; background: rgb(var(--surface));
+  backdrop-filter: none; -webkit-backdrop-filter: none; box-shadow: 5px 5px 0 rgb(var(--accent) / 0.55);
+}
+:root[data-preset="blueprint"] .top-nav a { border-radius: 8px; }
+:root[data-preset="blueprint"] .top-nav a[class*="bg-page-accent"] { background: rgb(var(--accent)); color: #fff; border-color: rgb(var(--border)); }
+
+/* ── Таблицы: крайние ячейки не прилипают к краю строки (у подсвеченных строк текст иначе стоит вплотную к границе) ── */
+main table th:first-child, main table td:first-child { padding-left: 0.75rem; }
+main table th:last-child, main table td:last-child { padding-right: 0.75rem; }
+
+
+/* ── Цвета рядов на графиках (lib/chartColors.ts). Свой набор у каждой палитры и оформления; чего набор не задаёт —
+   берётся из набора по умолчанию. Ниже же — подписи состояний для светлой темы: жёлтый и красный «400» на светлом
+   фоне не читаются, поэтому там они темнее. ── */
+:root { --chart-1: #00e5a0; --chart-2: #0084ff; --chart-3: #f59e0b; --chart-4: #a855f7; --chart-5: #ef4444; --chart-6: #06b6d4; --chart-7: #ec4899; --chart-8: #84cc16; --chart-9: #14b8a6; --chart-10: #f97316; --chart-11: #94a3b8; --chart-12: #fde047; }
+[data-palette="catppuccin"] { --chart-1: #cba6f7; --chart-2: #89b4fa; --chart-3: #a6e3a1; --chart-4: #fab387; --chart-5: #f38ba8; --chart-6: #94e2d5; --chart-7: #f5c2e7; --chart-8: #f9e2af; }
+[data-palette="tokyonight"] { --chart-1: #7aa2f7; --chart-2: #bb9af7; --chart-3: #9ece6a; --chart-4: #e0af68; --chart-5: #f7768e; --chart-6: #7dcfff; --chart-7: #ff9e64; --chart-8: #73daca; }
+[data-palette="nord"] { --chart-1: #88c0d0; --chart-2: #81a1c1; --chart-3: #a3be8c; --chart-4: #ebcb8b; --chart-5: #bf616a; --chart-6: #8fbcbb; --chart-7: #b48ead; --chart-8: #d08770; }
+[data-palette="gruvbox"] { --chart-1: #fabd2f; --chart-2: #83a598; --chart-3: #b8bb26; --chart-4: #fe8019; --chart-5: #fb4934; --chart-6: #8ec07c; --chart-7: #d3869b; --chart-8: #d79921; }
+[data-palette="dracula"] { --chart-1: #bd93f9; --chart-2: #ff79c6; --chart-3: #50fa7b; --chart-4: #ffb86c; --chart-5: #ff5555; --chart-6: #8be9fd; --chart-7: #f1fa8c; --chart-8: #6272a4; }
+[data-palette="rosepine"] { --chart-1: #ebbcba; --chart-2: #c4a7e7; --chart-3: #9ccfd8; --chart-4: #f6c177; --chart-5: #eb6f92; --chart-6: #31748f; --chart-7: #e0def4; --chart-8: #908caa; }
+:root[data-preset="japan"] { --chart-1: #c8341f; --chart-2: #264a6e; --chart-3: #b5892b; --chart-4: #5d7a4a; --chart-5: #8a4f7d; --chart-6: #3f8f8a; --chart-7: #d98a5f; --chart-8: #7a6f5d; }
+:root[data-preset="japan"].dark { --chart-1: #e8573f; --chart-2: #7fa3c7; --chart-3: #d9b25a; --chart-4: #8fb07a; --chart-5: #c08ab4; --chart-6: #6fc0ba; --chart-7: #e8a583; --chart-8: #a39a88; }
+:root[data-preset="aurora"] { --chart-1: #a78bfa; --chart-2: #f472b6; --chart-3: #818cf8; --chart-4: #e879f9; --chart-5: #c084fc; --chart-6: #fb7185; --chart-7: #7dd3fc; --chart-8: #d8b4fe; }
+:root[data-preset="graphite"] { --chart-1: #f2f2f2; --chart-2: #b9bbc0; --chart-3: #8a8d93; --chart-4: #d6d7da; --chart-5: #6f7278; --chart-6: #a3a5ab; --chart-7: #e1463f; --chart-8: #55585e; }
+:root[data-preset="graphite"].light { --chart-1: #1c1d20; --chart-2: #55585e; --chart-3: #8a8d93; --chart-4: #3a3c41; --chart-5: #a3a5ab; --chart-6: #6f7278; --chart-7: #c82828; --chart-8: #b9bbc0; }
+:root[data-preset="slate"] { --chart-1: #94b2d6; --chart-2: #94ccbe; --chart-3: #d6c894; --chart-4: #aaa4d6; --chart-5: #d696a4; --chart-6: #a0c8d6; --chart-7: #d6aa94; --chart-8: #8b97a8; }
+:root[data-preset="blueprint"] { --chart-1: #8a92ff; --chart-2: #5fd0c5; --chart-3: #ffb86b; --chart-4: #ff8fb3; --chart-5: #b79bff; --chart-6: #7fd47f; --chart-7: #ffd866; --chart-8: #bec4ff; }
+:root[data-preset="blueprint"].light { --chart-1: #5b63f0; --chart-2: #1f9e92; --chart-3: #d9822b; --chart-4: #d64f7f; --chart-5: #7d57d6; --chart-6: #3f9e3f; --chart-7: #b8960c; --chart-8: #2c2e7a; }
+
+.light .text-yellow-400, .light .text-yellow-300 { color: #a16207; }
+.light .text-red-400, .light .text-red-300 { color: #b91c1c; }
+.light .text-amber-200, .light .text-amber-300 { color: #b45309; }
+.light .border-yellow-400\/40 { border-color: rgb(161 98 7 / 0.5); }
+.light .border-red-400\/40, .light .border-red-400\/50 { border-color: rgb(185 28 28 / 0.5); }
+
+
+/* ── Цвета состояний (хорошо / внимание / плохо) для мест, где цвет задаётся в коде (style, графики, терминал) ── */
+:root, .dark { --c-ok: 74 222 128; --c-warn: 251 191 36; --c-bad: 248 113 113; }
+.light { --c-ok: 21 128 61; --c-warn: 161 98 7; --c-bad: 185 28 28; }

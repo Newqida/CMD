@@ -1,0 +1,20 @@
+# name: Show uptime + kernel
+# description: Собирает uptime и kernel version с каждого хоста. Read-only.
+---
+- name: Show uptime + kernel
+  hosts: all
+  gather_facts: false
+  tasks:
+    - name: Read /proc/uptime
+      ansible.builtin.command: uptime -p
+      register: up
+      changed_when: false
+
+    - name: Read kernel
+      ansible.builtin.command: uname -r
+      register: krn
+      changed_when: false
+
+    - name: Print
+      ansible.builtin.debug:
+        msg: "{{ inventory_hostname }}: {{ up.stdout }} · kernel {{ krn.stdout }}"

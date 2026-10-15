@@ -1,0 +1,18 @@
+{
+  "id": "generic-switch-24",
+  "kind": "switch",
+  "vendor": "Generic",
+  "model": "Switch 24",
+  "units": 1,
+  "source": "обобщённый шаблон",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE"
+  },
+  "uplinks": {
+    "ports": [],
+    "label": ""
+  },
+  "sfp": []
+}

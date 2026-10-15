@@ -1,0 +1,26 @@
+{
+  "id": "generic-shelf-24",
+  "kind": "shelf",
+  "vendor": "Generic",
+  "model": "JBOD 24 SFF",
+  "units": 2,
+  "source": "обобщённый шаблон: 24 вертикальных отсека в ряд",
+  "front": {
+    "bays": {
+      "count": 24,
+      "cols": 24,
+      "rows": 1,
+      "first": 1,
+      "orientation": "vertical"
+    }
+  },
+  "back": {
+    "fans": 2,
+    "psus": 2,
+    "ioModules": [
+      "A",
+      "B"
+    ],
+    "portsPerModule": 2
+  }
+}

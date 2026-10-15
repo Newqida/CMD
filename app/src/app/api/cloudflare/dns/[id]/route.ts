@@ -13,7 +13,7 @@ async function requireAdmin(): Promise<boolean> {
 
 // PATCH  /api/cloudflare/dns/[id] — admin-only. Partial update.
 // DELETE /api/cloudflare/dns/[id] — admin-only. id — Cloudflare record ID
-// (не human-readable name!), берётся из GET listDnsRecords response.
+// (not the human-readable name!), taken from the GET listDnsRecords response.
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   if (!await requireAdmin()) {

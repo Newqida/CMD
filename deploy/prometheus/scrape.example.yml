@@ -1,18 +1,18 @@
-# Что CMD ожидает найти в Prometheus. Добавьте нужные задания в свой prometheus.yml (секция scrape_configs).
-# Имена job важны там, где это отмечено; instance сервера указывается в site.json → rack[].metrics.instance.
+# What CMD expects to find in Prometheus. Add the jobs you need to your prometheus.yml (scrape_configs section).
+# Job names matter where noted; the server instance goes into site.json → rack[].metrics.instance.
 scrape_configs:
-  - job_name: node                     # node_exporter сервера и шлюза (+ textfile: homelab_enclosure_*, homelab_switch_*, homelab_flow_*)
+  - job_name: node                     # node_exporter of the server and the gateway (+ textfile: homelab_enclosure_*, homelab_switch_*, homelab_flow_*)
     static_configs:
       - targets: ['SERVER_IP:9100']
         labels: { instance: 'NODE_EXPORTER_INSTANCE' }
       - targets: ['GATEWAY_IP:9100']
-  - job_name: pve                      # prometheus-pve-exporter — гости Proxmox
+  - job_name: pve                      # prometheus-pve-exporter — Proxmox containers and VMs
     static_configs: [{ targets: ['SERVER_IP:9221'] }]
-  - job_name: ipmi                     # ipmi_exporter — модуль ipmi (имя job → site.json rack[].metrics.ipmiJob)
+  - job_name: ipmi                     # ipmi_exporter — ipmi module (job name → site.json rack[].metrics.ipmiJob)
     static_configs: [{ targets: ['SERVER_IP:9290'] }]
-  - job_name: smartctl                 # smartctl_exporter — модуль smart
+  - job_name: smartctl                 # smartctl_exporter — smart module
     static_configs: [{ targets: ['SERVER_IP:9633'] }]
-  - job_name: blackbox-icmp            # blackbox_exporter — модуль probes (имя job обязательно такое)
+  - job_name: blackbox-icmp            # blackbox_exporter — probes module (the job name must be exactly this)
     metrics_path: /probe
     params: { module: [icmp] }
     static_configs: [{ targets: ['ROUTER_IP', 'SWITCH_IP'] }]
@@ -20,10 +20,10 @@ scrape_configs:
       - { source_labels: [__address__], target_label: __param_target }
       - { source_labels: [__param_target], target_label: instance }
       - { target_label: __address__, replacement: 'BLACKBOX_HOST:9115' }
-  - job_name: nginx                    # nginx-prometheus-exporter на шлюзе — модуль gateway
+  - job_name: nginx                    # nginx-prometheus-exporter on the gateway — gateway module
     static_configs: [{ targets: ['GATEWAY_IP:9113'] }]
-  - job_name: fail2ban                 # fail2ban_exporter на шлюзе — модуль security
+  - job_name: fail2ban                 # fail2ban_exporter on the gateway — security module
     static_configs: [{ targets: ['GATEWAY_IP:9191'] }]
-  - job_name: cmd                      # сам CMD: метрики коллекторов
+  - job_name: cmd                      # CMD itself: collector metrics
     metrics_path: /api/metrics
     static_configs: [{ targets: ['CMD_IP:CMD_PORT'] }]

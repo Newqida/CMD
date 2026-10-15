@@ -20,9 +20,9 @@ services:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
     healthcheck:
-      # SELECT 1 через psql вместо pg_isready: реальная проверка что БД отвечает на запросы.
-      # pg_isready только пингует порт — БД может быть corrupted/без места на диске и всё равно "ready".
-      # $$ экранирует переменную от compose-substitution (compose видит $$ → передаёт $ в shell контейнера).
+      # SELECT 1 through psql instead of pg_isready: a real check that the database answers queries.
+      # pg_isready only pings the port — the database may be corrupted / out of disk and still "ready".
+      # $$ escapes the variable from compose substitution (compose sees $$ → passes $ to the container shell).
       test: ["CMD-SHELL", "psql -U $${POSTGRES_USER} -d $${POSTGRES_DB} -tAc 'SELECT 1' | grep -q '^1$$' || exit 1"]
       interval: 10s
       timeout: 5s
@@ -37,10 +37,10 @@ services:
     restart: unless-stopped
     networks:
       - cc-network
-    # Разрешаем non-root user'ам SOCK_DGRAM ping (iputils). Network-namespaced
-    # sysctl — не влияет на CMD host. Diapason `0 65534` покрывает `nogroup`
-    # (65533) под которым бежит nextjs. Не даёт CAP_NET_RAW и не suid-нит
-    # бинарник — просто разрешает kernel ping API для указанного gid range.
+    # Allow non-root users SOCK_DGRAM ping (iputils). A network-namespaced
+    # sysctl — does not affect the CMD host. The range `0 65534` covers `nogroup`
+    # (65533) that nextjs runs as. It grants no CAP_NET_RAW and does not suid
+    # the binary — it only allows the kernel ping API for the given gid range.
     sysctls:
       - net.ipv4.ping_group_range=0 65534
     depends_on:
@@ -59,63 +59,63 @@ services:
       # Power management token (CMDPower role: VM.Audit+VM.PowerMgmt)
       PROXMOX_POWER_TOKEN_ID: ${PROXMOX_POWER_TOKEN_ID:-}
       PROXMOX_POWER_TOKEN_SECRET: ${PROXMOX_POWER_TOKEN_SECRET:-}
-      # Вход в Prometheus, если он закрыт паролем (basic auth); пусто — без входа
+      # Prometheus login, if it requires a password (basic auth); empty — no login
       PROMETHEUS_USER: ${PROMETHEUS_USER:-}
       PROMETHEUS_PASSWORD: ${PROMETHEUS_PASSWORD:-}
       LOGIN_MAX_FAILS: ${LOGIN_MAX_FAILS:-5}
       LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
       ADMIN_USERNAME: ${ADMIN_USERNAME}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-      # iDRAC IPMI (out-of-band) — /api/hardware ходит на BMC через UDP 623
+      # BMC IPMI (out-of-band) — /api/hardware talks to the BMC over UDP 623
       IDRAC_HOST: ${IDRAC_HOST:-}
       IDRAC_USER: ${IDRAC_USER:-}
       IDRAC_PASSWORD: ${IDRAC_PASSWORD:-}
-      # Передаём POSTGRES_USER/PASSWORD/DB внутрь app для backup.sh (pg_dump читает их из env).
-      # DATABASE_URL остаётся для Prisma (она парсит URL).
+      # Pass POSTGRES_USER/PASSWORD/DB into the app for backup.sh (pg_dump reads them from env).
+      # DATABASE_URL stays for Prisma (it parses the URL).
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
-      # Bearer token для /api/sync/snapshot POST (host script → CMD).
-      # Пустая строка = endpoint отклоняет все POST с 401 (fail-closed).
+      # Bearer token for POST /api/sync/snapshot (host script → CMD).
+      # An empty string = the endpoint rejects every POST with 401 (fail-closed).
       CMD_SYNC_TOKEN: ${CMD_SYNC_TOKEN:-}
-      # Cloudflare API v4 — для /dns page. Scope: Zone:DNS:Edit + Zone:Zone:Read.
-      # Без токена endpoints возвращают {configured:false, hint:...} — UI показывает setup guide.
+      # Cloudflare API v4 — for the DNS page. Scope: Zone:DNS:Edit + Zone:Zone:Read.
+      # Without a token the endpoints return {configured:false, hint:...} — the UI shows a setup guide.
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
       CLOUDFLARE_ZONE_ID:   ${CLOUDFLARE_ZONE_ID:-}
-      # ZeroTier Central API — коллектор slow.zerotier (бывший aggregator aggregator).
+      # ZeroTier Central API — the slow.zerotier collector.
       ZEROTIER_API_TOKEN: ${ZEROTIER_API_TOKEN:-}
       ZEROTIER_NETWORK_ID: ${ZEROTIER_NETWORK_ID:-}
-      # Docs/Wiki файлбраузер: корень + writable top-level каталоги.
-      # список машин для страницы Terminal (тот же, что у cc-terminal)
+      # Docs/Wiki file browser: root + writable top-level folders.
+      # machine list for the Terminal page (the same one cc-terminal gets)
       TERMINAL_ALLOWED_HOSTS: ${TERMINAL_ALLOWED_HOSTS:-}
       WIKI_FS_ROOT: /data/wiki
       WIKI_FS_WRITABLE: ${WIKI_FS_WRITABLE:-notes}
     volumes:
-      # Резервные копии БД (pg_dump). Путь на машине с Docker — CMD_BACKUP_DIR в .env.
+      # Database backups (pg_dump). The path on the Docker host — CMD_BACKUP_DIR in .env.
       - ${CMD_BACKUP_DIR:-./data/backups}:/backups
-      # Раздел Docs: дерево файлов. Дополнительные каталоги площадки монтируются в docker-compose.override.yml
-      # внутрь /data/wiki/<имя>; какие из них доступны на запись — WIKI_FS_WRITABLE в .env.
+      # Docs section: the file tree. Extra site folders are mounted in docker-compose.override.yml
+      # into /data/wiki/<name>; which of them are writable — WIKI_FS_WRITABLE in .env.
       - ${CMD_DOCS_DIR:-./data/docs}:/data/wiki
-      # SSH ключ (host-shutdown) для /api/host/shutdown — cc-app -> Proxmox root@<host>
-      # с allowlist через /usr/local/bin/cc-host-cmd. Только read.
+      # SSH key (host-shutdown) for /api/host/shutdown — cc-app -> Proxmox root@<host>
+      # with an allowlist through /usr/local/bin/cc-host-cmd. Read-only.
       - ./host-shutdown-key:/host-shutdown-key:ro
-      # SSH ключ для Ansible (переиспользуем terminal-keys — тот же key уже разложен
-      # в authorized_keys на шлюз и Proxmox через cc-terminal).
+      # SSH key for Ansible (reuses terminal-keys — the same key is already in
+      # authorized_keys on the target hosts).
       - ./terminal-keys:/ansible-keys:ro
-      # SSH ключ для /firewall (cc-app -> шлюз root@<host> с forced-command
+      # SSH key for /firewall (cc-app -> gateway root@<host> with a forced command
       # /usr/local/bin/cc-firewall-cmd). Allowlist: list, scripts, banlist-{get,add,remove}.
-      # Только read-only на банлист, произвольный shell невозможен.
+      # Read-only on the banlist, an arbitrary shell is impossible.
       - ./firewall-key:/firewall-key:ro
-      # inventory.json (топология из Proxmox, scripts/audit.sh) и site.json (описание площадки) монтируются
-      # в docker-compose.override.yml — его создаёт install.sh.
+      # inventory.json (topology from Proxmox, scripts/audit.sh) and site.json (site description) are mounted
+      # in docker-compose.override.yml — install.sh creates it.
     healthcheck:
-      # 127.0.0.1 а НЕ localhost: BusyBox wget в alpine резолвит localhost в IPv6 [::1],
-      # а Next.js standalone server слушает только IPv4 (HOSTNAME=0.0.0.0) -> Connection refused.
+      # 127.0.0.1 and NOT localhost: BusyBox wget in alpine resolves localhost to IPv6 [::1],
+      # while the Next.js standalone server listens on IPv4 only (HOSTNAME=0.0.0.0) -> Connection refused.
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
       interval: 15s
       timeout: 5s
       retries: 5
-      # 90s: prisma db push (10-25s) + Next.js standalone boot (~5s) + запас
+      # 90s: prisma db push (10-25s) + Next.js standalone boot (~5s) + margin
       start_period: 90s
 
   terminal:
@@ -127,27 +127,27 @@ services:
     networks:
       - cc-network
     environment:
-      # NEXTAUTH_SECRET разделён с app — нужно чтобы верифицировать JWE session cookie
+      # NEXTAUTH_SECRET is shared with the app — needed to verify the JWE session cookie
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
-      # Whitelist хостов для SSH — защита от подмены host параметра клиентом.
-      # Формат: name:host:port через запятую. Порт опционален (default 22).
+      # SSH host whitelist — protects against the client substituting the host parameter.
+      # Format: name:host:port, comma-separated. The port is optional (default 22).
       ALLOWED_HOSTS: ${TERMINAL_ALLOWED_HOSTS:-}
       SSH_USER: ${TERMINAL_SSH_USER:-root}
       TERMINAL_PORT: 3001
-      # Whitelist docker containers для /ws/logs stream. Только эти можно
-      # tail'ить через UI — защита от произвольного чтения docker logs.
+      # Whitelist of docker containers for the /ws/logs stream. Only these can
+      # be tailed from the UI — protects against reading arbitrary docker logs.
       ALLOWED_CONTAINERS: ${TERMINAL_ALLOWED_CONTAINERS:-cc-app,cc-postgres,cc-nginx,cc-terminal}
     volumes:
-      # Read-only mount SSH-ключа. Приватный ключ живёт на хосте в
+      # Read-only mount of the SSH key. The private key lives on the host in
       # /opt/command-center/terminal-keys/id_ed25519 (perms 600).
-      # Public part надо разложить в authorized_keys каждого целевого хоста.
+      # The public part must be in authorized_keys of every target host.
       - ./terminal-keys:/keys:ro
-      # Docker socket read-only — для GET /containers/{id}/logs?follow=1.
-      # UNIX socket с :ro НЕ гарантирует блокирование write ops (docker daemon
-      # решает по API method, не по файловым правам сокета), поэтому реальная
-      # защита — whitelist ALLOWED_CONTAINERS + server.js использует ТОЛЬКО
-      # logs endpoint. Если понадобится defense-in-depth — вынести чтение
-      # логов через отдельный сервис (docker-socket-proxy).
+      # Docker socket read-only — for GET /containers/{id}/logs?follow=1.
+      # A UNIX socket with :ro does NOT guarantee that write operations are blocked (the docker daemon
+      # decides by API method, not by the socket file permissions), so the real
+      # protection is the ALLOWED_CONTAINERS whitelist + server.js uses ONLY the
+      # logs endpoint. For defense in depth move log reading
+      # into a separate service (docker-socket-proxy).
       - /var/run/docker.sock:/var/run/docker.sock:ro
     healthcheck:
       test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3001/health"]

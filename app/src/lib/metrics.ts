@@ -1,16 +1,16 @@
-// Prometheus exporter для cc-app.
+// Prometheus exporter for cc-app.
 //
-// Экспозит:
+// Exposes:
 //   - Node.js process metrics (CPU, RAM, GC, event loop lag) — collectDefaultMetrics
 //   - cmd_http_request_duration_seconds{method,route,status} — Histogram
 //   - cmd_http_requests_total{method,route,status}           — Counter
 //   - cmd_proxmox_request_duration_seconds{endpoint,status}  — Histogram (axios interceptor)
 //   - cmd_prometheus_query_duration_seconds{kind,status}     — Histogram (axios interceptor)
 //
-// Singleton Registry через `globalThis` guard — иначе hot-reload / duplicate imports
-// в Next.js dev mode дублируют регистрацию и prom-client бросает.
+// Singleton Registry through a `globalThis` guard — otherwise hot reload / duplicate imports
+// in Next.js dev mode register twice and prom-client throws.
 //
-// Использование в route handlers: `export const GET = withMetrics('/api/foo', handler)`.
+// Usage in route handlers: `export const GET = withMetrics('/api/foo', handler)`.
 
 import { Registry, collectDefaultMetrics, Counter, Gauge, Histogram } from 'prom-client'
 import type { NextRequest } from 'next/server'
@@ -65,7 +65,7 @@ function createMetrics(): MetricsBundle {
     registers: [registry],
   })
 
-  // ---- SPOT (aggStore SSE) метрики ----
+  // ---- SSE (aggStore) metrics ----
   const sseActive = new Gauge({
     name: 'cmd_agg_sse_active_connections',
     help: 'Active SSE clients on /api/agg/stream (grouped by level)',
@@ -84,7 +84,7 @@ function createMetrics(): MetricsBundle {
     labelNames: ['level'],
     registers: [registry],
   })
-  // Коллекторы внутри cc-app (бывший aggregator aggregator). status=ok|error.
+  // Collectors inside cc-app. status=ok|error.
   const collectorRun = new Histogram({
     name: 'cmd_collector_run_seconds',
     help: 'Duration of in-process collector runs , status=ok|error',
@@ -93,7 +93,7 @@ function createMetrics(): MetricsBundle {
     registers: [registry],
   })
 
-  // Что коллектор normal.hardware нашёл по каждому устройству из rack — видно, если запись rack не сошлась с метриками.
+  // What the normal.hardware collector found for every rack device — shows when a rack entry did not match the metrics.
   const hardwareItems = new Gauge({
     name: 'cmd_hardware_items',
     help: 'Items found per rack device by the hardware collector (bays, disks, ports, nics, fans, psus, sas_ports)',
@@ -136,7 +136,7 @@ export function withMetrics<C>(route: string, handler: Handler<C>): Handler<C> {
   }
 }
 
-// ---- Axios helper — вызывается из interceptor ------------------------------
+// ---- Axios helper — called from the interceptor ------------------------------
 
 export function observeProxmox(endpoint: string, status: number, seconds: number): void {
   metrics.proxmoxDuration.observe({ endpoint, status: String(status) }, seconds)
@@ -148,7 +148,7 @@ export function observePrometheusQuery(kind: 'instant' | 'range', status: number
 
 // ---- SPOT / SSE observers ---------------------------------------------------
 
-/** Вызывается когда SSE-клиент подключается (200 outcome) или получает 429/500 (rejected). */
+/** Called when an SSE client connects (200 outcome) or gets 429/500 (rejected). */
 export function observeSseOpen(level: string, outcome: 'opened' | 'rejected'): void {
   metrics.sseTotal.inc({ level, outcome })
   if (outcome === 'opened') metrics.sseActive.inc({ level })

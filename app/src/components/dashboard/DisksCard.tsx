@@ -1,7 +1,7 @@
 'use client'
 
-// Диски · SMART — 2 SSD системного RAID (PERC 6/i) + 9 дисков полки полка (ZFS pool).
-// Данные — коллектор normal.smart (smartctl_exporter, метка disk_role). Подробно — Grafana «SMART».
+// Disks · SMART — the system RAID disks + the shelf disks (ZFS pool).
+// Data — the normal.smart collector (smartctl_exporter, disk_role label). Details — Grafana "SMART".
 
 import { HardDrive } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -13,7 +13,7 @@ import DataStatus from '@/components/DataStatus'
 import { roleKey } from '@/lib/disk-role'
 import type { SmartSnapshot, SmartDisk } from '@/lib/collect/collectors/monitoring'
 
-// Диск «требует внимания»: SMART FAIL, ресурс SSD < 20%, неисправимые/ожидающие > 0, переназначенные > 0.
+// A disk "needs attention": SMART FAIL, SSD life < 20%, uncorrectable/pending > 0, reallocated > 0.
 function problems(d: SmartDisk): boolean {
   return !d.smartOk || (d.wearLeftPct !== null && d.wearLeftPct < 20) || (d.uncorrectable ?? 0) > 0
     || (d.pending ?? 0) > 0 || (d.reallocated ?? 0) > 0
@@ -29,7 +29,7 @@ type ColKey = 'role' | 'model' | 'protocol' | 'smart' | 'wear' | 'temp' | 'hours
 const COLS: { key: ColKey }[] = [
   { key: 'role' }, { key: 'model' }, { key: 'protocol' }, { key: 'smart' }, { key: 'wear' }, { key: 'temp' }, { key: 'hours' }, { key: 'realloc' }, { key: 'uncorr' }, { key: 'crc' },
 ]
-// «pool: raidz1 HDD» → «pool»; у метки без имени пула (системный RAID) группа не показывается
+// "pool: raidz1 HDD" → "pool"; a label without a pool name (system RAID) shows no group
 function roleGroup(role: string): string {
   const head = role.includes(':') ? role.split(':')[0].trim() : ''
   return /^[\x20-\x7e]+$/.test(head) ? head : ''
@@ -41,7 +41,7 @@ export default function DisksCard() {
   const tr = useTranslations('infrastructure.hw')
   const status = useAggEntry<SmartSnapshot>('normal.smart')
   const data = status.data && 'disks' in status.data ? status.data : null
-  // подпись системных дисков — из site.json → rack[].raid (название контроллера и уровень RAID)
+  // caption of the system disks — from site.json → rack[].raid (controller name and RAID level)
   const sysRaid = useInventory()?.rack?.find(r => r.raid)?.raid
   const [sort, setSort] = useState<{ key: ColKey; desc: boolean }>({ key: 'role', desc: false })
   const sorted = useMemo(() => {

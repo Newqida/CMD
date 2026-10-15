@@ -68,7 +68,7 @@ export default function InventoryView() {
       const j = await res.json()
       setHosts(j.hosts ?? [])
       setErr(null)
-      // Auto-select первый если ничего не выбрано.
+      // Auto-select the first one if nothing is selected.
       if (!selected && j.hosts?.length) setSelected(j.hosts[0].hostname)
     } catch (e) {
       setErr((e as Error).message)
@@ -168,8 +168,8 @@ ssh gateway 'ssh proxmox /usr/local/bin/sync-to-cmd.sh --dry-run'`}</pre>
         </button>
       </div>
 
-      {/* Diff view — сравнение с предыдущим (previous → latest). Только если
-          есть история минимум 2 snapshots. */}
+      {/* Diff view — comparison with the previous snapshot (previous → latest). Only when
+          there are at least 2 snapshots. */}
       {selected && <DiffPanel host={selected} />}
 
       {/* Snapshot detail */}
@@ -183,7 +183,7 @@ ssh gateway 'ssh proxmox /usr/local/bin/sync-to-cmd.sh --dry-run'`}</pre>
 }
 
 // ---------------------------------------------------------------------------
-// DiffPanel — previous → latest snapshot diff. Свёрнут если 0 изменений.
+// DiffPanel — previous → latest snapshot diff. Collapsed when there are 0 changes.
 // ---------------------------------------------------------------------------
 
 interface DiffResp {
@@ -215,7 +215,7 @@ function DiffPanel({ host }: { host: string }) {
   const [fromKey, setFromKey] = useState<string>('previous')  // 'previous' | ISO ts
   const [toKey,   setToKey]   = useState<string>('latest')    // 'latest'   | ISO ts
 
-  // Загружаем список исторических snapshots для селекторов.
+  // Load the list of historical snapshots for the selectors.
   useEffect(() => {
     let cancelled = false
     setHistory([])
@@ -263,12 +263,12 @@ function DiffPanel({ host }: { host: string }) {
       </div>
     )
   }
-  if (!diff && history.length < 2) return null  // Меньше 2 snapshots — сравнивать нечего
+  if (!diff && history.length < 2) return null  // fewer than 2 snapshots — nothing to compare
 
   const nothing = diff ? diff.totalChanges === 0 : true
   const tone = nothing ? 'border-border' : 'border-accent/40'
 
-  // Опции для селекторов. 'previous'/'latest' — spec-labels; остальное — timestamped.
+  // Selector options. 'previous'/'latest' are special labels; the rest are timestamps.
   const fromOptions: Array<{ v: string; l: string }> = [
     { v: 'previous', l: tu('inv.previous') },
     ...history.map(h => ({ v: h.timestamp, l: new Date(h.timestamp).toLocaleString() })),
@@ -434,10 +434,10 @@ function DiffRow({ icon, label, tone, items }: {
   )
 }
 
-// Инвентарь показывает только то, чего нет на других страницах: «паспорт» хоста (версии, модели),
-// серийные номера дисков, MAC-адреса интерфейсов и список установленного ПО (сервисы systemd, образы Docker).
-// Живые показатели (аптайм, нагрузка, занятая память, состояние пулов, статусы гостей) убраны —
-// они есть на Dashboard и Infrastructure. Что изменилось между снимками — DiffPanel выше.
+// The inventory shows only what other pages do not: the host "passport" (versions, models),
+// disk serial numbers, interface MAC addresses and installed software (systemd services, Docker images).
+// Live values (uptime, load, memory use, pool state, CT/VM status) were removed —
+// they are on Dashboard and Infrastructure. What changed between snapshots — DiffPanel above.
 function SnapshotDetail({ snap }: { snap: Snapshot }) {
   const tu = useTranslations('ui')
   const [q, setQ] = useState('')
@@ -447,7 +447,7 @@ function SnapshotDetail({ snap }: { snap: Snapshot }) {
   const th = 'text-left font-normal text-text-muted/70 pb-1.5 pr-3'
   return (
     <div className="space-y-4">
-      {/* паспорт */}
+      {/* passport */}
       <Section title={tu('inv.passport')} icon={<Server size={13} />}>
         <Grid>
           <Kv k="Hostname" v={snap.host.hostname} />
@@ -460,7 +460,7 @@ function SnapshotDetail({ snap }: { snap: Snapshot }) {
       </Section>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        {/* диски: модель и серийный номер — пригодится при замене и гарантии */}
+        {/* disks: model and serial number — useful for replacement and warranty */}
         <Section title={tu('inv.disksN', { n: disks.length })} icon={<HardDrive size={13} />}>
           <div className="overflow-x-auto">
             <table className="w-full text-xs font-mono">
@@ -482,7 +482,7 @@ function SnapshotDetail({ snap }: { snap: Snapshot }) {
           </div>
         </Section>
 
-        {/* сетевые интерфейсы: MAC и MTU */}
+        {/* network interfaces: MAC and MTU */}
         <Section title={tu('inv.ifacesN', { n: snap.network.interfaces.length })} icon={<Network size={13} />}>
           <div className="overflow-x-auto">
             <table className="w-full text-xs font-mono">
@@ -504,7 +504,7 @@ function SnapshotDetail({ snap }: { snap: Snapshot }) {
         </Section>
       </div>
 
-      {/* установленное ПО */}
+      {/* installed software */}
       <Section title={tu('inv.svcN', { n: snap.services.systemdEnabled.length })} icon={<Package size={13} />}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder={tu('inv.search')}
           className="mb-3 w-full max-w-xs rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted/50 focus:border-accent/60 focus:outline-none" />

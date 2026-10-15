@@ -1,7 +1,7 @@
 'use client'
 
-// Машины веб-терминала и журнал сессий (только admin). Список и добавление — /api/terminal/hosts.
-// Новая машина начинает работать в терминале в течение 30 секунд: мост сам перечитывает список.
+// Web terminal machines and the session log (admin only). List and add — /api/terminal/hosts.
+// A new machine starts working in the terminal within 30 seconds: the bridge re-reads the list itself.
 
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'

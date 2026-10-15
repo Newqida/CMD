@@ -4,9 +4,9 @@ import { requireRole } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 
-// GET /api/notifications/status — просто говорит есть ли креды в env cc-app.
-// НЕ вернёт сами креды (только boolean). Не проверяет что systemd timer
-// на Proxmox host работает — для этого нужен отдельный SSH туда.
+// GET /api/notifications/status — only says whether credentials are set in the cc-app env.
+// Does NOT return the credentials (boolean only). Does not check that the systemd timer
+// on the Proxmox host works — that would need a separate SSH call.
 export async function GET() {
   const { error } = await requireRole('viewer')
   if (error) return error

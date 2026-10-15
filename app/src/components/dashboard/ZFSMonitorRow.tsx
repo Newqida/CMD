@@ -55,7 +55,7 @@ function formatIOPS(iops: number): string {
   return iops.toFixed(0)
 }
 
-// state → label + color. Node exporter кодирует так же как zpool status.
+// state → label + colour. node_exporter encodes it the same way as zpool status.
 const POOL_STATE: Record<number, { label: string; color: string }> = {
   0: { label: 'ONLINE',   color: 'text-accent border-accent/30 bg-accent/5' },
   1: { label: 'DEGRADED', color: 'text-yellow-400 border-yellow-800 bg-yellow-400/5' },
@@ -176,7 +176,7 @@ export default function ZFSMonitorRow() {
         </div>
       </CardShell>
 
-      {/* ZFS pool — состояние + I/O */}
+      {/* ZFS pool — state + I/O */}
       <CardShell
         icon={<Database size={16} className="ic-storage" />}
         title={t('poolTitle')}

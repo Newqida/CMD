@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { isInternal, listHosts } from '@/lib/terminal/hosts'
 
-// Внутренний обмен с мостом cc-terminal (заголовок x-cmd-internal, см. lib/terminal/hosts.ts):
-//   GET  — список разрешённых машин
+// Internal exchange with the cc-terminal bridge (x-cmd-internal header, see lib/terminal/hosts.ts):
+//   GET  — list of allowed machines
 //   POST — { event: 'start', username, alias, target } → { id }   |   { event: 'end', id }
 export const dynamic = 'force-dynamic'
 

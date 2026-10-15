@@ -1,10 +1,10 @@
-// Сборщики модулей. Один файл — один модуль (имя файла = id из modules.json). Модули enclosure и switch своих
-// сборщиков не имеют: их данные собирает общий сборщик схемы железа (hardware), он сам проверяет, включены ли они.
-// Добавить модуль:
-//   1. строка в modules.json (id, check — PromQL «данные есть», install, env) и имя в MODULES (lib/inventory.ts);
-//   2. функция сбора и файл modules/server/<id>.ts со списком сборщиков; импорт и ключ в BY_MODULE ниже;
-//   3. блок интерфейса читает данные через useAggEntry('<storeKey>') и скрывается, если модуль выключен (useModules);
-//   4. переводы site.mod.gives.<id> на трёх языках; проверка — python3 scripts/check-site.py.
+// Module collectors. One file — one module (file name = id from modules.json). The enclosure and switch modules have
+// no collectors of their own: their data is gathered by the shared hardware diagram collector, which checks whether they are enabled.
+// Adding a module:
+//   1. a line in modules.json (id, check — PromQL "data exists", install, env) and the name in MODULES (lib/inventory.ts);
+//   2. a collect function and the file modules/server/<id>.ts with the collector list; import and key in BY_MODULE below;
+//   3. the UI block reads data through useAggEntry('<storeKey>') and hides when the module is disabled (useModules);
+//   4. translations site.mod.gives.<id> in three languages; check — python3 scripts/check-site.py.
 import type { ModuleName } from '@/lib/inventory'
 import type { ModuleCollector } from './types'
 import ipmi from './ipmi'

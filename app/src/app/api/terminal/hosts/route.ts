@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/auth'
 import { envHosts, listHosts, parseHost } from '@/lib/terminal/hosts'
 
-// Машины веб-терминала (admin): GET — список и последние сессии, POST — добавить машину.
+// Web terminal machines (admin): GET — list and recent sessions, POST — add a machine.
 export const dynamic = 'force-dynamic'
 
 export async function GET() {

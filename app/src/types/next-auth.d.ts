@@ -1,5 +1,5 @@
-// Type augmentation для next-auth Session + JWT
-// Расширяет session.user role/locale/id.
+// Type augmentation for the next-auth Session + JWT
+// Extends session.user with role/locale/id.
 import type { DefaultSession } from 'next-auth'
 
 type Role = 'viewer' | 'editor' | 'admin'

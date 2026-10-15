@@ -14,8 +14,8 @@ export default function ThemeToggle() {
   const { theme, setTheme } = useTheme()
   const [mounted, setMounted] = useState(false)
 
-  // useTheme() возвращает undefined на сервере → чтобы избежать hydration
-  // mismatch, рендерим плейсхолдер до момента mount.
+  // useTheme() returns undefined on the server → to avoid a hydration
+  // mismatch, render a placeholder until mount.
   useEffect(() => setMounted(true), [])
 
   if (!mounted) {

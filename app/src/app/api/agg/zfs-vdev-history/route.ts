@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { fetchZfsVdevHistory, isValidRange, isValidMetric } from '@/lib/collect/zfsVdevHistory'
 
-// /api/agg/zfs-vdev-history?range=1d|7d|14d&metric=bytes|iops — I/O по vdev pool
-// (zfs-vdev-exporter :9134). Shape {data, series, range, metric}, кэш 60s внутри модуля.
+// /api/agg/zfs-vdev-history?range=1d|7d|14d&metric=bytes|iops — I/O per pool vdev
+// (zfs-vdev exporter). Shape {data, series, range, metric}, 60s cache inside the module.
 
 export const dynamic = 'force-dynamic'
 

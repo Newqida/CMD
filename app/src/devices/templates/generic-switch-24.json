@@ -4,7 +4,7 @@
   "vendor": "Generic",
   "model": "Switch 24",
   "units": 1,
-  "source": "обобщённый шаблон",
+  "source": "generic template",
   "ports": {
     "count": 24,
     "block": 12,

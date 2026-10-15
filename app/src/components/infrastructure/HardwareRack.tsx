@@ -1,10 +1,10 @@
 'use client'
 
-// Схема физического железа на /infrastructure: свитч, сервер (спереди/сзади), дисковая полка (спереди/сзади).
-// КАК выглядит модель (число и расположение отсеков, порты, слоты) — шаблон из src/devices/templates;
-// ЧТО стоит на площадке и каким шаблоном рисовать — site.json → rack (см. lib/devices.ts).
-// Устройств каждого вида может быть несколько (rack — список); данные — коллектор normal.hardware. Всё «живое»: индикаторы мигают
-// по реальному трафику/IOPS, вентиляторы крутятся по об/мин. Наведение на элемент → подсказка. Подписи — из словаря.
+// Physical hardware diagram on /infrastructure: switch, server (front/rear), disk shelf (front/rear).
+// HOW a model looks (number and layout of bays, ports, slots) — a template from src/devices/templates;
+// WHAT is installed on the site and which template to draw it with — site.json → rack (see lib/devices.ts).
+// There may be several devices of each kind (rack is a list); data — the normal.hardware collector. Everything is "live": LEDs blink
+// with real traffic/IOPS, fans spin by RPM. Hovering an element → tooltip. Labels come from the dictionary.
 
 import { roleKey } from '@/lib/disk-role'
 import { useCallback, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
@@ -51,7 +51,7 @@ function fmtBytes(b: number | null): string {
 }
 const fmtRate = (bps: number) => `${fmtBytes(bps)}/s`
 
-// активность → период мигания индикатора; ниже порога горит ровно
+// activity → LED blink period; below the threshold it is steadily on
 function blinkStyle(rate: number, idleBelow = 0.2): CSSProperties | undefined {
   if (rate < idleBelow) return undefined
   return { animationDuration: `${Math.min(1.6, Math.max(0.09, 1.2 / Math.sqrt(rate))).toFixed(2)}s` }
@@ -113,7 +113,7 @@ function DiskTip({ d, t, shared }: { d: HwDisk; t: T; shared?: boolean }) {
   )
 }
 
-// ── отсек с салазками ──
+// ── bay with a drive caddy ──
 function Bay({ b, t, hover, vertical, shared }: { b: HwBay; t: T; hover: Hover; vertical: boolean; shared?: boolean }) {
   const d = b.disk
   const size = vertical ? 'h-[96px] flex-1 min-w-[18px]' : 'h-[36px] w-full'
@@ -148,7 +148,7 @@ function Bay({ b, t, hover, vertical, shared }: { b: HwBay; t: T; hover: Hover; 
         style={{ backgroundImage: 'radial-gradient(circle, #8b949e 0.7px, transparent 0.9px)', backgroundSize: '4px 4px' }}
       />
       <span className={`absolute font-mono text-[8px] text-text-muted ${vertical ? 'bottom-[7px] left-1/2 -translate-x-1/2' : 'left-[9px] top-1/2 -translate-y-1/2'}`}>{b.bay}</span>
-      {/* перестроение RAID: жёлтая полоса-прогресс и процент */}
+      {/* RAID rebuild: a yellow progress bar and percentage */}
       {d.raidState === 'rebuild' && <>
         <span className="absolute left-0 bottom-0 h-[3px] bg-yellow-400/80" style={{ width: `${d.rebuildPct ?? 0}%` }} />
         <span className="absolute right-[22px] top-1/2 -translate-y-1/2 font-mono text-[9px] text-yellow-300">{d.rebuildPct ?? 0}%</span>
@@ -157,7 +157,7 @@ function Bay({ b, t, hover, vertical, shared }: { b: HwBay; t: T; hover: Hover; 
   )
 }
 
-// ── RJ-45 / порт на панели ──
+// ── RJ-45 / panel port ──
 function Jack({ up, activity, label, tip, hover, wide, tone, big, lost }: {
   up: boolean | null; activity: number; label: string; tip: ReactNode; hover: Hover; wide?: boolean; tone?: string; big?: boolean; lost?: boolean
 }) {
@@ -186,7 +186,7 @@ function PanelLabel({ children }: { children: ReactNode }) {
   return <span className="text-[9px] uppercase tracking-widest text-text-muted/60">{children}</span>
 }
 
-// ── блок питания (задняя панель) ──
+// ── power supply (rear panel) ──
 function Psu({ title, health, value, tip, hover }: { title: string; health: Health; value: string; tip: ReactNode; hover: Hover }) {
   return (
     <div {...hover(tip)} className={`flex-1 min-h-[62px] rounded-[3px] border ${health === 'bad' ? 'border-red-400/70' : 'border-[#4b5563]'} bg-[#12161b] p-2 flex flex-col justify-between gap-1 cursor-default hover:border-accent/60 transition-colors`}>
@@ -196,9 +196,9 @@ function Psu({ title, health, value, tip, hover }: { title: string; health: Heal
         <span className={`ml-auto font-mono text-[13px] font-medium ${HEALTH_TEXT[health]}`}>{value}</span>
       </div>
       <div className="flex items-end justify-between gap-2">
-        {/* решётка вентилятора блока питания */}
+        {/* power supply fan grille */}
         <span className="h-9 w-9 shrink-0 rounded-full border border-[#4b5563]" style={{ backgroundImage: 'radial-gradient(circle, #4b5563 1.1px, transparent 1.4px)', backgroundSize: '5px 5px' }} />
-        {/* разъём питания C14 */}
+        {/* C14 power inlet */}
         <span className="h-[22px] w-[34px] rounded-[3px] border border-[#4b5563] bg-black/70 flex items-center justify-center gap-[4px]">
           <span className="h-[8px] w-[2px] bg-[#4b5563]" /><span className="h-[8px] w-[2px] bg-[#4b5563] -translate-y-[2px]" /><span className="h-[8px] w-[2px] bg-[#4b5563]" />
         </span>
@@ -207,7 +207,7 @@ function Psu({ title, health, value, tip, hover }: { title: string; health: Heal
   )
 }
 
-// подпись устройства над корпусом: имя, краткие показатели, сторона
+// device caption above the chassis: name, short values, side
 function DevHeader({ name, sub, children }: { name: string; sub?: string; side?: string; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-1.5">
@@ -222,25 +222,25 @@ function Chip({ children, tone }: { children: ReactNode; tone?: string }) {
   return <span className={`flex items-center gap-1 text-[10px] font-mono rounded border border-border/60 bg-background/40 px-1.5 py-0.5 cursor-default ${tone ?? 'text-text-muted'}`}>{children}</span>
 }
 
-// задняя панель: одна сетка для сервер, кабелей и полки — чтобы порты HBA стояли над портами I/O-модулей
+// rear panel: one grid for the server, cables and shelf — so the HBA ports sit above the I/O module ports
 const BACK_GRID = 'flex-1 grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.9fr)] gap-2'
-const SAS_DX = 34 // смещение порта от центра колонки, px
-// Проектная геометрия вида сзади (схема всегда 1180 px шириной — см. ScaleToFit): внутренняя область начинается с x=34
-// и имеет ширину 1112; колонки сетки 1fr 1fr 0.9fr с зазором 8.
-// высота полки: как на виде спереди — 5 рядов отсеков по 36 px, зазоры 3 px, поля колонки 8 px
+const SAS_DX = 34 // port offset from the column centre, px
+// Design geometry of the rear view (the diagram is always 1180 px wide — see ScaleToFit): the inner area starts at x=34
+// and is 1112 wide; grid columns 1fr 1fr 0.9fr with an 8 gap.
+// shelf height: as in the front view — 5 rows of 36 px bays, 3 px gaps, 8 px column padding
 const SHELF_H = 5 * 36 + 4 * 3 + 8
-const HBA_X = 34 + 385.9 + 377.9 / 2          // центр второй колонки — там стоят порты HBA
-const IO_RIGHT = 34 + 1112 - (150 + 8) - (230 + 8)   // правый край блока модулей I/O полки
-const IO_PORT_X = IO_RIGHT - 14 - 32 - 6 - 16 // центр порта P1 (P1 и P2 стоят в ряд у правого края)
+const HBA_X = 34 + 385.9 + 377.9 / 2          // centre of the second column — the HBA ports sit there
+const IO_RIGHT = 34 + 1112 - (150 + 8) - (230 + 8)   // right edge of the shelf I/O module block
+const IO_PORT_X = IO_RIGHT - 14 - 32 - 6 - 16 // centre of port P1 (P1 and P2 sit in a row at the right edge)
 
 const EMPTY_SERVER: HwServer = {
   key: '', bays: [], fans: [], psus: [], ambientC: null, watts: null, powerOn: null, cpuPct: null, memPct: null,
   raid: [], sda: { readBps: 0, writeBps: 0, iops: 0 }, nics: [], idrac: null, sas: { hba: '', ports: [], expanders: 0 },
 }
-// «5 мин», «3 ч», «2 д» — сколько прошло с потери связи
+// "5m", "3h", "2d" — time since the link was lost
 const sinceShort = (ms: number) => { const m = Math.max(1, Math.round((Date.now() - ms) / 60000)); return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d` }
 
-// Отсеки рисуются по шаблону всегда: вынутый диск — пустой отсек, а не исчезнувшая корзина.
+// Bays are always drawn from the template: a removed disk is an empty bay, not a vanished cage.
 const slotsOf = (tpl: { count: number; first: number }, bays: HwBay[]): HwBay[] =>
   Array.from({ length: tpl.count }, (_, i) => tpl.first + i).map(n => bays.find(b => b.bay === n) ?? { bay: n, disk: null })
 
@@ -273,12 +273,12 @@ export default function HardwareRack() {
   }
 
   const { net } = hw
-  // свитч и полка рисуются, только если включены их модули (site.json → modules)
+  // the switch and the shelf are drawn only if their modules are enabled (site.json → modules)
   const modOn = (m: string) => inv.modules?.[m] !== false
   const peerName = (p: string) => hw.peerNames[p] ?? p
   const bayGrid = (b: { cols: number; rows: number }): CSSProperties => ({ gridTemplateRows: `repeat(${b.rows}, minmax(0, 1fr))`, gridTemplateColumns: `repeat(${b.cols}, minmax(0, 1fr))` })
 
-  // ── что стоит на площадке (site.json → rack) + данные коллектора по ключу device ──
+  // ── what is installed (site.json → rack) + collector data by the device key ──
   const swList = modOn('switch')
     ? rackOfKind(inv.rack, 'switch').flatMap(r => { const d = hw.switches.find(x => x.key === r.entry.device); return d ? [{ r, d }] : [] })
     : []
@@ -286,7 +286,7 @@ export default function HardwareRack() {
   const shList = modOn('enclosure')
     ? rackOfKind(inv.rack, 'shelf').flatMap(r => { const d = hw.shelves.find(x => x.key === r.entry.device); return d ? [{ r, d }] : [] })
     : []
-  // порт свитча, на котором виден данный узел (по MAC из site.json → devices)
+  // the switch port where a given node is seen (by MAC from site.json → devices)
   const portOfPeer = (peer: string | null | undefined) => {
     if (!peer) return undefined
     for (const s of swList) { const port = s.d.ports.find(p => p.peers.includes(peer)); if (port) return { sw: s.d, port } }
@@ -294,7 +294,7 @@ export default function HardwareRack() {
   }
   const routerPort = portOfPeer(net.find(d => d.kind === 'router')?.id)?.port
 
-  // «блок» схемы: сервер со своей первой полкой; остальные полки сервера и полки без сервера — отдельными блоками
+  // a diagram "block": a server with its first shelf; other shelves of the server and shelves without a server — separate blocks
   interface Unit { id: string; server?: (typeof srvList)[number]; shelf?: (typeof shList)[number]; sas: HwSas }
   const NO_SAS: HwSas = { hba: '', ports: [], expanders: 0 }
   const units: Unit[] = []
@@ -319,7 +319,7 @@ export default function HardwareRack() {
         {(p.devices ?? []).length > 0 && (
           <div className="pt-1">
             <div className="text-text-muted">{t('connected')}</div>
-            {/* сначала опознанные: устройства площадки, гости Proxmox, имена из DNS; затем по производителю */}
+            {/* identified ones first: site devices, Proxmox containers and VMs, DNS names; then by vendor */}
             {[...p.devices].sort((a, b) => Number(!!b.known || !!b.name) - Number(!!a.known || !!a.name)).slice(0, 8).map(d => (
               <div key={d.mac} className="flex items-baseline gap-2 font-mono">
                 <span className="text-text-primary truncate">{d.known ? peerName(d.known) : d.name || (d.vendor === 'random' ? t('randomMac') : d.vendor || t('unknownDevice'))}</span>
@@ -358,7 +358,7 @@ export default function HardwareRack() {
             <span className="flex items-center gap-1"><span className={`h-[5px] w-[5px] rounded-full ${sw.up === false ? 'bg-orange-400 hw-led-fault' : 'bg-white/10'}`} />FAULT</span>
           </div>
         </div>
-        {/* 24 порта 10/100: два блока по 6 колонок, нечётные сверху; блоки тянутся на всю ширину */}
+        {/* 24 10/100 ports: two blocks of 6 columns, odd ports on top; the blocks span the full width */}
         <div className="flex-1 flex items-stretch justify-end gap-2 overflow-x-auto">
           {Array.from({ length: Math.ceil(swT.ports.count / swT.ports.block) }, (_, block) => (
             <div key={block} className="shrink-0 grid grid-flow-col gap-x-[8px] gap-y-[6px] rounded-sm bg-[#0e1114] border border-[#2e353e] px-2.5 py-2" style={{ gridTemplateRows: `repeat(${swT.ports.rows ?? 2}, auto)` }}>
@@ -367,7 +367,7 @@ export default function HardwareRack() {
               ))}
             </div>
           ))}
-          {/* аплинки: RJ-45 сверху, слоты SFP/mini-GBIC снизу */}
+          {/* uplinks: RJ-45 on top, SFP/mini-GBIC slots below */}
           {swT.uplinks.ports.length > 0 && <div className="shrink-0 rounded-sm bg-[#0e1114] border border-[#2e353e] px-2.5 py-2 flex flex-col justify-between gap-[6px]">
             <div className="flex gap-[10px]">
               {sw.ports.filter(p => swT.uplinks.ports.includes(p.port)).map(p => (
@@ -389,7 +389,7 @@ export default function HardwareRack() {
   }
 
   const renderUnit = (u: Unit) => {
-    // имена srvD / shD — исторические: «сервер блока» и «полка блока»
+    // srvD / shD — the block's server and the block's shelf
     const srvR = u.server?.r, shR = u.shelf?.r
     const srvT = srvR?.tpl, shT = shR?.tpl
     const srvD = u.server?.d ?? EMPTY_SERVER
@@ -413,7 +413,7 @@ export default function HardwareRack() {
       </TipBody>
     )
 
-    // слот расширения сзади сервера: плата с внешним SAS (site.json → rack → cards) либо заглушка
+    // rear expansion slot of the server: a card with external SAS (site.json → rack → cards) or a blank
     const slotBox = (n: number | undefined) => {
       if (n === undefined) return null
       const card = srvR?.entry.cards?.find(c => c.slot === n)
@@ -430,7 +430,7 @@ export default function HardwareRack() {
         <div className="h-[40px] rounded-[2px] border border-[#4b5563] bg-[#151a20] relative flex items-center px-2">
           <span className="text-[9px] font-mono text-text-muted truncate max-w-[38%]">PCIe {n} · {card.name}</span>
           {sas.ports.map((p, i) => {
-            // красным — только если связь была и пропала; порт, в который давно ничего не включено, серый
+            // red only if the link existed and was lost; a port that has been empty for a long time is grey
             const h: Health = p.lanesUp === 0 ? (p.lostSince ? 'bad' : 'unknown') : p.lanesUp < p.lanes ? 'warn' : 'ok'
             return (
               <span key={p.port}
@@ -450,8 +450,8 @@ export default function HardwareRack() {
     const ambientH: Health = (srvD.ambientC ?? 0) >= 32 ? 'bad' : (srvD.ambientC ?? 0) >= 27 ? 'warn' : 'ok'
     const shelfTempH: Health = (shD.maxTempC ?? 0) >= 60 ? 'bad' : (shD.maxTempC ?? 0) >= 50 ? 'warn' : 'ok'
 
-    // показатели полки — в подписи над корпусом (общие для вида спереди и сзади)
-    // состояние томов RAID — в подписи над сервером
+    // shelf values — in the caption above the chassis (shared by the front and rear views)
+    // RAID volume state — in the caption above the server
     const rebuilding = srvD.bays.find(b => b.disk?.raidState === 'rebuild')?.disk
     const raidChips = srvD.raid.map(v => (
       <Chip key={v.vd} tone={v.state === 'optimal' ? 'text-accent' : v.state === 'offline' ? 'text-red-400' : 'text-yellow-400'}>
@@ -471,7 +471,7 @@ export default function HardwareRack() {
         </>
     )
 
-    // вентиляторный модуль полки: квадратное «окно», подпись в две строки фиксированным кеглем
+    // shelf fan module: a square "window", a two-line caption with a fixed font size
     const fanBox = (f: HwShelf['fans'][number] | undefined) => f && (
       <div key={f.fan}
         {...hover(<TipBody title={t('shelfFan', { n: f.fan })} health={f.ok ? 'ok' : 'bad'} healthLabel={t(f.ok ? 'ok' : 'bad')}>
@@ -492,7 +492,7 @@ export default function HardwareRack() {
       <div key={u.id} className="mb-5">
       {srvT && (
         <div className="relative">
-          {/* линия от свитча до корпуса сервера — без разрыва */}
+          {/* line from the switch to the server chassis — unbroken */}
           {swList.length > 0 && u.id === units[0]?.id && (
             <span className="absolute left-1/2 -top-2 bottom-0 w-[2px] -translate-x-1/2 hw-link"
               style={{ backgroundSize: '2px 10px', backgroundImage: 'linear-gradient(180deg, rgb(var(--accent) / 0.9) 50%, transparent 50%)' }} />
@@ -504,7 +504,7 @@ export default function HardwareRack() {
       {view === 'front' ? (
         <>
           {srvT && (<>
-          {/* ── сервер спереди: слева панель управления с LCD и под ней тонкий DVD, дальше 6 отсеков на всю ширину ── */}
+          {/* ── server front: the control panel with the LCD on the left and a thin DVD below it, then 6 bays across ── */}
           <div className={`${CHASSIS} flex items-stretch gap-2 p-1.5`} style={{ minHeight: 2 * 36 + 4 + 14 }}>
             <div className={EAR}>
               <span {...hover(<TipBody title={t('power')} health={srvD.powerOn === false ? 'bad' : 'ok'} healthLabel={t(srvD.powerOn === false ? 'off' : 'on')} />)}
@@ -517,7 +517,7 @@ export default function HardwareRack() {
                   {Array.from({ length: srvT.front.usb }, (_, i) => i + 1).map(n => <span key={n} {...hover(<TipBody title={t('usbN', { n, total: srvT.front.usb })} health="empty" healthLabel={t('empty')} />)} className="cursor-default rounded-[2px] border border-[#3a424d] bg-black/50 p-[2px]"><Usb size={10} /></span>)}
                 </span>
                 <span {...hover(<TipBody title="VGA" health="empty" healthLabel={t('empty')} />)} className="cursor-default text-text-muted/70"><MonitorSmartphone size={10} /></span>
-                {/* LCD — как на настоящем сервер: мощность и температура на входе */}
+                {/* LCD — like on a real server: power draw and inlet temperature */}
                 <div
                   {...hover(<TipBody title={t('lcd')} sub={t('lcdSub')} health={ambientH} healthLabel={t(ambientH)}>
                     <Row k={t('draw')} v={srvD.watts === null ? '—' : `${srvD.watts} W`} />
@@ -537,14 +537,14 @@ export default function HardwareRack() {
                 <Disc3 size={8} className="text-text-muted/60" /><span className="h-[2px] flex-1 bg-black/60 rounded" />
               </div>}
             </div>
-            {/* 6 отсеков 2.5": 3 колонки × 2 ряда, нумерация по колонкам (0/1, 2/3, 4/5) */}
+            {/* bays from the template, numbered by column (0/1, 2/3, 4/5) */}
             <div className="flex-1 min-w-0 grid grid-flow-col gap-[4px]" style={bayGrid(srvT.front.bays)}>
               {slotsOf(srvT.front.bays, srvD.bays).map(b => <Bay key={b.bay} b={b} t={t} hover={hover} vertical={false} shared />)}
             </div>
             <div className={EAR}><span className="h-1.5 w-1.5 rounded-full bg-black/60" /><span className="h-1.5 w-1.5 rounded-full bg-black/60" /></div>
           </div>
 
-          {/* внутри: 6 модулей вентиляторов (каждый — 2 ротора A/B) стоят в ряд за корзиной дисков */}
+          {/* inside: the fan modules (each with 2 rotors A/B) stand in a row behind the drive cage */}
           {srvT.front.fanModules > 0 && <div className="mx-7 mt-1.5 rounded border border-dashed border-border/60 bg-black/20 px-2 py-1.5 flex items-center gap-3">
             <PanelLabel>{t('inside')}</PanelLabel>
             <div className="flex-1 grid gap-2" style={{ gridTemplateColumns: `repeat(${srvT.front.fanModules}, minmax(0, 1fr))` }}>
@@ -568,7 +568,7 @@ export default function HardwareRack() {
 
           <div className="h-5" />
 
-          {/* ── полка спереди: 5 колонок по 5 отсеков, диски лежат горизонтально ── */}
+          {/* ── shelf front: columns of bays, disks lie horizontally ── */}
           {shT && (<>
           <DevHeader name={shR?.title ?? ''} side={t('front')} />
           <div className={`${CHASSIS} flex items-stretch gap-2 p-1.5`}>
@@ -601,12 +601,12 @@ export default function HardwareRack() {
         </>
       ) : (
         <>
-          {/* ── сервер сзади: слот над BMC/serial/VGA, слот над USB и сетевыми портами, справа БП (состав — из шаблона) ── */}
+          {/* ── server rear: a slot above BMC/serial/VGA, a slot above USB and network ports, PSUs on the right (layout — from the template) ── */}
           {srvT && (
           <div className={`${CHASSIS} flex items-stretch gap-2 p-1.5`}>
             <div className={EAR}><span className="h-1.5 w-1.5 rounded-full bg-black/60" /><span className="h-1.5 w-1.5 rounded-full bg-black/60" /></div>
             <div className={BACK_GRID}>
-              {/* колонка 1 */}
+              {/* column 1 */}
               <div className="flex flex-col gap-1.5">
                 {slotBox(srvT.back.slots[0])}
                 <div className="flex-1 rounded-sm bg-[#0e1114] border border-[#2e353e] px-3 py-2 flex items-end justify-around gap-3">
@@ -621,7 +621,7 @@ export default function HardwareRack() {
                   </div>
                 </div>
               </div>
-              {/* колонка 2 */}
+              {/* column 2 */}
               <div className="flex flex-col gap-1.5">
                 {slotBox(srvT.back.slots[1])}
                 <div className="flex-1 rounded-sm bg-[#0e1114] border border-[#2e353e] px-3 py-2 flex items-end justify-around gap-3">
@@ -644,7 +644,7 @@ export default function HardwareRack() {
                   </div>
                 </div>
               </div>
-              {/* колонка 3: два блока питания */}
+              {/* column 3: two power supplies */}
               <div className="flex gap-2">
                 {srvD.psus.map(p => {
                   const h: Health = p.watts > 5 ? 'ok' : 'bad'
@@ -660,14 +660,14 @@ export default function HardwareRack() {
           )}
 
           {shT && (<>
-          {/* ── SAS-кабели и подпись полки. Координаты — в «проектных» пикселях: схема всегда шириной 1180 (ScaleToFit),
-              порты HBA стоят по центру второй колонки ±SAS_DX, порты P1 модулей I/O — столбиком у правого края блока модулей. ── */}
+          {/* ── SAS cables and the shelf caption. Coordinates are in "design" pixels: the diagram is always 1180 wide (ScaleToFit),
+              the HBA ports sit at the centre of the second column ±SAS_DX, the P1 ports of the I/O modules are stacked at the right edge of the module block. ── */}
           <div className="relative">
             <svg className="absolute inset-0 w-full h-full" viewBox="0 0 1180 100" preserveAspectRatio="none" style={{ pointerEvents: 'none' }}>
               {sas.ports.map((p, i) => {
                 const up = p.lanesUp > 0
                 const h: Health = p.lanesUp === 0 ? (p.lostSince ? 'bad' : 'unknown') : p.lanesUp < p.lanes ? 'warn' : 'ok'
-                // кабеля, которого давно нет, не рисуем; недавно пропавший — красный пунктир
+                // a cable that has been gone for a long time is not drawn; a recently lost one is a red dashed line
                 if (h === 'unknown') return null
                 const color = !up ? '#f87171' : p.lanesUp === p.lanes ? '#fbbf24' : '#facc15'
                 const mod = shD.ioModules.find(m => m.hbaPort === p.port)?.module ?? shD.ioModules.find(m => m.module === p.port)?.module ?? shD.ioModules[i]?.module ?? p.port
@@ -677,7 +677,7 @@ export default function HardwareRack() {
                 return (
                   <g key={p.port}>
                     <path d={d} fill="none" stroke={color} strokeWidth="1.2" strokeDasharray="4 5" opacity={up ? 0.45 : 0.8} vectorEffect="non-scaling-stroke" />
-                    {/* широкая невидимая линия — чтобы в кабель было легко попасть мышью */}
+                    {/* a wide invisible line so the cable is easy to hit with the mouse */}
                     <path d={d} fill="none" stroke="transparent" strokeWidth="14" vectorEffect="non-scaling-stroke" style={{ pointerEvents: 'stroke', cursor: 'default' }}
                       {...hover(<TipBody title={`SAS ${p.port} · ${p.lanesUp ? `${p.lanesUp}×${p.gbit}G` : '—'}`} sub={`${srvR?.title ?? ''} · ${hbaCard?.name ?? sas.hba} · ${p.port}  →  ${shR?.title ?? ''} · ${t('ioModule', { m: mod })} · P1`} health={h} healthLabel={t(h)}>
                         <Row k="" v={p.lanesUp ? t('sasLanes', { up: p.lanesUp, total: p.lanes, gbit: p.gbit }) : p.lostSince ? t('linkLost', { v: sinceShort(p.lostSince) }) : t('sasDown')} />
@@ -691,20 +691,20 @@ export default function HardwareRack() {
             <DevHeader name={shR?.title ?? ''} side={t('back')}>{shelfChips}</DevHeader>
           </div>
 
-          {/* ── полка сзади: вентилятор | I/O-модули A над B (порты столбиком справа) | вентилятор | два БП друг над другом ── */}
+          {/* ── shelf rear: fan | I/O modules A above B (ports stacked on the right) | fan | two PSUs one above the other ── */}
           <div className={`${CHASSIS} flex items-stretch gap-2 p-1.5`}>
             <div className={EAR}><span className="h-1.5 w-1.5 rounded-full bg-black/60" /><span className="h-1.5 w-1.5 rounded-full bg-black/60" /></div>
             <div className="flex-1 flex items-stretch gap-2" style={{ minHeight: SHELF_H }}>
               {fanBox(shD.fans[0])}
               <div className="relative flex-1 flex flex-col gap-1.5">
                 {shD.ioModules.map((m, mi) => {
-                  // порт HBA, к которому на самом деле подключён модуль; если модуль не отвечает — порт с той же буквой
+                  // the HBA port the module is really attached to; if the module does not answer — the port with the same letter
                   const port = sas.ports.find(p => p.port === m.hbaPort) ?? sas.ports.find(p => p.port === m.module) ?? sas.ports[mi]
                   const linked = m.present && (port?.lanesUp ?? 0) > 0
                   const p1Lost = !linked && !!(m.lostSince || port?.lostSince)
                   const usb = srvR?.entry.usbLinks?.find(x => x.to === shR?.entry.device && (x.module ?? shD.ioModules[0]?.module) === m.module)
                   const sq = 'h-[32px] w-[32px] rounded-[3px] border text-[10px] font-mono flex items-center justify-center'
-                  // модуль не отвечает: красный, если связь была недавно, иначе серый «не подключён»
+                  // the module does not answer: red if the link existed recently, otherwise grey "not connected"
                   const mh: Health = m.present ? (m.ok ? 'ok' : 'bad') : m.lostSince ? 'bad' : 'unknown'
                   return (
                     <div key={m.module}
@@ -717,12 +717,12 @@ export default function HardwareRack() {
                       className={`flex-1 min-h-[72px] rounded-[3px] border ${mh === 'ok' ? 'border-[#4b5563]' : mh === 'bad' ? 'border-red-400/70' : 'border-[#3a424d] opacity-70'} bg-[#12161b] flex items-center gap-3 pl-3 pr-[14px] cursor-default hover:border-accent/60 transition-colors`}>
                       <span className={`h-[7px] w-[7px] rounded-full ${mh === 'ok' ? 'bg-accent' : mh === 'bad' ? 'bg-red-400 hw-led-fault' : 'bg-text-muted/40'}`} />
                       <span className="text-[12px] font-mono text-text-primary">I/O {m.module}</span>
-                      {/* сервисный порт USB-B */}
+                      {/* USB-B service port */}
                       <span className="flex flex-col items-center gap-[2px]">
                         <span className={`${sq} ${usb ? 'border-amber-400/70 bg-amber-400/10' : 'border-[#3a424d] bg-black/50'}`}>{usb && <Usb size={15} className="text-amber-300" />}</span>
                         <span className={`text-[9px] font-mono leading-none ${usb ? 'text-text-primary' : 'text-text-muted/50'}`}>USB-B</span>
                       </span>
-                      {/* порты SAS — квадратные, в ряд у правого края */}
+                      {/* SAS ports — square, in a row at the right edge */}
                       <span className="ml-auto flex gap-[6px]">
                         <span className={`${sq} ${linked ? 'border-amber-400/50 text-amber-200/80' : p1Lost ? 'border-red-400/80 text-red-300 hw-led-fault' : 'border-[#3a424d] text-text-muted/50'} bg-black/50`}>P1</span>
                         <span className={`${sq} border-[#3a424d] text-text-muted/50 bg-black/50`}>P2</span>
@@ -766,7 +766,7 @@ export default function HardwareRack() {
       </div>
 
       <ScaleToFit width={1180} minScale={0.45}>
-      {/* ── Интернет → Hub → роутер→ свитч ── */}
+      {/* ── Internet → hub → router → switch ── */}
       <div className="flex items-center overflow-x-auto pb-2">
         <div className="flex items-center gap-1.5 shrink-0 rounded-lg border border-border/60 bg-background/50 px-2.5 py-1.5">
           <Globe size={14} className="text-secondary" />

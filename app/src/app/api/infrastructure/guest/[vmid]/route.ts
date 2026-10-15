@@ -9,9 +9,9 @@ import { resolveEndpoint, type Endpoint } from '@/lib/collect/collectors/flows'
 import type { UnifiedBackup } from '@/lib/collect/collectors/normal'
 import type { ProbesSnapshot, Probe } from '@/lib/collect/collectors/monitoring'
 
-// Всё про одного гостя для /infrastructure/{vmid}: конфиг (Proxmox), живое состояние (коллектор normal.guests),
-// графики за 24 ч (pve-exporter), связи «куда он ходит / кто к нему» (flow-exporter шлюз: сейчас + объём за 24 ч),
-// последний бэкап, алерты, проба домена.
+// Everything about one container or VM for /infrastructure/{vmid}: config (Proxmox), live state (normal.guests collector),
+// 24 h charts (pve-exporter), "where it goes / who comes to it" (gateway flow-exporter: now + 24 h volume),
+// last backup, alerts, domain probe.
 
 export const dynamic = 'force-dynamic'
 
@@ -19,10 +19,10 @@ export interface GuestFlow {
   peer: Endpoint
   dport: string
   proto: string
-  nowBps: number         // оба направления, сейчас
-  bytes24h: number       // оба направления, за сутки
-  sentBytes24h: number   // отправил ИНИЦИАТОР соединения
-  recvBytes24h: number   // получил инициатор
+  nowBps: number         // both directions, now
+  bytes24h: number       // both directions, 24 h
+  sentBytes24h: number   // sent by the connection INITIATOR
+  recvBytes24h: number   // received by the initiator
 }
 
 export interface GuestDetail {
@@ -36,8 +36,8 @@ export interface GuestDetail {
   live: { cpu: number | null; cpus: number | null; mem: number | null; maxmem: number | null; disk: number | null; maxdisk: number | null; uptime: number | null }
   config: { cores: number | null; memoryMb: number | null; swapMb: number | null; rootfs: string | null; net0: string | null; onboot: boolean | null; ostype: string | null; tags: string[]; unprivileged: boolean | null; features: string | null; description: string | null }
   history: { ts: number; cpu: number | null; mem: number | null; rx: number | null; tx: number | null }[]
-  outbound: GuestFlow[]   // гость — инициатор: куда он ходит
-  inbound: GuestFlow[]    // к гостю приходят: кто и на какой порт
+  outbound: GuestFlow[]   // the CT/VM is the initiator: where it goes
+  inbound: GuestFlow[]    // coming to the CT/VM: who and on which port
   flowsNote: 'ok' | 'no-ip' | 'no-data'
   backup: { name: string; ctime: number; size: number } | null
   backupCount: number

@@ -2,8 +2,8 @@ import { NextResponse } from 'next/server'
 import type { AggSnapshot, Level } from '@/lib/agg'
 import { snapshot } from '@/lib/collect/store'
 
-// Snapshot метрик из памяти cc-app (коллекторы src/lib/collect, бывший aggregator).
-// Раньше — прокси к aggregator с кэшем 5s; теперь чтение Map, кэш не нужен.
+// Metric snapshot from cc-app memory (collectors in src/lib/collect).
+// A Map read, no cache needed.
 
 export const dynamic = 'force-dynamic'
 

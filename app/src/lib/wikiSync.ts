@@ -1,11 +1,11 @@
 // Auto-generate/update wiki article from latest snapshot.
 //
-// Триггерится из POST /api/sync/snapshot после успешной записи. Идемпотентно:
-// findFirst по title → update, если нет — create. Category='Auto-generated',
-// tag 'auto-generated' + 'infrastructure' — UI различает от рукописных.
+// Triggered from POST /api/sync/snapshot after a successful write. Idempotent:
+// findFirst by title → update, otherwise create. Category='Auto-generated',
+// tags 'auto-generated' + 'infrastructure' — the UI tells them apart from hand-written ones.
 //
-// Полный render-mode «покажи всё, что есть в snapshot», без выборочной логики —
-// проще поддерживать, а /inventory уже есть для интерактивного drill-down.
+// A full render mode "show everything in the snapshot", no selective logic —
+// easier to maintain, and /inventory already exists for interactive drill-down.
 
 import { prisma } from '@/lib/prisma'
 
@@ -112,8 +112,8 @@ export function renderSnapshotMarkdown(snap: Snapshot): string {
   return lines.join('\n')
 }
 
-// Upsert по title (не по slug — Article не имеет unique constraint).
-// Race-safe: findFirst → update or create внутри одной транзакции.
+// Upsert by title (not by slug — Article has no unique constraint).
+// Race-safe: findFirst → update or create inside one transaction.
 export async function upsertInfraArticle(snap: Snapshot): Promise<{ id: number, action: 'create' | 'update' }> {
   const hostname = snap.host?.hostname || 'unknown'
   const title    = `Infrastructure snapshot — ${hostname}`

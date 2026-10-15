@@ -1,18 +1,18 @@
-// cc-terminal — WebSocket → SSH bridge для web-terminal в CMD.
+// cc-terminal — WebSocket → SSH bridge for the CMD web terminal.
 //
-// Auth: NextAuth JWT (from cookie next-auth.session-token or __Secure-...) верифицируется
-// через NEXTAUTH_SECRET (тот же что и у cc-app). Если invalid — connection closed 4401.
+// Auth: the NextAuth JWT (from the next-auth.session-token or __Secure-... cookie) is verified
+// with NEXTAUTH_SECRET (the same as cc-app's). If invalid — the connection is closed with 4401.
 //
-// SSH: приватный ключ читается один раз при старте из /keys/id_ed25519 (mounted volume).
-// Public key должен быть добавлен в ~/.ssh/authorized_keys каждого целевого хоста.
+// SSH: the private key is read once at start from /keys/id_ed25519 (mounted volume).
+// The public key must be in ~/.ssh/authorized_keys of every target host.
 //
 // WS wire format:
-//   Client → Server: raw bytes (stdin для shell). JSON control-messages:
-//     {"type":"resize", "cols":N, "rows":N}   — обновление размера pty
+//   Client → Server: raw bytes (stdin for the shell). JSON control messages:
+//     {"type":"resize", "cols":N, "rows":N}   — pty size update
 //   Server → Client: raw bytes (stdout/stderr shell).
 //
 // URL: /ws/shell?host=<ip>&user=root  (port default 22)
-// Auth token — из cookie автоматически.
+// Auth token — from the cookie automatically.
 
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
@@ -29,24 +29,24 @@ const NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET
 const SSH_KEY_PATH = process.env.SSH_KEY_PATH ?? '/keys/id_ed25519'
 const SSH_USER_DEFAULT = process.env.SSH_USER ?? 'root'
 
-// Хосты, к которым разрешено подключаться. Whitelist защищает от подмены
-// host параметра клиентом (никаких SSH к arbitrary IP из inet).
-// Формат: "name:host[:port]" через запятую. Если пусто — блокируем всё.
-// Пример: "gateway:10.0.0.1,proxmox:10.0.0.2:22"
-// Список машин: строка ALLOWED_HOSTS из .env + машины, добавленные с сайта. Вторые мост раз в 30 секунд забирает
-// у приложения (GET /api/sync/terminal с общим секретом); если приложение не ответило, остаётся прежний список.
+// Hosts that may be connected to. The whitelist protects against the client substituting
+// the host parameter (no SSH to arbitrary IPs from the internet).
+// Format: "name:host[:port]", comma-separated. Empty — everything is blocked.
+// Example: "gateway:10.0.0.1,proxmox:10.0.0.2:22"
+// Machine list: the ALLOWED_HOSTS line from .env + machines added in the UI. The bridge fetches the latter every 30 seconds
+// from the app (GET /api/sync/terminal with the shared secret); if the app does not answer, the previous list stays.
 const ENV_HOSTS = parseAllowedHosts(process.env.ALLOWED_HOSTS ?? '')
 let ALLOWED_HOSTS = new Map(ENV_HOSTS)
 
-// Whitelist контейнеров для /logs stream. Тот же паттерн что и ALLOWED_HOSTS —
-// защита от произвольного чтения docker logs. Формат: "name1,name2,..."
-// Пустой — feature disabled.
+// Whitelist of containers for the /logs stream. Same pattern as ALLOWED_HOSTS —
+// protects against reading arbitrary docker logs. Format: "name1,name2,..."
+// Empty — the feature is disabled.
 const ALLOWED_CONTAINERS = new Set(
   (process.env.ALLOWED_CONTAINERS ?? '')
     .split(',').map(s => s.trim()).filter(Boolean),
 )
 
-// Docker socket для логов. Bind mount /var/run/docker.sock:ro в docker-compose.yml.
+// Docker socket for logs. Bind mount /var/run/docker.sock:ro in docker-compose.yml.
 const DOCKER_SOCKET = process.env.DOCKER_SOCKET ?? '/var/run/docker.sock'
 let docker = null
 try {
@@ -85,8 +85,8 @@ console.log(`[boot] allowed containers: ${[...ALLOWED_CONTAINERS].join(', ') || 
 
 // -----------------------------------------------------------------------------
 // NextAuth JWT verification.
-// NextAuth (v4) шифрует JWT через JWE (не подписывает JWS). Ключ выводится
-// из NEXTAUTH_SECRET через HKDF с salt='' и info='NextAuth.js Generated Encryption Key'.
+// NextAuth (v4) encrypts the JWT as JWE (it does not sign a JWS). The key is derived
+// from NEXTAUTH_SECRET with HKDF, salt='' and info='NextAuth.js Generated Encryption Key'.
 // -----------------------------------------------------------------------------
 
 const hkdfP = promisify(hkdf)
@@ -103,7 +103,7 @@ async function verifySessionCookie(cookieHeader) {
   if (!token) return null
   try {
     if (!cachedKey) cachedKey = await getNextAuthKey()
-    // NextAuth v4 использует A256GCM
+    // NextAuth v4 uses A256GCM
     const { jwtDecrypt } = await import('jose')
     const { payload } = await jwtDecrypt(token, cachedKey, { clockTolerance: 60 })
     return payload
@@ -131,10 +131,10 @@ const httpServer = createServer((req, res) => {
   res.end('not found')
 })
 
-// Настройка «терминал для всех» хранится в БД cc-app; спрашиваем её по внутренней сети docker.
-// Любая ошибка = «нет»: по умолчанию shell только у admin.
+// The "terminal for everyone" setting lives in the cc-app database; it is queried over the internal docker network.
+// Any error = "no": by default only admins get a shell.
 const APP_URL = process.env.APP_URL ?? 'http://app:3000'
-// общий секрет с приложением: HMAC от NEXTAUTH_SECRET (см. app/src/lib/terminal/hosts.ts)
+// shared secret with the app: HMAC of NEXTAUTH_SECRET (see app/src/lib/terminal/hosts.ts)
 const INTERNAL = { 'x-cmd-internal': createHmac('sha256', NEXTAUTH_SECRET).update('cc-terminal').digest('hex') }
 
 async function refreshHosts() {
@@ -143,16 +143,16 @@ async function refreshHosts() {
     if (!r.ok) return
     const next = new Map()
     for (const h of (await r.json()).hosts ?? []) if (h.alias && h.host) next.set(h.alias, { host: h.host, port: h.port || 22, user: h.user })
-    for (const [k, v] of ENV_HOSTS) next.set(k, { ...v, user: next.get(k)?.user })   // .env главнее
+    for (const [k, v] of ENV_HOSTS) next.set(k, { ...v, user: next.get(k)?.user })   // .env wins
     const before = [...ALLOWED_HOSTS.keys()].sort().join(','), after = [...next.keys()].sort().join(',')
     ALLOWED_HOSTS = next
     if (before !== after) console.log(`[hosts] allowed: ${after || '(none — all blocked)'}`)
-  } catch { /* приложение недоступно — работаем с прежним списком */ }
+  } catch { /* the app is unavailable — keep the previous list */ }
 }
 refreshHosts()
 setInterval(refreshHosts, 30_000).unref()
 
-// журнал сессий — в базе приложения; ошибки записи работе терминала не мешают
+// session log — in the app database; write errors do not affect the terminal
 async function journal(body) {
   try {
     const r = await fetch(`${APP_URL}/api/sync/terminal`, { method: 'POST', headers: { ...INTERNAL, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(4000) })
@@ -180,7 +180,7 @@ httpServer.on('upgrade', async (req, socket, head) => {
     socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); socket.destroy()
     return
   }
-  // Shell = root по SSH на хосты — только admin (до 2026-10-11 хватало любой сессии, в т.ч. viewer).
+  // Shell = root SSH to hosts — admin only.
   if (url.pathname === '/shell' && session.role !== 'admin' && !(await terminalOpenForAll())) {
     console.warn('[auth] shell denied for role', session.role)
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy()
@@ -203,7 +203,7 @@ wss.on('connection', (ws, req, session) => {
     return
   }
 
-  // пользователь задан у машины; параметр из адреса годится только для машин из .env без своего пользователя
+  // the user is set per machine; the URL parameter is only used for .env machines without their own user
   const user = target.user ?? url.searchParams.get('user') ?? SSH_USER_DEFAULT
   console.log(`[ws] ${session.name ?? '?'} → ${user}@${hostAlias} (${target.host}:${target.port})`)
   const entry = journal({ event: 'start', username: session.name ?? '?', alias: hostAlias, target: `${user}@${target.host}:${target.port}` })
@@ -245,13 +245,13 @@ wss.on('connection', (ws, req, session) => {
     port: target.port,
     username: user,
     privateKey,
-    // Даём немного времени на реконнект network в CT-цепочке ProxyJump.
+    // Give the network a little time to reconnect in a ProxyJump chain.
     readyTimeout: 15_000,
   })
 
   ws.on('message', raw => {
     if (!stream) return
-    // Пробуем распарсить как JSON-контрольное сообщение; если не JSON — сырые байты в pty.
+    // Try to parse it as a JSON control message; if it is not JSON — raw bytes to the pty.
     if (raw.length < 200) {
       const s = raw.toString('utf-8')
       if (s.startsWith('{') && s.endsWith('}')) {
@@ -275,7 +275,7 @@ wss.on('connection', (ws, req, session) => {
 })
 
 // -----------------------------------------------------------------------------
-// /logs — docker logs -f стрим через Docker Engine API (socket).
+// /logs — docker logs -f stream through the Docker Engine API (socket).
 // URL: /ws/logs?container=cc-app&tail=200
 // -----------------------------------------------------------------------------
 wssLogs.on('connection', async (ws, req, session) => {
@@ -301,19 +301,19 @@ wssLogs.on('connection', async (ws, req, session) => {
 
   try {
     const c = docker.getContainer(container)
-    // Docker log stream: multiplexed (stdout+stderr) с 8-byte header для каждого frame.
-    // dockerode `demuxStream` разбирает и пишет в отдельные writable — мы объединяем оба
-    // в один raw stream к клиенту (терминалу всё равно, откуда цвета пришли).
+    // Docker log stream: multiplexed (stdout+stderr) with an 8-byte header per frame.
+    // dockerode `demuxStream` splits it into separate writables — we merge both
+    // into one raw stream to the client (the terminal does not care where the colours came from).
     logStream = await c.logs({
       stdout: true, stderr: true, follow: true, timestamps: false,
       tail,
     })
-    // Docker API sends multiplexed frames if TTY=false. Для simplification:
-    // используем demuxStream, объединяя в один поток bytes.
+    // The Docker API sends multiplexed frames if TTY=false. For simplicity:
+    // demuxStream merges them into one byte stream.
     logStream.on('data', chunk => {
       if (closed || ws.readyState !== ws.OPEN) return
       // Frame header: 8 bytes [STREAM_TYPE(1) 0 0 0 SIZE(4-be)]. Strip header,
-      // отдаём payload как есть. Обрабатываем поток frame-by-frame.
+      // pass the payload as is. The stream is handled frame by frame.
       let offset = 0
       while (offset < chunk.length) {
         if (chunk.length - offset < 8) break   // partial header — buffer would be needed

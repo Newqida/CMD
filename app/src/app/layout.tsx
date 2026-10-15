@@ -19,16 +19,16 @@ export default async function RootLayout({
   const messages = await getMessages()
 
   return (
-    // suppressHydrationWarning нужен потому что next-themes выставляет class
-    // на <html> до первого рендера React, что вызывает hydration mismatch
-    // если SSR-разметка отличается от клиентской.
+    // suppressHydrationWarning is needed because next-themes sets the class
+    // on <html> before React's first render, which causes a hydration mismatch
+    // when the SSR markup differs from the client one.
     <html lang={locale} suppressHydrationWarning>
       <body className="bg-background text-text-primary min-h-screen">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers>
-            {/* AggProvider держит единственную SSE-подписку к /api/agg/stream (коллекторы внутри cc-app).
-                Все useAggEntry(key) в приложении читают из aggStore, обновляемого
-                этим провайдером. Renders null. */}
+            {/* AggProvider holds the single SSE subscription to /api/agg/stream (collectors inside cc-app).
+                Every useAggEntry(key) in the app reads from aggStore, which is updated
+                by this provider. Renders null. */}
             <AggProvider />
             {children}
           </Providers>

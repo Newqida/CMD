@@ -1,4 +1,4 @@
-// Проверка полей оборудования, добавленного вручную (общая для создания и правки).
+// Validation of manually added equipment fields (shared by create and edit).
 export const DEVICE_KINDS = ['server', 'storage', 'switch', 'router', 'ap', 'ups', 'pdu', 'other'] as const
 export type DeviceKind = (typeof DEVICE_KINDS)[number]
 

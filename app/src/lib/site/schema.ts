@@ -1,5 +1,5 @@
-// Разделы описания площадки, которые правятся с сайта, и их проверка. Файл без серверных зависимостей —
-// им пользуются и формы редактора, и API. Новый раздел: добавить имя в SECTIONS и ветку в validateSection.
+// Site description sections editable in the UI, and their validation. The file has no server dependencies —
+// both the editor forms and the API use it. A new section: add the name to SECTIONS and a branch in validateSection.
 
 export const SECTIONS = ['modules', 'services', 'devices', 'rack', 'customTiles', 'gateway', 'stack', 'portNames'] as const
 export type Section = (typeof SECTIONS)[number]

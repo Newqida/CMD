@@ -1,14 +1,14 @@
 #!/usr/bin/env sh
-# Pre-commit hook для CMD: гоняет tsc + lint-staged на staged TS/TSX файлах.
-# Цель — поймать TS-ошибки и lint warnings локально до того как они упадут
-# в GitHub Actions (где deploy CI ~3-5 минут на круг).
+# CMD pre-commit hook: runs tsc + lint-staged on staged TS/TSX files.
+# The goal is to catch TS errors and lint warnings locally before they fail
+# in GitHub Actions.
 #
-# Запускается из корня репо (там где .git/), а package.json и весь стек —
-# в app/, поэтому cd app перед командами.
+# Runs from the repository root (where .git/ is), while package.json and the whole stack
+# live in app/, hence cd app before the commands.
 
 set -e
 
-cd "$(dirname "$0")/.."  # перейти в app/
+cd "$(dirname "$0")/.."  # go to app/
 
-# lint-staged запустит eslint --fix и tsc только на staged файлах
+# lint-staged runs eslint --fix and tsc on staged files only
 npx lint-staged

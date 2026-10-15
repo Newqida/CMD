@@ -1,18 +1,18 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 
-// /api/health — для Docker healthcheck.
-// Не кешируется (нужен реальный статус сейчас).
-// Возвращает 200 если БД отвечает, иначе 503.
-// Proxmox API НЕ проверяется здесь — он может быть временно недоступен,
-// это не повод считать само приложение unhealthy.
+// /api/health — for the Docker healthcheck.
+// Not cached (we need the real status right now).
+// Returns 200 if the database answers, otherwise 503.
+// The Proxmox API is NOT checked here — it may be temporarily unavailable,
+// which is no reason to call the app itself unhealthy.
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
   const startedAt = Date.now()
 
   try {
-    // Лёгкий ping в БД — без чтения данных.
+    // A light database ping — no data read.
     await prisma.$queryRaw`SELECT 1`
 
     return NextResponse.json(

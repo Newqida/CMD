@@ -3,8 +3,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { runFirewall, parseScripts } from '@/lib/firewall'
 
-// GET /api/firewall/scripts — {path → content} для rc.firewall + rc.vlan* + rc.banlist + banlist.txt.
-// Admin-only, read-only. Не показывает .bak файлы.
+// GET /api/firewall/scripts — {path → content} for rc.firewall + rc.vlan* + rc.banlist + banlist.txt.
+// Admin-only, read-only. Does not show .bak files.
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 

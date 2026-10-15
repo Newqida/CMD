@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Command Center — установка на новую площадку и повторная настройка.
+# Command Center — installation on a new site and re-configuration.
 #
-#   ./install.sh            мастер: спрашивает адреса и токены, сам определяет железо и модули (scripts/discover.py),
-#                           создаёт .env, site.json, inventory.json,
-#                           docker-compose.override.yml, SSH-ключи и запускает контейнеры
-#   ./install.sh --check    только проверить готовую площадку (scripts/check-site.py)
-#   ./install.sh --no-start подготовить файлы, контейнеры не запускать
+#   ./install.sh            wizard: asks for addresses and tokens, detects the hardware and modules itself (scripts/discover.py),
+#                           creates .env, site.json, inventory.json,
+#                           docker-compose.override.yml, SSH keys and starts the containers
+#   ./install.sh --check    only check an existing site (scripts/check-site.py)
+#   ./install.sh --no-start prepare the files, do not start the containers
 #
-# Существующие файлы НЕ перезаписываются: .env, site.json и ключи создаются только если их нет.
-# Без вопросов (для автоматизации): задайте ответы переменными окружения и CMD_NONINTERACTIVE=1 —
+# Existing files are NOT overwritten: .env, site.json and keys are created only if missing.
+# Non-interactive (for automation): pass the answers as environment variables and CMD_NONINTERACTIVE=1 —
 #   PROXMOX_HOST PROXMOX_NODE PROXMOX_TOKEN_ID PROXMOX_TOKEN_SECRET PROMETHEUS_URL ADMIN_USERNAME ADMIN_PASSWORD
-#   и по желанию PROXMOX_PORT LOKI_URL ALERTMANAGER_URL NEXTAUTH_URL CMD_PORT
+#   and optionally PROXMOX_PORT LOKI_URL ALERTMANAGER_URL NEXTAUTH_URL CMD_PORT
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 ROOT="$PWD"
@@ -18,16 +18,16 @@ MODE="${1:-}"
 
 say()  { printf '\n\033[1m%s\033[0m\n' "$*"; }
 note() { printf '  %s\n' "$*"; }
-die()  { printf 'ошибка: %s\n' "$*" >&2; exit 1; }
+die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 if [[ "$MODE" == "--check" ]]; then exec python3 scripts/check-site.py; fi
 
-say "1. Проверка окружения"
-for c in docker python3 openssl ssh-keygen; do command -v "$c" >/dev/null || die "не найдено: $c"; done
-docker compose version >/dev/null 2>&1 || die "нужен плагин docker compose v2"
-note "docker, docker compose, python3, openssl — есть"
+say "1. Checking the environment"
+for c in docker python3 openssl ssh-keygen; do command -v "$c" >/dev/null || die "not found: $c"; done
+docker compose version >/dev/null 2>&1 || die "the docker compose v2 plugin is required"
+note "docker, docker compose, python3, openssl — present"
 
-# ask VAR "вопрос" "значение по умолчанию" [secret]
+# ask VAR "question" "default value" [secret]
 ask() {
   local var="$1" q="$2" def="${3:-}" secret="${4:-}" val="${!1:-}"
   if [[ -z "$val" ]]; then
@@ -38,29 +38,29 @@ ask() {
   printf -v "$var" '%s' "${val:-$def}"
 }
 
-say "2. Секреты и подключения (.env)"
+say "2. Secrets and connections (.env)"
 if [[ -e .env ]]; then
-  note ".env уже есть — не трогаю"
+  note ".env already exists — leaving it alone"
   set -a; . ./.env; set +a
 else
-  ask PROXMOX_HOST "Адрес Proxmox (IP или имя)" ""
-  ask PROXMOX_PORT "Порт API Proxmox" "8006"
-  ask PROXMOX_NODE "Имя узла Proxmox (как в веб-интерфейсе)" ""
-  ask PROXMOX_TOKEN_ID "ID токена только для чтения (роль PVEAuditor), вид user@pam!имя" ""
-  ask PROXMOX_TOKEN_SECRET "Секрет этого токена" "" secret
-  ask PROXMOX_POWER_TOKEN_ID "ID токена для включения/выключения гостей (пусто — без управления питанием)" ""
-  [[ -n "$PROXMOX_POWER_TOKEN_ID" ]] && ask PROXMOX_POWER_TOKEN_SECRET "Секрет токена питания" "" secret
-  ask ADMIN_USERNAME "Логин администратора CMD" "admin"
-  ask ADMIN_PASSWORD "Пароль администратора (пусто — сгенерировать)" "" secret
-  ask CMD_PORT "Порт CMD на этой машине" "8080"
-  ask NEXTAUTH_URL "Адрес, по которому CMD открывают в браузере" "http://$(hostname -I 2>/dev/null | awk '{print $1}'):${CMD_PORT}"
-  [[ -n "$PROXMOX_HOST" && -n "$PROXMOX_NODE" && -n "$PROXMOX_TOKEN_ID" && -n "$PROXMOX_TOKEN_SECRET" ]] || die "адрес, узел и токен Proxmox обязательны"
+  ask PROXMOX_HOST "Proxmox address (IP or name)" ""
+  ask PROXMOX_PORT "Proxmox API port" "8006"
+  ask PROXMOX_NODE "Proxmox node name (as in the web UI)" ""
+  ask PROXMOX_TOKEN_ID "Read-only token ID (PVEAuditor role), like user@pam!name" ""
+  ask PROXMOX_TOKEN_SECRET "Secret of this token" "" secret
+  ask PROXMOX_POWER_TOKEN_ID "Token ID for starting/stopping containers and VMs (empty — no power control)" ""
+  [[ -n "$PROXMOX_POWER_TOKEN_ID" ]] && ask PROXMOX_POWER_TOKEN_SECRET "Secret of the power token" "" secret
+  ask ADMIN_USERNAME "CMD admin login" "admin"
+  ask ADMIN_PASSWORD "Admin password (empty — generate one)" "" secret
+  ask CMD_PORT "CMD port on this machine" "8080"
+  ask NEXTAUTH_URL "Address CMD is opened at in the browser" "http://$(hostname -I 2>/dev/null | awk '{print $1}'):${CMD_PORT}"
+  [[ -n "$PROXMOX_HOST" && -n "$PROXMOX_NODE" && -n "$PROXMOX_TOKEN_ID" && -n "$PROXMOX_TOKEN_SECRET" ]] || die "the Proxmox address, node and token are required"
   GEN_ADMIN=""
   if [[ -z "$ADMIN_PASSWORD" ]]; then ADMIN_PASSWORD="$(openssl rand -base64 18 | tr -d '/+=')"; GEN_ADMIN=1; fi
   PG_PASS="$(openssl rand -hex 24)"
   umask 077
   cat > .env <<EOF
-# Создано install.sh $(date +%F). Секреты — не публиковать.
+# Created by install.sh $(date +%F). Secrets — do not publish.
 POSTGRES_DB=command_center
 POSTGRES_USER=ccuser
 POSTGRES_PASSWORD=${PG_PASS}
@@ -81,9 +81,9 @@ CMD_PORT=${CMD_PORT}
 CMD_BACKUP_DIR=./data/backups
 CMD_DOCS_DIR=./data/docs
 WIKI_FS_WRITABLE=notes
-# Веб-терминал: куда разрешён SSH, вид имя:адрес:порт через запятую (пусто — терминал никуда не пускает)
+# Web terminal: where SSH is allowed, name:address:port, comma-separated (more machines can be added on the Terminal page)
 TERMINAL_ALLOWED_HOSTS=
-# Необязательное: Cloudflare (вкладка Domain) и ZeroTier (вкладка VPN)
+# Optional: Cloudflare (Domain tab) and ZeroTier (VPN tab)
 CLOUDFLARE_API_TOKEN=
 CLOUDFLARE_ZONE_ID=
 ZEROTIER_API_TOKEN=
@@ -91,63 +91,63 @@ ZEROTIER_NETWORK_ID=
 EOF
   umask 022
   chmod 600 .env
-  note ".env создан (права 600)"
-  [[ -n "$GEN_ADMIN" ]] && note "пароль администратора сгенерирован — он в .env, строка ADMIN_PASSWORD"
+  note ".env created (mode 600)"
+  [[ -n "$GEN_ADMIN" ]] && note "the admin password was generated — it is in .env, line ADMIN_PASSWORD"
 fi
 
-say "3. Каталоги и SSH-ключи"
+say "3. Folders and SSH keys"
 mkdir -p data/backups data/docs/notes
 for k in terminal-keys host-shutdown-key firewall-key; do
   mkdir -p "$k"; chmod 700 "$k"
   if [[ ! -e "$k/id_ed25519" ]]; then
     ssh-keygen -q -t ed25519 -N '' -C "cmd-$k" -f "$k/id_ed25519"
-    note "создан ключ $k/id_ed25519"
+    note "created key $k/id_ed25519"
   fi
 done
-note "куда положить открытые ключи — см. INSTALL.md, раздел «SSH-ключи»"
+note "where to put the public keys — see INSTALL.md, section \"SSH keys\""
 
-say "4. Описание площадки (site.json)"
+say "4. Site description (site.json)"
 if [[ -e site.json ]]; then
-  note "site.json уже есть — не трогаю"
+  note "site.json already exists — leaving it alone"
 else
-  ask PROMETHEUS_URL "Адрес Prometheus (пусто — пока без него: будут только данные из Proxmox)" ""
-  ask LOKI_URL "Адрес Loki (пусто — нет)" ""
-  ask ALERTMANAGER_URL "Адрес Alertmanager (пусто — нет)" ""
-  # автообнаружение: сервер и его шаблон, порты, полка, свитчи, модули — по Proxmox и Prometheus
+  ask PROMETHEUS_URL "Prometheus address (empty — none for now: only Proxmox data will be shown)" ""
+  ask LOKI_URL "Loki address (empty — none)" ""
+  ask ALERTMANAGER_URL "Alertmanager address (empty — none)" ""
+  # auto-discovery: the server and its template, ports, shelf, switches, modules — from Proxmox and Prometheus
   python3 scripts/discover.py --prometheus "$PROMETHEUS_URL" --loki "$LOKI_URL" --alertmanager "$ALERTMANAGER_URL" --write 2>&1 | sed 's/^/  /'
-  note "что найдено и чего не хватает — выше; то же самое в CMD на странице «Площадка»"
+  note "what was found and what is missing — above; the same is on the Site page in CMD"
 fi
 
-say "5. Топология из Proxmox (inventory.json)"
-if [[ -e inventory.json ]]; then note "inventory.json уже есть — обновить: scripts/audit.sh"
-elif scripts/audit.sh >/dev/null 2>&1; then note "inventory.json создан: $(python3 -c "import json;print(len(json.load(open('inventory.json')).get('nodes',[])))") гостей"
-else echo '{}' > inventory.json; note "Proxmox не ответил — создан пустой inventory.json; позже запустите scripts/audit.sh"; fi
+say "5. Topology from Proxmox (inventory.json)"
+if [[ -e inventory.json ]]; then note "inventory.json already exists — refresh it with scripts/audit.sh"
+elif scripts/audit.sh >/dev/null 2>&1; then note "inventory.json created: $(python3 -c "import json;print(len(json.load(open('inventory.json')).get('nodes',[])))") containers and VMs"
+else echo '{}' > inventory.json; note "Proxmox did not answer — an empty inventory.json was created; run scripts/audit.sh later"; fi
 
 if [[ ! -e docker-compose.override.yml ]]; then
   cat > docker-compose.override.yml <<EOF
-# Создано install.sh: файлы площадки, которые читает cc-app. Свои каталоги для раздела Docs добавляйте сюда же:
-#       - /путь/на/машине:/data/wiki/Имя[:ro]
+# Created by install.sh: the site files cc-app reads. Add your own folders for the Docs section here as well:
+#       - /path/on/host:/data/wiki/Name[:ro]
 services:
   app:
     volumes:
       - ${ROOT}/inventory.json:/inventory.json:ro
       - ${ROOT}/site.json:/site.json:ro
 EOF
-  note "docker-compose.override.yml создан"
+  note "docker-compose.override.yml created"
 fi
 
-say "6. Проверка площадки"
-python3 scripts/check-site.py || note "есть ошибки — CMD запустится, но часть блоков будет пустой, пока их не исправить"
+say "6. Checking the site"
+python3 scripts/check-site.py || note "there are errors — CMD will start, but some blocks stay empty until they are fixed"
 
-if [[ "$MODE" == "--no-start" ]]; then say "Файлы готовы. Запуск: docker compose up -d --build"; exit 0; fi
+if [[ "$MODE" == "--no-start" ]]; then say "Files are ready. Start: docker compose up -d --build"; exit 0; fi
 
-say "7. Сборка и запуск"
+say "7. Build and start"
 docker compose up -d --build
-printf '  жду готовности'
+printf '  waiting for readiness'
 for _ in $(seq 1 60); do
-  [[ "$(docker inspect -f '{{.State.Health.Status}}' cc-app 2>/dev/null)" == "healthy" ]] && { echo " — готово"; break; }
+  [[ "$(docker inspect -f '{{.State.Health.Status}}' cc-app 2>/dev/null)" == "healthy" ]] && { echo " — ready"; break; }
   printf '.'; sleep 5
 done
 set -a; . ./.env; set +a
-say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-8080}}   логин: ${ADMIN_USERNAME}   (пароль — в .env)"
-note "Дальше: INSTALL.md — сборщики метрик (deploy/), SSH-ключи, Prometheus."
+say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-8080}}   login: ${ADMIN_USERNAME}   (password — in .env)"
+note "Next: INSTALL.md — metric collectors (deploy/), SSH keys, Prometheus."

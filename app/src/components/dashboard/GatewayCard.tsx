@@ -1,7 +1,7 @@
 'use client'
 
-// Шлюз шлюз — nginx (живые показатели), логи за 24 ч из Loki (кто ходит, ошибки, файрвол).
-// Баны / jail fail2ban — на Network → Overview (SecurityPanel). Коллектор slow.gateway, раз в минуту. Подробно — Grafana «Шлюз шлюз».
+// Gateway — nginx (live values), 24 h logs from Loki (who visits, errors, firewall).
+// fail2ban bans / jails — on Network (SecurityPanel). The slow.gateway collector. Details — Grafana "Gateway".
 
 import InfoHint from '@/components/InfoHint'
 import Stat from './Stat'
@@ -11,7 +11,7 @@ import { useAggEntry } from '@/lib/useAggEntry'
 import DataStatus from '@/components/DataStatus'
 import type { GatewaySnapshot } from '@/lib/collect/collectors/monitoring'
 
-// рамка с заголовком — одинаковая у цифр сверху и у списков снизу
+// a framed box with a title — the same for the numbers on top and the lists below
 function Panel({ title, children, className = '' }: { title: string; children: React.ReactNode; className?: string }) {
   return (
     <div className={`rounded-lg border border-border/60 bg-background/30 p-3 min-w-0 ${className}`}>
@@ -27,7 +27,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   return <Panel title={title}><div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">{children}</div></Panel>
 }
 
-// подзаголовок внутри рамки
+// a subtitle inside the box
 const Sub = ({ children }: { children: React.ReactNode }) => <div className="text-[0.6875rem] text-text-muted mb-1">{children}</div>
 
 export default function GatewayCard() {
@@ -53,7 +53,7 @@ export default function GatewayCard() {
         <div className="text-xs text-text-muted py-6 text-center">{t('loading')}</div>
       ) : (
         <div className="space-y-4">
-          {/* три группы: трафик · ошибки · клиенты и соединения */}
+          {/* three groups: traffic · errors · clients and connections */}
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
             <Group title={tu('dash.gwTraffic')}>
               <Stat label={t('reqps')} value={g.nginx.reqPerSec.toFixed(2)} tone={g.nginx.up ? 'text-accent' : 'text-red-400'} />
@@ -134,7 +134,7 @@ export default function GatewayCard() {
                   </div>
                 )}
               </div>
-              {/* fail2ban (баны / jail) — на Network → Overview (SecurityPanel) */}
+              {/* fail2ban (bans / jails) — on Network (SecurityPanel) */}
               <div className="mt-3">
               <Sub>{t('firewall')}</Sub>
                 {d.firewallDrops.length === 0 ? (

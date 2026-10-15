@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 import { grafanaUrl, type GrafanaDashboard } from '@/lib/grafana'
 import { useInventory } from '@/hooks/useInventory'
 
-// Заголовок раздела Dashboard + ссылки «Подробно в Grafana» на дашборды Grafana.
+// Dashboard section header + "Details in Grafana" links to Grafana dashboards.
 export default function SectionHeader({ title, grafana = [] }: {
   title: string
   grafana?: { dashboard: GrafanaDashboard; label?: string }[]

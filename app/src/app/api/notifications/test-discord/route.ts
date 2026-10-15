@@ -3,9 +3,9 @@ import { requireRole } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 
-// POST /api/notifications/test-discord — шлёт test message в Discord напрямую из cc-app.
-// Использует DISCORD_WEBHOOK_URL из env cc-app. Параллельный канал к Telegram
-// (см. /api/notifications/test).
+// POST /api/notifications/test-discord — sends a test message to Discord directly from cc-app.
+// Uses DISCORD_WEBHOOK_URL from the cc-app env. A channel parallel to Telegram
+// (see /api/notifications/test).
 export async function POST() {
   const { session, error } = await requireRole('admin')
   if (error) return error

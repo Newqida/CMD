@@ -5,7 +5,7 @@
   "model": "PowerEdge R630 (10×2.5\")",
   "units": 1,
   "match": "PowerEdge R630",
-  "source": "состав портов — по документации Dell R630; расположение отсеков типовое, с реальным сервером не сверялось",
+  "source": "port list from the Dell R630 documentation; typical bay layout, not checked against a real server",
   "front": {
     "usb": 2,
     "vga": true,
@@ -36,7 +36,7 @@
     "nics": {
       "count": 4,
       "prefix": "Gb",
-      "chip": "сетевая дочерняя плата (NDC), 4 порта"
+      "chip": "network daughter card (NDC), 4 ports"
     },
     "psus": {
       "count": 2,

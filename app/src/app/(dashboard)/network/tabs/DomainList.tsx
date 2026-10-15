@@ -10,10 +10,10 @@ import {
   Plus, Pencil, Trash2, RefreshCw, AlertTriangle, X, Download, MoreVertical,
 } from 'lucide-react'
 
-// Domain list — 1:1 с прототипом network-examples/domain:
-// каждый fqdn = glass-card с border-l accent, icon-tile слева, headline + subtitle,
+// Domain list:
+// every fqdn = a glass card with an accent left border, an icon tile on the left, headline + subtitle,
 // 3-col grid (STATUS / RECORDS / TTL).
-// Records одного fqdn группируются: показываем aggregate.
+// Records of one fqdn are grouped: we show an aggregate.
 
 interface CfRecord {
   id:       string
@@ -100,13 +100,13 @@ interface Props {
 export default function DomainList({ onCountChange }: Props) {
   const tu = useTranslations('ui')
   const tp = useTranslations('network.probe')
-  // Пробы blackbox по доменам: instance = https://<домен>[/…] → ключ = имя хоста.
+  // Blackbox probes per domain: instance = https://<domain>[/…] → key = host name.
   const probesData = useAggEntry<ProbesSnapshot>('normal.probes').data
   const probeBy = new Map<string, Probe>()
   if (probesData && 'probes' in probesData) {
     for (const pr of probesData.probes) {
       const m = /^https?:\/\/([^/:]+)/.exec(pr.target)
-      // только доменные пробы (не IP); при дубле приоритет у упавшей — её важнее показать
+      // domain probes only (not IPs); on duplicates the failing one wins — it matters more
       if (m && /[a-z]/i.test(m[1]) && (!probeBy.has(m[1]) || !pr.ok)) probeBy.set(m[1], pr)
     }
   }
@@ -310,7 +310,7 @@ function DomainCard({ group, probe, onEdit, onRefresh }: {
           <p className="lg-mono text-[0.6875rem]">{tu('dns.records')}</p>
           <span className="lg-mono text-[0.75rem] text-neutral-200" style={{ textTransform: 'none' }}>{recordsSummary}</span>
         </div>
-        {/* Доступность — проба blackbox изнутри сети (коллектор normal.probes). Вместо TTL: TTL почти всегда Auto. */}
+        {/* Availability — blackbox probe from inside the network (normal.probes collector). Instead of TTL: TTL is almost always Auto. */}
         <div className="hidden md:block" title={probe ? `${tp('hint')} · TTL ${ttlStr}` : `TTL ${ttlStr}`}>
           <p className="lg-mono text-[0.6875rem]">{tu('dns.availability')}</p>
           {probe ? (
@@ -366,7 +366,7 @@ function DomainCard({ group, probe, onEdit, onRefresh }: {
           </button>
           {menuOpen && menuPos && typeof document !== 'undefined' && createPortal(
             <>
-              {/* Backdrop: клик мимо закрывает меню. z-[9998], меню на z-[9999]. */}
+              {/* Backdrop: clicking outside closes the menu. z-[9998], the menu is z-[9999]. */}
               <div className="fixed inset-0 z-[9998]" onClick={() => setMenuOpen(false)} />
               <div
                 className="fixed z-[9999] glass-card rounded-lg py-1 min-w-[180px] shadow-2xl"
@@ -417,7 +417,7 @@ function exportConfig(records: CfRecord[], zoneName: string) {
   a.remove(); URL.revokeObjectURL(url)
 }
 
-// -------------- RecordModal (перенесён из DomainRecords) --------------
+// -------------- RecordModal (moved from DomainRecords) --------------
 
 function RecordModal({ initial, onClose, onSaved }: { initial?: CfRecord; onClose: () => void; onSaved: () => void }) {
   const tu = useTranslations('ui')

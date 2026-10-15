@@ -1,8 +1,8 @@
 'use client'
 
-// Контейнеры и VM — компактная сетка кликабельных карточек (вместо широкой таблицы InfraTable).
-// Клик по карточке → /infrastructure/{vmid}. Живые CPU/RAM — коллектор normal.guests (SSE, 15s).
-// Управление питанием и «новый CT» сохранены (ссылка на старую карту /infrastructure/map удалена вместе с ней); VMID из power.blockedVmids (шлюз, CMD) заблокированы.
+// Containers and VMs — a compact grid of clickable cards (instead of the wide InfraTable).
+// Clicking a card → /infrastructure/{vmid}. Live CPU/RAM — the normal.guests collector (SSE, 15s).
+// Power controls and "new CT" are kept; VMIDs from power.blockedVmids (gateway, CMD) are locked.
 
 import { useMemo, useState } from 'react'
 import { useRouter } from 'next/navigation'
@@ -72,7 +72,7 @@ export default function GuestGrid({ rows }: { rows: GuestRow[] }) {
 
   const liveBy = useMemo(() => new Map((Array.isArray(live) ? live : []).map(g => [g.vmid, g])), [live])
 
-  // статус — живой, если есть (после старт/стоп карточка обновится сама)
+  // live status if available (the card updates itself after start/stop)
   const merged = useMemo(() => rows.map(r => ({ ...r, status: liveBy.get(r.vmid)?.status ?? r.status, live: liveBy.get(r.vmid) })), [rows, liveBy])
   const running = merged.filter(r => r.status === 'running').length
   const shown = merged
@@ -154,7 +154,7 @@ export default function GuestGrid({ rows }: { rows: GuestRow[] }) {
                   <Meter label="RAM" ratio={mem} />
                 </div>
 
-                {/* питание: клики не должны открывать страницу гостя */}
+                {/* power: clicks must not open the CT/VM page */}
                 <div className="mt-2 flex justify-end" onClick={e => e.stopPropagation()} onKeyDown={e => e.stopPropagation()} role="presentation">
                   <PowerActions vmid={g.vmid} hostname={g.hostname} status={g.status} blocked={blocked.includes(g.vmid)} />
                 </div>

@@ -6,11 +6,11 @@ import { HardDrive, Database, FolderOpen, AlertCircle } from 'lucide-react'
 import { useAgg } from '@/lib/useAgg'
 import { pick } from '@/lib/agg'
 
-// Overview для Proxmox storages. Данные — из коллектора normal.storages (src/lib/collect)
-// (proxmox API /nodes/{node}/storage), обновляется каждые 30s.
+// Proxmox storage overview. Data from the normal.storages collector (src/lib/collect)
+// (Proxmox API /nodes/{node}/storage), refreshed every 15s.
 //
-// Показываем только основные 3 хранилища (local, Data, Storage). Backups/ISO
-// живут на pool и уже видны через ZFS card, дублировать смысла нет.
+// Only the main storages are shown. Backup/ISO storages
+// live on the pool and are already visible through the ZFS card, no point duplicating them.
 
 interface Storage {
   storage: string
@@ -23,14 +23,14 @@ interface Storage {
   used_fraction: number
 }
 
-// Визуальные атрибуты для каждого storage — иконка + подпись пути.
+// Visual attributes for every storage — icon + path caption.
 const STORAGE_META: Record<string, { label: string; path: string; icon: typeof HardDrive }> = {
   local:   { label: 'local',   path: '/var/lib/vz',    icon: FolderOpen },
   Data:    { label: 'Data',    path: '/mnt/data',      icon: HardDrive  },
   Storage: { label: 'Storage', path: 'ZFS',            icon: Database   },
 }
 
-// Порядок отображения — фиксированный, по важности.
+// Display order — fixed, by importance.
 const ORDER = ['local', 'Data', 'Storage'] as const
 
 function fmtBytes(n: number): string {
@@ -41,7 +41,7 @@ function fmtBytes(n: number): string {
   return `${gb.toFixed(1)} GB`
 }
 
-// Цвет прогресс-бара по загруженности — зелёный до 70%, жёлтый до 90%, красный дальше.
+// Progress bar colour by usage — green up to 70%, yellow up to 90%, red above.
 function usageColor(frac: number): string {
   if (frac >= 0.9) return 'bg-red-500/70'
   if (frac >= 0.7) return 'bg-amber-500/70'
@@ -49,9 +49,9 @@ function usageColor(frac: number): string {
 }
 
 interface Props {
-  // Когда true — рендерим без bg-surface/border/rounded/padding (родитель
-  // сам предоставит контейнер). Используется в комбинированной карточке
-  // Storages + Vdev I/O на Dashboard.
+  // When true — render without bg-surface/border/rounded/padding (the parent
+  // provides the container). Used in the combined
+  // Storages + Vdev I/O card on the Dashboard.
   bare?: boolean
 }
 
@@ -62,7 +62,7 @@ export default function StoragesOverview({ bare = false }: Props) {
   const items = useMemo<Storage[]>(() => {
     if (!snap) return []
     const raw = pick<Storage[]>(snap, 'normal.storages')?.data ?? []
-    // Фильтруем по ORDER + сохраняем порядок.
+    // Filter by ORDER and keep the order.
     const byName = new Map(raw.map(s => [s.storage, s]))
     return ORDER.map(name => byName.get(name)).filter(Boolean) as Storage[]
   }, [snap])
@@ -98,7 +98,7 @@ export default function StoragesOverview({ bare = false }: Props) {
 
       {snap && items.length === 0 && !err && (
         <div className="text-text-muted text-xs py-6 text-center">
-          Storages: нет данных из Proxmox API. Проверь PROXMOX_TOKEN_SECRET в .env cc-app.
+          Storages: no data from the Proxmox API. Check PROXMOX_TOKEN_SECRET in the cc-app .env.
         </div>
       )}
 

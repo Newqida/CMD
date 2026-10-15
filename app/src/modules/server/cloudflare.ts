@@ -1,4 +1,4 @@
-// Модуль cloudflare — аналитика зоны и записи DNS (для доменов на странице Architecture).
+// The cloudflare module — zone analytics and DNS records (for the domains on the Architecture page).
 import type { ModuleCollector } from './types'
 import { collectCloudflare, collectDnsNames } from '@/lib/collect/collectors/slow'
 

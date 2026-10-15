@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # Command-Center infrastructure audit.
-# Загружает .env и генерирует inventory.json из Proxmox API (+ instance-имена из Prometheus).
+# Loads .env and generates inventory.json from the Proxmox API (+ instance names from Prometheus).
 #
-# Использование:
-#   scripts/audit.sh                 # пишет ./inventory.json
+# Usage:
+#   scripts/audit.sh                 # writes ./inventory.json
 #   INVENTORY_PATH=/tmp/x.json scripts/audit.sh
 #
-# Идемпотентен: host/external/prometheus/power сохраняются, nodes[]/vlans[]
-# перегенерируются из живой инфраструктуры.
+# Idempotent: host/external/prometheus/power are kept, nodes[]/vlans[]
+# are regenerated from the live infrastructure.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -19,9 +19,9 @@ if [[ -f "$ENV_FILE" ]]; then
   . "$ENV_FILE"
   set +a
 else
-  echo "[audit] предупреждение: $ENV_FILE не найден — беру переменные из окружения" >&2
+  echo "[audit] warning: $ENV_FILE not found — taking variables from the environment" >&2
 fi
 
-command -v python3 >/dev/null || { echo "[audit] нужен python3" >&2; exit 1; }
+command -v python3 >/dev/null || { echo "[audit] python3 is required" >&2; exit 1; }
 
 exec python3 "$ROOT/scripts/audit.py"

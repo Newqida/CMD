@@ -1,10 +1,10 @@
 // Client-side single source of truth for aggregator snapshot.
-// Полагается на SSE-подписку через AggProvider на root layout: там ставится
-// EventSource, который зовёт setEntries(init) + patchEntry(change).
+// Relies on the SSE subscription through AggProvider in the root layout, which opens
+// the EventSource and calls setEntries(init) + patchEntry(change).
 //
-// Компоненты используют useAggEntry(key) через useSyncExternalStore.
+// Components use useAggEntry(key) through useSyncExternalStore.
 //
-// Fallback: если SSE отвалился, AggProvider начинает polling.
+// Fallback: if SSE drops, AggProvider starts polling.
 
 import type { AggEntry } from './agg'
 
@@ -12,9 +12,9 @@ type Entries = Record<string, AggEntry | undefined>
 
 interface AggState {
   entries: Entries
-  connected: boolean          // SSE активен
-  lastEventAt: number         // ts последнего change/init (ms)
-  error: string | null        // ошибка провайдера, если любая
+  connected: boolean          // SSE active
+  lastEventAt: number         // ts of the last change/init (ms)
+  error: string | null        // provider error, if any
 }
 
 let state: AggState = {
@@ -39,7 +39,7 @@ export function getSnapshot(): AggState {
   return state
 }
 
-// SSR / initial paint — стабильный пустой стейт, чтоб hydration не ругался.
+// SSR / initial paint — a stable empty state, so hydration does not complain.
 const emptyState: AggState = { entries: {}, connected: false, lastEventAt: 0, error: null }
 export function getServerSnapshot(): AggState {
   return emptyState

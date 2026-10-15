@@ -2,14 +2,14 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 
-// Preset — визуальный слой поверх theme (dark/light) и palette (colors).
-// Отвечает за структуру layout: sidebar, header, backgrounds, glassmorphism.
+// Preset — a visual layer on top of theme (dark/light) and palette (colours).
+// Responsible for the layout structure: sidebar, header, backgrounds, glassmorphism.
 //
-// 'main'     — классика: opaque sidebar, solid cards, dark bg
-// 'japan'    — «бумага и тушь»: свои цвета (васи / суми / киноварь), засечки, листы без рамок, меню-шапка
-// 'standard' — «Standart»: нейтральный портируемый layout (top nav, solid cards,
-//              без фонового изображения и glass). Эталон для переноса на другой
-//              сервер — ничего хоста-специфичного, чистая база.
+// 'main'     — classic: opaque sidebar, solid cards, dark background
+// 'japan'    — "paper and ink": own colours (washi / sumi / vermilion), serif headings, borderless sheets, header menu
+// 'standard' — "Standart": a neutral portable layout (top nav, solid cards,
+//              no background image and no glass). The reference for moving to another
+//              server — nothing host-specific, a clean base.
 //
 // Layer stack: theme (light/dark) → palette (colors) → preset (layout style).
 

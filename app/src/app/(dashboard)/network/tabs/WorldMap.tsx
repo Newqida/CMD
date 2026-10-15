@@ -8,18 +8,18 @@ import type { GeometryObject, Topology } from 'topojson-specification'
 import type { Feature, FeatureCollection, Geometry, GeoJsonProperties } from 'geojson'
 import { Globe } from 'lucide-react'
 
-// World map — только контуры границ. Страны с трафиком подсвечиваются gradient
-// page-accent (opacity ∝ requests). Hover — tooltip с count.
+// World map — country outlines only. Countries with traffic are highlighted with a
+// page-accent gradient (opacity ∝ requests). Hover — tooltip with the count.
 //
-// Реализация:
+// Implementation:
 // - world-atlas countries-110m.json (topojson, ~90KB gzip)
-// - geoNaturalEarth1 projection — сбалансированные пропорции
-// - fills — базовый transparent, hover увеличивает opacity
-// - active countries получают color по log-shifted scale
+// - geoNaturalEarth1 projection — balanced proportions
+// - fills — transparent base, hover increases opacity
+// - active countries get a colour on a log-shifted scale
 
-// world-atlas names — indexed по ISO 3166 numeric. Нам нужен маппинг → alpha-2.
-// Используем short lookup в самом файле countries-110m.json (properties.name).
-// Для маппинга alpha-2 → id можно использовать embedded таблицу.
+// world-atlas names are indexed by ISO 3166 numeric. We need a mapping → alpha-2.
+// We use the short lookup in countries-110m.json itself (properties.name).
+// An embedded table can map alpha-2 → id.
 
 const ISO2_TO_NAME: Record<string, string> = {
   US: 'United States of America', PL: 'Poland', DE: 'Germany', GB: 'United Kingdom',
@@ -46,7 +46,7 @@ export default function WorldMap({ className }: Props) {
   const [hover, setHover] = useState<{ name: string; requests: number; x: number; y: number } | null>(null)
 
   useEffect(() => {
-    // Load topojson lazy — не тянем в initial bundle
+    // Load topojson lazily — keep it out of the initial bundle
     import('world-atlas/countries-110m.json').then(mod => {
       const topo = mod.default as unknown as Topology
       const countriesFC = feature(topo, topo.objects.countries as GeometryObject) as unknown as FeatureCollection

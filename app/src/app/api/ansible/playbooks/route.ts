@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { listPlaybooks } from '@/lib/ansible'
 
-// GET /api/ansible/playbooks — admin-only. Список playbooks с header-парсингом.
+// GET /api/ansible/playbooks — admin-only. Playbook list with parsed headers.
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 
 export const dynamic = 'force-dynamic'

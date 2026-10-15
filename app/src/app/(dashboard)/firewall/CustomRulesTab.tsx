@@ -337,8 +337,8 @@ export default function CustomRulesTab() {
           </button>
         </div>
         <p className="text-text-muted text-xs">
-          Правила применяются в отдельный chain <code className="font-mono">cc-rules</code>,
-          FORWARD jump на него в первую позицию. Apply создаёт backup для rollback.
+          Rules are applied into a separate chain <code className="font-mono">cc-rules</code>,
+          with a FORWARD jump to it in the first position. Apply creates a backup for rollback.
         </p>
       </form>
     </div>

@@ -4,7 +4,7 @@
   "vendor": "ProCurve",
   "model": "Switch 2626",
   "units": 1,
-  "source": "лицевая панель — по «Installation and Getting Started Guide» серии HP 2600",
+  "source": "front panel from the HP 2600 series Installation and Getting Started Guide",
   "ports": {
     "count": 24,
     "block": 12,

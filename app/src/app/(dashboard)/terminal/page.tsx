@@ -8,7 +8,7 @@ import { getTranslations } from 'next-intl/server'
 
 export const dynamic = 'force-dynamic'
 
-// Список машин — .env и добавленные с сайта (lib/terminal/hosts.ts). Мост всё равно проверяет машину по своему списку.
+// Machine list — .env plus those added in the UI (lib/terminal/hosts.ts). The bridge checks every machine against its own list anyway.
 export default async function TerminalPage() {
   const t = await getTranslations('pages')
   const tu = await getTranslations('ui')

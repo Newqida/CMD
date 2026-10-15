@@ -3,14 +3,14 @@
 import { useEffect, useState } from 'react'
 import type { AggSnapshot, Level } from './agg'
 
-// Legacy client-side hook: fetches /api/agg/<level> и авто-обновляет по
-// интервалу. Оставлен для компонентов которые ещё не переехали на useAggEntry
-// (единственный SSE-подписанный источник).
+// Legacy client-side hook: fetches /api/agg/<level> and auto-refreshes on an
+// interval. Kept for components that have not moved to useAggEntry
+// (the single SSE-subscribed source).
 //
-// НОВЫЕ компоненты: используйте `useAggEntry(key)` из ./useAggEntry.
-// Он читает из aggStore, обновляется через SSE — polling'а нет вообще.
+// NEW components: use `useAggEntry(key)` from ./useAggEntry.
+// It reads from aggStore and updates through SSE — no polling at all.
 //
-// Интервалы под cadence коллекторов (src/lib/collect, бывший aggregator):
+// Intervals follow the collector cadence (src/lib/collect):
 // fast 5s / normal 15s / ipmi 30s / slow 5m.
 
 const INTERVALS: Record<Exclude<Level, 'all'>, number> = {

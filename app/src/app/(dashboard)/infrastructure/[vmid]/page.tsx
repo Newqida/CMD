@@ -1,7 +1,7 @@
 import GuestDetailView from './GuestDetailView'
 
-// /infrastructure/{vmid} — страница гостя. Всё содержимое — клиентский GuestDetailView
-// (данные /api/infrastructure/guest/{vmid}, автообновление).
+// /infrastructure/{vmid} — the CT/VM page. All content is the client-side GuestDetailView
+// (data from /api/infrastructure/guest/{vmid}, auto-refresh).
 export const dynamic = 'force-dynamic'
 
 export default function GuestPage({ params }: { params: { vmid: string } }) {

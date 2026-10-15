@@ -15,11 +15,11 @@ interface InstanceCpu {
   cpuWeekAgo: number
 }
 
-// Одна палитра с ResourceStackedChart чтобы визуальный язык был единый.
+// Same palette as ResourceStackedChart for a consistent visual language.
 const COLORS = CHART_COLORS.slice(0, 10)
 
-// Верхние N instance попадают в donut; остальные суммируются в сегмент "Other"
-// чтобы диаграмма не превращалась в конфетти из 20+ мелких кусочков.
+// The top N instances go into the donut; the rest are summed into an "Other" segment
+// so the chart does not turn into confetti of 20+ tiny slices.
 const TOP_N = 6
 
 function trendPercent(now: number, last: number): number | null {
@@ -96,7 +96,7 @@ export default function CpuDonutCard() {
 
       {!loading && items.length > 0 && (
         <>
-          {/* рейтинг гостей по CPU: полоса = доля от самого нагруженного, справа значение и изменение за неделю */}
+          {/* CPU ranking of containers and VMs: bar = share of the busiest one, value and weekly change on the right */}
           <div className="flex items-baseline gap-2 mb-3">
             <span className="text-text-primary text-2xl font-bold font-mono">{total.toFixed(0)}%</span>
             <span className="text-text-muted text-[0.75rem] uppercase tracking-wide">{tu('dash.sum')}</span>

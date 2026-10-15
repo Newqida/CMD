@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Проверка площадки CMD: конфиги читаются, шаблоны существуют, источники данных отвечают.
+"""CMD site check: configs are readable, templates exist, data sources answer.
 
-    scripts/check-site.py            # из корня проекта; читает .env, site.json, inventory.json
-Код возврата 0 — ошибок нет (предупреждения допустимы), 1 — есть ошибки. Секреты не печатаются.
+    scripts/check-site.py            # from the project root; reads .env, site.json, inventory.json
+Exit code 0 — no errors (warnings are allowed), 1 — there are errors. Secrets are never printed.
 """
 import json, os, ssl, sys, urllib.parse, urllib.request
 
@@ -30,29 +30,29 @@ def get(url, headers=None, timeout=6):
     with urllib.request.urlopen(req, timeout=timeout, context=CTX) as r:
         return json.loads(r.read().decode())
 
-print("1. Файлы")
+print("1. Files")
 env = load_env(os.path.join(ROOT, '.env'))
-if not env: err(".env не найден или пуст — запустите ./install.sh")
+if not env: err(".env not found or empty — run ./install.sh")
 for k in ('POSTGRES_PASSWORD', 'NEXTAUTH_SECRET', 'ADMIN_USERNAME', 'ADMIN_PASSWORD', 'PROXMOX_HOST', 'PROXMOX_TOKEN_ID', 'PROXMOX_TOKEN_SECRET', 'PROXMOX_NODE'):
     v = env.get(k, '')
-    if not v: err(f".env: не задано {k}")
-    elif any(x in v.lower() for x in ('changeme', 'your-', 'generate_with')): err(f".env: {k} — осталась заготовка из примера")
-if env and not errors: ok(".env: обязательные значения заданы")
+    if not v: err(f".env: {k} is not set")
+    elif any(x in v.lower() for x in ('changeme', 'your-', 'generate_with')): err(f".env: {k} — still the placeholder from the example")
+if env and not errors: ok(".env: required values are set")
 mode = oct(os.stat(os.path.join(ROOT, '.env')).st_mode & 0o777) if os.path.exists(os.path.join(ROOT, '.env')) else ''
-if mode and mode != '0o600': warn(f".env доступен другим пользователям ({mode}) — chmod 600 .env")
+if mode and mode != '0o600': warn(f".env is readable by other users ({mode}) — chmod 600 .env")
 
 site = {}
 try:
-    site = json.load(open(os.path.join(ROOT, 'site.json'))); ok("site.json читается")
-except FileNotFoundError: err("site.json не найден — скопируйте site.example.json")
-except json.JSONDecodeError as e: err(f"site.json: ошибка JSON — {e}")
+    site = json.load(open(os.path.join(ROOT, 'site.json'))); ok("site.json is readable")
+except FileNotFoundError: err("site.json not found — copy site.example.json")
+except json.JSONDecodeError as e: err(f"site.json: JSON error — {e}")
 try:
-    inv = json.load(open(os.path.join(ROOT, 'inventory.json'))); ok(f"inventory.json читается ({len(inv.get('nodes', []))} гостей)")
-except FileNotFoundError: inv = {}; warn("inventory.json не найден — запустите scripts/audit.sh")
-except json.JSONDecodeError as e: inv = {}; err(f"inventory.json: ошибка JSON — {e}")
+    inv = json.load(open(os.path.join(ROOT, 'inventory.json'))); ok(f"inventory.json is readable ({len(inv.get('nodes', []))} containers and VMs)")
+except FileNotFoundError: inv = {}; warn("inventory.json not found — run scripts/audit.sh")
+except json.JSONDecodeError as e: inv = {}; err(f"inventory.json: JSON error — {e}")
 cfg = {**inv, **site}
 
-print("2. Шаблоны устройств")
+print("2. Device templates")
 tdir = os.path.join(ROOT, 'app', 'src', 'devices', 'templates')
 templates = {}
 for f in sorted(os.listdir(tdir)):
@@ -61,25 +61,25 @@ for f in sorted(os.listdir(tdir)):
 kinds = {}
 for r in site.get('rack', []):
     t = r.get('template')
-    if t not in templates: err(f"rack: шаблона «{t}» нет в app/src/devices/templates"); continue
+    if t not in templates: err(f"rack: template \"{t}\" is not in app/src/devices/templates"); continue
     kinds[templates[t]] = kinds.get(templates[t], 0) + 1
     ok(f"rack: {r.get('title') or r.get('device')} → {t} ({templates[t]})")
 devs = [r.get('device') for r in site.get('rack', [])]
-for d in sorted({d for d in devs if devs.count(d) > 1}): err(f"rack: device «{d}» повторяется — у каждого устройства должен быть свой")
+for d in sorted({d for d in devs if devs.count(d) > 1}): err(f"rack: device \"{d}\" is repeated — every device needs its own")
 srv_ids = {r.get('device') for r in site.get('rack', []) if templates.get(r.get('template')) == 'server'}
 for r in site.get('rack', []):
-    if r.get('attachedTo') and r['attachedTo'] not in srv_ids: err(f"rack {r.get('device')}: attachedTo=«{r['attachedTo']}» — такого сервера в rack нет")
+    if r.get('attachedTo') and r['attachedTo'] not in srv_ids: err(f"rack {r.get('device')}: attachedTo=\"{r['attachedTo']}\" — there is no such server in rack")
 _jobs = {}
 for r in site.get('rack', []):
     if templates.get(r.get('template')) == 'server':
         me = r.get('metrics') or {}
         if not me.get('ipmiInstance'): _jobs.setdefault(me.get('ipmiJob', 'ipmi'), []).append(r.get('device'))
 for job, ds in _jobs.items():
-    if len(ds) > 1: warn(f"rack: серверы {', '.join(ds)} делят job «{job}» без metrics.ipmiInstance — показания BMC получит только {ds[0]}")
+    if len(ds) > 1: warn(f"rack: servers {', '.join(ds)} share the job \"{job}\" without metrics.ipmiInstance — only {ds[0]} gets the BMC readings")
 if kinds.get('switch', 0) > 1:
     for r in site.get('rack', []):
-        if templates.get(r.get('template')) == 'switch' and not (r.get('metrics') or {}).get('switch'): err(f"rack {r.get('device')}: свитчей несколько — задайте metrics.switch (SNMP_NAME этого свитча)")
-if not site.get('rack'): warn("rack пуст — схема железа будет пустой")
+        if templates.get(r.get('template')) == 'switch' and not (r.get('metrics') or {}).get('switch'): err(f"rack {r.get('device')}: there are several switches — set metrics.switch (this switch's SNMP_NAME)")
+if not site.get('rack'): warn("rack is empty — the hardware diagram will be empty")
 
 print("3. Proxmox")
 if env.get('PROXMOX_HOST') and env.get('PROXMOX_TOKEN_SECRET'):
@@ -87,13 +87,13 @@ if env.get('PROXMOX_HOST') and env.get('PROXMOX_TOKEN_SECRET'):
         base = f"https://{env['PROXMOX_HOST']}:{env.get('PROXMOX_PORT', '8006')}/api2/json"
         r = get(f"{base}/nodes", {'Authorization': f"PVEAPIToken={env['PROXMOX_TOKEN_ID']}={env['PROXMOX_TOKEN_SECRET']}"})
         names = [n['node'] for n in r.get('data', [])]
-        (ok if env.get('PROXMOX_NODE') in names else err)(f"API отвечает, узлы: {', '.join(names)}; PROXMOX_NODE={env.get('PROXMOX_NODE')}")
-    except Exception as e: err(f"API недоступен или токен не подходит: {str(e)[:120]}")
-else: warn("пропущено — нет PROXMOX_HOST / токена")
+        (ok if env.get('PROXMOX_NODE') in names else err)(f"API answers, nodes: {', '.join(names)}; PROXMOX_NODE={env.get('PROXMOX_NODE')}")
+    except Exception as e: err(f"API unavailable or the token does not fit: {str(e)[:120]}")
+else: warn("skipped — no PROXMOX_HOST / token")
 
-print("4. Prometheus и модули")
+print("4. Prometheus and modules")
 prom = (cfg.get('prometheus') or {}).get('url', '')
-# вход в Prometheus, если он закрыт паролем (PROMETHEUS_USER / PROMETHEUS_PASSWORD в .env)
+# Prometheus login, if it requires a password (PROMETHEUS_USER / PROMETHEUS_PASSWORD in .env)
 def prom_auth():
     u, p = env.get('PROMETHEUS_USER', ''), env.get('PROMETHEUS_PASSWORD', '')
     if not (u and p): return {}
@@ -102,43 +102,43 @@ def prom_auth():
 def q(expr):
     r = get(f"{prom}/api/v1/query?" + urllib.parse.urlencode({'query': expr}), headers=prom_auth())
     return r['data']['result']
-# модуль → выражение, которое должно вернуть хотя бы один ряд (общий реестр: app/src/modules/modules.json)
+# module → an expression that must return at least one series (shared registry: app/src/modules/modules.json)
 MODULE_METRIC = {m['id']: m['check'] for m in json.load(open(os.path.join(ROOT, 'app/src/modules/modules.json'))) if m.get('check')}
 mods = site.get('modules', {})
-if not prom: err("prometheus.url не задан (site.json или inventory.json)")
+if not prom: err("prometheus.url is not set (site.json or inventory.json)")
 else:
     try:
-        up = q('up'); ok(f"Prometheus отвечает: целей {len(up)}, недоступно {sum(1 for r in up if r['value'][1] == '0')}")
+        up = q('up'); ok(f"Prometheus answers: {len(up)} targets, {sum(1 for r in up if r['value'][1] == '0')} down")
         for m, expr in MODULE_METRIC.items():
             on = mods.get(m, True) is not False
             try: have = len(q(expr)) > 0
             except Exception: have = False
-            if on and have: ok(f"модуль {m}: метрики есть")
-            elif on and not have: err(f"модуль {m} включён, но метрик нет ({expr}) — установите сборщик или выключите модуль в site.json")
-            elif have: warn(f"модуль {m} выключен, хотя метрики есть — можно включить")
+            if on and have: ok(f"module {m}: metrics present")
+            elif on and not have: err(f"module {m} is enabled but has no metrics ({expr}) — install the collector or disable the module in site.json")
+            elif have: warn(f"module {m} is disabled although metrics exist — it can be enabled")
         for r in site.get('rack', []):
             me = r.get('metrics') or {}
-            if templates.get(r.get('template')) == 'server' and not me.get('instance'): err(f"rack {r.get('device')}: не задано metrics.instance — метка instance у node_exporter сервера (см. up{{job=~\".*node.*\"}} в Prometheus)")
-            if me.get('instance') and not q(f'node_uname_info{{instance="{me["instance"]}"}}'): err(f"rack {r.get('device')}: нет node_exporter с instance=\"{me['instance']}\"")
-            if me.get('enclosure') and mods.get('enclosure', True) and not q(f'homelab_enclosure_bay{{enclosure="{me["enclosure"]}"}}'): err(f"rack {r.get('device')}: нет отсеков с enclosure=\"{me['enclosure']}\"")
-            if r.get('pool') and not q(f'node_zfs_zpool_state{{zpool="{r["pool"]}"}}'): warn(f"rack {r.get('device')}: пул «{r['pool']}» не найден в метриках")
-    except Exception as e: err(f"Prometheus недоступен ({prom}): {str(e)[:120]}")
+            if templates.get(r.get('template')) == 'server' and not me.get('instance'): err(f"rack {r.get('device')}: metrics.instance is not set — the instance label of the server's node_exporter (see up{{job=~\".*node.*\"}} in Prometheus)")
+            if me.get('instance') and not q(f'node_uname_info{{instance="{me["instance"]}"}}'): err(f"rack {r.get('device')}: no node_exporter with instance=\"{me['instance']}\"")
+            if me.get('enclosure') and mods.get('enclosure', True) and not q(f'homelab_enclosure_bay{{enclosure="{me["enclosure"]}"}}'): err(f"rack {r.get('device')}: no bays with enclosure=\"{me['enclosure']}\"")
+            if r.get('pool') and not q(f'node_zfs_zpool_state{{zpool="{r["pool"]}"}}'): warn(f"rack {r.get('device')}: pool \"{r['pool']}\" not found in the metrics")
+    except Exception as e: err(f"Prometheus unavailable ({prom}): {str(e)[:120]}")
 for name, key in (('Loki', 'loki'), ('Alertmanager', 'alertmanager')):
     url = (cfg.get(key) or {}).get('url', '')
-    if not url: warn(f"{name}: адрес не задан"); continue
+    if not url: warn(f"{name}: address not set"); continue
     try:
-        urllib.request.urlopen(url + ('/loki/api/v1/labels' if key == 'loki' else '/-/healthy'), timeout=5); ok(f"{name} отвечает")
-    except Exception as e: warn(f"{name} недоступен ({url}): {str(e)[:80]}")
+        urllib.request.urlopen(url + ('/loki/api/v1/labels' if key == 'loki' else '/-/healthy'), timeout=5); ok(f"{name} answers")
+    except Exception as e: warn(f"{name} unavailable ({url}): {str(e)[:80]}")
 
-print("5. Связность описания")
+print("5. Consistency of the description")
 vmids = {n.get('vmid') for n in cfg.get('nodes', [])}
 for s in site.get('services', []):
     b = s.get('backend', {})
-    if b.get('kind') == 'guest' and vmids and b.get('vmid') not in vmids: warn(f"services: {s.get('domain')} → гость {b.get('vmid')}, которого нет в inventory.json")
+    if b.get('kind') == 'guest' and vmids and b.get('vmid') not in vmids: warn(f"services: {s.get('domain')} → CT/VM {b.get('vmid')}, which is not in inventory.json")
 gw = site.get('gateway', {})
-if gw.get('vmid') and vmids and gw['vmid'] not in vmids: err(f"gateway.vmid={gw['vmid']} нет в inventory.json")
-if mods.get('flows', True) is not False and not gw.get('ips'): warn("flows включён, но gateway.ips пуст — адреса шлюза не будут распознаны")
-if not errors: ok("противоречий не найдено")
+if gw.get('vmid') and vmids and gw['vmid'] not in vmids: err(f"gateway.vmid={gw['vmid']} is not in inventory.json")
+if mods.get('flows', True) is not False and not gw.get('ips'): warn("flows is enabled but gateway.ips is empty — gateway addresses will not be recognised")
+if not errors: ok("no contradictions found")
 
-print(f"\nИтог: ошибок {errors}, предупреждений {warnings}")
+print(f"\nTotal: {errors} errors, {warnings} warnings")
 sys.exit(1 if errors else 0)

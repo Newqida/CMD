@@ -7,11 +7,11 @@ import { useAgg } from '@/lib/useAgg'
 import { pick } from '@/lib/agg'
 import { Database, HardDrive, ExternalLink, AlertTriangle } from 'lucide-react'
 
-// BackupStatusPill — компактная сводка «когда последний pg_dump и vzdump».
-// Живёт рядом с AlertsSummaryPill в Row 0. Кликается на /backups.
+// BackupStatusPill — a compact summary of "when were the last pg_dump and vzdump".
+// Sits next to AlertsSummaryPill. Clicks through to /backups.
 //
-// Порог свежести — 30 часов (daily jobs идут раз в сутки, +6h запас).
-// Если старше — жёлтая рамка + иконка предупреждения.
+// Freshness threshold — 30 hours (daily jobs, +6h margin).
+// Older — yellow border + warning icon.
 
 interface UnifiedBackup {
   kind:  'vzdump' | 'pg-dump'
@@ -73,7 +73,7 @@ export default function BackupStatusPill() {
   const pg = latestOf(backups ?? [], 'pg-dump')
   const vz = latestOf(backups ?? [], 'vzdump')
 
-  // Худший из двух определяет рамку — если хоть один stale, желтеет.
+  // The worse of the two decides the border — if either is stale, it turns yellow.
   const staleAny = (pg && !isFresh(pg)) || (vz && !isFresh(vz)) || !pg || !vz
   const tone = staleAny ? 'border-yellow-400/40' : 'border-border'
 

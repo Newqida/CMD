@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/auth'
 import { parseDevice } from '@/lib/manualDevices'
 
-// Правка и удаление оборудования, добавленного вручную (editor).
+// Edit and delete manually added equipment (editor).
 export const dynamic = 'force-dynamic'
 
 const idOf = (s: string) => { const n = Number(s); return Number.isInteger(n) && n > 0 ? n : null }

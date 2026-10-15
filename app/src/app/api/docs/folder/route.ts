@@ -6,7 +6,7 @@ import { resolveSafe, isWritable, cleanRel, topSegment } from '@/lib/docsFs'
 
 export const dynamic = 'force-dynamic'
 
-// POST {path} — создать каталог (recursive). Только writable, только auth.
+// POST {path} — create a folder (recursive). Writable only, auth only.
 export async function POST(req: NextRequest) {
   { const { error } = await requireRole('editor'); if (error) return error }
 
@@ -28,7 +28,7 @@ export async function POST(req: NextRequest) {
   }
 }
 
-// DELETE ?path= — удалить каталог рекурсивно. Только writable, нельзя удалить top-level корень.
+// DELETE ?path= — delete a folder recursively. Writable only, a top-level root cannot be deleted.
 export async function DELETE(req: NextRequest) {
   { const { error } = await requireRole('editor'); if (error) return error }
 

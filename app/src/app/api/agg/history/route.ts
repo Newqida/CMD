@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { fetchHistory, isValidMetric } from '@/lib/collect/history'
 
-// /api/agg/history?metric=cpu|mem&hours=N — range-запрос в Prometheus с TTL-кэшем 60s
-// (src/lib/collect/history.ts, бывший aggregator /agg/history).
+// /api/agg/history?metric=cpu|mem&hours=N — Prometheus range query with a short TTL cache
+// (src/lib/collect/history.ts).
 
 export const dynamic = 'force-dynamic'
 

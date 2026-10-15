@@ -4,9 +4,9 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Trash2 } from 'lucide-react'
 
-// Универсальный inline Delete: hover-only кнопка в списке.
-// Клик → confirm(label) → DELETE endpoint → router.refresh().
-// Реиспользуется в /wiki, /scripts, и любых других SSR-списках.
+// A generic inline Delete: a hover-only button in a list.
+// Click → confirm(label) → DELETE endpoint → router.refresh().
+// Reused in /wiki, /scripts and any other SSR lists.
 
 export default function DeleteRowButton({
   endpoint,

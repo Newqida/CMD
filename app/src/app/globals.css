@@ -10,9 +10,9 @@
 @tailwind utilities;
 
 @layer base {
-  /* Dark theme (default). next-themes ставит class="dark" на <html>.
-     Тот же набор переменных используется как fallback в :root —
-     это нужно для первого рендера до гидрации, чтобы избежать flash. */
+  /* Dark theme (default). next-themes sets class="dark" on <html>.
+     The same variable set is used as a fallback in :root —
+     needed for the first render before hydration, to avoid a flash. */
   :root, .dark {
     --bg:           13 17 23;     /* #0d1117 */
     --surface:      22 27 34;     /* #161b22 */
@@ -22,7 +22,7 @@
     --text-muted:  139 148 158;   /* #8b949e */
     --border:       48  54  61;   /* #30363d */
     --hover:       255 255 255;   /* white at low alpha */
-    /* Per-page accent (PageAccentSync ставит на pathname change) — teal default */
+    /* Per-page accent (PageAccentSync sets it on pathname change) — teal default */
     --page-accent-r: 0;
     --page-accent-g: 219;
     --page-accent-b: 231;
@@ -31,7 +31,7 @@
   .light {
     --bg:           248 250 252;  /* slate-50 */
     --surface:      255 255 255;  /* white */
-    --accent:         5 150 105;  /* emerald-600, контрастнее на белом */
+    --accent:         5 150 105;  /* emerald-600, more contrast on white */
     --secondary:     37  99 235;  /* blue-600 */
     --text-primary:  15  23  42;  /* slate-900 */
     --text-muted:   100 116 139;  /* slate-500 */
@@ -39,10 +39,10 @@
     --hover:         15  23  42;  /* dark at low alpha */
   }
 
-  /* Палитры — общеизвестные цветовые схемы с их штатными значениями (тёмный и светлый вариант у каждой).
-     data-palette на <html> ставит PaletteProvider. Каскад: .dark/.light задают базу, палитра переопределяет все цвета.
-     Значения для кружков-превью продублированы в PaletteSelector.tsx. */
-  /* === CATPPUCCIN — Mocha (тёмная) / Latte (светлая) === */
+  /* Palettes — well-known colour schemes with their standard values (each has a dark and a light variant).
+     data-palette on <html> is set by PaletteProvider. Cascade: .dark/.light set the base, the palette overrides all colours.
+     Values for the preview dots are duplicated in PaletteSelector.tsx. */
+  /* === CATPPUCCIN — Mocha (dark) / Latte (light) === */
   [data-palette="catppuccin"].dark, :root[data-palette="catppuccin"] {
     --bg: 24 24 37;  /* #181825 */
     --surface: 30 30 46;  /* #1e1e2e */
@@ -64,7 +64,7 @@
     --hover: 76 79 105;
   }
 
-  /* === TOKYO NIGHT — Night (тёмная) / Day (светлая) === */
+  /* === TOKYO NIGHT — Night (dark) / Day (light) === */
   [data-palette="tokyonight"].dark, :root[data-palette="tokyonight"] {
     --bg: 22 22 30;  /* #16161e */
     --surface: 26 27 38;  /* #1a1b26 */
@@ -86,7 +86,7 @@
     --hover: 52 59 88;
   }
 
-  /* === NORD — Polar Night (тёмная) / Snow Storm (светлая) === */
+  /* === NORD — Polar Night (dark) / Snow Storm (light) === */
   [data-palette="nord"].dark, :root[data-palette="nord"] {
     --bg: 46 52 64;  /* #2e3440 */
     --surface: 59 66 82;  /* #3b4252 */
@@ -130,7 +130,7 @@
     --hover: 60 56 54;
   }
 
-  /* === DRACULA — классическая (тёмная) / Alucard (светлая) === */
+  /* === DRACULA — classic (dark) / Alucard (light) === */
   [data-palette="dracula"].dark, :root[data-palette="dracula"] {
     --bg: 33 34 44;  /* #21222c */
     --surface: 40 42 54;  /* #282a36 */
@@ -152,7 +152,7 @@
     --hover: 31 31 31;
   }
 
-  /* === ROSÉ PINE — Main (тёмная) / Dawn (светлая) === */
+  /* === ROSÉ PINE — Main (dark) / Dawn (light) === */
   [data-palette="rosepine"].dark, :root[data-palette="rosepine"] {
     --bg: 25 23 36;  /* #191724 */
     --surface: 31 29 46;  /* #1f1d2e */
@@ -185,10 +185,10 @@
     font-family: theme('fontFamily.mono');
   }
 
-  /* Native <option> в тёмной теме — большинство браузеров игнорят CSS
-     от select-parent и рисуют по OS-defaults (белый фон, чёрный текст),
-     из-за чего в dark UI options читались "серым по серому". Форсируем
-     app-цвета — работает в Chromium/Firefox/Safari 16+. */
+  /* Native <option> in the dark theme — most browsers ignore CSS
+     from the parent select and draw OS defaults (white background, black text),
+     so in the dark UI options were "grey on grey". We force
+     the app colours — works in Chromium/Firefox/Safari 16+. */
   option,
   select option {
     background-color: rgb(var(--bg));
@@ -214,9 +214,9 @@
   }
 
   /* ============================================================
-     Preset — layout style layer поверх theme + palette.
-     data-preset='main'     (default) — sidebar видим, TopNav скрыт
-     data-preset='japan'              — бумага и тушь: свои цвета, засечки, листы без рамок, меню-шапка
+     Preset — layout style layer on top of theme + palette.
+     data-preset='main'     (default) — sidebar visible, TopNav hidden
+     data-preset='japan'              — paper and ink: own colours, serif headings, borderless sheets, header menu
      ============================================================ */
 
   :root[data-preset="main"] .top-nav, :root[data-preset="graphite"] .top-nav, :root[data-preset="slate"] .top-nav {
@@ -224,42 +224,42 @@
   }
 
   /* ==========================================================
-     PRESET: japan — «бумага и тушь». Намеренно ничем не похож на Main:
-     светлая бумага васи вместо тёмного фона (в тёмной теме — ночная тушь), заголовки с засечками,
-     карточки без рамок и скруглений — лист с чертой туши сверху, киноварь как единственный акцент,
-     меню — ровная полоса-шапка, узор сэйгайха (волны) на фоне. Цвета у оформления свои, палитра на него не действует.
+     PRESET: japan — "paper and ink". Deliberately unlike Main:
+     light washi paper instead of a dark background (night ink in the dark theme), serif headings,
+     cards without borders or rounding — a sheet with an ink line on top, vermilion as the only accent,
+     the menu is a flat header strip, a seigaiha (waves) pattern in the background. The preset has its own colours, palettes do not apply.
      ========================================================== */
   :root[data-preset="japan"] .main-sidebar {
     display: none;
   }
   :root[data-preset="japan"], :root[data-preset="japan"].dark {
-    --bg:            21  19  15;  /* #15130f тушь */
+    --bg:            21  19  15;  /* #15130f ink */
     --surface:       29  26  21;  /* #1d1a15 */
     --border:        58  53  44;  /* #3a352c */
-    --text-primary: 235 227 210;  /* #ebe3d2 бумага */
+    --text-primary: 235 227 210;  /* #ebe3d2 paper */
     --text-muted:   163 154 136;  /* #a39a88 */
-    --accent:       232  87  63;  /* #e8573f киноварь */
-    --secondary:    127 163 199;  /* #7fa3c7 индиго */
+    --accent:       232  87  63;  /* #e8573f vermilion */
+    --secondary:    127 163 199;  /* #7fa3c7 indigo */
     --hover:        255 250 240;
   }
   :root[data-preset="japan"].light {
-    --bg:           243 238 227;  /* #f3eee3 васи */
+    --bg:           243 238 227;  /* #f3eee3 washi */
     --surface:      250 246 236;  /* #faf6ec */
     --border:       217 208 191;  /* #d9d0bf */
-    --text-primary:  31  28  24;  /* #1f1c18 суми */
+    --text-primary:  31  28  24;  /* #1f1c18 sumi */
     --text-muted:   107  99  87;  /* #6b6357 */
-    --accent:       200  52  31;  /* #c8341f сю-иро */
-    --secondary:     38  74 110;  /* #264a6e аи */
+    --accent:       200  52  31;  /* #c8341f shu-iro */
+    --secondary:     38  74 110;  /* #264a6e ai */
     --hover:         31  28  24;
   }
   :root[data-preset="japan"] { background-color: rgb(var(--bg)); }
   :root[data-preset="japan"] body {
     background-color: transparent;
-    font-family: 'Hanken Grotesk', 'Geist', system-ui, sans-serif; /* Geist — тот же вид для кириллицы и польских букв */
+    font-family: 'Hanken Grotesk', 'Geist', system-ui, sans-serif; /* Geist — same look for Cyrillic and Polish letters */
   }
   :root[data-preset="japan"] .font-mono { font-family: 'JetBrains Mono', monospace; }
 
-  /* Фон: волны сэйгайха едва заметной тушью и красный круг солнца в правом верхнем углу */
+  /* Background: seigaiha waves in faint ink and a red sun disc in the top right corner */
   :root[data-preset="japan"] body::before {
     content: '';
     position: fixed;
@@ -286,7 +286,7 @@
     background: rgb(var(--accent) / 0.10);
   }
 
-  /* Карточка — лист бумаги: без рамки и скруглений, сверху черта тушью */
+  /* A card is a sheet of paper: no border, no rounding, an ink line on top */
   :root[data-preset="japan"] .bg-surface {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -302,11 +302,11 @@
   :root[data-preset="japan"] main .rounded-xl, :root[data-preset="japan"] main .rounded-lg,
   :root[data-preset="japan"] main .rounded-md, :root[data-preset="japan"] main .rounded { border-radius: 2px; }
 
-  /* Воздух между блоками */
+  /* Space between blocks */
   :root[data-preset="japan"] main > div.space-y-4 > * + * { margin-top: 1.5rem; }
   :root[data-preset="japan"] main > div.space-y-4 > .grid { gap: 1.5rem; }
 
-  /* Заголовки — с засечками; подписи карточек обычным регистром вместо капса */
+  /* Headings in serif; card titles in normal case instead of caps */
   :root[data-preset="japan"] main h1, :root[data-preset="japan"] main h2 {
     font-family: 'Noto Serif', 'Noto Serif JP', Georgia, serif;
     font-weight: 700;
@@ -331,7 +331,7 @@
     color: rgb(var(--text-primary));
   }
 
-  /* Меню — шапка во всю ширину с двойной чертой снизу; активный пункт подчёркнут киноварью, логотип — печать-ханко */
+  /* Menu — a full-width header with a double line below; the active item is underlined in vermilion, the logo is a hanko seal */
   :root[data-preset="japan"] .top-nav {
     margin: 0;
     max-width: none;
@@ -354,10 +354,10 @@
   :root[data-preset="japan"] .top-nav .rounded-full.bg-accent { border-radius: 3px; }
 
   /* ==========================================================
-     PRESET: standard — «Standart». Портируемая база: top nav
-     вместо sidebar, солидные непрозрачные карточки, без фонового
-     изображения и glass. Ничего хост-специфичного — эталон для
-     переноса дашборда на другой сервер.
+     PRESET: standard — "Standart". A portable base: top nav
+     instead of the sidebar, solid opaque cards, no background
+     image and no glass. Nothing host-specific — the reference look for
+     moving the dashboard to another server.
      ========================================================== */
   :root[data-preset="standard"] .main-sidebar {
     display: none;
@@ -368,8 +368,8 @@
   :root[data-preset="standard"] body {
     background-color: rgb(var(--bg));
   }
-  /* Солидные карточки — тот же surface, но с явной рамкой и без
-     backdrop-blur, чтобы не зависеть от фона. */
+  /* Solid cards — the same surface, but with an explicit border and without
+     backdrop-blur, so they do not depend on the background. */
   :root[data-preset="standard"] .bg-surface {
     background-color: rgb(var(--surface));
     border-color: rgb(var(--border));
@@ -380,23 +380,23 @@
 
 }
 
-/* Live overlay для /infrastructure/map — пульсация border при CPU spike.
-   Используется через arbitrary-value animation в InfraNodes.tsx. */
+/* Live overlay for /infrastructure/map — border pulse on a CPU spike.
+   Used through an arbitrary-value animation in InfraNodes.tsx. */
 @keyframes pulseBorder {
   0%, 100% { box-shadow: 0 0 0 0 rgba(0, 229, 160, 0.45); }
   50%      { box-shadow: 0 0 0 4px rgba(0, 229, 160, 0.05); }
 }
 
-/* Единый стиль текстовых инпутов и select'ов в модалках/формах.
-   Приподнят над surface (bg-black/40) — визуально отделён от бэкграунда,
-   inset shadow создаёт "утопленную" карточку, focus подсвечивает accent. */
-/* Liquid Glass tokens — используются в /network prototypes.
-   Изолированно (:root не переопределяем), применяем через классы. */
+/* One style for text inputs and selects in modals/forms.
+   Raised above the surface (bg-black/40) — visually separated from the background,
+   the inset shadow makes a "sunken" field, focus highlights the accent. */
+/* Liquid Glass tokens — used by the /network views.
+   Isolated (:root is not overridden), applied through classes. */
 :root {
   --lg-glass-bg:        rgba(29, 32, 38, 0.3);
   --lg-glass-border:    rgba(255, 255, 255, 0.1);
   --lg-glow:            rgba(0, 219, 231, 0.2);
-  --lg-primary:         #00dbe7;   /* surface-tint / accent teal (яркий cyan) */
+  --lg-primary:         #00dbe7;   /* surface-tint / accent teal (bright cyan) */
   --lg-primary-dim:     #00dbe7;
   --lg-tertiary:        #36ffc4;   /* running dot glow */
   --lg-tertiary-glow:   rgba(54, 255, 196, 0.6);
@@ -407,7 +407,7 @@
 }
 
 @layer components {
-  /* Liquid Glass card — база для всех секций Overview / Domain / VPN */
+  /* Liquid Glass card — the base for the Overview / Domain / VPN sections */
   .glass-card {
     background:     var(--lg-glass-bg);
     border:         1px solid var(--lg-glass-border);
@@ -428,7 +428,7 @@
     background:     rgba(255, 255, 255, 0.06);
     border-color:   rgba(0, 219, 231, 0.3);
   }
-  /* Running dot с teal glow (tertiary-fixed) */
+  /* Running dot with a teal glow (tertiary-fixed) */
   .status-dot-up {
     background:  var(--lg-tertiary);
     box-shadow:  0 0 8px var(--lg-tertiary-glow);
@@ -441,7 +441,7 @@
   .status-dot-idle {
     background: rgba(185, 202, 203, 0.35);
   }
-  /* VLAN tag pill в углу карточки */
+  /* VLAN tag pill in the card corner */
   .vlan-pill {
     display:       inline-flex;
     align-items:   center;
@@ -474,8 +474,8 @@
     color:       var(--lg-on-surface-var);
   }
 
-  /* Page-accent utilities — цвет диктуется текущим маршрутом (PageAccentSync).
-     Работают в связке с --page-accent-{r,g,b}. */
+  /* Page-accent utilities — the colour follows the current route (PageAccentSync).
+     They work together with --page-accent-{r,g,b}. */
   .text-page-accent      { color: rgb(var(--page-accent-r), var(--page-accent-g), var(--page-accent-b)); }
   .bg-page-accent-15     { background-color: rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b) / 0.15); }
   .bg-page-accent-10     { background-color: rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b) / 0.10); }
@@ -500,9 +500,9 @@
   }
 }
 
-/* ── /infrastructure: схема железа (HardwareRack) ─────────────────────────────
-   Длительности задаются inline (animation-duration) из живых метрик:
-   индикатор диска мигает чаще при большем IOPS, вентилятор крутится быстрее при больших об/мин. */
+/* ── /infrastructure: hardware diagram (HardwareRack) ─────────────────────────────
+   Durations are set inline (animation-duration) from live metrics:
+   a disk LED blinks faster with more IOPS, a fan spins faster at higher RPM. */
 @keyframes hw-led-blink {
   0%, 100% { opacity: 1; }
   50%      { opacity: 0.15; }
@@ -534,10 +534,10 @@
 }
 
 
-/* ── Узкий экран: телефон или зум браузера от 200 % ─────────────────────────────────────────────
-   При зуме ширина окна в CSS-пикселях уменьшается так же, как на телефоне, поэтому правила общие.
-   Боковое меню занимало бы пол-экрана — вместо него показываем верхнее; отступы меньше;
-   поля ввода и списки не шире своего контейнера; длинные слова переносятся, а не вылезают. */
+/* ── Narrow screen: a phone or browser zoom from 200 % ─────────────────────────────────────────────
+   With zoom the window width in CSS pixels shrinks just like on a phone, so the rules are shared.
+   The sidebar would take half the screen — the top menu is shown instead; smaller paddings;
+   inputs and lists are never wider than their container; long words wrap instead of overflowing. */
 @media (max-width: 1023px) {
   :root .main-sidebar { display: none !important; }
   :root .top-nav { display: flex !important; }
@@ -549,31 +549,31 @@ main { overflow-wrap: break-word; }
 main table { overflow-wrap: normal; }
 
 
-/* ── Размер шрифта ──────────────────────────────────────────────────────────────────────────────
-   Размеры заданы в rem, а корневой размер плавно растёт с шириной окна: до 1920 px — 16 px, на широких
-   мониторах — до 19 px. Границы тоже в rem, поэтому настройка «размер текста» в браузере и зум продолжают работать.
-   Шкала: подписи-капс 11 px · вторичный текст 12 px · основной 14 px · значения 16–24 px. Меньше 11 px текста нет
-   (кроме схемы железа — она рисунок фиксированной ширины и масштабируется целиком). */
+/* ── Font size ──────────────────────────────────────────────────────────────────────────────
+   Sizes are in rem, and the root size grows smoothly with the window width: 16 px up to 1920 px, on wide
+   monitors up to 19 px. Limits are in rem too, so the browser text size setting and zoom keep working.
+   Scale: caps labels 11 px · secondary text 12 px · body 14 px · values 16–24 px. No text below 11 px
+   (except the hardware diagram — it is a fixed-width drawing and scales as a whole). */
 html { font-size: clamp(1rem, 0.7rem + 0.25vw, 1.1875rem); }
 .font-mono, table { font-variant-numeric: tabular-nums; }
 
 
-/* ── Цвета значков в заголовках карточек: один цвет на тему (нагрузка, тепло, воздух, питание, диски, сеть, защита).
-   Используются по всему сайту классами .ic-*; значения — приглушённые, чтобы не спорить с акцентом палитры. */
+/* ── Card title icon colours: one colour per topic (load, heat, air, power, disks, network, security).
+   Used across the site through .ic-* classes; the values are muted so they do not compete with the palette accent. */
 :root {
-  --ic-compute: 96 165 250;   /* вычисления, узел, гости */
-  --ic-thermal: 251 146 60;   /* температура */
-  --ic-air:     34 211 238;   /* вентиляторы */
-  --ic-power:   250 204 21;   /* питание */
-  --ic-storage: 192 132 252;  /* диски, хранилище */
-  --ic-network: 52 211 153;   /* сеть, доступность */
-  --ic-security: 251 113 133; /* шлюз, защита */
+  --ic-compute: 96 165 250;   /* compute, node, containers and VMs */
+  --ic-thermal: 251 146 60;   /* temperature */
+  --ic-air:     34 211 238;   /* fans */
+  --ic-power:   250 204 21;   /* power */
+  --ic-storage: 192 132 252;  /* disks, storage */
+  --ic-network: 52 211 153;   /* network, availability */
+  --ic-security: 251 113 133; /* gateway, security */
 }
 .ic-compute { color: rgb(var(--ic-compute)); } .ic-thermal { color: rgb(var(--ic-thermal)); } .ic-air { color: rgb(var(--ic-air)); }
 .ic-power { color: rgb(var(--ic-power)); } .ic-storage { color: rgb(var(--ic-storage)); } .ic-network { color: rgb(var(--ic-network)); }
 .ic-security { color: rgb(var(--ic-security)); }
 
-/* ── Оформление Main: карточка мягко подсвечивается цветом акцента при наведении ── */
+/* ── Main preset: a card gets a soft accent glow on hover ── */
 :root[data-preset="main"] main .bg-surface.border {
   transition: border-color .25s ease, box-shadow .25s ease;
 }
@@ -582,9 +582,9 @@ html { font-size: clamp(1rem, 0.7rem + 0.25vw, 1.1875rem); }
   box-shadow: 0 0 0 1px rgb(var(--accent) / 0.08), 0 10px 32px -16px rgb(var(--accent) / 0.45);
 }
 
-/* ── Оформление Standard: «деловой» вид, заметно отличающийся от Main и Japan —
-   обычный шрифт без засечек вместо моноширинного (цифры остаются моноширинными), прямые углы,
-   карточки без рамки с тенью, более светлая поверхность, верхнее меню прямоугольной полосой. ── */
+/* ── Standard preset: a "business" look, clearly different from Main and Japan —
+   a regular sans-serif font instead of monospace (numbers stay monospace), square corners,
+   borderless cards with a shadow, a lighter surface, the top menu as a flat strip. ── */
 :root[data-preset="standard"] body { font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif; }
 :root[data-preset="standard"] .font-mono { font-family: 'JetBrains Mono', monospace; }
 :root[data-preset="standard"] main .bg-surface {
@@ -599,12 +599,12 @@ html { font-size: clamp(1rem, 0.7rem + 0.25vw, 1.1875rem); }
 
 
 /* ══════════════════════════════════════════════════════════════════════════════════════════════
-   Оформления по образцам владельца (2026-10-12). У каждого свои цвета (палитра на них не действует),
-   свой шрифт, своя форма карточек и свои цвета значков .ic-*. Тёмный и светлый вариант — по переключателю темы.
-     aurora    — фиолетовое свечение, стеклянные карточки, меню-капсула сверху
-     graphite  — монохромный графит: всё серое, заголовки капсом вразрядку, красный только для тревог
-     slate     — сине-серый «горный» вид: мягкие объёмные карточки, плавающее боковое меню
-     blueprint — чертёж: толстая обводка, жёсткая тень, скруглённый шрифт
+   Presets based on the owner's reference designs. Each has its own colours (palettes do not apply),
+   its own font, card shape and .ic-* icon colours. Dark and light variants follow the theme switch.
+     aurora    — violet glow, glass cards, a pill-shaped top menu
+     graphite  — monochrome graphite: everything grey, spaced-out caps headings, red only for alarms
+     slate     — blue-grey "mountain" look: soft raised cards, a floating sidebar
+     blueprint — a drawing: thick outlines, hard shadows, a rounded font
    ══════════════════════════════════════════════════════════════════════════════════════════════ */
 
 /* ── AURORA ── */
@@ -692,7 +692,7 @@ html { font-size: clamp(1rem, 0.7rem + 0.25vw, 1.1875rem); }
 :root[data-preset="slate"] { background-color: rgb(var(--bg)); }
 :root[data-preset="slate"] body { background-color: transparent; font-family: 'Geist', 'Inter', system-ui, sans-serif; }
 :root[data-preset="slate"] .font-mono { font-family: 'JetBrains Mono', monospace; }
-/* силуэт горного хребта внизу окна — едва заметный */
+/* a barely visible mountain ridge silhouette at the bottom of the window */
 :root[data-preset="slate"] body::before {
   content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 46vh; z-index: -1; pointer-events: none;
   background: rgb(var(--slate-ridge) / 0.045);
@@ -740,14 +740,14 @@ html { font-size: clamp(1rem, 0.7rem + 0.25vw, 1.1875rem); }
 :root[data-preset="blueprint"] .top-nav a { border-radius: 8px; }
 :root[data-preset="blueprint"] .top-nav a[class*="bg-page-accent"] { background: rgb(var(--accent)); color: #fff; border-color: rgb(var(--border)); }
 
-/* ── Таблицы: крайние ячейки не прилипают к краю строки (у подсвеченных строк текст иначе стоит вплотную к границе) ── */
+/* ── Tables: edge cells do not stick to the row edge (otherwise text touches the border of highlighted rows) ── */
 main table th:first-child, main table td:first-child { padding-left: 0.75rem; }
 main table th:last-child, main table td:last-child { padding-right: 0.75rem; }
 
 
-/* ── Цвета рядов на графиках (lib/chartColors.ts). Свой набор у каждой палитры и оформления; чего набор не задаёт —
-   берётся из набора по умолчанию. Ниже же — подписи состояний для светлой темы: жёлтый и красный «400» на светлом
-   фоне не читаются, поэтому там они темнее. ── */
+/* ── Chart series colours (lib/chartColors.ts). Every palette and preset has its own set; whatever a set does not define
+   comes from the default set. Below — status colours for the light theme: yellow and red "400" are unreadable
+   on a light background, so they are darker there. ── */
 :root { --chart-1: #00e5a0; --chart-2: #0084ff; --chart-3: #f59e0b; --chart-4: #a855f7; --chart-5: #ef4444; --chart-6: #06b6d4; --chart-7: #ec4899; --chart-8: #84cc16; --chart-9: #14b8a6; --chart-10: #f97316; --chart-11: #94a3b8; --chart-12: #fde047; }
 [data-palette="catppuccin"] { --chart-1: #cba6f7; --chart-2: #89b4fa; --chart-3: #a6e3a1; --chart-4: #fab387; --chart-5: #f38ba8; --chart-6: #94e2d5; --chart-7: #f5c2e7; --chart-8: #f9e2af; }
 [data-palette="tokyonight"] { --chart-1: #7aa2f7; --chart-2: #bb9af7; --chart-3: #9ece6a; --chart-4: #e0af68; --chart-5: #f7768e; --chart-6: #7dcfff; --chart-7: #ff9e64; --chart-8: #73daca; }
@@ -771,6 +771,6 @@ main table th:last-child, main table td:last-child { padding-right: 0.75rem; }
 .light .border-red-400\/40, .light .border-red-400\/50 { border-color: rgb(185 28 28 / 0.5); }
 
 
-/* ── Цвета состояний (хорошо / внимание / плохо) для мест, где цвет задаётся в коде (style, графики, терминал) ── */
+/* ── Status colours (good / warning / bad) for places where the colour is set in code (style, charts, terminal) ── */
 :root, .dark { --c-ok: 74 222 128; --c-warn: 251 191 36; --c-bad: 248 113 113; }
 .light { --c-ok: 21 128 61; --c-warn: 161 98 7; --c-bad: 185 28 28; }

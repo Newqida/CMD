@@ -1,20 +1,20 @@
 #!/bin/bash
 # =============================================================
-# cc-firewall-cmd — SSH forced-command allowlist для CMD /firewall
+# cc-firewall-cmd — SSH forced-command allowlist for the CMD /firewall page
 # =============================================================
-# Устанавливается в /usr/local/bin/cc-firewall-cmd на шлюз.
-# SSH ключ cc-app с ForceCommand="/usr/local/bin/cc-firewall-cmd"
-# в authorized_keys получает только эти subcommand'ы.
-# Никакой произвольный shell из CMD → шлюз невозможен.
+# Installed as /usr/local/bin/cc-firewall-cmd on the gateway.
+# The cc-app SSH key with ForceCommand="/usr/local/bin/cc-firewall-cmd"
+# in authorized_keys gets only these subcommands.
+# No arbitrary shell from CMD to the gateway is possible.
 #
-# Подкоманды:
-#   list                    — dump всех iptables цепочек + NAT
-#   scripts                 — читает rc.firewall + rc.vlan* + banlist.txt (concat с delimiters)
+# Subcommands:
+#   list                    — dump of all iptables chains + NAT
+#   scripts                 — reads rc.firewall + rc.vlan* + banlist.txt (concatenated with delimiters)
 #   banlist-get             — cat banlist.txt
-#   banlist-add <ip|cidr>   — добавить IP (валидирует, добавляет в файл + iptables -I INPUT DROP)
-#   banlist-remove <ip|cidr>— убрать IP (из файла + iptables -D INPUT все матчи)
+#   banlist-add <ip|cidr>   — add an IP (validates, adds to the file + iptables -I INPUT DROP)
+#   banlist-remove <ip|cidr>— remove an IP (from the file + iptables -D INPUT, all matches)
 #
-# Логи: /var/log/cc-firewall-cmd.log — timestamps + subcommand + args + rc.
+# Log: /var/log/cc-firewall-cmd.log — timestamp + subcommand + args + rc.
 # =============================================================
 
 set -euo pipefail
@@ -24,7 +24,7 @@ LOG="/var/log/cc-firewall-cmd.log"
 
 log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$LOG"; }
 
-# SSH_ORIGINAL_COMMAND содержит то, что клиент прислал (даже с ForceCommand).
+# SSH_ORIGINAL_COMMAND contains what the client sent (even with ForceCommand).
 CMD="${SSH_ORIGINAL_COMMAND:-}"
 if [ -z "$CMD" ]; then
   echo "usage: <list|scripts|events|banlist-{get,add IP,remove IP}|rules-{status,apply,rollback}>" >&2
@@ -34,7 +34,7 @@ fi
 
 read -r SUB ARG1 REST <<<"$CMD"
 
-# Валидация: SUB — только whitelist. ARG1 — IPv4/CIDR only (без пробелов, без спецсимволов).
+# Validation: SUB — whitelist only. ARG1 — IPv4/CIDR only (no spaces, no special characters).
 IP_RE='^([0-9]{1,3}\.){3}[0-9]{1,3}(/[0-9]{1,2})?$'
 
 case "$SUB" in
@@ -72,9 +72,9 @@ case "$SUB" in
     ;;
 
   events)
-    # dmesg | grep DROP-BAN — последние N событий iptables LOG (rate-limited).
-    # Rate-limit в rc.banlist 10/min burst 20 — dmesg не переполняется.
-    # ARG1 — опциональный limit, 1..500. По умолчанию 100.
+    # dmesg | grep DROP-BAN — the last N iptables LOG events (rate-limited).
+    # Rate limit in rc.banlist 10/min burst 20 — dmesg does not overflow.
+    # ARG1 — optional limit, 1..500. Default 100.
     LIMIT="${ARG1:-100}"
     if ! [[ "$LIMIT" =~ ^[0-9]+$ ]] || [ "$LIMIT" -lt 1 ] || [ "$LIMIT" -gt 500 ]; then
       log "err=events-bad-limit:$ARG1"
@@ -83,9 +83,9 @@ case "$SUB" in
     fi
     if [ -n "$REST" ]; then log "err=events-extra-args"; echo "events takes only optional limit" >&2; exit 2; fi
     log "events limit=$LIMIT"
-    # dmesg -T — с человечным timestamp. Ошибка (permission) → пусто.
-    # pipefail: grep без матчей exit=1 → падает pipeline → SSH exit=1.
-    # Оборачиваем в { ... || true; } — пустая выдача считается успехом.
+    # dmesg -T — with a human timestamp. An error (permission) → empty.
+    # pipefail: grep without matches exits 1 → the pipeline fails → SSH exit=1.
+    # Wrapped in { ... || true; } — empty output counts as success.
     { dmesg -T 2>/dev/null | grep "DROP-BAN:" || true; } | tail -n "$LIMIT"
     ;;
 
@@ -100,13 +100,13 @@ case "$SUB" in
       echo "invalid IP/CIDR: $ARG1" >&2
       exit 2
     fi
-    # Идемпотентность: если уже есть — no-op, exit 0.
+    # Idempotent: if it already exists — no-op, exit 0.
     if grep -qE "^${ARG1//./\\.}$" "$BANLIST" 2>/dev/null; then
       log "banlist-add:$ARG1 already-present"
       echo "already in banlist: $ARG1"
       exit 0
     fi
-    # Файл + iptables (INSERT в начало INPUT — блокирует до любого ACCEPT).
+    # File + iptables (INSERT at the top of INPUT — blocks before any ACCEPT).
     echo "$ARG1" >> "$BANLIST"
     iptables -I INPUT -s "$ARG1" -j DROP
     log "banlist-add:$ARG1 ok"
@@ -124,7 +124,7 @@ case "$SUB" in
       echo "invalid IP/CIDR: $ARG1" >&2
       exit 2
     fi
-    # Из файла: убираем все матчи (grep -v). Из iptables: цикл -D пока не устанет.
+    # From the file: remove all matches (grep -v). From iptables: loop -D until it fails.
     TMP=$(mktemp)
     grep -vE "^${ARG1//./\\.}$" "$BANLIST" > "$TMP"
     mv "$TMP" "$BANLIST"
@@ -139,8 +139,8 @@ case "$SUB" in
     ;;
 
   rules-status)
-    # Показывает: (1) есть ли активный cc-rules chain (2) есть ли backup, готовый к rollback
-    #             (3) сколько правил в cc-rules сейчас.
+    # Shows: (1) whether the cc-rules chain is active (2) whether a backup is ready for rollback
+    #        (3) how many rules cc-rules has now.
     if [ -n "$ARG1" ]; then log "err=rules-status-extra-args"; echo "rules-status takes no args" >&2; exit 2; fi
     log "rules-status"
     if iptables -nL cc-rules >/dev/null 2>&1; then
@@ -164,14 +164,14 @@ case "$SUB" in
     ;;
 
   rules-apply)
-    # Принимает base64-encoded JSON с массивом правил через stdin.
-    # Каждое правило: {srcIp?, dstIp?, dport?, proto: 'tcp'|'udp'|'icmp'|'any', action: 'ACCEPT'|'DROP'|'REJECT', comment?}
-    # Валидация: srcIp/dstIp — IPv4/CIDR, dport — 1..65535 или range 1000:2000.
-    # Процедура:
-    #   1. Бэкап текущего FORWARD chain и cc-rules (если есть) → /var/backups/cc-rules.iptables
-    #   2. Пересобрать cc-rules с нуля из JSON
-    #   3. Убедиться что FORWARD jump'ит в cc-rules (в самом начале)
-    #   4. Sanity — иначе rollback из backup
+    # Takes base64-encoded JSON with a rule array on stdin.
+    # Every rule: {srcIp?, dstIp?, dport?, proto: 'tcp'|'udp'|'icmp'|'any', action: 'ACCEPT'|'DROP'|'REJECT', comment?}
+    # Validation: srcIp/dstIp — IPv4/CIDR, dport — 1..65535 or a range 1000:2000.
+    # Procedure:
+    #   1. Back up the current FORWARD chain and cc-rules (if any) → /var/backups/cc-rules.iptables
+    #   2. Rebuild cc-rules from scratch from the JSON
+    #   3. Make sure FORWARD jumps to cc-rules (at the very top)
+    #   4. Sanity check — otherwise roll back from the backup
     if [ -n "$ARG1" ] || [ -n "$REST" ]; then
       log "err=rules-apply-extra-args"
       echo "rules-apply reads JSON from stdin, no args" >&2
@@ -190,20 +190,20 @@ case "$SUB" in
     mkdir -p /var/backups
     iptables-save > /var/backups/cc-rules.iptables
 
-    # (Ре)создаём chain cc-rules
+    # (Re)create the cc-rules chain
     if iptables -nL cc-rules >/dev/null 2>&1; then
       iptables -F cc-rules
     else
       iptables -N cc-rules
     fi
 
-    # Убеждаемся что FORWARD jump'ит в cc-rules в самом начале (idempotent).
+    # Make sure FORWARD jumps to cc-rules at the very top (idempotent).
     if ! iptables -C FORWARD -j cc-rules 2>/dev/null; then
       iptables -I FORWARD 1 -j cc-rules
     fi
 
-    # Парсим JSON через python3 (доступен на шлюз) — генерим iptables команды.
-    # Валидация проверяется в Python, если ошибка — exit 3.
+    # Parse the JSON with python3 (available on the gateway) — generate iptables commands.
+    # Validation happens in Python; on an error — exit 3.
     APPLIED=$(python3 <<PYEOF 2>&1
 import json, re, subprocess, sys
 try:
@@ -265,7 +265,7 @@ PYEOF
       exit "$PYRC"
     fi
 
-    # Sanity: FORWARD не короче 50 правил (базовый лимит после наших правил)
+    # Sanity: FORWARD is not shorter than 50 rules (the base limit after our rules)
     FWD=$(iptables -S FORWARD | wc -l)
     if [ "$FWD" -lt 50 ]; then
       log "err=rules-apply-forward-short:$FWD"
@@ -280,7 +280,7 @@ PYEOF
     ;;
 
   rules-rollback)
-    # Восстанавливаем iptables из /var/backups/cc-rules.iptables (последний apply).
+    # Restore iptables from /var/backups/cc-rules.iptables (the last apply).
     if [ -n "$ARG1" ]; then log "err=rules-rollback-extra-args"; echo "rules-rollback takes no args" >&2; exit 2; fi
     if [ ! -f /var/backups/cc-rules.iptables ]; then
       log "err=rules-rollback-no-backup"

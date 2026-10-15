@@ -2,11 +2,11 @@ import { NextResponse } from 'next/server'
 import { getActiveAlerts, getRules, getSilences } from '@/lib/alertmanager'
 
 // GET /api/alerts — {alerts, groups, silences}
-// alerts: active/suppressed alerts из Alertmanager
-// groups: все alerting rules из Prometheus
-// silences: active + pending silences из Alertmanager (expired фильтруются)
+// alerts: active/suppressed alerts from Alertmanager
+// groups: all alerting rules from Prometheus
+// silences: active + pending silences from Alertmanager (expired ones are filtered out)
 //
-// Публичный read (matches /api/prometheus).
+// Public read (like /api/prometheus).
 export const dynamic = 'force-dynamic'
 export const revalidate = 10
 

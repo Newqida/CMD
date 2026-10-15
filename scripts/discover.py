@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""Автообнаружение площадки: по Proxmox и Prometheus собирает черновик site.json.
+"""Site auto-discovery: builds a draft site.json from Proxmox and Prometheus.
 
-    scripts/discover.py --prometheus http://HOST:9090 [--loki URL] [--alertmanager URL]   # печатает черновик
-    scripts/discover.py ... --write        # записать site.json, если его ещё нет
-    scripts/discover.py ... --report       # только список «что найдено / чего нет», без JSON
+    scripts/discover.py --prometheus http://HOST:9090 [--loki URL] [--alertmanager URL]   # prints the draft
+    scripts/discover.py ... --write        # write site.json if it does not exist yet
+    scripts/discover.py ... --report       # only the "found / missing" list, no JSON
 
-Что определяется само: имя сервера в Prometheus, его модель → шаблон, сетевые порты, пул ZFS, полка и её метка,
-свитчи и число портов, какие модули включить (по наличию метрик). Что остаётся человеку: шлюз, публичные сайты,
-имена и MAC устройств, платы в слотах — в черновике эти поля пустые. Секреты не читаются и не печатаются,
-кроме токена Proxmox из .env для запроса к API.
+Detected automatically: the server name in Prometheus, its model → template, network ports, ZFS pool, the shelf and its label,
+switches and their port count, which modules to enable (by available metrics). Left to a human: the gateway, public sites,
+device names and MACs, cards in slots — these fields are empty in the draft. Secrets are not read or printed,
+except the Proxmox token from .env for the API request.
 """
 import argparse, json, os, re, ssl, sys, urllib.parse, urllib.request
 
@@ -37,7 +37,7 @@ def get(url, headers=None, timeout=6):
         return json.loads(r.read().decode())
 
 PROM = args.prometheus.rstrip('/')
-# вход в Prometheus, если он закрыт паролем (PROMETHEUS_USER / PROMETHEUS_PASSWORD в .env)
+# Prometheus login, if it requires a password (PROMETHEUS_USER / PROMETHEUS_PASSWORD in .env)
 def prom_auth():
     u, p = env.get('PROMETHEUS_USER', ''), env.get('PROMETHEUS_PASSWORD', '')
     if not (u and p): return {}
@@ -62,7 +62,7 @@ def by_model(kind, model):
 env = env_file()
 node = env.get('PROXMOX_NODE', '')
 site = {
-    '_comment': 'Черновик от scripts/discover.py. Пустые поля (шлюз, сайты, устройства, платы в слотах) заполните по образцу site.example.json.',
+        '_comment': 'Draft by scripts/discover.py. Fill in the empty fields (gateway, sites, devices, cards in slots) following site.example.json.',
     'host': {'name': node, 'displayName': node, 'ip': env.get('PROXMOX_HOST', ''), 'prometheusInstance': ''},
     'prometheus': {'url': PROM}, 'alertmanager': {'url': args.alertmanager}, 'loki': {'url': args.loki},
     'modules': {}, 'rack': [],
@@ -79,37 +79,37 @@ if env.get('PROXMOX_HOST') and env.get('PROXMOX_TOKEN_SECRET'):
         st = get(f"{base}/nodes/{node}/status", {'Authorization': f"PVEAPIToken={env['PROXMOX_TOKEN_ID']}={env['PROXMOX_TOKEN_SECRET']}"})['data']
         site['host'].update({'cpuModel': f"{st['cpuinfo']['model']} x{st['cpuinfo'].get('sockets', 1)}",
                              'ram': f"{round(st['memory']['total'] / 2**30)} GB", 'pveVer': st.get('pveversion', '').split('/')[1] if '/' in st.get('pveversion', '') else ''})
-        found.append(f"Proxmox: узел {node}, {site['host']['cpuModel']}, {site['host']['ram']}")
+        found.append(f"Proxmox: node {node}, {site['host']['cpuModel']}, {site['host']['ram']}")
     except Exception as e:
-        missing.append(f"Proxmox API не ответил ({str(e)[:80]}) — проверьте адрес и токен в .env")
+        missing.append(f"the Proxmox API did not answer ({str(e)[:80]}) — check the address and token in .env")
 else:
-    missing.append("Proxmox: нет адреса или токена в .env")
+    missing.append("Proxmox: no address or token in .env")
 
 # ── Prometheus ──
 MODULE_METRIC = {m['id']: m['check'] for m in json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app/src/modules/modules.json'))) if m.get('check')}
-HINT = {'ipmi': 'ipmi_exporter на сервере', 'smart': 'smartctl_exporter на сервере', 'enclosure': 'deploy/install-exporter.sh hw-textfile (сервер с полкой)',
-        'switch': 'deploy/install-exporter.sh sw-textfile (нужен SNMP на свитче)', 'flows': 'deploy/install-exporter.sh flow-exporter (на шлюзе)',
-        'gateway': 'nginx-prometheus-exporter на шлюзе', 'security': 'fail2ban_exporter на шлюзе', 'probes': 'blackbox_exporter'}
+HINT = {'ipmi': 'ipmi_exporter on the server', 'smart': 'smartctl_exporter on the server', 'enclosure': 'deploy/install-exporter.sh hw-textfile (the server with the shelf)',
+                'switch': 'deploy/install-exporter.sh sw-textfile (needs SNMP on the switch)', 'flows': 'deploy/install-exporter.sh flow-exporter (on the gateway)',
+                'gateway': 'nginx-prometheus-exporter on the gateway', 'security': 'fail2ban_exporter on the gateway', 'probes': 'blackbox_exporter'}
 if not PROM:
-    missing.append("Prometheus не задан — будут работать только данные из Proxmox (гости, питание, бэкапы)")
+    missing.append("Prometheus is not set — only Proxmox data will work (containers and VMs, power, backups)")
     site['modules'] = {m: False for m in list(MODULE_METRIC) + ['cloudflare', 'zerotier']}
 elif not q('up'):
-    missing.append(f"Prometheus не отвечает ({PROM})")
+    missing.append(f"Prometheus does not answer ({PROM})")
     site['modules'] = {m: False for m in list(MODULE_METRIC) + ['cloudflare', 'zerotier']}
 else:
-    found.append(f"Prometheus: целей {len(q('up'))}")
+    found.append(f"Prometheus: {len(q('up'))} targets")
     for m, expr in MODULE_METRIC.items():
         on = len(q(expr)) > 0
         site['modules'][m] = on
-        (found if on else missing).append(f"модуль {m}: " + ("метрики есть — включён" if on else f"метрик нет — выключен; чтобы включить: {HINT[m]}"))
+        (found if on else missing).append(f"module {m}: " + ("metrics present — enabled" if on else f"no metrics — disabled; to enable: {HINT[m]}"))
     site['modules']['cloudflare'] = bool(env.get('CLOUDFLARE_API_TOKEN'))
     site['modules']['zerotier'] = bool(env.get('ZEROTIER_API_TOKEN'))
 
-    # сервер: instance node_exporter — по имени узла, иначе единственный/первый
+    # server: node_exporter instance — by the node name, otherwise the only/first one
     unames = q('node_uname_info')
     inst = next((r['metric']['instance'] for r in unames if r['metric'].get('nodename') == node), None)
     if not inst and unames:
-        missing.append(f"node_exporter с именем узла «{node}» не найден — в rack указан первый попавшийся, проверьте metrics.instance")
+        missing.append(f"no node_exporter named after the node \"{node}\" — rack uses the first one found, check metrics.instance")
         inst = unames[0]['metric']['instance']
     if inst:
         site['host']['prometheusInstance'] = inst
@@ -129,39 +129,39 @@ else:
         if ipmi: entry['metrics']['ipmiJob'] = ipmi[0]['metric'].get('job', 'ipmi')
         if srv_enc: entry['metrics']['enclosure'] = srv_enc
         site['rack'].append(entry)
-        found.append(f"сервер: {entry['title']} → шаблон {tpl}" + ("" if by_model('server', model) else " (точного шаблона нет — взят обобщённый)") + f", порты {', '.join(entry['metrics']['nics']) or '—'}")
+        found.append(f"server: {entry['title']} → template {tpl}" + ("" if by_model('server', model) else " (no exact template — the generic one is used)") + f", ports {', '.join(entry['metrics']['nics']) or '—'}")
         if len(by := [t for t in templates.values() if t['kind'] == 'server' and t.get('match') and model and re.search(t['match'], model, re.I)]) > 1:
-            missing.append(f"для «{model}» есть несколько шаблонов ({', '.join(t['id'] for t in by)}) — выберите по числу отсеков")
+            missing.append(f"there are several templates for \"{model}\" ({', '.join(t['id'] for t in by)}) — pick one by bay count")
         pools = sorted({r['metric']['zpool'] for r in q(f'node_zfs_zpool_state{{instance="{inst}"}}')})
         data_pools = [p for p in pools if p != 'rpool'] or pools
         for label, n in encs.items():
             if n < 12: continue
             st = next((t['id'] for t in templates.values() if t['kind'] == 'shelf' and t['front']['bays']['count'] == n), 'generic-shelf-24')
             site['rack'].append({'device': label, 'template': st, 'attachedTo': 'server', 'metrics': {'enclosure': label}, 'pool': data_pools[0] if data_pools else ''})
-            found.append(f"дисковая полка: метка {label}, отсеков {n} → шаблон {st}")
+            found.append(f"disk shelf: label {label}, {n} bays → template {st}")
     else:
-        missing.append("node_exporter сервера не найден в Prometheus — схема железа будет пустой")
+        missing.append("the server's node_exporter was not found in Prometheus — the hardware diagram will be empty")
 
     for r in q('count by (switch) (homelab_switch_port_up)'):
         name, n = r['metric'].get('switch', 'switch'), int(float(r['value'][1]))
         st = next((t['id'] for t in templates.values() if t['kind'] == 'switch' and t['ports']['count'] + len([p for p in t['uplinks']['ports'] if p > t['ports']['count']]) == n), None) \
             or ('generic-switch-48' if n > 26 else 'generic-switch-24')
         site['rack'].insert(0, {'device': name, 'template': st, 'title': name, 'metrics': {'switch': name}})
-        found.append(f"свитч: {name}, портов {n} → шаблон {st}")
+        found.append(f"switch: {name}, {n} ports → template {st}")
 
-for label, todo in (('шлюз (gateway)', 'vmid, адреса, sshHost, сети'), ('устройства (devices)', 'роутер, свитч, сервер — имена, IP, MAC'),
-                    ('публичные сайты (services)', 'домен → гость и порт'), ('платы в слотах (rack[].cards)', 'какой HBA в каком слоте')):
-    missing.append(f"заполнить руками — {label}: {todo}")
+for label, todo in (('gateway', 'vmid, addresses, sshHost, networks'), ('devices', 'router, switch, server — names, IPs, MACs'),
+                                        ('public sites (services)', 'domain → CT/VM and port'), ('cards in slots (rack[].cards)', 'which HBA is in which slot')):
+    missing.append(f"fill in by hand — {label}: {todo}")
 
 if True:
     out = sys.stdout if (args.report or args.write) else sys.stderr
-    print("Найдено:", file=out); [print(f"  + {x}", file=out) for x in found]
-    print("Не хватает / на вашей стороне:", file=out); [print(f"  - {x}", file=out) for x in missing]
+    print("Found:", file=out); [print(f"  + {x}", file=out) for x in found]
+    print("Missing / up to you:", file=out); [print(f"  - {x}", file=out) for x in missing]
 if args.report: sys.exit(0)
 text = json.dumps(site, ensure_ascii=False, indent=2) + '\n'
 if args.write:
     path = os.path.join(ROOT, 'site.json')
-    if os.path.exists(path): sys.exit("site.json уже существует — не перезаписываю (удалите его или запустите без --write)")
-    open(path, 'w').write(text); print(f"site.json записан: {path}")
+    if os.path.exists(path): sys.exit("site.json already exists — not overwriting (delete it or run without --write)")
+    open(path, 'w').write(text); print(f"site.json written: {path}")
 else:
     print(text)

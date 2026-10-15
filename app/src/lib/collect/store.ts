@@ -1,9 +1,9 @@
-// In-process snapshot store — то, что раньше жило в aggregator (aggregator store.ts).
-// Коллекторы кладут put(key, data), /api/agg/* читают snapshot(), SSE
-// /api/agg/stream подписывается на events 'change'.
+// In-process snapshot store.
+// Collectors put(key, data), /api/agg/* read snapshot(), the SSE
+// /api/agg/stream subscribes to 'change' events.
 //
-// Singleton через globalThis: Next.js может грузить модуль в нескольких
-// бандлах (instrumentation + route handlers) — store должен быть один.
+// Singleton through globalThis: Next.js may load the module in several
+// bundles (instrumentation + route handlers) — there must be one store.
 
 import { EventEmitter } from 'node:events'
 
@@ -25,7 +25,7 @@ const g = globalThis as unknown as { [GLOBAL_KEY]?: StoreState }
 
 function init(): StoreState {
   const events = new EventEmitter()
-  // Каждый SSE-клиент — listener; не спамим MaxListenersExceededWarning.
+  // Every SSE client is a listener; avoid MaxListenersExceededWarning.
   events.setMaxListeners(200)
   return { map: new Map(), events }
 }
@@ -52,7 +52,7 @@ export function snapshot(level: Level | 'all'): Record<string, Entry | undefined
   return out
 }
 
-// Уровень по префиксу ключа ("fast.bandwidth" → "fast").
+// Level by key prefix ("fast.bandwidth" → "fast").
 export function levelOf(key: string): Level | null {
   const prefix = key.slice(0, key.indexOf('.'))
   return prefix === 'fast' || prefix === 'normal' || prefix === 'ipmi' || prefix === 'slow' ? prefix : null

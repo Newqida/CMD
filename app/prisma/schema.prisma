@@ -7,7 +7,7 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Инфраструктура — CT/VM
+// Infrastructure — CT/VM
 model Node {
   id          Int      @id @default(autoincrement())
   vmid        Int      @unique
@@ -35,7 +35,7 @@ enum NodeType {
   VM
 }
 
-// Сервисы запущенные на нодах
+// Services running on the nodes
 model Service {
   id          Int     @id @default(autoincrement())
   name        String
@@ -52,7 +52,7 @@ model Service {
   @@map("services")
 }
 
-// Скрипты
+// Scripts
 model Script {
   id          Int      @id @default(autoincrement())
   title       String
@@ -66,7 +66,7 @@ model Script {
   @@map("scripts")
 }
 
-// Wiki статьи
+// Wiki articles
 model Article {
   id         Int      @id @default(autoincrement())
   title      String
@@ -79,8 +79,8 @@ model Article {
   @@map("articles")
 }
 
-// Глобальные настройки приложения. Key-value чтобы можно было добавлять новые
-// без миграций. Currently used: demoMode (bool as "true"/"false" string).
+// Global app settings. Key-value so new ones can be added
+// without migrations. E.g. demoMode (bool as "true"/"false" string).
 model AppSetting {
   key       String   @id
   value     String
@@ -90,9 +90,9 @@ model AppSetting {
   @@map("app_settings")
 }
 
-// Позиции нод на /infrastructure/map — для multi-device sync. Fallback:
-// localStorage `infra-map-positions-v1` продолжает работать когда API недоступен.
-// Ключ nodeId — тот же формат что в /api/infrastructure/graph:
+// Node positions on /infrastructure/map — for multi-device sync. Fallback:
+// localStorage `infra-map-positions-v1` keeps working when the API is unavailable.
+// nodeId key — same format as in /api/infrastructure/graph:
 //   "host:pve", "lxc:100", "qemu:230", "ext:cloudflare".
 model NodePosition {
   nodeId    String   @id
@@ -103,9 +103,9 @@ model NodePosition {
   @@map("node_positions")
 }
 
-// Пользователи + RBAC
-// Bootstrap: если БД пустая, NextAuth.authorize() создаёт первого юзера из
-// ADMIN_USERNAME + ADMIN_PASSWORD env с role=admin. Дальше все юзеры — из БД.
+// Users + RBAC
+// Bootstrap: if the database is empty, NextAuth.authorize() creates the first user from
+// ADMIN_USERNAME + ADMIN_PASSWORD env with role=admin. After that all users come from the database.
 model User {
   id           String    @id @default(cuid())
   username     String    @unique
@@ -136,8 +136,8 @@ enum Locale {
   pl
 }
 
-// Приглашения — admin создаёт → шарит URL юзеру → тот вводит password
-// → создаётся User + инвайт помечается usedAt.
+// Invitations — an admin creates one → shares the URL → the user sets a password
+// → a User is created and the invite is marked usedAt.
 model Invite {
   id        String    @id @default(cuid())
   token     String    @unique
@@ -147,14 +147,14 @@ model Invite {
   createdAt DateTime  @default(now())
   expiresAt DateTime
   usedAt    DateTime?
-  usedByUser String?  // User.id после activate
+  usedByUser String?  // User.id after activation
 
   @@map("invites")
 }
 
-// Firewall правила — редактируются через /firewall → Custom Rules tab.
-// Применяются в отдельный iptables chain "cc-rules" через cc-firewall-cmd
-// rules-apply. Не заменяют базовый rc.firewall.
+// Firewall rules — edited in /firewall → Custom Rules tab.
+// Applied into a separate iptables chain "cc-rules" by cc-firewall-cmd
+// rules-apply. They do not replace the base rc.firewall.
 model FirewallRule {
   id        Int      @id @default(autoincrement())
   enabled   Boolean  @default(true)
@@ -162,7 +162,7 @@ model FirewallRule {
   srcIp     String?
   dstIp     String?
   proto     String   @default("any") // tcp / udp / icmp / any
-  dport     String?                  // "80" или "1000:2000"
+  dport     String?                  // "80" or "1000:2000"
   action    String   @default("ACCEPT") // ACCEPT / DROP / REJECT
   comment   String?
   createdBy String?
@@ -172,7 +172,7 @@ model FirewallRule {
   @@map("firewall_rules")
 }
 
-// Лог изменений
+// Change log
 model ChangeLog {
   id          Int      @id @default(autoincrement())
   action      String
@@ -184,7 +184,7 @@ model ChangeLog {
   @@map("change_logs")
 }
 
-// Оборудование, добавленное вручную на /infrastructure: то, что CMD не видит сам (ИБП, роутер, патч-панель, KVM…)
+// Equipment added manually on /infrastructure: things CMD cannot see itself (UPS, router, patch panel, KVM…)
 model ManualDevice {
   id        Int      @id @default(autoincrement())
   name      String
@@ -202,7 +202,7 @@ model ManualDevice {
   @@map("manual_devices")
 }
 
-// Машины для веб-терминала, добавленные с сайта (в дополнение к TERMINAL_ALLOWED_HOSTS из .env)
+// Web terminal machines added in the UI (in addition to TERMINAL_ALLOWED_HOSTS from .env)
 model TerminalHost {
   id        Int      @id @default(autoincrement())
   alias     String   @unique
@@ -216,7 +216,7 @@ model TerminalHost {
   @@map("terminal_hosts")
 }
 
-// Журнал сессий веб-терминала: кто, куда и когда подключался
+// Web terminal session log: who connected where and when
 model TerminalSession {
   id        Int       @id @default(autoincrement())
   username  String

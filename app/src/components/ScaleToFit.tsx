@@ -1,10 +1,10 @@
 'use client'
 
-// Рисунок фиксированной «проектной» ширины, который целиком масштабируется под доступное место —
-// как картинка: при узком окне, на телефоне или при зуме браузера элементы внутри не наезжают друг на друга,
-// потому что их взаимное расположение не меняется. Меньше minScale не сжимаем — дальше включается
-// горизонтальная прокрутка, чтобы подписи оставались читаемыми.
-// Важно: элементы с position: fixed (всплывающие подсказки) держать СНАРУЖИ — внутри transform они позиционируются неверно.
+// A drawing with a fixed "design" width that scales as a whole to the available space —
+// like an image: in a narrow window, on a phone or with browser zoom the elements inside never overlap,
+// because their relative positions do not change. Never shrinks below minScale — after that
+// horizontal scrolling kicks in so the labels stay readable.
+// Important: keep position: fixed elements (popup tooltips) OUTSIDE — inside a transform they are positioned wrongly.
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 

@@ -18,7 +18,7 @@ export default function BackupsView({ initialBackups, vzdumpStorage }: Props) {
   const [runPg, setRunPg]     = useState<'idle' | 'running' | 'ok' | 'err'>('idle')
   const [runError, setRunError] = useState<string | null>(null)
 
-  // Poll каждые 30s чтобы новые бэкапы появлялись без reload.
+  // Poll every 30s so new backups appear without a reload.
   useEffect(() => {
     let cancelled = false
     const tick = async () => {
@@ -53,7 +53,7 @@ export default function BackupsView({ initialBackups, vzdumpStorage }: Props) {
       const r = await fetch('/api/backup/run', { method: 'POST' })
       if (r.ok) {
         setRunPg('ok')
-        // Ре-fetch чтобы новый файл появился.
+        // Re-fetch so the new file appears.
         const bs = await fetch('/api/backups', { cache: 'no-store' }).then(x => x.json())
         setBackups(bs.backups ?? [])
       } else {

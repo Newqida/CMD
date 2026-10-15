@@ -2,7 +2,7 @@ import { prisma } from '@/lib/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 
-// Per-script endpoints: GET — любой вошедший, PATCH/DELETE — только admin (скрипт исполняется на CMD).
+// Per-script endpoints: GET — any logged-in user, PATCH/DELETE — admin only (the script runs on CMD).
 
 export const dynamic = 'force-dynamic'
 

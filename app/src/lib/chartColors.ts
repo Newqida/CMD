@@ -1,12 +1,12 @@
-// Цвета рядов на графиках берутся из переменных темы (--chart-1 … --chart-12 в globals.css),
-// поэтому меняются вместе с палитрой и оформлением. В компонентах цвета рядов задаются только отсюда.
+// Chart series colours come from theme variables (--chart-1 … --chart-12 in globals.css),
+// so they change with the palette and preset. Components take series colours only from here.
 export const CHART_COLORS: string[] = Array.from({ length: 12 }, (_, i) => `var(--chart-${i + 1})`)
 export const chartColor = (i: number) => CHART_COLORS[i % CHART_COLORS.length]
 export const CHART_GRID = 'rgb(var(--border))'
 export const CHART_TEXT = 'rgb(var(--text-muted))'
 export const CHART_SURFACE = 'rgb(var(--surface))'
 
-/** Цвет темы как готовая строка rgb(…) — для библиотек, которые не понимают var() (xterm рисует на canvas). Только в браузере. */
+/** A theme colour as a ready rgb(…) string — for libraries that do not understand var() (xterm draws on canvas). Browser only. */
 export function resolveColor(css: string): string {
   const el = document.createElement('span')
   el.style.color = css
@@ -16,7 +16,7 @@ export function resolveColor(css: string): string {
   return out
 }
 
-/** Палитра терминала (веб-терминал, логи) из текущей темы и палитры. */
+/** Terminal palette (web terminal, logs) from the current theme and palette. */
 export function xtermTheme() {
   const r = resolveColor
   return {

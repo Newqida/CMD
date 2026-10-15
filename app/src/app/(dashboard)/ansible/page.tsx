@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation'
 
-// /ansible консолидировался в /scripts (Ansible playbooks — секция сверху).
-// Оставляем redirect чтобы старые bookmarks не 404-ились.
+// /ansible was merged into /scripts (Ansible playbooks — the section on top).
+// Keep the redirect so old bookmarks do not 404.
 export default function AnsibleRedirect() {
   redirect('/scripts')
 }

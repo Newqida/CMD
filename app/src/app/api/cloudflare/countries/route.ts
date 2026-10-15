@@ -3,9 +3,9 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { getCountries, isConfigured } from '@/lib/cloudflare'
 
-// GET /api/cloudflare/countries — country → requests за последние 23h.
+// GET /api/cloudflare/countries — country → requests over the last 23h.
 // Admin-only. GraphQL httpRequestsAdaptive quota — max 1d range.
-// Отсортировано DESC по requests.
+// Sorted by requests, descending.
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 

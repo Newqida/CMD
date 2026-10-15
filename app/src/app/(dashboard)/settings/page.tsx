@@ -111,8 +111,8 @@ function ConfigureTab({
 }) {
   return (
     <div className="space-y-6">
-      {/* Notifications module — admin-only. Всегда рендерим toggle-row,
-          саму NotificationsSection показываем только если включено. */}
+      {/* Notifications module — admin-only. The toggle row is always rendered,
+          the NotificationsSection itself only when enabled. */}
       {isAdmin && (
         <div className="bg-surface border border-border rounded divide-y divide-border">
           <SectionHeader label={t('notifications.title')} />
@@ -123,7 +123,7 @@ function ConfigureTab({
       )}
       {isAdmin && notifEnabled && <NotificationsSection />}
 
-      {/* Веб-терминал: по умолчанию только admin */}
+      {/* Web terminal: admin-only by default */}
       {isAdmin && (
         <div className="bg-surface border border-border rounded divide-y divide-border">
           <SectionHeader label={t('terminalAccess.title')} />
@@ -135,7 +135,7 @@ function ConfigureTab({
 
       {!isAdmin && (
         <div className="bg-surface border border-border rounded px-4 py-6 text-text-muted text-sm text-center">
-          {/* Обычный юзер не видит add-on toggle'ы */}
+          {/* Regular users do not see the add-on toggles */}
           —
         </div>
       )}

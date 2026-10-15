@@ -1,4 +1,4 @@
-// Модуль security — баны fail2ban и отказы файрвола (fail2ban_exporter, журнал в Loki).
+// The security module — fail2ban bans and firewall drops (fail2ban_exporter, log in Loki).
 import type { ModuleCollector } from './types'
 import { collectSecurity } from '@/lib/collect/collectors/network'
 

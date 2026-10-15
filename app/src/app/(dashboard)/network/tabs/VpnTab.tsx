@@ -7,12 +7,12 @@ import {
   KeyRound, Lock, Radio, AlertTriangle,
 } from 'lucide-react'
 
-// VPN tab — Liquid Glass, 1:1 адаптация network-examples/vpn_page:
-// Grid 12-col: слева большая "Global Connectivity" card с identity + peers,
-// справа Security Matrix (описательно, без реальных toggles — сейчас нет API).
+// VPN tab:
+// 12-column grid: a large "Global Connectivity" card with identity + peers on the left,
+// Security Matrix on the right (descriptive, no real toggles — there is no API for them yet).
 //
-// Полная real-time интеграция с ZeroTier Central API — когда получим токен.
-// Сейчас static + link на my.zerotier.com.
+// Network and members come from the ZeroTier Central API,
+// plus a link to my.zerotier.com.
 
 interface Zerotier {
   network: string; role?: string; networkId?: string
@@ -22,7 +22,7 @@ interface Zerotier {
 export default function VpnTab({ zerotier }: { zerotier: Zerotier }) {
   const tu = useTranslations('ui')
   const t = useTranslations('network.vpn')
-  // сеть и участники — site.json → external.zerotier (members) и .env → ZEROTIER_NETWORK_ID
+  // network and members — site.json → external.zerotier (members) and .env → ZEROTIER_NETWORK_ID
   const NETWORK_ID = zerotier.networkId ?? ''
   const KNOWN_MEMBERS = zerotier.members ?? []
   const [copied, setCopied] = useState<'nid' | 'sub' | null>(null)
@@ -38,7 +38,7 @@ export default function VpnTab({ zerotier }: { zerotier: Zerotier }) {
 
   return (
     <div className="space-y-4">
-      {/* Header pill — статус сети */}
+      {/* Header pill — network status */}
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h2 className="lg-heading text-2xl md:text-3xl text-neutral-100 mb-1">

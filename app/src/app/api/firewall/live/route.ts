@@ -3,10 +3,10 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { runFirewall } from '@/lib/firewall'
 
-// GET /api/firewall/live — raw output `iptables -nvL` по всем цепочкам (INPUT/FORWARD/OUTPUT/NAT).
-// Admin-only. Клиент парсит и рендерит секциями.
+// GET /api/firewall/live — raw `iptables -nvL` output for all chains (INPUT/FORWARD/OUTPUT/NAT).
+// Admin-only. The client parses it and renders sections.
 //
-// Не мутирует состояние — только read.
+// Does not change state — read only.
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 

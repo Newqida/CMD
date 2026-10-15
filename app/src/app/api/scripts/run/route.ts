@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma'
 import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 
-// Выполняет bash на CMD — только admin (до 2026-10-11 проверки роли не было).
+// Runs bash on CMD — admin only.
 export async function POST(req: Request) {
   const { error } = await requireRole('admin')
   if (error) return error

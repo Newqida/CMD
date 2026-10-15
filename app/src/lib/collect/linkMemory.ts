@@ -1,10 +1,10 @@
-// Память связей для схемы железа: чтобы отключённый кабель или пропавший модуль не исчезал со схемы молча.
-// Для каждого звена помним, когда оно последний раз было на связи. Если связи нет:
-//   • была недавно (моложе LOST_TTL)  → «потеряна с такого-то времени», на схеме красным;
-//   • давно или не было никогда       → просто «не подключено», серым.
-// Перекоммутация: когда в группе впервые появляется новое звено (кабель переставили в другой порт),
-// старые потери этой группы считаются закрытыми и красное гаснет сразу.
-// Хранится в таблице настроек (ключ hwLinkMemory), чтобы переживать перезапуск.
+// Link memory for the hardware diagram: so an unplugged cable or a missing module does not silently vanish.
+// For every link we remember when it was last up. If it is down:
+//   • it was up recently (younger than LOST_TTL)  → "lost since …", red on the diagram;
+//   • long ago or never                             → simply "not connected", grey.
+// Re-cabling: when a new link appears in a group for the first time (the cable moved to another port),
+// the old losses of that group count as closed and the red goes away at once.
+// Stored in the settings table (key hwLinkMemory) to survive restarts.
 
 import { prisma } from '@/lib/prisma'
 import { logger } from '@/lib/logger'
@@ -32,11 +32,11 @@ async function load(): Promise<State> {
 }
 
 export interface LinkMemory {
-  /** звено сейчас на связи? Возвращает время потери (мс) или null, если связь есть / потери нет */
+  /** is the link up now? Returns the loss time (ms) or null if it is up / nothing was lost */
   see: (group: string, id: string, up: boolean, ttlMs?: number) => number | null
-  /** первая загрузка: память пуста, её можно наполнить из истории Prometheus */
+  /** first load: the memory is empty and can be filled from Prometheus history */
   needsSeed: boolean
-  /** записать «последний раз было на связи» из истории, если своей отметки ещё нет */
+  /** record "last seen up" from history unless there is our own mark already */
   seed: (group: string, id: string, lastUpMs: number) => void
   seedDone: () => void
   flush: () => Promise<void>
@@ -52,7 +52,7 @@ export async function openLinkMemory(now = Date.now()): Promise<LinkMemory> {
       const k = `${group}|${id}`
       if (up) {
         if (!(k in s.lastUp)) {
-          // новое звено в группе, где уже что-то знали, — кабель переставили: прежние потери закрываем
+          // a new link in a group we already knew — the cable was moved: close the earlier losses
           if (Object.keys(s.lastUp).some((x) => x.startsWith(`${group}|`))) s.recabled[group] = now
           dirty = true; savedAt = 0
         }
@@ -62,7 +62,7 @@ export async function openLinkMemory(now = Date.now()): Promise<LinkMemory> {
       }
       const last = s.lastUp[k]
       if (!last || now - last > ttlMs || last < (s.recabled[group] ?? 0)) return null
-      // только что пропало — сохраняем сразу, чтобы перезапуск не стёр отметку
+      // just went down — save immediately so a restart does not erase the mark
       if (now - last < 120_000) savedAt = 0
       return last
     },

@@ -1,6 +1,6 @@
 'use client'
 
-// Общие поля и редактор списка для форм редактора площадки.
+// Shared fields and a list editor for the site editor forms.
 import type { ReactNode } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
 
@@ -20,7 +20,7 @@ export function Pick({ value, onChange, options }: { value: string; onChange: (v
   return <select className="input-field" value={value} onChange={e => onChange(e.target.value)}>{options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
 }
 
-/** Список записей: каждая — рамка с полями и кнопкой удаления, снизу «Добавить». */
+/** A list of records: each in a frame with its fields and a delete button, "Add" below. */
 export function Rows<T>({ rows, onChange, make, addLabel, removeLabel, emptyLabel, children }: {
   rows: T[]; onChange: (rows: T[]) => void; make: () => T
   addLabel: string; removeLabel: string; emptyLabel: string

@@ -1,4 +1,4 @@
-// История температуры дисков для графика на Dashboard: range-запрос в Prometheus (smartctl_exporter) с коротким кэшем.
+// Disk temperature history for the Dashboard chart: a Prometheus range query (smartctl_exporter) with a short cache.
 import { queryRange, query } from './prom'
 
 export type TempRange = '30s' | '1m' | '5m' | '15m' | '1h' | '1d' | '7d'
@@ -25,7 +25,7 @@ export async function fetchDiskTempHistory(range: TempRange): Promise<DiskTempHi
     queryRange('max by (device) (smartctl_device_temperature{temperature_type="current"})', end - cfg.seconds, end, cfg.step),
     query('smartctl_device'),
   ])
-  // подпись ряда: модель + хвост идентификатора (модели у одинаковых дисков совпадают)
+  // series caption: model + the tail of the identifier (identical disks share the model name)
   const label = new Map<string, string>()
   for (const r of info) label.set(r.metric.device, `${(r.metric.model_name ?? 'disk').split(' ').slice(0, 2).join(' ')} ·${r.metric.device.slice(-4)}`)
   const byTs = new Map<number, Record<string, number>>()

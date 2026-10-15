@@ -6,10 +6,10 @@ import { LOCALES, LOCALE_COOKIE, type AppLocale } from '@/i18n/request'
 
 export const dynamic = 'force-dynamic'
 
-// POST /api/locale — сохраняет выбранную локаль в cookie NEXT_LOCALE.
-// Если юзер залогинен, дополнительно апдейтит User.locale в БД чтобы
-// следующая сессия с другого браузера начала с той же локали.
-// Публичный роут — доступен и в demo-mode (там нет юзера).
+// POST /api/locale — stores the chosen locale in the NEXT_LOCALE cookie.
+// If the user is logged in, User.locale is also updated in the database so
+// the next session from another browser starts with the same locale.
+// Public route — also available in demo mode (there is no user there).
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}))
   const locale = body?.locale
@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   }
 
   const res = NextResponse.json({ ok: true, locale })
-  // 1 год, не HttpOnly (LocaleSwitcher читает из document.cookie для highlight'а).
+  // 1 year, not HttpOnly (LocaleSwitcher reads it from document.cookie for highlighting).
   res.cookies.set(LOCALE_COOKIE, locale as AppLocale, {
     maxAge: 60 * 60 * 24 * 365,
     sameSite: 'lax',
@@ -29,7 +29,7 @@ export async function POST(req: NextRequest) {
   if (session?.user?.id) {
     await prisma.user
       .update({ where: { id: session.user.id }, data: { locale: locale as AppLocale } })
-      .catch(() => {}) // не критично для UX — cookie уже поставлен
+      .catch(() => {}) // not critical — the cookie is already set
   }
 
   return res

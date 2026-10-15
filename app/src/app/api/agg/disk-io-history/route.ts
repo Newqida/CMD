@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { fetchDiskIoHistory, isValidRange, isValidMetric } from '@/lib/collect/diskIoHistory'
 
-// /api/agg/disk-io-history?range=1m|2h|1d|7d&metric=bytes|iops — sda (системный RAID PERC)
-// + pool (sd[b-j]). Формат role:vdev:direction, как zfs-vdev-history (VdevIOChart).
-// Кэш — внутри fetchDiskIoHistory (5s…60s по диапазону).
+// /api/agg/disk-io-history?range=30s|1m|5m|15m|1h|1d|7d&metric=bytes|iops — sda (system RAID)
+// + pool (sd[b-j]). Format role:vdev:direction, like zfs-vdev-history (VdevIOChart).
+// Cache — inside fetchDiskIoHistory (5s…30s by range).
 
 export const dynamic = 'force-dynamic'
 

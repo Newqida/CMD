@@ -3,10 +3,10 @@ import { requireRole } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 
-// POST /api/notifications/test — шлёт test message в Telegram напрямую из cc-app.
-// Использует TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID из env cc-app. Отдельно от
-// notify.sh (тот на Proxmox host). Позволяет проверить что креды рабочие
-// без запуска timer'а.
+// POST /api/notifications/test — sends a test message to Telegram directly from cc-app.
+// Uses TELEGRAM_BOT_TOKEN + TELEGRAM_CHAT_ID from the cc-app env. Independent of
+// notify.sh (which runs on the Proxmox host). Lets you check the credentials work
+// without running the timer.
 export async function POST() {
   const { session, error } = await requireRole('admin')
   if (error) return error

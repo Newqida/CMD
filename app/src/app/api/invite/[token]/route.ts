@@ -4,7 +4,7 @@ import { hashPassword } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 
-// GET /api/invite/[token] — public — вернуть info про invite для UI
+// GET /api/invite/[token] — public — returns invite info for the UI
 export async function GET(req: NextRequest, { params }: { params: { token: string } }) {
   const invite = await prisma.invite.findUnique({ where: { token: params.token } })
   if (!invite || invite.usedAt || invite.expiresAt < new Date()) {

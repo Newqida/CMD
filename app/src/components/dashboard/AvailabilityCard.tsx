@@ -1,7 +1,7 @@
 'use client'
 
-// Доступность · blackbox — пробы Prometheus (ICMP / TCP / HTTPS / health). Коллектор normal.probes.
-// Пробы идут изнутри сети (через внутренний DNS), Cloudflare в них не участвует.
+// Availability · blackbox — Prometheus probes (ICMP / TCP / HTTPS / health). The normal.probes collector.
+// Probes run from inside the network (through the internal DNS), Cloudflare is not involved.
 
 import InfoHint from '@/components/InfoHint'
 import { Radar } from 'lucide-react'

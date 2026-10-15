@@ -12,7 +12,7 @@ interface Props {
   hostname: string
   status: string
   blocked?: boolean
-  /** крупные кнопки с подписями — для страницы гостя */
+  /** large buttons with captions — for the CT/VM page */
   labeled?: boolean
 }
 
@@ -159,7 +159,7 @@ export default function PowerActions({ vmid, hostname, status, blocked, labeled 
               {busy === 'start' ? <Loader2 size={14} className="animate-spin" /> : <Play size={14} />}
               {labeled && <span>{tu('pw.l.start')}</span>}
             </button>
-            {/* Destroy — только для stopped CT/VM, admin-only на backend, тут UI-safe. */}
+            {/* Destroy — only for stopped CTs/VMs, admin-only on the backend, UI-safe here. */}
             <button
               type="button"
               onClick={() => setPendingDestroy(true)}
@@ -220,8 +220,8 @@ export default function PowerActions({ vmid, hostname, status, blocked, labeled 
 }
 
 // ---------------------------------------------------------------------------
-// DestroyModal — самый опасный action. Требует НАБРАТЬ `DESTROY <vmid>` вручную
-// (paste блокируется). Enter не срабатывает — только клик, чтобы юзер осознал.
+// DestroyModal — the most dangerous action. Requires TYPING `DESTROY <vmid>` by hand
+// (paste is blocked). Enter does nothing — only a click, so the user is fully aware.
 // ---------------------------------------------------------------------------
 
 interface DestroyProps {

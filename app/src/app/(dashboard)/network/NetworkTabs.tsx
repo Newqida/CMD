@@ -10,7 +10,7 @@ import DomainTab from './tabs/DomainTab'
 import VpnTab from './tabs/VpnTab'
 import FirewallView from '../firewall/FirewallView'
 
-// /network: Flows (потоки через шлюз + безопасность; заменил Overview и Map 2026-10-11) · Domain · Firewall · VPN.
+// /network: Flows (flows through the gateway + security) · Domain · Firewall · VPN.
 export type NetworkTab = 'flows' | 'domain' | 'firewall' | 'vpn'
 
 interface Zerotier {
@@ -31,7 +31,7 @@ export default function NetworkTabs({ initialTab, zerotier }: { initialTab: Netw
   const t = useTranslations('network.tabs')
   const mod = useModules()
   const inv = useInventory()
-  // вкладка есть, только если на площадке есть её источник данных (site.json → modules)
+  // a tab is shown only if the site has its data source (site.json → modules)
   const visible = TABS.filter(x =>
     x.id === 'flows' ? mod('flows') || mod('gateway') || mod('security')
       : x.id === 'domain' ? mod('cloudflare')
@@ -44,7 +44,7 @@ export default function NetworkTabs({ initialTab, zerotier }: { initialTab: Netw
 
   const switchTo = useCallback((next: NetworkTab) => {
     setTab(next)
-    // Sync query — deeplink возможен, но не перезагружаем страницу.
+    // Sync the query — deep links work, but the page is not reloaded.
     const qs = new URLSearchParams(params?.toString())
     qs.set('tab', next)
     router.replace(`/network?${qs.toString()}`, { scroll: false })

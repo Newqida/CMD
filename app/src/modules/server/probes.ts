@@ -1,4 +1,4 @@
-// Модуль probes — доступность сайтов и сроки сертификатов через blackbox_exporter.
+// The probes module — site availability and certificate expiry through blackbox_exporter.
 import type { ModuleCollector } from './types'
 import { collectProbes } from '@/lib/collect/collectors/monitoring'
 

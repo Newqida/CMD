@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic'
 
 const MAX_EDIT_BYTES = 2 * 1024 * 1024
 
-// GET ?path= — прочитать файл (текст рендерим, бинарь помечаем).
+// GET ?path= — read a file (text is rendered, binaries are flagged).
 export async function GET(req: NextRequest) {
   const rel = req.nextUrl.searchParams.get('path') || ''
   let abs: string
@@ -31,7 +31,7 @@ export async function GET(req: NextRequest) {
   }
 }
 
-// PUT {path, content} — записать/создать файл. Только writable-каталоги, только auth.
+// PUT {path, content} — write/create a file. Writable folders only, auth only.
 export async function PUT(req: NextRequest) {
   { const { error } = await requireRole('editor'); if (error) return error }
 
@@ -56,7 +56,7 @@ export async function PUT(req: NextRequest) {
   }
 }
 
-// DELETE ?path= — удалить файл. Только writable, только auth.
+// DELETE ?path= — delete a file. Writable only, auth only.
 export async function DELETE(req: NextRequest) {
   { const { error } = await requireRole('editor'); if (error) return error }
 

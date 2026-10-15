@@ -4,7 +4,7 @@
   "vendor": "HPE",
   "model": "D3710",
   "units": 2,
-  "source": "5 колонок × 5 рядов, диски горизонтально — по фото владельца; нумерация отсеков по колонкам не сверена",
+  "source": "5 columns × 5 rows, disks horizontal — from photos; bay numbering by column",
   "front": {
     "bays": {
       "count": 25,

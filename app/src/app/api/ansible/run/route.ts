@@ -4,11 +4,11 @@ import { authOptions } from '@/lib/auth'
 import { runPlaybook, isValidPlaybookName } from '@/lib/ansible'
 
 // POST /api/ansible/run?name=<playbook> — admin-only. SSE stream stdout/stderr.
-// Body не читается — playbook name из query string.
-// Response: text/event-stream, каждая строка `data: {json}\n\n`.
+// The body is not read — the playbook name comes from the query string.
+// Response: text/event-stream, every line is `data: {json}\n\n`.
 //
-// Клиент отменяет через `AbortSignal` при закрытии EventSource — reader
-// увидит `req.signal.aborted`, вызовет cancel() → SIGTERM для ansible-playbook.
+// The client cancels through `AbortSignal` when closing the EventSource — the reader
+// sees `req.signal.aborted` and calls cancel() → SIGTERM for ansible-playbook.
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 

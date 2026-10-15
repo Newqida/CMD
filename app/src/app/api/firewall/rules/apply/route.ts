@@ -36,8 +36,8 @@ function runWithStdin(cmd: string, stdinData: string): Promise<{
   })
 }
 
-// POST /api/firewall/rules/apply — собирает enabled правила из БД, шлёт JSON через
-// base64 stdin в cc-firewall-cmd rules-apply.
+// POST /api/firewall/rules/apply — collects enabled rules from the database and sends JSON as
+// base64 on stdin to cc-firewall-cmd rules-apply.
 export async function POST() {
   const { error } = await requireRole('editor')
   if (error) return error

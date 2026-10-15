@@ -1,7 +1,7 @@
 'use client'
 
-// Раздел Dashboard, который можно свернуть: заголовок-кнопка, ссылки на Grafana, содержимое.
-// Что свёрнуто — запоминается в браузере (localStorage), у каждого пользователя своё.
+// A collapsible Dashboard section: a button header, Grafana links, content.
+// What is collapsed is remembered in the browser (localStorage), per user.
 
 import { useEffect, useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
@@ -13,7 +13,7 @@ export default function DashSection({ id, title, grafana = [], children }: {
 }) {
   const [open, setOpen] = useState(true)
   useEffect(() => {
-    try { if (localStorage.getItem(`dash.section.${id}`) === '0') setOpen(false) } catch { /* без localStorage — просто раскрыто */ }
+    try { if (localStorage.getItem(`dash.section.${id}`) === '0') setOpen(false) } catch { /* no localStorage — simply expanded */ }
   }, [id])
   const toggle = () => setOpen(v => {
     try { localStorage.setItem(`dash.section.${id}`, v ? '0' : '1') } catch { /* ignore */ }

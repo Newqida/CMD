@@ -1,4 +1,4 @@
-// Порт из aggregator (collectors/slow.ts) — aggregator выведен, агрегатор живёт внутри cc-app (2026-10-05).
+// Slow-tier collectors (30 s): external services and slow-changing data.
 import { hostInstance } from '@/lib/inventory'
 import { stat, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -26,7 +26,7 @@ export interface CloudflareSnapshot {
   countries: CountryEntry[];
 }
 
-/** Имена из DNS-зоны Cloudflare, которые ведут на сайты (A / AAAA / CNAME) — список доменов для /architecture. */
+/** Names in the Cloudflare DNS zone that point at sites (A / AAAA / CNAME) — the domain list for /architecture. */
 export interface DnsName { name: string; type: string; proxied: boolean }
 
 export async function collectDnsNames(): Promise<DnsName[]> {
@@ -55,14 +55,14 @@ export interface HostSummary {
 
 export interface SnapshotAge {
   hosts: HostSummary[];
-  // Совместимость со старой shape для внутренних консюмеров.
+  // Compatibility with the old shape for internal consumers.
   path: string | null;
   ageSeconds: number | null;
   mtime: string | null;
   bytes: number | null;
 }
 
-// cc-app: тот же каталог, куда пишет /api/sync/snapshot (bind /pool/Backups/cmd-postgres -> /backups).
+// cc-app: the same folder /api/sync/snapshot writes to (bind mount of CMD_BACKUP_DIR -> /backups).
 const SNAPSHOT_DIR = process.env.SNAPSHOTS_DIR ?? '/backups/snapshots';
 
 export async function collectSnapshotAge(): Promise<SnapshotAge> {
@@ -95,12 +95,12 @@ export async function collectSnapshotAge(): Promise<SnapshotAge> {
   }
 }
 
-// Host hardware temps через Prometheus node_exporter (hwmon collector).
-// Дополняет IPMI Ambient (в normal.thermal) — IPMI отдаёт только inlet
-// температуру. hwmon даёт CPU cores, package, motherboard, NVMe и т.д.
+// Host hardware temps through Prometheus node_exporter (hwmon collector).
+// Complements the BMC ambient (in normal.thermal) — the BMC gives only the inlet
+// temperature. hwmon gives CPU cores, package, motherboard, NVMe etc.
 //
-// PromQL join c node_hwmon_sensor_label чтобы получить human-readable label
-// (e.g. "Package id 0", "Core 0"). Если label отсутствует — fallback на sensor.
+// PromQL join with node_hwmon_sensor_label to get a human-readable label
+// (e.g. "Package id 0", "Core 0"). Without a label — fallback to the sensor name.
 const HOST_TEMPS_HOST = hostInstance();
 const HOST_TEMPS_QUERY = `node_hwmon_temp_celsius{instance="${HOST_TEMPS_HOST}"} * on(chip,sensor,instance) group_left(label) node_hwmon_sensor_label or on(chip,sensor,instance) node_hwmon_temp_celsius{instance="${HOST_TEMPS_HOST}"}`;
 
@@ -138,9 +138,9 @@ export async function collectHostTemps(): Promise<HostTemps> {
 }
 
 // ZeroTier network + members. Collected every 5min (slow tier) — members
-// редко меняются, у ZT Central API rate limit достаточно щедрый но нет смысла
-// толкать. `hasCredentials` gate — если токена нет (dev / initial deploy),
-// возвращаем пустой snapshot, cc-app fallback'ит на статическую инфу.
+// changes rarely; the ZT Central API rate limit is generous but there is no point
+// pushing it. `hasCredentials` gate — without a token (dev / initial deploy)
+// we return an empty snapshot and cc-app falls back to static info.
 export interface ZerotierSnapshot {
   configured: boolean;
   network: ZtNetworkInfo | null;

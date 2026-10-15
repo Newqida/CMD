@@ -1,14 +1,14 @@
 'use client'
 
-// Один выбор интервала на весь Dashboard: все графики, которые умеют запрашивать историю, читают его отсюда.
-// Интервалы 30s / 1m / 5m / 15m / 1h / 24h / 7d. Короткие имеют смысл, пока Prometheus опрашивает узлы не реже раза в 10 секунд.
+// One range choice for the whole Dashboard: every chart that can fetch history reads it from here.
+// Ranges 30s / 1m / 5m / 15m / 1h / 24h / 7d. The short ones make sense while Prometheus scrapes nodes at least every 10 seconds.
 
 import { createContext, useContext, useState, type ReactNode } from 'react'
 
 export type DashRange = '30s' | '1m' | '5m' | '15m' | '1h' | '1d' | '7d'
 export const DASH_RANGES: DashRange[] = ['30s', '1m', '5m', '15m', '1h', '1d', '7d']
 export const RANGE_HOURS: Record<DashRange, number> = { '30s': 1 / 120, '1m': 1 / 60, '5m': 1 / 12, '15m': 0.25, '1h': 1, '1d': 24, '7d': 168 }
-/** как часто график перечитывает историю; не реже раза в 30 секунд */
+/** how often a chart re-reads its history; at least every 30 seconds */
 export const RANGE_POLL_MS: Record<DashRange, number> = { '30s': 5_000, '1m': 5_000, '5m': 10_000, '15m': 15_000, '1h': 30_000, '1d': 30_000, '7d': 30_000 }
 export const rangeLabel = (r: DashRange) => (r === '1d' ? '24h' : r)
 
@@ -38,7 +38,7 @@ export function RangePicker({ label }: { label: string }) {
   )
 }
 
-/** подпись времени на оси X под выбранный интервал */
+/** X-axis time label for the selected range */
 export function fmtRangeTick(range: DashRange) {
   return (ts: number) => {
     const d = new Date(ts * 1000)

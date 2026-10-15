@@ -4,7 +4,7 @@ import ArchitectureView from './ArchitectureView'
 
 export const dynamic = 'force-dynamic'
 
-// /architecture — живая схема пути запроса (браузер → Cloudflare → nginx → сервис) со статусами звеньев.
+// /architecture — live diagram of the request path (browser → Cloudflare → nginx → service) with hop status.
 
 export default async function ArchitecturePage() {
   const t = await getTranslations('pages')

@@ -1,6 +1,6 @@
-// Машины веб-терминала. Источников два: строка TERMINAL_ALLOWED_HOSTS в .env («имя:адрес:порт,…» — задаётся при установке)
-// и таблица terminal_hosts (добавляются с сайта). Мост cc-terminal забирает общий список через /api/sync/terminal
-// и сам проверяет по нему каждое подключение, поэтому страница терминала на безопасность не влияет.
+// Web terminal machines. Two sources: the TERMINAL_ALLOWED_HOSTS line in .env ("name:address:port,…" — set at install time)
+// and the terminal_hosts table (added in the UI). The cc-terminal bridge fetches the combined list through /api/sync/terminal
+// and checks every connection against it itself, so the terminal page does not affect security.
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
@@ -19,7 +19,7 @@ export function envHosts(): TermHost[] {
   })
 }
 
-/** общий список: записи из .env главнее одноимённых из базы */
+/** the combined list: .env entries win over database entries with the same name */
 export async function listHosts(): Promise<TermHost[]> {
   const env = envHosts()
   const taken = new Set(env.map((h) => h.alias))
@@ -38,7 +38,7 @@ export function parseHost(body: Record<string, unknown>): { data?: { alias: stri
   return { data: { alias, host, port, user, note: s('note').slice(0, 200) || null } }
 }
 
-/** общий секрет приложения и моста терминала: выводится из NEXTAUTH_SECRET, отдельной переменной не нужно */
+/** the shared secret of the app and the terminal bridge: derived from NEXTAUTH_SECRET, no extra variable needed */
 export function internalToken(): string {
   return createHmac('sha256', process.env.NEXTAUTH_SECRET ?? '').update('cc-terminal').digest('hex')
 }

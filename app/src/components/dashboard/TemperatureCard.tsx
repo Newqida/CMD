@@ -11,8 +11,8 @@ interface HostTemp { chip: string; sensor: string; label: string; value: number 
 interface IpmiResp { temps: IpmiTemp[]; fans: unknown[]; error: string | null }
 interface HostResp { temps: HostTemp[]; error: string | null }
 
-// Пороги общие для всех датчиков. CPU cores обычно горячее inlet,
-// но 65°C — универсально безопасный предел для обоих.
+// Thresholds shared by all sensors. CPU cores are usually hotter than the inlet,
+// but 65°C is a universally safe limit for both.
 function tempColor(c: number): string {
   if (c >= 65) return 'text-red-400'
   if (c >= 45) return 'text-yellow-400'
@@ -24,8 +24,8 @@ function tempBarColor(c: number): string {
   return 'bg-accent'
 }
 
-// Группируем host temps по chip чтобы в UI показывать coretemp/nct/nvme отдельно.
-// Внутри группы сортируем через sensorOrder — Package сверху, Core 0..N, потом безымянные.
+// Group host temps by chip so the UI shows coretemp/nct/nvme separately.
+// Inside a group sort with sensorOrder — Package first, Core 0..N, then unnamed ones.
 function groupByChip(temps: HostTemp[]): Map<string, HostTemp[]> {
   const m = new Map<string, HostTemp[]>()
   for (const t of temps) {
@@ -39,8 +39,8 @@ function groupByChip(temps: HostTemp[]): Map<string, HostTemp[]> {
   return m
 }
 
-// Читаемое имя чипа для группы. node_exporter отдаёт chip как
-// "platform_coretemp_0", "nct6779_isa_0290", "nvme_pci_0100" и т.д.
+// A readable chip name for the group. node_exporter gives the chip as
+// "platform_coretemp_0", "nct6779_isa_0290", "nvme_pci_0100" etc.
 function chipLabel(chip: string): string {
   if (chip.includes('coretemp')) {
     // platform_coretemp_0 → "CPU 0", platform_coretemp_1 → "CPU 1" (dual socket)
@@ -53,8 +53,8 @@ function chipLabel(chip: string): string {
   return chip
 }
 
-// Sorting внутри chip: сначала Package, потом Core 0..N.
-// "Package id 0" идёт первым чтобы виднее было — это самое горячее место CPU.
+// Sorting inside a chip: Package first, then Core 0..N.
+// "Package id 0" comes first so it is visible — it is the hottest spot of the CPU.
 function sensorOrder(label: string): number {
   if (/package/i.test(label)) return 0
   const coreN = label.match(/core\s*(\d+)/i)
@@ -67,9 +67,9 @@ function sensorOrder(label: string): number {
 export default function TemperatureCard() {
   const tu = useTranslations('ui')
   const t = useTranslations('dashboard.temperature')
-  // Оба источника температур из aggStore (SSE):
-  //  - ipmi.thermal — IPMI Ambient + вентиляторы (30s cadence)
-  //  - slow.hostTemps — hwmon сенсоры Proxmox host (CPU/mobo/NVMe, 5min)
+  // Both temperature sources come from aggStore (SSE):
+  //  - ipmi.thermal — BMC ambient + fans (30s cadence)
+  //  - slow.hostTemps — hwmon sensors of the Proxmox host (CPU/board/NVMe)
   const ipmiStatus = useAggEntry<{
     temperatures: { name: string; celsius: number; status: string }[]
     fans: unknown[]
@@ -124,10 +124,10 @@ export default function TemperatureCard() {
         </div>
       )}
 
-      {/* Ambient — крупная строка сверху (это главный показатель серверной комнаты) */}
+      {/* Ambient — a large line on top (the main value for the server room) */}
       {ipmiTemps.length > 0 && (
         <div className="space-y-2 mb-3">
-          {/* отрицательные показания BMC — запас до порога, а не температура: не показываем */}
+          {/* negative BMC readings are a margin to the threshold, not a temperature: not shown */}
           {ipmiTemps.filter(x => x.value >= 0).map(t => (
             <div key={`ipmi-${t.name}`}>
               <div className="flex items-center justify-between mb-1">
@@ -149,7 +149,7 @@ export default function TemperatureCard() {
         </div>
       )}
 
-      {/* датчики процессоров — как в btop: по столбцу на процессор, в строке метка, шкала и значение; блок по центру карточки */}
+      {/* CPU sensors — like in btop: one column per CPU, label, bar and value in a row; the block is centred in the card */}
       {groups.size > 0 && (
         <div className="flex-1 flex items-center justify-center">
           <div className="grid w-full max-w-xl grid-cols-1 gap-x-8 gap-y-3 sm:grid-cols-2">

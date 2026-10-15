@@ -1,20 +1,20 @@
-// Firewall client — SSH → шлюз через forced-command wrapper /usr/local/bin/cc-firewall-cmd.
+// Firewall client — SSH → gateway through the forced-command wrapper /usr/local/bin/cc-firewall-cmd.
 //
-// Ключ: /firewall-key/id_ed25519 (bind mount из /opt/command-center/firewall-key на CMD).
-// Ключ авторизован ТОЛЬКО с командой `cc-firewall-cmd` в authorized_keys — произвольный shell
-// невозможен. Wrapper валидирует subcommand + args (IPv4/CIDR regex).
+// Key: /firewall-key/id_ed25519 (bind mount of firewall-key in the project folder).
+// The key is authorised ONLY with the command `cc-firewall-cmd` in authorized_keys — an arbitrary shell
+// is impossible. The wrapper validates the subcommand + args (IPv4/CIDR regex).
 //
-// Подкоманды (см. /usr/local/bin/cc-firewall-cmd):
-//   list                  — iptables -nvL по всем цепочкам
-//   scripts               — cat rc.firewall / rc.vlan* / banlist.txt с delimiter'ами
+// Subcommands (see /usr/local/bin/cc-firewall-cmd):
+//   list                  — iptables -nvL for all chains
+//   scripts               — cat rc.firewall / rc.vlan* / banlist.txt with delimiters
 //   banlist-get           — cat banlist.txt
-//   banlist-add <ip|cidr> — валидирует, добавляет в файл + iptables -I INPUT DROP
-//   banlist-remove <ip>   — убирает из файла + iptables -D INPUT (все матчи)
+//   banlist-add <ip|cidr> — validates, adds to the file + iptables -I INPUT DROP
+//   banlist-remove <ip>   — removes from the file + iptables -D INPUT (all matches)
 
 import { spawn } from 'child_process'
 import { loadInventory } from '@/lib/inventory'
 
-// шлюз для вкладки Firewall — site.json → gateway.sshHost
+// gateway for the Firewall tab — site.json → gateway.sshHost
 const gwHost = () => loadInventory().gateway.sshHost
 const KEY_PATH = process.env.FIREWALL_KEY_PATH ?? '/firewall-key/id_ed25519'
 const SSH_OPTS = [
@@ -32,12 +32,12 @@ export interface FwResult {
   code:    number | null
 }
 
-// Запускает `ssh <opts> gateway <subcmd> [arg]`. Возвращает {ok,stdout,stderr,code}.
-// arg санитизируется на стороне wrapper'а (regex), но здесь ещё блокируем shell-мета
-// символы — на случай если вдруг обёртку кто-то заменит.
+// Runs `ssh <opts> gateway <subcmd> [arg]`. Returns {ok,stdout,stderr,code}.
+// arg is sanitised on the wrapper side (regex), but shell metacharacters are blocked here as well —
+// in case someone replaces the wrapper.
 export function runFirewall(sub: string, arg?: string): Promise<FwResult> {
   return new Promise((resolve) => {
-    // Только a-z0-9-. для sub. IPv4/CIDR-like для arg. Всё остальное — ошибка.
+    // Only a-z0-9-. for sub. IPv4/CIDR-like for arg. Anything else is an error.
     if (!/^[a-z][a-z0-9-]{0,31}$/.test(sub)) {
       resolve({ ok: false, stdout: '', stderr: `invalid sub: ${sub}`, code: -1 })
       return
@@ -62,7 +62,7 @@ export function runFirewall(sub: string, arg?: string): Promise<FwResult> {
   })
 }
 
-// Парсит `banlist-get` output в массив IP/CIDR. Пропускает пустые строки и комментарии.
+// Parses the `banlist-get` output into an IP/CIDR array. Skips empty lines and comments.
 export function parseBanlist(raw: string): string[] {
   return raw
     .split('\n')
@@ -70,7 +70,7 @@ export function parseBanlist(raw: string): string[] {
     .filter(l => l && !l.startsWith('#'))
 }
 
-// Парсит `scripts` output в { path → content } используя delimiter "===FILE=== <path>".
+// Parses the `scripts` output into { path → content } using the delimiter "===FILE=== <path>".
 export function parseScripts(raw: string): Record<string, string> {
   const out: Record<string, string> = {}
   const lines = raw.split('\n')

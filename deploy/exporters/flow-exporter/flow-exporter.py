@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""flow-exporter.py — «кто → кому → на какой порт» через шлюз (conntrack) для Prometheus.
+"""flow-exporter.py — "who → whom → which port" through the gateway (conntrack) for Prometheus.
 
-Источник: command-center/deploy/exporters/flow-exporter/flow-exporter.py -> шлюз /usr/local/bin/flow-exporter.py,
-сервис flow-exporter.service. Каждые 15 с читает `conntrack -L -o extended`, считает приращение байтов по каждому
-соединению (нужен net.netfilter.nf_conntrack_acct=1) и сворачивает в потоки (src, dst, dport, proto).
-Пишет textfile для node_exporter: /var/lib/node_exporter/textfile/homelab_flows.prom
+Source: deploy/exporters/flow-exporter/flow-exporter.py -> /usr/local/bin/flow-exporter.py on the gateway,
+service flow-exporter.service. Every 15 s it reads `conntrack -L -o extended`, computes the byte increment of every
+connection (needs net.netfilter.nf_conntrack_acct=1) and folds them into flows (src, dst, dport, proto).
+Writes a textfile for node_exporter: /var/lib/node_exporter/textfile/homelab_flows.prom
 
-  homelab_flow_bytes_total{src,dst,dport,proto,dir}   dir="out": src→dst, dir="in": ответ dst→src
-  homelab_flow_connections{src,dst,dport,proto}       сколько соединений сейчас
+  homelab_flow_bytes_total{src,dst,dport,proto,dir}   dir="out": src→dst, dir="in": reply dst→src
+  homelab_flow_connections{src,dst,dport,proto}       current number of connections
   homelab_flow_exporter_up / _conntrack_entries / _flows
 
-Чтобы не раздувать Prometheus:
-  * внешние адреса (не RFC1918) сворачиваются в "internet" — кто именно снаружи, видно в Loki (gw_nginx);
-  * порт назначения ≥ 32768 без известного сервиса → "high" (эфемерные);
-  * хранится не больше MAX_FLOWS потоков, простаивающие дольше IDLE_SEC забываются.
-Видно только то, что идёт ЧЕРЕЗ шлюз (между сетями, в интернет, к самому шлюз). Трафик внутри одной VLAN — мимо.
+To keep Prometheus small:
+  * external addresses (not RFC1918) are folded into "internet" — who exactly is visible in Loki (gw_nginx);
+  * destination ports ≥ 32768 without a known service → "high" (ephemeral);
+  * at most MAX_FLOWS flows are kept, flows idle for longer than IDLE_SEC are forgotten.
+Only traffic THROUGH the gateway is visible (between networks, to the internet, to the gateway itself). Traffic inside one VLAN is not.
 """
 import ipaddress
 import os
@@ -63,7 +63,7 @@ def read_conntrack():
         if proto not in ("tcp", "udp", "icmp"):
             continue
         kv = KV.findall(line)
-        # первая группа src/dst/sport/dport/bytes — оригинальное направление, вторая — ответное
+        # the first src/dst/sport/dport/bytes group is the original direction, the second one is the reply
         src = dst = sport = dport = None
         b = []
         for k, v in kv:
@@ -89,7 +89,7 @@ def read_conntrack():
 
 def write(flows, counts, entries, ok):
     lines = [
-        "# HELP homelab_flow_bytes_total Bytes through gateway шлюз per flow (dir=out src->dst, dir=in reply)",
+        "# HELP homelab_flow_bytes_total Bytes through the gateway per flow (dir=out src->dst, dir=in reply)",
         "# TYPE homelab_flow_bytes_total counter",
     ]
     for (s, d, p, pr), st in flows.items():
@@ -109,7 +109,7 @@ def write(flows, counts, entries, ok):
 
 
 def main():
-    prev = None           # соединения прошлого прохода
+    prev = None           # connections of the previous pass
     flows = {}            # flow_key -> {"out": int, "in": int, "seen": ts}
     while True:
         t0 = time.time()
@@ -120,7 +120,7 @@ def main():
             for key, (flow, bo, bi) in cur.items():
                 counts[flow] = counts.get(flow, 0) + 1
                 if prev is None:
-                    continue  # первый проход: только запоминаем, чтобы не засчитать накопленное до старта
+                    continue  # first pass: only remember, so what accumulated before the start is not counted
                 pf = prev.get(key)
                 d_out = bo - pf[1] if pf and bo >= pf[1] else bo
                 d_in = bi - pf[2] if pf and bi >= pf[2] else bi
@@ -130,7 +130,7 @@ def main():
                     st["in"] += d_in
                     st["seen"] = t0
             prev = cur
-            # забыть простаивающие; при переполнении — самые давние
+            # forget idle flows; on overflow — the oldest ones
             for k in [k for k, v in flows.items() if t0 - v["seen"] > IDLE_SEC and k not in counts]:
                 del flows[k]
             if len(flows) > MAX_FLOWS:

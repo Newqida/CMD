@@ -1,9 +1,9 @@
 'use client'
 
-// Общий бейдж «в каком состоянии данные из агрегатора».
-// Каждая карточка вызывает useAggEntry(key), передаёт полученный status сюда,
-// и мы решаем что показать: loading / stale / error / missing / configured=false.
-// Живой data → возвращает null (карточка сама рисует нормальный UI).
+// A shared badge for "what state the collector data is in".
+// Every card calls useAggEntry(key), passes the status here,
+// and we decide what to show: loading / stale / error / missing / configured=false.
+// Live data → returns null (the card draws its normal UI).
 
 import { useTranslations } from 'next-intl'
 import type { AggEntryStatus } from '@/lib/useAggEntry'
@@ -18,15 +18,15 @@ function fmtAge(sec: number | null): string {
 
 interface Props {
   status: AggEntryStatus<unknown>
-  /** Если задано, error/stale не рендерятся, пока `data` есть — только tooltip. */
+  /** If set, error/stale are not rendered while `data` exists — tooltip only. */
   compact?: boolean
-  /** Порог "устаревания" в секундах (по умолчанию — авто по level). */
+  /** Staleness threshold in seconds (default — automatic by level). */
   staleAfterSec?: number
 }
 
 /**
- * Возвращает null если данные свежие и без ошибок — в остальных случаях
- * рендерит цветной чип (правый верхний угол карточки).
+ * Returns null when the data is fresh and error-free — otherwise
+ * renders a coloured chip (top-right corner of the card).
  */
 export default function DataStatus({ status, compact, staleAfterSec }: Props) {
   const tu = useTranslations('ui')
@@ -87,7 +87,7 @@ export default function DataStatus({ status, compact, staleAfterSec }: Props) {
   }
 
   if (compact) return null
-  // fresh: рендерим тонкий age-chip только если > 5s (иначе шум)
+  // fresh: render a thin age chip only if > 5s (otherwise noise)
   if ((status.ageSec ?? 0) <= 5) return null
   return (
     <span className="lg-mono text-[0.6875rem] px-1.5 py-0.5 rounded flex items-center gap-1 opacity-60"

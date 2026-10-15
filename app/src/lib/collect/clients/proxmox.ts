@@ -1,4 +1,4 @@
-// Порт из aggregator (clients/proxmox.ts) — aggregator выведен, агрегатор живёт внутри cc-app (2026-10-05).
+// Proxmox client for the collectors.
 import axios, { type AxiosInstance } from 'axios';
 import https from 'node:https';
 
@@ -32,7 +32,7 @@ export interface ProxmoxGuest {
   maxdisk?: number;
   uptime?: number;
   tags?: string;
-  // Cumulative I/O counters — потребитель считает rate по разнице ticks.
+  // Cumulative I/O counters — the consumer computes the rate from the difference between ticks.
   netin?: number;
   netout?: number;
   diskread?: number;
@@ -69,7 +69,7 @@ export interface HostStatus {
 }
 
 export interface ProxmoxStorage {
-  storage: string;         // Идентификатор (local, Data, Storage, Backups, ISO)
+  storage: string;         // identifier (e.g. local)
   type: string;            // dir, zfspool, etc.
   content: string;         // comma-separated (images, rootdir, backup, iso, ...)
   active: number;          // 1 = mounted, 0 = offline
@@ -125,7 +125,7 @@ export async function getNodeStatus(): Promise<HostStatus | null> {
   };
 }
 
-// Конфиг гостя (cores, memory, rootfs, net0, onboot, tags, ostype…) — для страницы /infrastructure/{vmid}.
+// CT/VM config (cores, memory, rootfs, net0, onboot, tags, ostype…) — for the /infrastructure/{vmid} page.
 export async function getGuestConfig(type: 'lxc' | 'qemu', vmid: number): Promise<Record<string, unknown> | null> {
   if (!hasCredentials()) return null;
   const res = await http.get(`/nodes/${PROXMOX_NODE}/${type}/${vmid}/config`);

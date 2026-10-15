@@ -1,8 +1,8 @@
-// Коллекторы под новые карточки Dashboard (этап 2, 2026-10-05) — те же данные,
-// что дашборды Grafana «SMART», «Доступность», «Шлюз шлюз»:
-//   normal.smart   — smartctl_exporter (хост :9633), метка disk_role из prometheus.yml
-//   normal.probes  — blackbox_exporter (Prometheus), пробы job=~"blackbox-.*"
-//   slow.gateway   — шлюз: nginx/fail2ban/conntrack (Prometheus) + логи за 24 ч (Loki)
+// Collectors for the Dashboard cards — the same data
+// as the Grafana dashboards "SMART", "Availability", "Gateway":
+//   normal.smart   — smartctl_exporter, disk_role label from prometheus.yml
+//   normal.probes  — blackbox_exporter (Prometheus), probes job=~"blackbox-.*"
+//   slow.gateway   — gateway: nginx/fail2ban/conntrack (Prometheus) + 24 h logs (Loki)
 
 import { gatewayInstance } from '@/lib/inventory'
 import { query, scalar, lokiQuery, type PromInstantResult } from '../prom'
@@ -31,14 +31,14 @@ export interface SmartDisk {
   smartOk: boolean
   tempC: number | null
   powerOnHours: number | null
-  wearLeftPct: number | null      // нормированный ресурс SSD, 100 = новый (null — нет атрибута / HDD)
+  wearLeftPct: number | null      // normalised SSD life, 100 = new (null — no attribute / HDD)
   reallocated: number | null
   pending: number | null
   uncorrectable: number | null
   crc: number | null
   capacityBytes: number | null
-  protocol: string                // ATA / SCSI / NVMe (+ версия SATA, если есть)
-  exitStatus: number | null       // битовая маска smartctl: 64 — записи в журнале ошибок диска
+  protocol: string                // ATA / SCSI / NVMe (+ SATA version, if any)
+  exitStatus: number | null       // smartctl bit mask: 64 — entries in the disk error log
 }
 
 export interface SmartSnapshot {
@@ -55,9 +55,9 @@ export async function collectSmart(): Promise<SmartSnapshot> {
     query('smartctl_device_smart_status'),
     query('smartctl_device_temperature{temperature_type="current"}'),
     query('smartctl_device_power_on_seconds'),
-    // Ресурс SSD (нормированное value, 100 = новый). Имя атрибута у производителей разное, а у части дисков
-    // smartctl его не знает («Unknown_SSD_Attribute»), поэтому берём и по номеру: 231 SSD Life Left, 177 Wear Leveling,
-    // 202 Percent Lifetime Remaining, 169 Remaining Life. У жёстких дисков такого счётчика нет.
+    // SSD life (normalised value, 100 = new). Vendors name the attribute differently, and for some disks
+    // smartctl does not know it ("Unknown_SSD_Attribute"), so we also match by number: 231 SSD Life Left, 177 Wear Leveling,
+    // 202 Percent Lifetime Remaining, 169 Remaining Life. Hard drives have no such counter.
     query(`min by (device) (smartctl_device_attribute{attribute_value_type="value",attribute_name=~"SSD_Life_Left|Wear_Leveling_Count|Percent_Lifetime_Remain|Remaining_Lifetime_Perc|Media_Wearout_Indicator"} or smartctl_device_attribute{attribute_value_type="value",attribute_id=~"231|177|202|169"})`),
     query(ATTR('Reallocated_Sector_Ct')),
     query(ATTR('Current_Pending_Sector')),
@@ -66,7 +66,7 @@ export async function collectSmart(): Promise<SmartSnapshot> {
     query('smartctl_device_capacity_bytes'),
     query('smartctl_device_smartctl_exit_status'),
   ])
-  if (info.length === 0) throw new Error('smartctl_exporter: нет smartctl_device с disk_role в Prometheus')
+  if (info.length === 0) throw new Error('smartctl_exporter: no smartctl_device with disk_role in Prometheus')
   const m = {
     status: byDevice(status), temp: byDevice(temp), poh: byDevice(poh), wear: byDevice(wear),
     realloc: byDevice(realloc), pending: byDevice(pending), uncorr: byDevice(uncorr), crc: byDevice(crc),
@@ -172,8 +172,8 @@ export async function collectProbes(): Promise<ProbesSnapshot> {
   }
 }
 
-// ── Шлюз шлюз ──────────────────────────────────────────────────────────
-// «Внешние» = без 192.168.* (наши blackbox-пробы и LAN). ip = CF-Connecting-IP.
+// ── Gateway ──────────────────────────────────────────────────────────
+// "External" = not private addresses (our blackbox probes and the LAN). ip = CF-Connecting-IP.
 
 const EXT = '| ip !~ "192\\\\.168\\\\..*|<no value>|"'
 

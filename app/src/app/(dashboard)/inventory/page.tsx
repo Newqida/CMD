@@ -4,9 +4,9 @@ import InventoryView from './InventoryView'
 
 export const dynamic = 'force-dynamic'
 
-// /inventory — просмотр host snapshot от collect-full-info-v3.sh (см.
-// скрипт на хосте, /api/sync/snapshot). Client-side fetch
-// потому что данные обновляются раз в час — SSR не даст выгоды.
+// /inventory — host snapshot viewer (see
+// the script on the host, /api/sync/snapshot). Client-side fetch
+// because the data changes once an hour — SSR brings nothing.
 
 export default async function InventoryPage() {
   const t = await getTranslations('pages')

@@ -4,12 +4,12 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { logger } from '@/lib/logger'
 
-// POST /api/proxmox/vms/create — admin-only. Создаёт LXC контейнер.
-// Body: CtCreateOpts (см. lib/proxmox.ts).
-// Возвращает {upid} — task ID для отслеживания прогресса через /api/proxmox/task/[upid].
+// POST /api/proxmox/vms/create — admin-only. Creates an LXC container.
+// Body: CtCreateOpts (see lib/proxmox.ts).
+// Returns {upid} — a task ID to follow progress via /api/proxmox/task/[upid].
 //
-// Права: cc-power token с ролью CMDPower на /vms и /storage propagate.
-// Скоуп: только LXC (qemu VM — отдельным endpoint, требует ISO handling).
+// Permissions: cc-power token with the CMDPower role on /vms and /storage propagate.
+// Scope: LXC only (qemu VMs need a separate endpoint with ISO handling).
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 

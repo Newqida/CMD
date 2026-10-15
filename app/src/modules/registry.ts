@@ -1,10 +1,10 @@
-// Реестр модулей — единственное место, где описано, что такое модуль:
-//   id      — имя (оно же ключ в site.json → modules и поле module у сборщика в lib/collect/index.ts)
-//   check   — запрос PromQL, который возвращает хотя бы один ряд, когда данные модуля есть (null — данных в Prometheus нет)
-//   install — что поставить, чтобы данные появились (показывается на странице «Площадка»)
-//   env     — переменные .env, без которых модуль не работает
-// Данные лежат в modules.json, потому что тот же файл читают scripts/check-site.py и scripts/discover.py.
-// Новый модуль: строка в modules.json + имя в MODULES (lib/inventory.ts) + сборщик с полем module + перевод site.mod.gives.<id>.
+// Module registry — the one place that defines what a module is:
+//   id      — the name (also the key in site.json → modules and the module field of a collector in lib/collect/index.ts)
+//   check   — a PromQL query that returns at least one series when the module has data (null — no data in Prometheus)
+//   install — what to install so the data appears (shown on the Site page)
+//   env     — .env variables the module cannot work without
+// The data lives in modules.json because scripts/check-site.py and scripts/discover.py read the same file.
+// A new module: a line in modules.json + a name in MODULES (lib/inventory.ts) + a collector with the module field + the translation site.mod.gives.<id>.
 import list from './modules.json'
 
 export interface ModuleDef { id: string; check: string | null; install: string; env: string[] }

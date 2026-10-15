@@ -1,8 +1,8 @@
-// Порт из aggregator (zfsVdevHistory.ts) — aggregator выведен, агрегатор живёт внутри cc-app (2026-10-05).
+// ZFS vdev I/O history.
 import { queryRange } from './prom';
 
-// Parameterized zfs-vdev history — read+write rates per-vdev merged в rows
-// {ts, "role:vdev:direction": value, ...} для recharts.
+// Parameterised zfs-vdev history — read+write rates per vdev merged into rows
+// {ts, "role:vdev:direction": value, ...} for recharts.
 
 export type ZfsVdevRange = '1d' | '7d' | '14d';
 export type ZfsVdevMetric = 'bytes' | 'iops';

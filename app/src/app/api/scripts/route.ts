@@ -9,7 +9,7 @@ export async function GET() {
   return NextResponse.json(scripts)
 }
 
-// Скрипт потом исполняется через /api/scripts/run — создавать может только admin; поля берём по списку.
+// The script is later executed via /api/scripts/run — only an admin may create one; fields are taken from a whitelist.
 export async function POST(req: Request) {
   const { error } = await requireRole('admin')
   if (error) return error

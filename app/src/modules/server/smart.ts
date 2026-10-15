@@ -1,4 +1,4 @@
-// Модуль smart — здоровье дисков через smartctl_exporter.
+// The smart module — disk health through smartctl_exporter.
 import type { ModuleCollector } from './types'
 import { collectSmart } from '@/lib/collect/collectors/monitoring'
 

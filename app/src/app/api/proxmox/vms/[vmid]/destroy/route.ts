@@ -5,20 +5,20 @@ import { getAllVMs, vmDestroy } from '@/lib/proxmox'
 import { revalidateTag } from 'next/cache'
 import { logger } from '@/lib/logger'
 
-// POST /api/proxmox/vms/[vmid]/destroy — НЕВОЗВРАТНО удалить CT/VM.
+// POST /api/proxmox/vms/[vmid]/destroy — IRREVERSIBLY delete a CT/VM.
 //
-// Требования безопасности:
-//   1. NextAuth session (не demo mode — middleware обходится demo, но
-//      здесь мы явно проверяем session ещё раз, потому что destroy
-//      — самое опасное действие в системе).
-//   2. Header 'x-cc-danger: yes' — предотвращает случайный CSRF.
-//   3. Body.confirm === `DESTROY ${vmid}` — точная фраза с VMID (юзер
-//      должен буквально набрать номер того VM что убивает).
-//   4. VM должен быть stopped — не даём force-destroy (нужно сначала
-//      shutdown, чтобы избежать data loss в middle of write).
-//   5. VMID НЕ в blocklist (100 gateway, 140 CMD).
+// Safety requirements:
+//   1. NextAuth session (not demo mode — demo bypasses the middleware, but
+//      here the session is checked explicitly again, because destroy
+//      is the most dangerous action in the system).
+//   2. Header 'x-cc-danger: yes' — prevents accidental CSRF.
+//   3. Body.confirm === `DESTROY ${vmid}` — the exact phrase with the VMID (the user
+//      must literally type the number of the VM being destroyed).
+//   4. The VM must be stopped — no force-destroy (shut it down first
+//      to avoid data loss in the middle of a write).
+//   5. VMID NOT in the blocklist (gateway, CMD).
 //
-// Аудит через logger.warn — событие остаётся в docker logs cc-app.
+// Audit via logger.warn — the event stays in docker logs cc-app.
 
 export const dynamic = 'force-dynamic'
 
@@ -39,8 +39,8 @@ export async function POST(
   if (!session?.user?.name) {
     return NextResponse.json({ error: 'auth required' }, { status: 401 })
   }
-  // Admin-only на destroy (в отличие от power actions которые доступны любому
-  // залогиненному, т.к. они reversible).
+  // Admin-only for destroy (unlike power actions, which any logged-in
+  // user may run, because they are reversible).
   if (session.user.name !== ADMIN_USERNAME) {
     return NextResponse.json({ error: 'admin only' }, { status: 403 })
   }

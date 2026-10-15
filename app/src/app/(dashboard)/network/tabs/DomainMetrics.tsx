@@ -4,9 +4,9 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { Users, Activity, Percent, Database, HardDrive } from 'lucide-react'
 
-// CF Overview-style hourly line graphs — 5 карточек с большим numeric + sparkline
+// Cloudflare overview-style hourly line charts — 5 cards with a big number + sparkline
 // (Unique Visitors / Total Requests / Percent Cached / Total Data Served / Data Cached).
-// Данные: /api/cloudflare/hourly (GraphQL httpRequests1hGroups).
+// Data: /api/cloudflare/hourly (GraphQL httpRequests1hGroups).
 
 interface HourStat {
   ts: number

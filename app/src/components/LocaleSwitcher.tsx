@@ -25,11 +25,11 @@ export default function LocaleSwitcher() {
       })
       if (!res.ok) return
       setSavedTick(locale)
-      // router.refresh() перечитает server components (layout → getLocale → getMessages).
+      // router.refresh() re-reads server components (layout → getLocale → getMessages).
       startTransition(() => router.refresh())
       setTimeout(() => setSavedTick(null), 2000)
     } catch {
-      // no-op — cookie не поставился, оставляем текущий язык
+      // no-op — the cookie was not set, keep the current language
     }
   }
 

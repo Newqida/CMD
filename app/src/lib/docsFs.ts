@@ -1,9 +1,9 @@
 import path from 'path'
 import { promises as fs } from 'fs'
 
-// Файловый источник раздела Docs: каталог /data/wiki в контейнере (CMD_DOCS_DIR) и каталоги площадки,
-// смонтированные внутрь него в docker-compose.override.yml.
-// Запись разрешена только в top-level каталоги из WIKI_FS_WRITABLE.
+// File source of the Docs section: /data/wiki inside the container (CMD_DOCS_DIR) and the site folders
+// mounted into it in docker-compose.override.yml.
+// Writes are allowed only into the top-level folders listed in WIKI_FS_WRITABLE.
 export const WIKI_ROOT = process.env.WIKI_FS_ROOT || '/data/wiki'
 
 const WRITABLE_ROOTS = (process.env.WIKI_FS_WRITABLE || 'notes')
@@ -11,7 +11,7 @@ const WRITABLE_ROOTS = (process.env.WIKI_FS_WRITABLE || 'notes')
   .map((s) => s.trim())
   .filter(Boolean)
 
-// Не показываем служебное (особенно .git — тысячи объектов).
+// Service entries are hidden (especially .git — thousands of objects).
 const SKIP = new Set(['.git', 'node_modules', '.next', '.DS_Store', '.cache'])
 
 const TEXT_EXT = new Set([
@@ -24,7 +24,7 @@ export function cleanRel(rel: string): string {
   return (rel || '').replace(/^[/\\]+/, '').replace(/\\/g, '/')
 }
 
-// Резолвит относительный путь строго внутри WIKI_ROOT. Бросает при выходе за корень.
+// Resolves a relative path strictly inside WIKI_ROOT. Throws when leaving the root.
 export function resolveSafe(rel: string): string {
   const cleaned = cleanRel(rel)
   const abs = path.resolve(WIKI_ROOT, cleaned)

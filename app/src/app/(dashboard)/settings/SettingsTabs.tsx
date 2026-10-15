@@ -5,8 +5,8 @@ import InfoHint from '@/components/InfoHint'
 import { useTranslations } from 'next-intl'
 import { CheckCircle2, PlusCircle, ShieldCheck } from 'lucide-react'
 
-// Клиент-компонент, ссылки на ?tab=... — server-side page.tsx читает
-// searchParams и рендерит соответствующую секцию.
+// Client component, links to ?tab=... — the server-side page.tsx reads
+// searchParams and renders the matching section.
 export type SettingsTab = 'installed' | 'access' | 'configure'
 
 const HREF_BY_TAB: Record<SettingsTab, string> = {

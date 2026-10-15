@@ -67,7 +67,7 @@ export default function InviteAcceptPage() {
           <h1 className="text-lg text-text-primary mb-2">Invite invalid</h1>
           <p className="text-text-muted text-sm">{loadError}</p>
           <p className="text-text-muted text-xs mt-4">
-            Ссылка могла истечь (7 дней) или уже использована. Попроси админа выпустить новую.
+            The link may have expired (7 days) or has already been used. Ask an admin for a new one.
           </p>
         </div>
       </div>

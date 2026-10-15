@@ -1,10 +1,10 @@
 'use client'
 
-// Network → Flows (заменяет Overview и Map, 2026-10-11): «кто → кому → на какой порт» через шлюз шлюз.
-//   1) диаграмма потоков: слева инициаторы, справа получатели (сервис:порт), лента = поток, толщина ~ трафик;
-//   2) таблица соединений;  3) трафик по сетям шлюза;  4) безопасность (fail2ban + файрвол).
-// Данные: normal.flows (flow-exporter на шлюз, conntrack), normal.netlinks, slow.security.
-// Видно только то, что идёт через шлюз — общение внутри одной VLAN сюда не попадает.
+// Network → Flows: "who → whom → which port" through the gateway.
+//   1) flow diagram: initiators on the left, receivers (service:port) on the right, ribbon = flow, width ~ traffic;
+//   2) connection table;  3) traffic per gateway network;  4) security (fail2ban + firewall).
+// Data: normal.flows (flow-exporter on the gateway, conntrack), normal.netlinks, slow.security.
+// Only traffic through the gateway is visible — traffic inside one VLAN does not show up here.
 
 import { useMemo, useState } from 'react'
 import { ArrowRight, Waypoints, Activity } from 'lucide-react'
@@ -20,7 +20,7 @@ import type { NetLinksSnapshot } from '@/lib/collect/collectors/network'
 
 const MONO = { fontFamily: 'JetBrains Mono, monospace' }
 const VLAN_COLOR: Record<string, string> = { '10': 'var(--chart-2)', '20': 'var(--chart-4)', '30': 'var(--chart-3)', '40': 'rgb(var(--c-ok))', '99': 'rgb(var(--c-bad))' }
-// цвет зоны: LAN — акцент, сети VLAN — цвета графиков по номеру
+// zone colour: LAN — accent, VLANs — chart colours by number
 const zoneColor = (zone: string) => zone === 'lan' ? 'rgb(var(--accent))' : /^vlan(\d+)$/.test(zone) ? `var(--chart-${(Number(zone.slice(4)) % 8) + 1})` : 'rgb(var(--text-muted))'
 
 export function fmtRate(bps: number): string {
@@ -52,7 +52,7 @@ const portText = (f: Pick<Flow, 'dport' | 'proto'>) => {
   return svc && svc !== '—' ? `${svc} :${f.dport}` : f.dport === 'high' ? `${f.proto} ›32767` : `${f.proto}/${f.dport}`
 }
 
-// ── диаграмма: двудольная, ленты — кубические кривые ──
+// ── diagram: bipartite, ribbons are cubic curves ──
 function FlowDiagram({ data, t }: { data: FlowsSnapshot; t: T }) {
   const [hot, setHot] = useState<number | null>(null)
   const flows = useMemo(() => data.flows.filter(f => f.outBps + f.inBps > 8).slice(0, 16), [data.flows])
@@ -74,7 +74,7 @@ function FlowDiagram({ data, t }: { data: FlowsSnapshot; t: T }) {
 
   if (flows.length === 0) return <div className="text-xs text-neutral-500 py-10 text-center">{t('noFlows')}</div>
   const { srcIds, dstIds, H, y, max } = layout
-  const X1 = 30, X2 = 70 // % ширины: левый и правый край лент
+  const X1 = 30, X2 = 70 // % of width: left and right edge of the ribbons
 
   return (
     <div className="relative w-full" style={{ height: H }}>
@@ -169,7 +169,7 @@ export default function FlowsTab() {
   const mod = useModules()
   const tz = useTranslations('network.zones')
   const vlans = useInventory()?.vlans ?? []
-  // подпись зоны: LAN, «VLAN N · имя из инвентаря» или как есть
+  // zone label: LAN, "VLAN N · name from the inventory" or as is
   const zoneLabel = (zone: string) => {
     if (zone === 'lan') return tz('lan')
     const m = /^vlan(\d+)$/.exec(zone)
@@ -192,7 +192,7 @@ export default function FlowsTab() {
         <Kpi label={t('collector')} value={data ? (data.up ? 'OK' : 'DOWN') : '—'} tone={data && !data.up ? 'rgb(var(--c-bad))' : 'var(--lg-tertiary)'} />
       </div>}
 
-      {/* 1. диаграмма */}
+      {/* 1. diagram */}
       {mod('flows') && <section className="glass-card rounded-2xl p-5">
         <div className="flex items-center gap-3 mb-2">
           <Waypoints size={15} style={{ color: 'var(--lg-primary-dim)' }} />
@@ -203,7 +203,7 @@ export default function FlowsTab() {
       </section>}
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-        {/* 2. таблица соединений */}
+        {/* 2. connection table */}
         {mod('flows') && <section className="glass-card rounded-2xl p-5 xl:col-span-2">
           <div className="flex items-center gap-3 mb-3">
             <Activity size={15} style={{ color: 'var(--lg-primary-dim)' }} />
@@ -250,7 +250,7 @@ export default function FlowsTab() {
           )}
         </section>}
 
-        {/* 3. по сетям шлюза */}
+        {/* 3. per gateway network */}
         {mod('gateway') && <section className="glass-card rounded-2xl p-5">
           <h3 className="text-sm font-medium text-neutral-100 mb-3">{t('zonesTitle')}</h3>
           {zones.length === 0 ? <div className="text-xs text-neutral-500">{t('loading')}</div> : (
@@ -282,7 +282,7 @@ export default function FlowsTab() {
         </section>}
       </div>
 
-      {/* 4. безопасность */}
+      {/* 4. security */}
       {mod('security') && <SecurityPanel />}
     </div>
   )

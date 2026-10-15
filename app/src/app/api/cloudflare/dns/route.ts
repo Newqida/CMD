@@ -5,9 +5,9 @@ import { isConfigured, listDnsRecords, createDnsRecord, getZone } from '@/lib/cl
 import { logger } from '@/lib/logger'
 
 // GET  /api/cloudflare/dns — {configured, zone, records}. Admin-only.
-// POST /api/cloudflare/dns — создать DNS запись. Admin-only. Body: CreateDnsInput.
+// POST /api/cloudflare/dns — create a DNS record. Admin-only. Body: CreateDnsInput.
 //
-// DELETE конкретной записи — в отдельном route [id]/route.ts.
+// DELETE of a single record — in the separate route [id]/route.ts.
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 

@@ -1,7 +1,7 @@
 'use client'
 
-// Календарь бэкапов за последние 12 недель: клетка — день. Зелёная — были и дампы базы CMD, и бэкапы гостей;
-// жёлтая — только что-то одно; пустая — ни одного. При наведении — что именно было в этот день.
+// Backup calendar for the last 12 weeks: one cell per day. Green — both CMD database dumps and CT/VM backups;
+// yellow — only one of them; empty — none. Hover shows what exactly happened that day.
 import { useTranslations } from 'next-intl'
 import { CalendarDays } from 'lucide-react'
 import InfoHint from '@/components/InfoHint'
@@ -20,7 +20,7 @@ export default function BackupCalendar({ backups }: { backups: UnifiedBackup[] }
     else { e.vz++; if (b.vmid) e.guests.add(b.vmid) }
     byDay.set(k, e)
   }
-  // начинаем с понедельника недели, отстоящей на WEEKS-1 назад
+  // start on the Monday of the week WEEKS-1 weeks ago
   const today = new Date(); today.setHours(0, 0, 0, 0)
   const start = new Date(today); start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - (WEEKS - 1) * 7)
   const weeks = Array.from({ length: WEEKS }, (_, w) => Array.from({ length: 7 }, (_, d) => {

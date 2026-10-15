@@ -4,7 +4,7 @@
   "vendor": "Generic",
   "model": "JBOD 24 SFF",
   "units": 2,
-  "source": "обобщённый шаблон: 24 вертикальных отсека в ряд",
+  "source": "generic template: 24 vertical bays in a row",
   "front": {
     "bays": {
       "count": 24,

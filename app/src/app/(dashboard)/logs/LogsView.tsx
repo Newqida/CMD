@@ -23,7 +23,7 @@ export default function LogsView({ containers }: Props) {
   const [state, setState]   = useState<ConnState>('idle')
   const [error, setError]   = useState<string | null>(null)
 
-  // Init xterm однажды при монтировании — тот же паттерн что в /terminal.
+  // Init xterm once on mount — same pattern as in /terminal.
   useEffect(() => {
     if (!containerRef.current || termRef.current) return
     const term = new Terminal({
@@ -34,7 +34,7 @@ export default function LogsView({ containers }: Props) {
       lineHeight: 1.35,
       theme: xtermTheme(),
       scrollback: 10000,
-      convertEol: true,       // \n → \r\n автоматически (для plaintext logs)
+      convertEol: true,       // \n → \r\n automatically (for plain-text logs)
     })
     const fit = new FitAddon()
     term.loadAddon(fit)

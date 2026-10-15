@@ -1,4 +1,4 @@
-// Модуль ipmi — датчики сервера через ipmi_exporter: температуры и вентиляторы, мощность, температуры hwmon.
+// The ipmi module — server sensors through ipmi_exporter: temperatures and fans, power, hwmon temperatures.
 import type { ModuleCollector } from './types'
 import { collectThermal, collectPower } from '@/lib/collect/collectors/normal'
 import { collectHostTemps } from '@/lib/collect/collectors/slow'

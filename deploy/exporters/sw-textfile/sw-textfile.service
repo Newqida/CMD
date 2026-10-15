@@ -1,5 +1,5 @@
 [Unit]
-Description=CMD switch metrics (свитч via SNMP) -> node_exporter textfile
+Description=CMD switch metrics (SNMP) -> node_exporter textfile
 
 [Service]
 Type=oneshot

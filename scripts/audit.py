@@ -2,25 +2,25 @@
 """
 Command-Center infrastructure audit.
 
-Опрашивает Proxmox API (и, если доступен, Prometheus) и генерирует
-топологию в inventory.json — единый источник правды для дашборда.
+Queries the Proxmox API (and Prometheus, if available) and generates
+the topology in inventory.json — the single source of truth for the dashboard.
 
-Идея (портируемость): на новом сервере достаточно
-    1. заполнить .env (PROXMOX_* и т.д.)
-    2. запустить `scripts/audit.sh`
-    3. поднять контейнер
-Никакой правки TSX — карта/overview строятся из inventory.json.
+Idea (portability): on a new server it is enough to
+    1. fill in .env (PROXMOX_* etc.)
+    2. run `scripts/audit.sh`
+    3. start the container
+No code changes — the map/overview are built from inventory.json.
 
-Что заполняется автоматически:
-  - nodes[]  : vmid, name, type, status, vlan (tag из net0), ip (из net0), instance
-  - vlans[]  : из уникальных VLAN-тегов + подсеть из IP (имена берём из
-               существующего inventory.json, если уже заданы)
+Filled in automatically:
+  - nodes[]  : vmid, name, type, status, vlan (tag from net0), ip (from net0), instance
+  - vlans[]  : from the unique VLAN tags + subnet from the IP (names are taken from
+               the existing inventory.json if already set)
 
-Что НЕ трогаем (курируется руками и мержится поверх):
+NOT touched (curated by hand and merged on top):
   - host / prometheus / alertmanager / external / power
-  - domain у нод (overlay из Cloudflare/Prisma)
+  - the domain of nodes (overlay from Cloudflare/Prisma)
 
-Зависимости: только stdlib. Секреты читаются из окружения (audit.sh экспортит .env).
+Dependencies: stdlib only. Secrets are read from the environment (audit.sh exports .env).
 """
 
 import json
@@ -43,7 +43,7 @@ CTX.verify_mode = ssl.CERT_NONE  # Proxmox self-signed cert
 def env(key, default=None, required=False):
     v = os.environ.get(key, default)
     if required and not v:
-        sys.exit(f"[audit] отсутствует обязательная переменная окружения: {key}")
+        sys.exit(f"[audit] missing required environment variable: {key}")
     return v
 
 
@@ -96,7 +96,7 @@ def collect_nodes(base, auth, node):
             "domain": None,
             "instance": None,
         }
-        # Конфиг за VLAN/IP (net0). qemu тоже имеет net0.
+        # Config for VLAN/IP (net0). qemu has net0 too.
         try:
             cfg = http_get_json(f"{base}/nodes/{node}/{vtype}/{vmid}/config", auth)["data"]
             net0 = cfg.get("net0", "")
@@ -110,9 +110,9 @@ def collect_nodes(base, auth, node):
     return nodes
 
 
-# ---------- Prometheus (instance-имена для матчинга bandwidth) ----------
-# Раньше брали из aggregator aggregator (fast.bandwidth); aggregator выведен 2026-10-05 —
-# спрашиваем Prometheus напрямую: какие instance отдают node_exporter.
+# ---------- Prometheus (instance names for bandwidth matching) ----------
+# Ask Prometheus directly:
+# which instances serve node_exporter.
 
 def enrich_instances(nodes, prom_url):
     url = os.environ.get("PROMETHEUS_URL") or prom_url or ""
@@ -123,7 +123,7 @@ def enrich_instances(nodes, prom_url):
         res = http_get_json(f"{url}/api/v1/query?query={q}", {})
         insts = [r["metric"]["instance"] for r in res["data"]["result"]]
     except Exception as e:  # noqa: BLE001
-        print(f"[audit] warn: Prometheus недоступен ({url}): {e} — instance пропускаю", file=sys.stderr)
+        print(f"[audit] warn: Prometheus unavailable ({url}): {e} — skipping instances", file=sys.stderr)
         return
     for n in nodes:
         pref = f"ct{n['vmid']}-"
@@ -141,8 +141,8 @@ DEFAULT_VLAN_NAMES = {
 
 
 def build_vlans(nodes, prev_vlans):
-    # Курируемые имена из существующего inventory.json побеждают; иначе —
-    # известные дефолты; иначе — «VLAN N».
+    # Curated names from the existing inventory.json win; otherwise —
+    # known defaults; otherwise — "VLAN N".
     prev_names = {v["id"]: v["name"] for v in prev_vlans}
     seen = {}
     for n in nodes:
@@ -171,7 +171,7 @@ def load_prev():
             return json.loads(OUT_PATH.read_text())
         except Exception:  # noqa: BLE001
             pass
-    # fallback к inventory.example.json как базовому шаблону
+    # fallback to inventory.example.json as the base template
     ex = REPO_ROOT / "inventory.example.json"
     if ex.exists():
         try:
@@ -192,7 +192,7 @@ def main():
     enrich_instances(nodes, prev.get("prometheus", {}).get("url"))
     vlans = build_vlans(nodes, prev.get("vlans", []))
 
-    inv = dict(prev)  # сохраняем host/external/prometheus/power/etc.
+    inv = dict(prev)  # keep host/external/prometheus/power/etc.
     inv["nodes"] = nodes
     inv["vlans"] = vlans
 

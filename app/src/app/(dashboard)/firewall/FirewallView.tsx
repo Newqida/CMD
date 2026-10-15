@@ -60,7 +60,7 @@ function parseLive(raw: string): LiveSection[] {
   // Wrapper's output separates chains with "=== <name> ===" — split on that marker.
   const parts = raw.split(/\n?===\s+(.+?)\s+===\n/)
   const out: LiveSection[] = []
-  // parts[0] — prefix (обычно пусто), затем чередуются title, body.
+  // parts[0] — prefix (usually empty), then title and body alternate.
   for (let i = 1; i < parts.length; i += 2) {
     out.push({ title: parts[i], body: (parts[i + 1] || '').trim() })
   }

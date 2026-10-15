@@ -1,12 +1,12 @@
 'use client'
 
-// /architecture — живая схема «как запрос доходит до сервиса» (переделана 2026-10-11 из статичных Mermaid-диаграмм,
-// которые устарели: aggregator, CI/CD). Для каждого публичного сайта — цепочка звеньев с реальным статусом:
-//   Браузер → Cloudflare → роутер→ файрвол (iptables + fail2ban на шлюз) → nginx на шлюз → сервис.
-// Источники: normal.hardware (ping роутера), slow.gateway (nginx up, запросы за 24 ч по доменам),
-// normal.guests (запущен ли гость), normal.probes (проба blackbox по домену), normal.targets (цели Prometheus).
-// Список доменов собирается сам: записи DNS из Cloudflare (slow.dnsNames) + домены своих зон, которые за сутки видел nginx,
-// + site.json → services. site.json нужен только чтобы сказать, куда домен ведёт (гость, хост, статика).
+// /architecture — live diagram of "how a request reaches a service".
+// For every public site — a chain of hops with their real status:
+//   Browser → Cloudflare → router → firewall (iptables + fail2ban on the gateway) → nginx on the gateway → service.
+// Sources: normal.hardware (router ping), slow.gateway (nginx up, requests per domain over 24 h),
+// normal.guests (is the CT/VM running), normal.probes (blackbox probe per domain), normal.targets (Prometheus targets).
+// The domain list builds itself: DNS records from Cloudflare (slow.dnsNames) + names in our zones seen by nginx in 24 h
+// + site.json → services. site.json only says where a domain leads (CT/VM, host, static).
 
 import InfoHint from '@/components/InfoHint'
 import { type ReactNode } from 'react'
@@ -69,19 +69,19 @@ export default function ArchitectureView() {
   const dnsD = useAggEntry<{ name: string; type: string; proxied: boolean }[]>('slow.dnsNames').data
   const dns = Array.isArray(dnsD) ? dnsD : []
 
-  // домены: сначала описанные в site.json (в их порядке), затем найденные в DNS и в журнале nginx
+  // domains: first those described in site.json (in their order), then those found in DNS and the nginx log
   const isHost = (h: string) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i.test(h) && !/^[0-9.]+$/.test(h)
   const seen = new Set(described.map(s => s.domain.toLowerCase()))
   const found: PublicService[] = []
-  // Из журнала nginx берём только имена в своих зонах. Заголовок Host присылает клиент, и сканеры подставляют туда
-  // чужие домены — такие запросы попадают в журнал, но к площадке отношения не имеют.
+  // From the nginx log we only take names in our own zones. The Host header is sent by the client, and scanners put
+  // foreign domains there — such requests end up in the log but have nothing to do with this site.
   const own = [...described.map(s => s.domain.toLowerCase()), ...dns.map(d => d.name)]
   const zones = new Set(own.flatMap(n => { const rest = n.split('.').slice(1).join('.'); return rest.includes('.') ? [n, rest] : [n] }))
   const inOwnZone = (h: string) => Array.from(zones).some(z => h === z || h.endsWith(`.${z}`))
   const fromNginx = (gw?.last24h.byVhost.map(v => v.vhost.toLowerCase()) ?? []).filter(inOwnZone)
   for (const name of [...dns.map(d => d.name), ...fromNginx]) {
     if (!isHost(name) || seen.has(name)) continue
-    // запись «только DNS» без единого запроса через nginx — не сайт (например, игровой сервер): в схему пути не берём
+    // a DNS-only record without a single request through nginx is not a website (e.g. a game server): not part of the request path
     const rec = dns.find(d => d.name === name)
     if (rec && !rec.proxied && !gw?.last24h.byVhost.some(v => v.vhost.toLowerCase() === name && v.requests > 0)) continue
     seen.add(name)
@@ -113,7 +113,7 @@ export default function ArchitectureView() {
       return { state: p ? (p.ok ? 'ok' : 'bad') : 'na', title: s.title, sub: `${t('host')} :${s.backend.port}`, icon: <Server size={14} />, href: '/infrastructure' }
     }
     if (s.backend.kind === 'unknown') {
-      // куда ведёт — не описано: судим по пробе, а без неё — по тому, были ли запросы за сутки
+      // destination not described: judge by the probe, or without one by whether there were requests in 24 h
       const req = reqOf(s.domain)
       return { state: p ? (p.ok ? 'ok' : 'bad') : req ? 'ok' : 'na', title: t('unknownBackend'), sub: t('unknownSub'), icon: <HelpCircle size={14} />, href: '/site' }
     }
@@ -172,7 +172,7 @@ export default function ArchitectureView() {
         </ScaleToFit>
       </div>
 
-      {/* откуда CMD берёт данные: напрямую из Prometheus и Loki; Grafana — отдельная ветка, не звено цепочки */}
+      {/* where CMD takes data from: directly from Prometheus and Loki; Grafana is a separate branch, not a hop */}
       <div className="bg-surface border border-border rounded-xl p-4">
         <div className="text-text-muted text-sm font-medium uppercase tracking-wide mb-3 flex items-center gap-2">{t('pipelineTitle')}<InfoHint text={t('pipelineNote')} /></div>
         <div className="flex items-center gap-0 overflow-x-auto">

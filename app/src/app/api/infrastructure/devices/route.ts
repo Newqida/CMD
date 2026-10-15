@@ -3,7 +3,7 @@ import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/auth'
 import { parseDevice } from '@/lib/manualDevices'
 
-// Оборудование, добавленное вручную: GET — список (viewer), POST — добавить (editor).
+// Manually added equipment: GET — list (viewer), POST — add (editor).
 export const dynamic = 'force-dynamic'
 
 export async function GET() {

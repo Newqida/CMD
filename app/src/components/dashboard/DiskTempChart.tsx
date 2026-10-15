@@ -1,6 +1,6 @@
 'use client'
 
-// Температура дисков во времени — рядом с таблицей SMART. Интервал — общий для Dashboard (RangeContext).
+// Disk temperature over time — next to the SMART table. The range is shared across the Dashboard (RangeContext).
 
 import InfoHint from '@/components/InfoHint'
 import { useEffect, useState } from 'react'
@@ -47,7 +47,7 @@ export default function DiskTempChart() {
               <LineChart data={d.data} margin={{ top: 4, right: 6, bottom: 0, left: -18 }}>
                 <CartesianGrid stroke="rgb(var(--border))" strokeOpacity={0.4} vertical={false} />
                 <XAxis dataKey="ts" tickFormatter={fmtRangeTick(range)} tick={{ fontSize: 11, fill: 'rgb(var(--text-muted))' }} minTickGap={40} axisLine={false} tickLine={false} />
-                {/* шкала Y — по данным, с запасом в 2 градуса, чтобы линии не прилипали к краям */}
+                {/* Y scale from the data with a 2 degree margin, so the lines do not stick to the edges */}
                 <YAxis domain={[(min: number) => Math.floor(min - 2), (max: number) => Math.ceil(max + 2)]} tick={{ fontSize: 11, fill: 'rgb(var(--text-muted))' }} axisLine={false} tickLine={false} unit="°" allowDecimals={false} />
                 <Tooltip contentStyle={{ background: 'rgb(var(--surface))', border: '1px solid rgb(var(--border))', borderRadius: 8, fontSize: 12 }}
                   labelFormatter={v => new Date(Number(v) * 1000).toLocaleString()} formatter={(v: number) => `${v} °C`} />

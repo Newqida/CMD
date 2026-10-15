@@ -6,15 +6,15 @@ import { authOptions, requireRole } from '@/lib/auth'
 import { logger } from '@/lib/logger'
 import { loadInventory } from '@/lib/inventory'
 
-// Управление скоростью вентиляторов сервер (IPMI OEM raw 0x30 0x30 …).
+// Server fan speed control (IPMI OEM raw 0x30 0x30 …).
 //
-// С 2026-10-05 — через SSH на Proxmox-хост и ЛОКАЛЬНЫЙ BMC (/dev/ipmi0), а не
-// `ipmitool lanplus` в iDRAC по сети: iDRAC в режиме dedicated, его порт не подключён,
-// UDP 623 не отвечал → каждый вызов падал 500. Ключ /host-shutdown-key (cc-app@shutdown),
-// forced command /usr/local/bin/cc-host-cmd с allowlist: cc-fan-auto, cc-fan-manual N (20..100).
+// Goes over SSH to the Proxmox host and its LOCAL BMC (/dev/ipmi0), not
+// `ipmitool lanplus` to the BMC over the network (the dedicated BMC port may be unplugged).
+// Key /host-shutdown-key (cc-app@shutdown),
+// forced command /usr/local/bin/cc-host-cmd with an allowlist: cc-fan-auto, cc-fan-manual N (20..100).
 //
-// Опасно: слишком низкая скорость (<20%) под нагрузкой → перегрев. Ниже 20% не пускаем
-// ни здесь, ни на хосте + confirm dialog на фронте.
+// Dangerous: too low a speed (<20%) under load → overheating. Below 20% is not allowed
+// neither here nor on the host, plus a confirm dialog in the UI.
 
 export const dynamic = 'force-dynamic'
 
@@ -46,7 +46,7 @@ function runHostCmd(cmd: string): Promise<string> {
   })
 }
 
-// Путь /api/hardware открыт в middleware (чтение датчиков) — поэтому роль проверяем здесь. До 2026-10-11 проверки не было вовсе.
+// /api/hardware is public in the middleware (sensor reads) — so the role is checked here.
 export async function POST(req: Request) {
   { const { error } = await requireRole('admin'); if (error) return error }
   const session = await getServerSession(authOptions)
@@ -62,7 +62,7 @@ export async function POST(req: Request) {
 
   try {
     if (action === 'auto') {
-      // Включить автоматическое управление
+      // Switch to automatic control
       await runHostCmd('cc-fan-auto')
       revalidateTag('hardware')
       logger.info({ audit: 'fan-speed', user, action: 'auto' }, 'fan control → auto')
@@ -77,7 +77,7 @@ export async function POST(req: Request) {
           { status: 400 },
         )
       }
-      // Хост сам выключает авто и ставит скорость (cc-host-cmd проверяет 20..100 повторно)
+      // The host disables auto mode and sets the speed itself (cc-host-cmd re-checks 20..100)
       await runHostCmd(`cc-fan-manual ${Math.round(percent)}`)
       revalidateTag('hardware')
       logger.warn({ audit: 'fan-speed', user, action: 'manual', percent }, 'fan control → manual')

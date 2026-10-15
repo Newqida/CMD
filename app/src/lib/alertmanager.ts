@@ -1,12 +1,12 @@
 import axios from 'axios'
 import { loadInventory, prometheusAuth } from './inventory'
 
-// Alertmanager v2 API. Живёт на Prometheus (<ip>).
+// Alertmanager v2 API.
 //
-// Приоритет URL:
+// URL priority:
 //   1. env ALERTMANAGER_URL (dev/CI override)
 //   2. inventory.json alertmanager.url (portable)
-//   3. default в inventory.ts
+//   3. default in inventory.ts
 
 let _amClient: ReturnType<typeof axios.create> | null = null
 function getAmClient() {
@@ -18,7 +18,7 @@ function getAmClient() {
   return _amClient
 }
 
-// AM v2 alert объект — то что вернёт /api/v2/alerts.
+// AM v2 alert object — what /api/v2/alerts returns.
 export interface AmAlert {
   fingerprint: string
   startsAt: string     // ISO
@@ -50,9 +50,9 @@ export async function getActiveAlerts(): Promise<AmAlert[]> {
   }
 }
 
-// Prometheus rules snapshot — вместе с текущим state (inactive / pending / firing)
-// используется как источник истины «какие правила настроены». Alertmanager
-// возвращает только уже сработавшие, а нам полезно видеть весь набор.
+// Prometheus rules snapshot — together with the current state (inactive / pending / firing)
+// it is the source of truth for "which rules are configured". Alertmanager
+// returns only the ones that fired, and we want to see the whole set.
 export interface PromRule {
   name: string
   query: string
@@ -89,8 +89,8 @@ export async function getRules(): Promise<PromRuleGroup[]> {
 }
 
 // --- Silences (AM v2) --------------------------------------------------------
-// Silence = временное подавление alerts по label matchers. Живут до `endsAt`,
-// потом Alertmanager сам их expires. Тип уходит в UI как "expired".
+// Silence = temporary suppression of alerts by label matchers. They live until `endsAt`,
+// then Alertmanager expires them itself. The type reaches the UI as "expired".
 export interface AmSilence {
   id:        string
   status:    { state: 'active' | 'pending' | 'expired' }
@@ -110,8 +110,8 @@ export async function getSilences(): Promise<AmSilence[]> {
   }
 }
 
-// Создать silence. Возвращает { silenceID } или бросает.
-// matchers обычно берут `alertname` + `instance` из активного алерта.
+// Create a silence. Returns { silenceID } or throws.
+// matchers usually take `alertname` + `instance` from the active alert.
 export async function createSilence(input: {
   matchers:  AmSilence['matchers']
   startsAt:  string   // ISO

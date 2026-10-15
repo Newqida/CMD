@@ -2,15 +2,15 @@ import axios from 'axios'
 import { loadInventory, prometheusAuth } from './inventory'
 import { observePrometheusQuery } from './metrics'
 
-// Prometheus URL. Приоритет:
-//   1. env PROMETHEUS_URL (для локальной dev/CI)
+// Prometheus URL. Priority:
+//   1. env PROMETHEUS_URL (for local dev/CI)
 //   2. inventory.json prometheus.url (portable deploy)
-//   3. default в inventory.ts (Prometheus текущей pve-инфры)
-// VLAN 40 → :9090 открыт в rc.vlan40 на gateway.
+//   3. default in inventory.ts
+// The Prometheus port must be reachable from the CMD host.
 //
-// Резолвим ЛЕНИВО: build-time (next build) не должен читать inventory.json,
-// иначе любые fs-квирки в CI ломают билд. При первом реальном запросе к
-// Prometheus loadInventory() читает файл (с TTL cache), дальше — из axios instance.
+// Resolved LAZILY: build time (next build) must not read inventory.json,
+// otherwise any fs quirk in CI breaks the build. On the first real request to
+// Prometheus loadInventory() reads the file (with a TTL cache), then the axios instance is reused.
 let _promClient: ReturnType<typeof axios.create> | null = null
 function getPromClient() {
   if (_promClient) return _promClient
@@ -82,9 +82,9 @@ export async function queryInstant(query: string): Promise<PromSeries[]> {
   }
 }
 
-// Prometheus label для физического хоста — из inventory.json (host.prometheusInstance).
-// В PromQL строках ниже пишем плейсхолдер ${HOST_LABEL}, он подставляется при
-// первом обращении к PROM_QUERIES (lazy, чтобы build-time не читал inventory).
+// Prometheus label of the physical host — from inventory.json (host.prometheusInstance).
+// The PromQL strings below use the placeholder ${HOST_LABEL}, substituted on
+// the first access to PROM_QUERIES (lazy, so build time does not read the inventory).
 let _hostLabel: string | null = null
 function getHostLabel(): string {
   if (_hostLabel) return _hostLabel
@@ -96,65 +96,65 @@ function getHostNic(): string {
   return loadInventory().rack.find((r) => r.metrics?.nics?.length)?.metrics?.nics?.[0] ?? 'eth0'
 }
 
-// Pre-defined queries — single source of truth для PromQL, чтобы не плодить
-// magic strings в роутах.
+// Pre-defined queries — the single source of truth for PromQL, to avoid
+// magic strings in the routes.
 const RAW_QUERIES = {
   cpuUsagePercent: '100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)',
   memUsagePercent:
     '(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100',
-  // Per-instance memory used в bytes — нужен для stacked chart, чтобы
-  // визуально складывать используемую память нескольких хостов.
+  // Per-instance used memory in bytes — needed for the stacked chart, to
+  // stack the used memory of several hosts visually.
   memUsedBytes:
     'node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes',
   load1: 'node_load1',
 
-  // Host temperature sensors от node_exporter (--collector.hwmon).
-  // Filter: instance="${HOST_LABEL}" — только физический хост. LXC-контейнеры
-  // видят те же самые /dev/coretemp0 sensors через ядро (это не отдельные CPU,
-  // а вью одного и того же железа), фильтр убирает дубликаты.
+  // Host temperature sensors from node_exporter (--collector.hwmon).
+  // Filter: instance="${HOST_LABEL}" — the physical host only. LXC containers
+  // see the same /dev/coretemp0 sensors through the kernel (not separate CPUs,
+  // but a view of the same hardware), the filter removes the duplicates.
   //
-  // Джойн с node_hwmon_sensor_label подтягивает человеческое имя ("Package id 0",
-  // "Core 0"). Matching keys включают instance — без этого many-to-many error
-  // если один и тот же (chip,sensor) есть на разных instance.
+  // The join with node_hwmon_sensor_label brings a human name ("Package id 0",
+  // "Core 0"). The matching keys include instance — without it there is a many-to-many error
+  // when the same (chip,sensor) exists on several instances.
   //
-  // Fallback `or on(...) node_hwmon_temp_celsius{...}` возвращает датчики без
-  // label — попадут в результат с пустым label (UI покажет sensor как fallback).
+  // The fallback `or on(...) node_hwmon_temp_celsius{...}` returns sensors without
+  // a label — they come back with an empty label (the UI shows the sensor name instead).
   //
-  // Требует: apt install lm-sensors + sensors-detect на proxmox-host, и
-  // node_exporter с --collector.hwmon (по умолчанию включён).
+  // Requires: apt install lm-sensors + sensors-detect on the Proxmox host, and
+  // node_exporter with --collector.hwmon (enabled by default).
   hostTemps: 'node_hwmon_temp_celsius{instance="${HOST_LABEL}"} * on(chip,sensor,instance) group_left(label) node_hwmon_sensor_label or on(chip,sensor,instance) node_hwmon_temp_celsius{instance="${HOST_LABEL}"}',
 
-  // Агрегаты по всему кластеру (для KPI карточек):
-  // avg CPU% по всем instance, scalar
+  // Cluster-wide aggregates (for the KPI cards):
+  // avg CPU% over all instances, scalar
   cpuAvgAll: 'avg(100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100))',
-  // total used RAM в bytes по всем instance
+  // total used RAM in bytes over all instances
   memUsedBytesAll: 'sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)',
-  // загрузка root fs (узел Proxmox только) — bytes
+  // root fs usage (the Proxmox node only) — bytes
   rootfsUsedBytesProxmox: 'node_filesystem_size_bytes{mountpoint="/",instance="${HOST_LABEL}"} - node_filesystem_avail_bytes{mountpoint="/",instance="${HOST_LABEL}"}',
 
-  // Disk I/O на хосте — суммарно по всем дискам pool (sdb..sdj).
-  // node_exporter --collector.diskstats. Filter по устройствам pool чтобы
-  // не примешивать sda (system disk на PERC 6/i) и loop-девайсы.
-  // regex: sd[b-j] покрывает 8 дисков + slog/l2arc/special.
+  // Disk I/O on the host — summed over all pool disks (sdb..sdj).
+  // node_exporter --collector.diskstats. Filtered by the pool devices so
+  // the system disk (sda behind the RAID controller) and loop devices are not mixed in.
+  // regex: sd[b-j] covers the pool disks + slog/l2arc/special.
   storageReadBytesRate:  'sum(rate(node_disk_read_bytes_total{instance="${HOST_LABEL}",device=~"sd[b-j]"}[5m]))',
   storageWriteBytesRate: 'sum(rate(node_disk_written_bytes_total{instance="${HOST_LABEL}",device=~"sd[b-j]"}[5m]))',
   storageReadIOPS:       'sum(rate(node_disk_reads_completed_total{instance="${HOST_LABEL}",device=~"sd[b-j]"}[5m]))',
   storageWriteIOPS:      'sum(rate(node_disk_writes_completed_total{instance="${HOST_LABEL}",device=~"sd[b-j]"}[5m]))',
 
-  // System disk (PERC 6/i sda) — отдельные метрики для root fs.
+  // System disk (sda behind the RAID controller) — separate metrics for the root fs.
   systemReadBytesRate:   'rate(node_disk_read_bytes_total{instance="${HOST_LABEL}",device="sda"}[5m])',
   systemWriteBytesRate:  'rate(node_disk_written_bytes_total{instance="${HOST_LABEL}",device="sda"}[5m])',
   systemReadIOPS:        'rate(node_disk_reads_completed_total{instance="${HOST_LABEL}",device="sda"}[5m])',
   systemWriteIOPS:       'rate(node_disk_writes_completed_total{instance="${HOST_LABEL}",device="sda"}[5m])',
 
-  // ZFS ARC (RAM cache). Все bytes, cumulative counters где не size.
+  // ZFS ARC (RAM cache). All bytes, cumulative counters except sizes.
   zfsArcSize:            'node_zfs_arc_size{instance="${HOST_LABEL}"}',
   zfsArcCMax:            'node_zfs_arc_c_max{instance="${HOST_LABEL}"}',
   zfsArcMetadataSize:    'node_zfs_arc_metadata_size{instance="${HOST_LABEL}"}',
   zfsArcDataSize:        'node_zfs_arc_data_size{instance="${HOST_LABEL}"}',
-  // Hit rate за последние 5 минут — рабочая метрика, отражает текущий workload.
-  // Guard: если знаменатель 0 (нет активности) — возвращаем 100 через `or` clause,
-  // чтоб не показывать NaN.
+  // Hit rate over the last 5 minutes — the working metric, reflects the current workload.
+  // Guard: if the denominator is 0 (no activity) — return 100 through an `or` clause,
+  // so NaN is never shown.
   zfsArcHitRate5m:       '(rate(node_zfs_arc_hits{instance="${HOST_LABEL}"}[5m]) / (rate(node_zfs_arc_hits{instance="${HOST_LABEL}"}[5m]) + rate(node_zfs_arc_misses{instance="${HOST_LABEL}"}[5m])) * 100) or on() vector(100)',
   zfsArcHitRateLifetime: 'node_zfs_arc_hits / (node_zfs_arc_hits + node_zfs_arc_misses) * 100',
 
@@ -167,24 +167,24 @@ const RAW_QUERIES = {
   zfsL2WriteBytesRate:   'rate(node_zfs_arc_l2_write_bytes{instance="${HOST_LABEL}"}[5m])',
 
   // ZFS pool state + dataset I/O. state: 0=ONLINE, 1=DEGRADED, 2=FAULTED...
-  // Dataset counters агрегируем sum() по всем datasets пула — node_exporter
-  // отдаёт их per-dataset (dataset label), а нам нужен pool-level view.
+  // Dataset counters are aggregated with sum() over all datasets of the pool — node_exporter
+  // reports them per dataset (dataset label), and we need a pool-level view.
   zfsPoolState:          'node_zfs_zpool_state{zpool!="rpool"}',
   zfsPoolReadBytesRate:  'sum(rate(node_zfs_zpool_dataset_nread{zpool!="rpool"}[5m]))',
   zfsPoolWriteBytesRate: 'sum(rate(node_zfs_zpool_dataset_nwritten{zpool!="rpool"}[5m]))',
   zfsPoolReadIOPS:       'sum(rate(node_zfs_zpool_dataset_reads{zpool!="rpool"}[5m]))',
   zfsPoolWriteIOPS:      'sum(rate(node_zfs_zpool_dataset_writes{zpool!="rpool"}[5m]))',
 
-  // Host network I/O — только физический аплинк сервера (первый из rack[].metrics.nics).
-  // vmbr0/veth/tap/lo/docker/fw* исключаем — это виртуалка внутри хоста, а не WAN.
+  // Host network I/O — only the server's physical uplink (the first of rack[].metrics.nics).
+  // vmbr0/veth/tap/lo/docker/fw* are excluded — that is virtual traffic inside the host, not the uplink.
   hostNetRxBytesRate: 'sum(rate(node_network_receive_bytes_total{instance="${HOST_LABEL}",device="${HOST_NIC}"}[5m]))',
   hostNetTxBytesRate: 'sum(rate(node_network_transmit_bytes_total{instance="${HOST_LABEL}",device="${HOST_NIC}"}[5m]))',
 } as const
 
-// Lazy substitution через Proxy: ${HOST_LABEL} резолвится только когда роут
-// реально читает PROM_QUERIES.X, а не при импорте модуля. Так build-time не
-// касается inventory.json — важно для CI где fs может быть в неожиданном
-// состоянии. Кэшируем каждую подставленную строку.
+// Lazy substitution through a Proxy: ${HOST_LABEL} is resolved only when a route
+// actually reads PROM_QUERIES.X, not when the module is imported. So build time never
+// touches inventory.json — important for CI where the fs may be in an unexpected
+// state. Every substituted string is cached.
 const _cache: Partial<Record<keyof typeof RAW_QUERIES, string>> = {}
 export const PROM_QUERIES = new Proxy(RAW_QUERIES, {
   get(target, prop: string) {

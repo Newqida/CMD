@@ -1,4 +1,4 @@
-// Порт из aggregator (clients/cloudflare.ts) — aggregator выведен, агрегатор живёт внутри cc-app (2026-10-05).
+// Cloudflare client for the collectors.
 import axios from 'axios';
 
 const CF_TOKEN = process.env.CLOUDFLARE_API_TOKEN ?? '';

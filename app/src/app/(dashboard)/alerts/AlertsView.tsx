@@ -27,7 +27,7 @@ export default function AlertsView({ initialAlerts, initialGroups, initialSilenc
   const [openGroup, setOpenGroup] = useState<string | null>(null)
   const [silenceTarget, setSilenceTarget] = useState<AmAlert | null>(null)
 
-  // Data через коллектор normal.alertsFull (30s cadence).
+  // Data comes from the normal.alertsFull collector (30s cadence).
   const { snap: normalSnap } = useAgg('normal')
   useEffect(() => {
     if (!normalSnap) return
@@ -38,7 +38,7 @@ export default function AlertsView({ initialAlerts, initialGroups, initialSilenc
     setSilences(entry.data.silences ?? [])
   }, [normalSnap])
 
-  // Manual reload после silence add/delete — форсит перечитку agg.
+  // Manual reload after silence add/delete forces a re-read.
   const refresh = async () => {
     try {
       const r = await fetch('/api/agg/normal', { cache: 'no-store' })
@@ -272,7 +272,7 @@ function SilenceModal({
   const [busy, setBusy]         = useState(false)
   const [error, setError]       = useState<string | null>(null)
 
-  // Default matcher: alertname + instance (если есть).
+  // Default matcher: alertname + instance (if present).
   const matchers = [
     { name: 'alertname', value: alert.labels.alertname, isRegex: false, isEqual: true },
     ...(alert.labels.instance

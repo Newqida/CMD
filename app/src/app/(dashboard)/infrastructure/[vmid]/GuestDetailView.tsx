@@ -1,8 +1,8 @@
 'use client'
 
-// /infrastructure/{vmid} — всё про одного гостя: состояние, конфиг, графики за 24 ч и его связи через шлюз
-// («куда он ходит» / «кто к нему приходит»: сейчас и объём за сутки). Данные — /api/infrastructure/guest/{vmid},
-// обновление каждые 15 с. Управление питанием — тот же PowerActions, что в сетке гостей.
+// /infrastructure/{vmid} — everything about one container or VM: state, config, 24 h charts and its connections through the gateway
+// ("where it goes" / "who comes to it": now and the volume over 24 h). Data — /api/infrastructure/guest/{vmid},
+// refreshed every 15 s. Power controls — the same PowerActions as in the grid.
 
 import InfoHint from '@/components/InfoHint'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -171,7 +171,7 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
 
   const on = d.status === 'running'
   const isBlocked = blocked.includes(d.vmid)
-  // описание в Proxmox часто хранится HTML-разметкой — показываем только текст
+  // Proxmox descriptions are often stored as HTML — show the text only
   const description = (d.config.description ?? '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim()
   const memRatio = d.live.mem !== null && d.live.maxmem ? d.live.mem / d.live.maxmem : null
   const diskRatio = d.live.disk !== null && d.live.maxdisk ? d.live.disk / d.live.maxdisk : null
@@ -189,7 +189,7 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
 
   return (
     <div className="space-y-4">
-      {/* шапка */}
+      {/* header */}
       <div className="flex flex-wrap items-center gap-3">
         <a href="/infrastructure" className="text-text-muted hover:text-text-primary transition-colors" title={t('back')}><ArrowLeft size={16} /></a>
         <span className="relative flex h-2.5 w-2.5">
@@ -217,7 +217,7 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
         </div>
       )}
 
-      {/* сейчас: у CPU и RAM график за сутки сразу под цифрой; справа диск, аптайм и управление */}
+      {/* now: CPU and RAM with a 24 h chart right under the number; disk, uptime and controls on the right */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <Meter label="CPU" value={on && d.live.cpu !== null ? `${(d.live.cpu * 100).toFixed(1)}% · ${d.live.cpus ?? '?'} vCPU` : '—'} ratio={on ? d.live.cpu : null}>
           <div className="text-[0.6875rem] text-text-muted/70 mb-1">{t('day')}</div>
@@ -247,7 +247,7 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
         </div>
       </div>
 
-      {/* связи */}
+      {/* connections */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Card icon={<ArrowUpRight size={14} />} title={t('outTitle')} right={<span className="flex items-center gap-2 text-[0.6875rem] text-text-muted">{t('day')}<InfoHint align="right" text={d.flowsNote === 'no-ip' ? t('flowsNoIp') : t('flowsHint')} /></span>}>
           <FlowList rows={d.outbound} t={t} dir="out" />
@@ -257,7 +257,7 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
         </Card>
       </div>
 
-      {/* сеть за 24 ч */}
+      {/* network over 24 h */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Card title={`↓ ${t('netIn')} · ${t('day')}`} right={<span className="font-mono text-xs text-text-primary">{fmtRate(last?.rx ?? null)}</span>}>
           <Spark data={d.history} k="rx" color="var(--chart-2)" fmt={v => fmtRate(v)} />
@@ -267,7 +267,7 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
         </Card>
       </div>
 
-      {/* конфиг + бэкап + проба */}
+      {/* config + backup + probe */}
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         <div className="xl:col-span-2">
           <Card icon={<Settings2 size={14} />} title={t('config')}>

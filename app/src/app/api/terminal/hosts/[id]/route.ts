@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/auth'
 
-// Удалить машину веб-терминала, добавленную с сайта (admin). Машины из .env отсюда не удаляются.
+// Remove a web terminal machine added in the UI (admin). Machines from .env cannot be removed here.
 export const dynamic = 'force-dynamic'
 
 export async function DELETE(_req: Request, { params }: { params: { id: string } }) {

@@ -1,5 +1,5 @@
 [Unit]
-Description=CMD hardware metrics (полка SES bays/PSU/fans/temps, SAS paths) -> node_exporter textfile
+Description=CMD hardware metrics (shelf SES bays/PSU/fans/temps, SAS paths) -> node_exporter textfile
 
 [Service]
 Type=oneshot

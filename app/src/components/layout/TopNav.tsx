@@ -15,13 +15,13 @@ import {
 } from 'lucide-react'
 import AmbientPills from './AmbientPills'
 
-// TopNav — floating прозрачная верхняя панель для Japan preset.
-// В DOM всегда, видима через CSS `[data-preset='japan'] .top-nav`. Sidebar
-// одновременно скрывается через `[data-preset='japan'] aside.main-sidebar`.
-// Синхронизировать список с Sidebar.tsx — они должны предлагать одинаковую
-// навигацию, разница только в компоновке (Fuji-glass vs vertical).
+// TopNav — a floating translucent top bar used by the top-menu presets.
+// Always in the DOM, shown through CSS (`.top-nav`). The sidebar
+// is hidden at the same time (`aside.main-sidebar`).
+// The menu list is shared with Sidebar.tsx (lib/navigation.ts) — both offer the same
+// navigation, only the layout differs.
 
-// Ключи локализации — messages/*.json → nav.*
+// Localisation keys — messages/*.json → nav.*
 
 function BackupPill() {
   const t = useTranslations('backup')

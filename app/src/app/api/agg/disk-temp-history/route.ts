@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { fetchDiskTempHistory, isTempRange } from '@/lib/collect/diskTempHistory'
 
-// /api/agg/disk-temp-history?range=5m|15m|1h|1d|7d — температура каждого диска во времени (smartctl_exporter).
+// /api/agg/disk-temp-history?range=30s|1m|5m|15m|1h|1d|7d — temperature of every disk over time (smartctl_exporter).
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {

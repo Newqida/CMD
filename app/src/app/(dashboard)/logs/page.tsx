@@ -5,8 +5,8 @@ import LogsView from './LogsView'
 
 export const dynamic = 'force-dynamic'
 
-// Container list — соответствует ALLOWED_CONTAINERS env cc-terminal.
-// Меняешь env → меняешь этот список.
+// Container list — matches the ALLOWED_CONTAINERS env of cc-terminal.
+// Change the env → change this list.
 const CONTAINERS = [
   { name: 'cc-app',      label: 'Next.js app',      role: 'app' },
   { name: 'cc-postgres', label: 'PostgreSQL 16',    role: 'db'  },

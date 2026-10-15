@@ -4,14 +4,14 @@ import { useEffect, useState } from 'react'
 import { Database, Thermometer, Activity } from 'lucide-react'
 import { usePreset } from '@/components/PresetProvider'
 
-// Ambient pills — маленькие "живые" показатели рядом с TopNav иконками.
-// Смысл — как в japan-эстетике: тихие природные индикаторы (комнатная
-// температура, ритм системы, свежесть бэкапа), не активные кнопки.
+// Ambient pills — small "live" values next to the TopNav icons.
+// The idea fits the Japan look: quiet natural indicators (room
+// temperature, system rhythm, backup freshness), not active buttons.
 //
-// Рендерятся ТОЛЬКО в japan preset (см. usePreset). В main скрыты
-// чтобы не засорять и без того плотную панель.
+// Rendered ONLY in the japan preset (see usePreset). Hidden in main
+// so as not to clutter an already dense panel.
 //
-// Poll /api/topnav/ambient каждые 20s. Если tab hidden — паузим.
+// Polls /api/topnav/ambient every 20s. Paused while the tab is hidden.
 
 interface AmbientPayload {
   backupAgeSec:  number | null

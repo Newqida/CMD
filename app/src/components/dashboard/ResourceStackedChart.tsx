@@ -16,7 +16,7 @@ interface PromSeries { labels: Record<string, string>; samples: PromSample[] }
 type Metric = 'cpu' | 'mem'
 
 
-// цвета рядов — из темы (lib/chartColors.ts)
+// series colours — from the theme (lib/chartColors.ts)
 const COLORS = CHART_COLORS
 
 interface ChartPoint {
@@ -25,7 +25,7 @@ interface ChartPoint {
 }
 
 function toChartData(series: PromSeries[]): { data: ChartPoint[]; instances: string[] } {
-  // Union всех timestamps по всем series; для каждого ts собираем value каждого instance.
+  // Union of all timestamps across all series; for every ts collect the value of every instance.
   const byTs = new Map<number, ChartPoint>()
   const instances: string[] = []
   for (const s of series) {
@@ -42,14 +42,14 @@ function toChartData(series: PromSeries[]): { data: ChartPoint[]; instances: str
 
 function formatShortTime(ts: number, hours: number): string {
   const d = new Date(ts * 1000)
-  // больше суток — дата; иначе HH:MM
+  // more than a day — the date; otherwise HH:MM
   if (hours > 24) {
     const day = d.getDate().toString().padStart(2, '0')
     const mon = (d.getMonth() + 1).toString().padStart(2, '0')
     return `${day}.${mon}`
   }
   const hm = `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`
-  // до 15 минут включительно на оси нужны секунды
+  // up to and including 15 minutes the axis needs seconds
   return hours <= 0.25 ? `${hm}:${d.getSeconds().toString().padStart(2, '0')}` : hm
 }
 

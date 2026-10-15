@@ -1,6 +1,6 @@
 'use client'
 
-// Свои показатели: плитки, заданные в редакторе площадки (запрос PromQL → число). Раздел виден, только если плитки есть.
+// Custom tiles: tiles defined in the site editor (PromQL query → number). The section is shown only if there are tiles.
 
 import { useTranslations } from 'next-intl'
 import { useAggEntry } from '@/lib/useAggEntry'

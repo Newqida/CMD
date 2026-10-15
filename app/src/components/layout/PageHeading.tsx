@@ -1,14 +1,14 @@
 'use client'
 
-// PageHeading — заголовок страницы. Kanji eyebrow был убран 2026-07-09 (не читалось,
-// путал пользователя). `kanji` prop оставлен опциональным чтобы не менять
-// подпись у всех вызывающих страниц.
+// PageHeading — the page title. The kanji eyebrow was removed (it was unreadable
+// and confused users). The `kanji` prop stays optional so the callers
+// do not need to change.
 
 import InfoHint from '@/components/InfoHint'
 
 interface Props {
   english: string
-  /** пояснение к странице — значком «i» рядом с заголовком */
+  /** page explanation — an "i" icon next to the title */
   hint?:   string
   kanji?:  string
   meta?:   React.ReactNode

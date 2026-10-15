@@ -5,9 +5,9 @@ import { useTranslations } from 'next-intl'
 import { useState, useEffect, useRef } from 'react'
 import { Power, ShieldAlert, Loader2, Check, X, Terminal } from 'lucide-react'
 
-// Danger Zone: safe shutdown Proxmox хоста через zfs-off.
+// Danger zone: safe shutdown of the Proxmox host via zfs-off.
 // Flow: expand → ping check → type SHUTDOWN pve → 5s countdown → trigger
-//       → модалка со стрим-логами (SSE) → done/error.
+//       → a modal with streamed logs (SSE) → done/error.
 type Stage = 'closed' | 'expanded' | 'confirming' | 'countdown' | 'firing' | 'done' | 'error'
 
 interface LogEntry {
@@ -30,8 +30,8 @@ export default function HostShutdownSection() {
   const abortTimerRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const abortStreamRef = useRef<AbortController | null>(null)
 
-  // Escape в модалке закрывает если уже done/error (во время firing игнорим —
-  // network already in flight, зря сбросим прогресс).
+  // Escape closes the modal once done/error (ignored while firing —
+  // the request is already in flight, resetting would lose the progress).
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && (stage === 'done' || stage === 'error')) reset()
@@ -81,8 +81,8 @@ export default function HostShutdownSection() {
     setLogs(prev => [...prev, { ...entry, ts: Date.now() }])
   }
 
-  // Стримит SSE от POST /api/host/shutdown. EventSource не годится (нет headers),
-  // поэтому вручную читаем fetch response body → парсим `event:` / `data:` фреймы.
+  // Streams SSE from POST /api/host/shutdown. EventSource does not fit (no headers),
+  // so we read the fetch response body by hand → parse `event:` / `data:` frames.
   const fire = async () => {
     setStage('firing')
     setLogs([{ stream: 'sys', line: '→ POST /api/host/shutdown', ts: Date.now() }])
@@ -99,7 +99,7 @@ export default function HostShutdownSection() {
       })
 
       if (!r.ok || !r.body) {
-        // Не-стрим ошибка (400/401/500 c JSON), парсим и в error.
+        // Non-stream error (400/401/500 with JSON): parse it into error.
         let msg = `HTTP ${r.status}`
         try {
           const j = await r.json()
@@ -119,7 +119,7 @@ export default function HostShutdownSection() {
         if (done) break
         buf += decoder.decode(value, { stream: true })
 
-        // Парсим SSE фреймы (разделитель \n\n). Внутри `event:` и `data:` строки.
+        // Parse SSE frames (separator \n\n). Inside are `event:` and `data:` lines.
         let sep
         while ((sep = buf.indexOf('\n\n')) >= 0) {
           const frame = buf.slice(0, sep)
@@ -173,7 +173,7 @@ export default function HostShutdownSection() {
   }
 
   const collapse = () => {
-    if (stage === 'firing') return  // не даём закрыть пока стримит
+    if (stage === 'firing') return  // cannot close while streaming
     reset()
   }
 
@@ -284,8 +284,8 @@ export default function HostShutdownSection() {
 }
 
 // ============================================================
-// Модалка — по центру, backdrop затемняет + backdrop-blur.
-// Пока firing — закрыть нельзя (только ABORT до countdown).
+// The modal is centred, the backdrop dims + blurs.
+// While firing it cannot be closed (only ABORT before the countdown).
 // ============================================================
 function ShutdownModal({
   stage, countdown, logs, doneMsg, onAbort, onClose,
@@ -300,7 +300,7 @@ function ShutdownModal({
   const tu = useTranslations('ui')
   const logRef = useRef<HTMLDivElement>(null)
 
-  // Autoscroll к концу при новой строке. Не мешаем юзеру если он проскроллил вверх.
+  // Autoscroll to the end on a new line. Do not interfere if the user scrolled up.
   useEffect(() => {
     const el = logRef.current
     if (!el) return
@@ -323,7 +323,7 @@ function ShutdownModal({
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
       onClick={(e) => {
-        // клик по backdrop закрывает только если stage терминальный
+        // clicking the backdrop closes only when the stage is terminal
         if (e.target === e.currentTarget && (stage === 'done' || stage === 'error')) onClose()
       }}
     >

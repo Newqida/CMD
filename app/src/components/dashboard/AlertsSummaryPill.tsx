@@ -7,12 +7,12 @@ import { useAgg } from '@/lib/useAgg'
 import { pick } from '@/lib/agg'
 import { AlertTriangle, Flame, Clock, ShieldCheck, BellOff, ExternalLink, ChevronDown } from 'lucide-react'
 
-// AlertsSummaryPill — компактная сводка Alertmanager + Prometheus rules,
-// живёт над KPI-рядом Dashboard.
+// AlertsSummaryPill — a compact summary of Alertmanager + Prometheus rules,
+// on the Dashboard overview row.
 //
-// Заголовок показывает 3 числа: firing / pending / silenced. Клик на chevron
-// раскрывает inline top-3 firing rules (для быстрого glance без ухода на /alerts).
-// Кнопка "details" всегда ведёт на /alerts.
+// The header shows 3 numbers: firing / pending / silenced. The chevron
+// expands the top-3 firing rules inline (a quick glance without leaving for /alerts).
+// The "details" button always leads to /alerts.
 
 interface AmAlert {
   fingerprint: string
@@ -37,15 +37,15 @@ interface AlertsResp {
   groups: RuleGroup[]
 }
 
-// Раскрытые detail строки — top-3 firing по severity/alphabet.
+// Expanded detail rows — top-3 firing by severity/alphabet.
 function pickTopFiring(alerts: AmAlert[], rules: PromRule[]): Array<{
   name:     string
   severity: string
   summary:  string
   since:    string | null
 }> {
-  // Prefer Alertmanager active — они уже прошли `for` window и запустили receiver.
-  // Fallback на Prometheus rules если Alertmanager пуст.
+  // Prefer Alertmanager active alerts — they have passed their `for` window and triggered a receiver.
+  // Fall back to Prometheus rules if Alertmanager is empty.
   const active = alerts.filter(a => a.status.state === 'active')
   if (active.length > 0) {
     return active
@@ -145,8 +145,8 @@ export default function AlertsSummaryPill() {
 
   return (
     <div className={`bg-surface border ${tone} rounded-xl overflow-hidden`}>
-      {/* Header row — те же данные что раньше, теперь без full-row Link,
-          чтобы кнопка expand не конфликтовала с navigation. */}
+      {/* Header row — the same data as before, now without a full-row Link,
+          so the expand button does not conflict with navigation. */}
       <div className="px-4 py-2.5 flex items-center gap-3 text-xs">
         {allClear ? (
           <>
@@ -208,7 +208,7 @@ export default function AlertsSummaryPill() {
         </div>
       </div>
 
-      {/* Inline expanded rows — top-3 firing rules, каждый на своей строке. */}
+      {/* Inline expanded rows — top-3 firing rules, each on its own line. */}
       {expanded && canExpand && (
         <div className="border-t border-border divide-y divide-border/60">
           {details.map((d, i) => (

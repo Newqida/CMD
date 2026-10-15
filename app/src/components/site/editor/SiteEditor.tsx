@@ -1,8 +1,8 @@
 'use client'
 
-// Редактор площадки (только admin). Разделы описаны в lib/site/schema.ts, формы — в forms.tsx.
-// У раздела два вида: форма и JSON. Сохранение — PUT /api/site/config; «Вернуть из файла» — DELETE.
-// Правки ложатся поверх site.json и действуют сразу: сборщики подхватывают их на следующем опросе.
+// Site editor (admin only). Sections are described in lib/site/schema.ts, forms in forms.tsx.
+// A section has two views: form and JSON. Save — PUT /api/site/config; "Restore from file" — DELETE.
+// Edits are applied on top of site.json and take effect at once: collectors pick them up on the next poll.
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
@@ -13,7 +13,7 @@ import { SECTIONS, type Section } from '@/lib/site/schema'
 import { CustomTilesForm, DevicesForm, JsonForm, ModulesForm, RackForm, ServicesForm, type EditorMeta } from './forms'
 
 interface Config extends EditorMeta { sections: Record<Section, unknown>; overridden: string[] }
-// разделы, у которых есть форма; остальные правятся только как JSON
+// sections that have a form; the rest are edited as JSON only
 const HAS_FORM: Section[] = ['modules', 'services', 'devices', 'rack', 'customTiles']
 const pretty = (v: unknown) => JSON.stringify(v ?? null, null, 2)
 
@@ -23,7 +23,7 @@ export default function SiteEditor() {
   const [cfg, setCfg] = useState<Config | null>(null)
   const [section, setSection] = useState<Section>('modules')
   const [draft, setDraft] = useState<unknown>(null)
-  const [json, setJson] = useState<string | null>(null)      // не null — раздел открыт как JSON
+  const [json, setJson] = useState<string | null>(null)      // not null — the section is open as JSON
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [saved, setSaved] = useState(false)

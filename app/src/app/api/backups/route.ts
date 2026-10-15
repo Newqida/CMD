@@ -4,13 +4,13 @@ import { NextResponse } from 'next/server'
 import { getStorageBackups } from '@/lib/proxmox'
 import { loadInventory } from '@/lib/inventory'
 
-// GET /api/backups — объединённый список:
+// GET /api/backups — combined list:
 //   • vzdump (Proxmox storage=Backups, tar.zst per CT/VM, daily 21:00)
-//   • pg_dump (systemd timer 22:00, локальный bind mount /backups)
+//   • pg_dump (systemd timer 22:00, local bind mount /backups)
 //
-// Обе группы можно посмотреть в отдельном UI (retention, size, age).
-// Public read (matches /api/prometheus pattern) — данные о бэкапах не секрет,
-// доступ к самим файлам ещё требует восстановления через Proxmox UI или SSH.
+// Both groups can be viewed in a separate UI (retention, size, age).
+// Public read (like /api/prometheus) — backup metadata is not secret,
+// access to the files themselves still requires a restore via the Proxmox UI or SSH.
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 30
@@ -20,8 +20,8 @@ const VZDUMP_STORAGE = 'Backups'
 
 export interface UnifiedBackup {
   kind:   'vzdump' | 'pg-dump'
-  name:   string      // basename для UI
-  volid?: string      // Proxmox volid (для restore через UI)
+  name:   string      // basename for the UI
+  volid?: string      // Proxmox volid (for restore via the UI)
   vmid?:  number
   format?: string
   size:   number      // bytes

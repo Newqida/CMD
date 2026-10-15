@@ -3,9 +3,9 @@ import { getServerSession } from 'next-auth/next'
 import { authOptions, requireRole } from '@/lib/auth'
 import { createSilence, deleteSilence } from '@/lib/alertmanager'
 
-// POST /api/alerts/silence — создать silence.
-// DELETE /api/alerts/silence?id=xxx — снять.
-// Auth-required. Отсутствие check → любой WAN visitor мутит алерты.
+// POST /api/alerts/silence — create a silence.
+// DELETE /api/alerts/silence?id=xxx — remove it.
+// Auth required. Without the check any WAN visitor could change alerts.
 
 export const dynamic = 'force-dynamic'
 

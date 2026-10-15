@@ -1,5 +1,5 @@
-// Пункты навигации — общие для бокового меню (Sidebar) и верхнего (TopNav).
-// also — другие разделы, которые открываются вкладками внутри пункта (пункт подсвечен и на них).
+// Navigation items — shared by the side menu (Sidebar) and the top menu (TopNav).
+// also — other sections opened as tabs inside the item (the item is highlighted on them too).
 import {
   LayoutDashboard, Server, GitBranch, Camera, Network, BellRing, Archive, SquareTerminal,
   Terminal as TerminalIcon, BookOpen, MapPinned, Settings, type LucideIcon,

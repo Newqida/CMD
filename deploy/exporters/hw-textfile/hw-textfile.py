@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
-"""hw-textfile.py — «железные» метрики для node_exporter textfile collector (сервер + дисковая полка; имена — /etc/default/hw-textfile).
+"""hw-textfile.py — hardware metrics for the node_exporter textfile collector (server + disk shelf; names — /etc/default/hw-textfile).
 
-Источник: command-center/deploy/exporters/hw-textfile/hw-textfile.py -> /usr/local/bin/hw-textfile.py на хосте,
-запуск hw-textfile.timer (раз в минуту), пишет /var/lib/node_exporter/textfile/homelab_hw.prom.
+Source: deploy/exporters/hw-textfile/hw-textfile.py -> /usr/local/bin/hw-textfile.py on the host,
+run by hw-textfile.timer (every minute), writes /var/lib/node_exporter/textfile/homelab_hw.prom.
 
-Что отдаёт (префикс homelab_):
-  enclosure_bay{enclosure,bay,device,smart_device}  1 = диск установлен, 0 = пусто
-      smart_device — то же имя, что метка device у smartctl_exporter (join со SMART/disk_role)
-  enclosure_bay_ok{enclosure,bay}                   1 = SES status OK (только занятые отсеки)
-  enclosure_psu_ok{enclosure,psu}                   полка: блоки питания
+What it exports (prefix homelab_):
+  enclosure_bay{enclosure,bay,device,smart_device}  1 = disk installed, 0 = empty
+      smart_device — the same name as the device label of smartctl_exporter (join with SMART/disk_role)
+  enclosure_bay_ok{enclosure,bay}                   1 = SES status OK (occupied bays only)
+  enclosure_psu_ok{enclosure,psu}                   shelf: power supplies
   enclosure_fan_ok / enclosure_fan_rpm{enclosure,fan}
   enclosure_temp_celsius{enclosure,sensor}
-  enclosure_iomodule_ok{enclosure,module,hba_port}  module = A/B (два SAS-пути до полки); hba_port — через какой порт HBA он виден
-  sas_host_phy_gbit{host,phy,port}                  скорость линка каждого phy HBA (0 = нет линка); port — по HW_HBA_PORTS
-  sas_expander_info{expander,vendor,product,rev}    экспандеры, которые видит HBA (2 = оба кабеля)
-  idrac_lan_reachable{ip,nic_mode}                  1 = iDRAC отвечает на ping с хоста
+  enclosure_iomodule_ok{enclosure,module,hba_port}  module = A/B (two SAS paths to the shelf); hba_port — the HBA port it is seen through
+  sas_host_phy_gbit{host,phy,port}                  link speed of every HBA phy (0 = no link); port — by HW_HBA_PORTS
+  sas_expander_info{expander,vendor,product,rev}    expanders the HBA sees (2 = both cables)
+  idrac_lan_reachable{ip,nic_mode}                  1 = the BMC answers ping from the host
 """
 import glob
 import json
@@ -27,16 +27,16 @@ import tempfile
 
 OUT = "/var/lib/node_exporter/textfile/homelab_hw.prom"
 
-# Настройки площадки — /etc/default/hw-textfile (KEY=value):
-#   HW_SHELF_MODEL   подстрока модели дисковой полки в /sys/class/enclosure/*/device/model (например полка);
-#                    если не задана — полкой считается корпус с 12 и более отсеками
-#   HW_SHELF_LABEL   значение метки enclosure для полки   (по умолчанию shelf)
-#   HW_SERVER_LABEL  значение метки enclosure для бэкплейна сервера (по умолчанию server)
-#   HW_SHELVES       несколько полок РАЗНЫХ моделей на одном сервере: "МОДЕЛЬ=метка,МОДЕЛЬ=метка"
-#                    (заменяет HW_SHELF_MODEL/HW_SHELF_LABEL; две полки одной модели различить нельзя)
-#   HW_HBA_PORTS     имена внешних портов SAS HBA по группам phy 0-3, 4-7 … (по умолчанию "A B"). Если на корпусе
-#                    порт с phy 0-3 подписан иначе, чем считает схема, — поменять местами: "B A"
-# Те же значения указываются в site.json CMD: rack[].metrics.enclosure.
+# Site settings — /etc/default/hw-textfile (KEY=value):
+#   HW_SHELF_MODEL   a substring of the disk shelf model in /sys/class/enclosure/*/device/model;
+#                    if not set, any enclosure with 12 or more bays counts as a shelf
+#   HW_SHELF_LABEL   value of the enclosure label for the shelf   (default shelf)
+#   HW_SERVER_LABEL  value of the enclosure label for the server backplane (default server)
+#   HW_SHELVES       several shelves of DIFFERENT models on one server: "MODEL=label,MODEL=label"
+#                    (replaces HW_SHELF_MODEL/HW_SHELF_LABEL; two shelves of the same model cannot be told apart)
+#   HW_HBA_PORTS     names of the external SAS HBA ports by phy group 0-3, 4-7 … (default "A B"). If on the chassis
+#                    the port with phys 0-3 is labelled differently than the diagram assumes — swap them: "B A"
+# The same values go into the CMD site.json: rack[].metrics.enclosure.
 CONF = {}
 if os.path.exists("/etc/default/hw-textfile"):
     for _ln in open("/etc/default/hw-textfile"):
@@ -50,13 +50,13 @@ HBA_PORTS = CONF.get("HW_HBA_PORTS", "A B").split()
 
 
 def hba_port(phy):
-    """имя внешнего порта HBA по номеру phy (4 phy на порт)"""
+    """name of the external HBA port by phy number (4 phys per port)"""
     i = int(phy) // 4
     return HBA_PORTS[i] if i < len(HBA_PORTS) else str(i)
 
 
 def enc_hba_port(enc):
-    """через какой порт HBA виден корпус: wide-порт в пути устройства → его phy → имя порта"""
+    """which HBA port the enclosure is seen through: the wide port in the device path → its phys → port name"""
     m = re.search(r"/(port-\d+:\d+)/", os.path.realpath(enc + "/device"))
     if not m:
         return ""
@@ -69,7 +69,7 @@ SHELVES = [x.split("=", 1) for x in CONF.get("HW_SHELVES", "").split(",") if "="
 
 
 def shelf_label(enc):
-    """метка полки для корпуса enc или None, если это не полка"""
+    """shelf label for enclosure enc, or None if it is not a shelf"""
     model = read(enc + "/device/model")
     for m, lab in SHELVES:
         if m.strip() and m.strip() in model:
@@ -99,8 +99,8 @@ def read(path, default=""):
 
 
 def alive(enc):
-    """Корпус на связи. После отключения кабеля ядро может оставить запись в /sys/class/enclosure без scsi_generic;
-    чтение её файлов состояния роняет процесс ошибкой ядра (NULL в ses_get_status), поэтому такие записи не трогаем."""
+    """The enclosure is reachable. After a cable is unplugged the kernel may leave an entry in /sys/class/enclosure without scsi_generic;
+    reading its status files crashes the process with a kernel error (NULL in ses_get_status), so such entries are left alone."""
     return bool(glob.glob(enc + "/device/scsi_generic/sg*"))
 
 
@@ -119,7 +119,7 @@ def megacli(*args):
 
 
 def raid_info():
-    """RAID-контроллер LSI/PERC через MegaCli: отсеки, состояние дисков и томов, ход перестроения. None — утилиты нет."""
+    """LSI/PERC RAID controller through MegaCli: bays, disk and volume state, rebuild progress. None — the tool is missing."""
     pd = megacli("-PDList")
     if pd is None or "Slot Number" not in pd:
         return None
@@ -161,7 +161,7 @@ def raid_info():
 
 
 def by_id_names():
-    """sdX -> имя как у smartctl_exporter (basename /dev/disk/by-id/wwn-… или ata-…), wwn предпочтительнее."""
+    """sdX -> the name smartctl_exporter uses (basename of /dev/disk/by-id/wwn-… or ata-…), wwn preferred."""
     m = {}
     for link in sorted(glob.glob("/dev/disk/by-id/*")):
         base = os.path.basename(link)
@@ -181,8 +181,8 @@ def ses(sg, page):
 
 
 def parse_elements(text):
-    """sg_ses page 2/7 -> {element_type: [строки блока элемента]}. Блок = строка "Element N descriptor…" + то, что
-    под ней до следующего заголовка. "Overall descriptor" (сводка по типу) пропускается."""
+    """sg_ses page 2/7 -> {element_type: [lines of the element block]}. A block = the "Element N descriptor…" line + what
+    follows it until the next header. "Overall descriptor" (the per-type summary) is skipped."""
     out, typ, cur = {}, None, None
     for ln in text.splitlines():
         m = re.search(r"Element type: ([^,\[]+)", ln)
@@ -207,7 +207,7 @@ def joined(b):
 
 names = by_id_names()
 
-# ── Отсеки сервера за RAID-контроллером: прямо с контроллера (корпус бэкплейна в sysfs виден не всегда) ──
+# ── Server bays behind the RAID controller: straight from the controller (the backplane enclosure is not always visible in sysfs) ──
 RAID = raid_info()
 if RAID:
     for bay in range(RAID["slots"]):
@@ -223,12 +223,12 @@ if RAID:
     for v in RAID["vds"]:
         emit("raid_vd_state", {"enclosure": SERVER, "vd": v["vd"], "level": v.get("level", "?"), "state": v.get("state", "unknown")}, 1)
 
-# ── Отсеки: sysfs enclosure (slot -> block device) ──
+# ── Bays: sysfs enclosure (slot -> block device) ──
 for enc in enclosures():
     model = read(enc + "/device/model")
     is_shelf = is_shelf_enc(enc)
     if RAID and not is_shelf:
-        continue  # отсеки сервера уже взяты с контроллера
+        continue  # server bays were already taken from the controller
     label = shelf_label(enc) if is_shelf else SERVER
     slots = {}
     for comp in glob.glob(enc + "/*/"):
@@ -243,7 +243,7 @@ for enc in enclosures():
         st = read(comp + "status")
         slots[bay] = (blk[0] if blk else "", st)
     if is_shelf:
-        # у полки два SES-устройства (два I/O-модуля); диски привязаны только к одному — берём то, где они есть
+        # a shelf has two SES devices (two I/O modules); disks are linked to only one of them — take the one that has them
         if not any(d for d, _ in slots.values()):
             continue
         for bay, (dev, st) in sorted(slots.items()):
@@ -252,7 +252,7 @@ for enc in enclosures():
             if st != "not installed":
                 emit("enclosure_bay_ok", {"enclosure": label, "bay": bay}, 1 if st == "OK" else 0)
     else:
-        # бэкплейн сервер за PERC 6/i: блочных устройств нет (RAID), SSD опрашиваются как megaraid,N — N = номер отсека
+        # server backplane behind a RAID controller: no block devices (RAID), SSDs are queried as megaraid,N — N = bay number
         for bay, (_dev, st) in sorted(slots.items()):
             installed = st != "not installed"
             emit("enclosure_bay", {"enclosure": label, "bay": bay, "device": "sda" if installed else "",
@@ -260,9 +260,9 @@ for enc in enclosures():
             if installed:
                 emit("enclosure_bay_ok", {"enclosure": label, "bay": bay}, 1 if st == "OK" else 0)
 
-# ── SES полки: БП, вентиляторы, температуры, I/O-модули ──
-# Буква модуля закрепляется за SAS-адресом пути при первой встрече и хранится в файле состояния:
-# иначе после отключения одного кабеля оставшийся модуль всегда назывался бы «A».
+# ── Shelf SES: PSUs, fans, temperatures, I/O modules ──
+# The module letter is pinned to the SAS address of the path when first seen and kept in a state file:
+# otherwise, after one cable is unplugged, the remaining module would always be called "A".
 STATE_FILE = "/var/lib/hw-textfile/modules.json"
 try:
     MODULES = json.load(open(STATE_FILE))
@@ -289,14 +289,14 @@ if json.dumps(MODULES, sort_keys=True) != _modules_before:
 
 _seen = {}
 for SHELF_L, sg, module, via in sorted(shelf_sgs, key=lambda x: (x[0], x[2])):
-    i = _seen.get(SHELF_L, 0)          # номер пути до ЭТОЙ полки по порядку: общие датчики берём с первого
+    i = _seen.get(SHELF_L, 0)          # path number to THIS shelf in order: shared sensors are taken from the first
     _seen[SHELF_L] = i + 1
     st = parse_elements(ses(sg, "0x2"))
     ctl = st.get("Enclosure services controller electronics", [])
     ok = bool(ctl) and "status: OK" in joined(ctl[0])
     emit("enclosure_iomodule_ok", {"enclosure": SHELF_L, "module": module, "sg": os.path.basename(sg), "hba_port": via}, 1 if ok else 0)
     if i > 0:
-        continue  # БП/вентиляторы/температуры одинаковы с обоих путей — берём с первого
+        continue  # PSUs/fans/temperatures are the same on both paths — take them from the first
     desc = parse_elements(ses(sg, "0x7"))
 
     def nm(typ, k, default):
@@ -317,10 +317,10 @@ for SHELF_L, sg, module, via in sorted(shelf_sgs, key=lambda x: (x[0], x[2])):
         if m:
             emit("enclosure_temp_celsius", {"enclosure": SHELF_L, "sensor": nm("Temperature sensor", k, f"sensor{k}")}, m.group(1))
 
-# ── SAS: phy HBA и экспандеры ──
+# ── SAS: HBA phys and expanders ──
 for phy in sorted(glob.glob("/sys/class/sas_phy/phy-*"), key=lambda p: [int(x) for x in re.findall(r"\d+", os.path.basename(p))]):
     base = os.path.basename(phy)
-    if base.count(":") != 1:  # только phy самого HBA (phy-3:N), не экспандеров
+    if base.count(":") != 1:  # phys of the HBA itself only (phy-3:N), not of expanders
         continue
     rate = read(phy + "/negotiated_linkrate")
     m = re.match(r"([\d.]+) Gbit", rate)
@@ -330,7 +330,7 @@ for ex in sorted(glob.glob("/sys/class/sas_expander/*")):
     emit("sas_expander_info", {"expander": os.path.basename(ex), "vendor": read(ex + "/vendor_id"),
                                "product": read(ex + "/product_id"), "rev": read(ex + "/product_rev")}, 1)
 
-# ── iDRAC: настроенный IP BMC и отвечает ли он в сети (режим dedicated: порт может быть не подключён) ──
+# ── BMC: its configured IP and whether it answers on the network (dedicated mode: the port may be unplugged) ──
 try:
     lan = subprocess.run(["ipmitool", "lan", "print", "1"], capture_output=True, text=True, timeout=15).stdout
     m = re.search(r"^IP Address\s+:\s*(\S+)", lan, re.M)

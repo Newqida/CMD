@@ -9,9 +9,9 @@ import ManualDevices from '@/components/infrastructure/ManualDevices'
 import PageHeading from '@/components/layout/PageHeading'
 import { getTranslations } from 'next-intl/server'
 
-// Server component. Сверху — схема физического железа (HardwareRack: сеть → сервер → 2× SAS → полка,
-// живые данные из коллектора normal.hardware), ниже — компактная сетка гостей (GuestGrid),
-// для которой тянем список из Proxmox + Prisma.
+// Server component. On top — the physical hardware diagram (HardwareRack: network → server → 2× SAS → shelf,
+// live data from the normal.hardware collector), below — a compact grid of containers and VMs (GuestGrid),
+// for which we fetch the list from Proxmox + Prisma.
 
 export const dynamic = 'force-dynamic'
 

@@ -1,11 +1,11 @@
-// Cloudflare API v4 wrapper — минимальный клиент для DNS records одного zone.
+// Cloudflare API v4 wrapper — a minimal client for the DNS records of one zone.
 //
 // Env vars:
 //   CLOUDFLARE_API_TOKEN  — API Token (scope: Zone:DNS:Edit, Zone:Zone:Read)
-//   CLOUDFLARE_ZONE_ID    — Zone ID для example.com (из dashboard.cloudflare.com → Zone → Overview)
+//   CLOUDFLARE_ZONE_ID    — Zone ID (dashboard.cloudflare.com → Zone → Overview)
 //
-// Без токена: все методы возвращают {ok:false, error:'not_configured'} — UI отображает
-// setup instructions вместо ошибки.
+// Without a token every method returns {ok:false, error:'not_configured'} — the UI shows
+// setup instructions instead of an error.
 
 import axios, { AxiosInstance } from 'axios'
 
@@ -65,7 +65,7 @@ export async function listDnsRecords(): Promise<CfDnsRecord[]> {
   const zoneId = process.env.CLOUDFLARE_ZONE_ID
   if (!c || !zoneId) return []
   try {
-    // Cloudflare paginates по 100, для example.com хватит с запасом.
+    // Cloudflare paginates by 100, more than enough for one zone.
     const res = await c.get(`/zones/${zoneId}/dns_records`, {
       params: { per_page: 100 },
     })
@@ -146,8 +146,8 @@ export async function deleteDnsRecord(id: string): Promise<{ ok: boolean; error?
 }
 
 // ---------------------------------------------------------------------------
-// Analytics — GraphQL Analytics API (legacy REST не работает с API tokens).
-// Требует scope Zone:Analytics:Read на API token.
+// Analytics — the GraphQL Analytics API (the legacy REST API does not work with API tokens).
+// Needs the Zone:Analytics:Read scope on the API token.
 // Endpoint: POST /client/v4/graphql
 // Docs: https://developers.cloudflare.com/analytics/graphql-api/
 // ---------------------------------------------------------------------------
@@ -164,9 +164,9 @@ async function graphql<T>(query: string, variables?: Record<string, unknown>): P
   }
 }
 
-// Day-level aggregation. Формат date: "2026-07-10". Ограничения:
-// - httpRequests1dGroups поддерживает произвольный диапазон
-// - httpRequestsAdaptiveGroups — max 1d range (для country breakdown)
+// Day-level aggregation. Date format: "2026-07-10". Limits:
+// - httpRequests1dGroups supports any range
+// - httpRequestsAdaptiveGroups — max 1d range (for the country breakdown)
 
 export interface CfDayStat {
   date:            string
@@ -179,7 +179,7 @@ export interface CfDayStat {
   uniques:         number
 }
 export interface CfAnalyticsResponse {
-  days:       CfDayStat[]      // отсортирован по date ASC
+  days:       CfDayStat[]      // sorted by date ASC
   totals: {
     requests:        number
     cachedRequests:  number
@@ -194,7 +194,7 @@ export interface CfAnalyticsResponse {
   until:      string           // YYYY-MM-DD
 }
 
-// 7-day summary + timeseries. days = 1..30 (Free tier по-моему 7-30d).
+// 7-day summary + timeseries. days = 1..30 (the Free plan allows roughly 7-30d).
 export async function getAnalytics(days: number = 7): Promise<CfAnalyticsResponse | null> {
   const zoneId = process.env.CLOUDFLARE_ZONE_ID
   if (!zoneId) return null
@@ -226,7 +226,7 @@ export async function getAnalytics(days: number = 7): Promise<CfAnalyticsRespons
   }
   interface Resp { viewer: { zones: Array<{ httpRequests1dGroups: Row[] }> } }
 
-  // date_gt strict — используем предыдущий день чтоб первый попал.
+  // date_gt is strict — use the previous day so the first one is included.
   const dateGt = new Date(sinceDate.getTime() - 86400000).toISOString().slice(0, 10)
   const data = await graphql<Resp>(query, { zone: zoneId, since: dateGt })
   if (!data) return null
@@ -261,10 +261,10 @@ export async function getAnalytics(days: number = 7): Promise<CfAnalyticsRespons
   return { days: days_, totals, since: sinceStr, until: untilStr }
 }
 
-// Hourly timeseries — как на CF Overview (24h line graphs).
-// Free tier поддерживает httpRequests1hGroups с диапазоном до ~7d.
+// Hourly timeseries — like the Cloudflare Overview (24h line graphs).
+// The Free plan supports httpRequests1hGroups with a range of up to ~7d.
 export interface CfHourStat {
-  ts:              number     // unix seconds — начало часа
+  ts:              number     // unix seconds — start of the hour
   requests:        number
   cachedRequests:  number
   bytes:           number
@@ -315,8 +315,8 @@ export async function getHourly(hoursBack: number = 24): Promise<CfHourStat[]> {
   }))
 }
 
-// Country breakdown (last N hours, max 23 из-за 1d ограничения httpRequestsAdaptive).
-// clientCountryName — ISO 3166-1 alpha-2 (например "US", "PL", "DE").
+// Country breakdown (last N hours, max 23 because of the 1d limit of httpRequestsAdaptive).
+// clientCountryName — ISO 3166-1 alpha-2 (e.g. "US", "PL", "DE").
 export interface CfCountryStat {
   country:  string
   requests: number
@@ -325,7 +325,7 @@ export async function getCountries(hoursBack: number = 23): Promise<CfCountrySta
   const zoneId = process.env.CLOUDFLARE_ZONE_ID
   if (!zoneId) return []
 
-  // datetime_gt — жёсткий cap 1d, берём 23h чтоб был запас.
+  // datetime_gt — a hard 1d cap, we take 23h to leave a margin.
   const since = new Date(Date.now() - hoursBack * 3600000).toISOString()
 
   const query = `

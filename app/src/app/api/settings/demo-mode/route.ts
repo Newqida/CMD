@@ -3,8 +3,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { setDemoMode, isDemoMode } from '@/lib/appSettings'
 
-// Admin-only. Проверяем session.user.name === ADMIN_USERNAME. Позже (когда
-// добавим user management) станет проверкой role='admin'.
+// Admin-only. Checks session.user.name === ADMIN_USERNAME. Later (with
+// user management) this becomes a role='admin' check.
 // POST body: { "enabled": boolean }
 
 export const dynamic = 'force-dynamic'

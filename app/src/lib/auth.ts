@@ -7,12 +7,12 @@ import { prisma } from '@/lib/prisma'
 import { clientIp, lockedFor, loginFailed, loginSucceeded } from '@/lib/loginGuard'
 
 // ----------------------------------------------------------------------------
-// Password hashing — Node crypto.scrypt (memory-hard, без сторонних зависимостей).
-// Формат: "scrypt:<salt-hex>:<hash-hex>"
+// Password hashing — Node crypto.scrypt (memory-hard, no third-party dependencies).
+// Format: "scrypt:<salt-hex>:<hash-hex>"
 // ----------------------------------------------------------------------------
 
 const SCRYPT_KEYLEN = 64
-const SCRYPT_COST = 16384 // 2^14 — рекомендация по умолчанию
+const SCRYPT_COST = 16384 // 2^14 — the default recommendation
 
 export function hashPassword(plain: string): string {
   const salt = randomBytes(16)
@@ -43,9 +43,9 @@ export function hasRole(userRole: Role, required: Role): boolean {
 }
 
 // ----------------------------------------------------------------------------
-// Bootstrap: если users таблица пустая, создаём первого admin из
-// ADMIN_USERNAME + ADMIN_PASSWORD env. Работает один раз при первом успешном
-// login после миграции.
+// Bootstrap: if the users table is empty, create the first admin from
+// ADMIN_USERNAME + ADMIN_PASSWORD env. Works once, on the first successful
+// login after the migration.
 // ----------------------------------------------------------------------------
 
 async function bootstrapAdminIfEmpty(username: string, password: string): Promise<void> {
@@ -79,12 +79,12 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials, req) {
         if (!credentials?.username || !credentials?.password) return null
         const { username, password } = credentials
-        // подбор пароля: адрес с пятью неудачами подряд ждёт 15 минут (lib/loginGuard.ts)
+        // brute force: an address with five failures in a row waits 15 minutes (lib/loginGuard.ts)
         const ip = clientIp(req?.headers)
         const wait = lockedFor(ip)
         if (wait > 0) throw new Error(`locked:${Math.ceil(wait / 60)}`)
 
-        // Bootstrap first admin из env перед lookup
+        // Bootstrap the first admin from env before the lookup
         await bootstrapAdminIfEmpty(username, password)
 
         const user = await prisma.user.findUnique({ where: { username } })
@@ -123,7 +123,7 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       if (session.user) {
-        // @ts-expect-error — расширяем session.user типы через declare module в next-auth.d.ts
+        // @ts-expect-error — session.user types are extended through declare module in next-auth.d.ts
         session.user.role = token.role
         // @ts-expect-error
         session.user.locale = token.locale
@@ -136,7 +136,7 @@ export const authOptions: NextAuthOptions = {
 }
 
 // ----------------------------------------------------------------------------
-// Guards — использовать в API routes
+// Guards — for use in API routes
 // ----------------------------------------------------------------------------
 
 type RequireRoleResult =

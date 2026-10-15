@@ -1,7 +1,7 @@
 'use client'
 
-// «Площадка» — состояние установки: подключения, модули (что даёт каждый и как его добавить), устройства на схеме,
-// список того, что машина узнать не может и что нужно дописать в site.json. Данные — /api/site/status.
+// Site — installation state: connections, modules (what each gives and how to add it), devices on the diagram,
+// what the machine cannot learn itself and needs to be filled in site.json. Data — /api/site/status.
 
 import InfoHint from '@/components/InfoHint'
 import { useEffect, useState, type ReactNode } from 'react'
@@ -10,7 +10,7 @@ import { PlugZap, Boxes, Server, ListChecks, CheckCircle2, CircleDashed, XCircle
 import type { SiteStatus, ModuleState } from '@/lib/siteStatus'
 import { MODULE_DEFS } from '@/modules/registry'
 
-// что поставить, чтобы у модуля появились данные, — из реестра модулей (названия пакетов не переводятся)
+// what to install so a module gets data — from the module registry (package names are not translated)
 const INSTALL: Record<string, string> = Object.fromEntries(MODULE_DEFS.map(m => [m.id, m.install]))
 const TONE: Record<ModuleState, string> = { ok: 'text-accent', noData: 'text-red-400', off: 'text-text-muted', available: 'text-yellow-400' }
 
@@ -51,7 +51,7 @@ export default function SiteView() {
 
   return (
     <div className="space-y-4">
-      {/* уровень */}
+      {/* level */}
       <div className="bg-surface border border-border rounded-xl p-4 flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-2">
           {[0, 1, 2].map(n => (
@@ -68,7 +68,7 @@ export default function SiteView() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-        {/* подключения */}
+        {/* connections */}
         <Card icon={<PlugZap size={14} />} title={t('connections')} right={<InfoHint align="right" text={t('guestsFound', { n: d.counts.guests })} />}>
           <div className="space-y-2">
             {d.connections.map(c => (
@@ -81,7 +81,7 @@ export default function SiteView() {
           </div>
         </Card>
 
-        {/* что осталось заполнить */}
+        {/* what is left to fill in */}
         <div className="xl:col-span-2">
           <Card icon={<ListChecks size={14} />} title={t('todoTitle')} right={<span className="flex items-center gap-2"><span className={`text-[0.75rem] font-mono ${left ? 'text-yellow-400' : 'text-accent'}`}>{t('todoLeft', { n: left })}</span><InfoHint align="right" text={t('todoNote')} /></span>}>
             <div className="grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2">
@@ -99,7 +99,7 @@ export default function SiteView() {
         </div>
       </div>
 
-      {/* модули */}
+      {/* modules */}
       <Card icon={<Boxes size={14} />} title={t('modulesTitle')}>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
@@ -129,7 +129,7 @@ export default function SiteView() {
         </div>
       </Card>
 
-      {/* устройства на схеме */}
+      {/* devices on the diagram */}
       <Card icon={<Server size={14} />} title={t('rackTitle')} right={<span className="text-[0.75rem] text-text-muted">{t('templatesN', { n: d.counts.templates })}</span>}>
         {d.rack.length === 0 ? <div className="text-xs text-text-muted">{t('rackEmpty')}</div> : (
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">

@@ -39,12 +39,12 @@ function trendPercent(now: number, last: number): number | null {
   return ((now - last) / last) * 100
 }
 
-// Инлайновая AreaChart 40px в высоту. Без осей, без tooltip — только форма.
-// stroke = currentColor, чтобы наследовалась от родителя (accentClass).
+// An inline AreaChart 40px high. No axes, no tooltip — just the shape.
+// stroke = currentColor, inherited from the parent (accentClass).
 interface SparkProps {
   data: { ts: number; v: number }[]
-  strokeClass: string   // напр. 'text-secondary'
-  gradientId: string    // уникальный id для linearGradient внутри SVG
+  strokeClass: string   // e.g. 'text-secondary'
+  gradientId: string    // unique id for the linearGradient inside the SVG
 }
 function Sparkline({ data, strokeClass, gradientId }: SparkProps) {
   if (!data.length) return <div className="h-10" />
@@ -134,7 +134,7 @@ export default function KpiCards({ running, stopped }: Props) {
   const memTrend     = kpi ? trendPercent(kpi.memUsed.now, kpi.memUsed.weekAgo) : null
   const rootfsTrend  = kpi ? trendPercent(kpi.rootfs.now, kpi.rootfs.weekAgo) : null
 
-  // мини-графики идут за общим интервалом Dashboard; пока история не пришла — сутки из сборщика
+  // sparklines follow the shared Dashboard range; until the history arrives — 24 h from the collector
   const { range } = useDashRange()
   const [hist, setHist] = useState<{ range: string; history: KpiHistoryPoint[] } | null>(null)
   useEffect(() => {
@@ -157,7 +157,7 @@ export default function KpiCards({ running, stopped }: Props) {
 
   return (
     <div className="kpi-hero-band grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {/* CT/VM — Proxmox API; sparkline не нужен (running count не осцилирует). */}
+      {/* CT/VM — Proxmox API; no sparkline needed (the running count does not oscillate). */}
       <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-2">
         <div className="flex items-center justify-between">
           <span className="text-text-muted text-xs flex items-center gap-1.5"><Server size={16} className="ic-compute" />{t('ctVm')}</span>

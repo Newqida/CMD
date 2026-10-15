@@ -1,14 +1,14 @@
 'use client'
 
-// Страницы, собранные на сервере (списки гостей, счётчики, таблицы), сами не обновляются.
-// Раз в 30 секунд просим Next перечитать серверные данные текущей страницы; состояние
-// клиентских компонентов (открытые вкладки, фильтры, поля ввода) при этом сохраняется.
+// Server-rendered pages (CT/VM lists, counters, tables) do not refresh by themselves.
+// Every 30 seconds we ask Next to re-read the server data of the current page; the state
+// of client components (open tabs, filters, inputs) is kept.
 
 import { useEffect } from 'react'
 import { usePathname, useRouter } from 'next/navigation'
 
 const REFRESH_MS = 30_000
-// здесь пользователь печатает или держит живое соединение — не трогаем
+// the user is typing here or holds a live connection — leave it alone
 const SKIP = ['/terminal', '/wiki', '/docs', '/scripts']
 
 export default function AutoRefresh() {

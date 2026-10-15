@@ -1,11 +1,11 @@
 'use client'
 
-// Единственный клиент aggregator SSE на всё приложение.
-// Держит EventSource на /api/agg/stream, распаковывает init + change,
-// подкладывает в aggStore. При обрыве — переподключается с backoff.
+// The single SSE client for the whole app.
+// Holds an EventSource on /api/agg/stream, unpacks init + change,
+// puts them into aggStore. On a drop it reconnects with backoff.
 //
-// Fallback polling — если 3 попытки SSE подряд провалились ИЛИ SSE не
-// прилетело новое событие за > 60s, начинаем poll'ить /api/agg/all каждые 15s.
+// Fallback polling — if 3 SSE attempts in a row failed OR no new event
+// arrived for > 60s, poll /api/agg/all every 15s.
 
 import { useEffect } from 'react'
 import { setEntries, patchEntry, setConnected, getSnapshot } from '@/lib/aggStore'
@@ -13,7 +13,7 @@ import type { AggSnapshot } from '@/lib/agg'
 
 const RECONNECT_MIN_MS   = 2_000
 const RECONNECT_MAX_MS   = 30_000
-const STALE_STREAM_MS    = 60_000     // нет events дольше — считаем оборванным
+const STALE_STREAM_MS    = 60_000     // no events for longer — treat as dropped
 const FALLBACK_POLL_MS   = 15_000
 
 export default function AggProvider() {
@@ -86,8 +86,8 @@ export default function AggProvider() {
       })
 
       es.addEventListener('error', () => {
-        // EventSource переподключается сам, но если хочется backoff — закроем и
-        // откроем вручную. Native retry — 3с, нам этого мало под нашу схему.
+        // EventSource reconnects by itself, but for a backoff we close and
+        // reopen it by hand. The native retry is 3s, too short for our scheme.
         setConnected(false, 'sse error')
         es?.close()
         es = null
@@ -98,7 +98,7 @@ export default function AggProvider() {
     function scheduleReconnect() {
       if (closed) return
       if (reconnectTimer) return
-      // если backoff вылез в верх — включаем polling до восстановления
+      // if the backoff hit the ceiling — enable polling until recovery
       if (backoff >= 10_000) startPolling()
       reconnectTimer = setTimeout(() => {
         reconnectTimer = null
@@ -107,8 +107,8 @@ export default function AggProvider() {
       }, backoff)
     }
 
-    // Sanity: если поток жив по TCP, но события давно не приходили — форс
-    // reconnect. Это ловит зависшие прокси (nginx кеширует SSE).
+    // Sanity: if the stream is alive over TCP but no events arrived for a long time — force
+    // a reconnect. This catches stuck proxies (nginx buffering SSE).
     stallCheck = setInterval(() => {
       const st = getSnapshot()
       if (!st.connected) return

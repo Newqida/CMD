@@ -1,8 +1,8 @@
 import axios, { AxiosInstance } from 'axios'
 import { observeProxmox } from './metrics'
 
-// Простой label из axios URL: `/nodes/pve/lxc/130/status/current` → `/nodes/:node/lxc/:vmid/status/current`.
-// Иначе Prometheus взорвётся от cardinality (у каждого VMID своя метрика).
+// A simple label from the axios URL: `/nodes/pve/lxc/130/status/current` → `/nodes/:node/lxc/:vmid/status/current`.
+// Otherwise Prometheus would explode from cardinality (every VMID its own series).
 function normalizeEndpoint(url?: string): string {
   if (!url) return 'unknown'
   const noQuery = url.split('?')[0]
@@ -161,15 +161,15 @@ export async function vmPowerAction(
 
 // --- Destroy (DELETE CT/VM) -------------------------------------------------
 // PVE DELETE /nodes/{n}/{type}/{vmid} — destroys the guest completely
-// (config + all disks + all snapshots). НЕВОЗВРАТНО.
+// (config + all disks + all snapshots). IRREVERSIBLE.
 //
-// Требует чтобы гость был stopped — не даём --force, чтобы избежать shutdown
-// race. Юзер должен сначала останавить (или это уже stopped).
+// Requires the CT/VM to be stopped — no --force, to avoid a shutdown
+// race. The user must stop it first (or it is already stopped).
 //
-// Использует powerClient — тот же токен что для power (роль CMDPower у него
-// на /vms есть VM.Audit + VM.PowerMgmt; для delete нужен VM.Allocate — надо
-// проверить/расширить роль на шлюз Proxmox). Если 403 — детальная ошибка
-// вернётся клиенту, он поймёт что роль надо расширить.
+// Uses powerClient — the same token as for power actions (its CMDPower role
+// on /vms has VM.Audit + VM.PowerMgmt; delete needs VM.Allocate — extend
+// the role in Proxmox if needed). On 403 a detailed error
+// goes back to the client, so it is clear the role must be extended.
 export async function vmDestroy(
   node: string,
   vmid: number,
@@ -178,8 +178,8 @@ export async function vmDestroy(
   try {
     const res = await powerClient.delete(`/nodes/${node}/${type}/${vmid}`, {
       params: {
-        // purge=1 — удаляет запись из /etc/pve/{cluster}.cfg (job configs).
-        // destroy-unreferenced-disks=1 — не оставляет sirota disks в storage.
+        // purge=1 — removes the entry from the cluster job configs.
+        // destroy-unreferenced-disks=1 — leaves no orphan disks in the storage.
         purge: 1,
         'destroy-unreferenced-disks': 1,
       },
@@ -194,12 +194,12 @@ export async function vmDestroy(
       err?.message ??
       'Unknown error'
     const msg = typeof detail === 'string' ? detail : JSON.stringify(detail)
-    return { ok: false, error: status === 403 ? `${msg} (нужна роль VM.Allocate у cc-power token)` : msg }
+    return { ok: false, error: status === 403 ? `${msg} (the cc-power token needs the VM.Allocate role)` : msg }
   }
 }
 
 // --- Storage backups (vzdump) ----------------------------------------------
-// Список backup файлов на storage (тип content=backup) — vzdump-lxc-*.tar.zst и т.д.
+// List of backup files on a storage (content=backup) — vzdump-lxc-*.tar.zst etc.
 export interface StorageBackup {
   volid:      string    // "Backups:backup/vzdump-lxc-140-2026_07_02-18_53_35.tar.zst"
   format:     string    // "tar.zst" / "vma.zst"
@@ -233,13 +233,13 @@ export async function getStorageBackups(node: string, storage: string): Promise<
 }
 
 // --- Host details -----------------------------------------------------------
-// /nodes/{node}/status даёт CPU model, sockets/cores/threads, RAM total,
-// kernel/pve версии, uptime, loadavg, rootfs. DIMM модули и LVM-дерево sda
-// требуют dmidecode/lsblk — нужен SSH, в этой итерации не реализовано.
+// /nodes/{node}/status gives the CPU model, sockets/cores/threads, total RAM,
+// kernel/pve versions, uptime, loadavg, rootfs. DIMM modules and the LVM tree of sda
+// need dmidecode/lsblk — that needs SSH, not implemented in this iteration.
 
 // --- CT create --------------------------------------------------------------
-// LXC template listing + LXC create. Использует powerClient (CMDPower роль
-// расширена: Datastore.AllocateSpace + Datastore.Audit + ACL на /storage).
+// LXC template listing + LXC create. Uses powerClient (the CMDPower role
+// extended with Datastore.AllocateSpace + Datastore.Audit + ACL on /storage).
 
 export interface CtTemplate {
   volid: string   // "Data:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst"
@@ -272,14 +272,14 @@ export interface CtCreateOpts {
   swapMb?:      number
   diskGb:       number
   vlan:         number
-  ipCidr?:      string            // "<ip>" — если пусто, DHCP
-  gateway?:     string            // "<ip>" — если пусто, не указываем
+  ipCidr?:      string            // e.g. "10.0.0.50/24" — empty means DHCP
+  gateway?:     string            // e.g. "10.0.0.1" — empty means not set
   bridge?:      string            // default "vmbr0"
-  password?:    string            // root password (min 5 chars по PVE)
+  password?:    string            // root password (min 5 chars for PVE)
   sshPublicKey?: string
-  unprivileged?: boolean          // default true (безопаснее)
+  unprivileged?: boolean          // default true (safer)
   onboot?:      boolean           // default false
-  start?:       boolean           // default false — юзер сам запустит после создания
+  start?:       boolean           // default false — the user starts it after creation
 }
 
 export async function createLxc(node: string, o: CtCreateOpts): Promise<
@@ -293,7 +293,7 @@ export async function createLxc(node: string, o: CtCreateOpts): Promise<
     cores:        o.cores,
     memory:       o.memoryMb,
     swap:         o.swapMb ?? 0,
-    // rootfs формат: "<storage>:<size_gb>" (только для новых disks на dir/zfs)
+    // rootfs format: "<storage>:<size_gb>" (only for new disks on dir/zfs)
     rootfs:       `${o.storage}:${o.diskGb}`,
     unprivileged: o.unprivileged === false ? 0 : 1,
     onboot:       o.onboot  ? 1 : 0,

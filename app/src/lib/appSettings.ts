@@ -1,8 +1,8 @@
 import { prisma } from './prisma'
 
-// key-value обёртка над AppSetting таблицей. Держим типизированные getters
-// для каждого известного ключа — новые добавляются здесь + в schema.prisma
-// (schema сам key-value, но в этом файле фиксируем semantics).
+// Key-value wrapper over the AppSetting table. Typed getters
+// for every known key — new ones are added here + in schema.prisma
+// (the schema itself is key-value, the semantics are fixed in this file).
 
 const DEMO_MODE_KEY = 'demoMode'
 const NOTIFICATIONS_KEY = 'notificationsEnabled'
@@ -20,10 +20,10 @@ export async function setDemoMode(enabled: boolean, updatedBy: string): Promise<
   })
 }
 
-// Notifications enabled — прячет Telegram-секцию в /settings когда false.
-// Backend (Ansible alert-notify playbook + systemd timer на Proxmox) при этом
-// продолжает работать независимо — этот flag только про UI видимость.
-// Default = false (feature скрыта пока не включена).
+// Notifications enabled — hides the Telegram section in /settings when false.
+// The backend (Ansible alert-notify playbook + systemd timer on Proxmox) keeps
+// working independently — this flag is about UI visibility only.
+// Default = false (the feature is hidden until enabled).
 export async function isNotificationsEnabled(): Promise<boolean> {
   const s = await prisma.appSetting.findUnique({ where: { key: NOTIFICATIONS_KEY } })
   return s?.value === 'true'
@@ -37,8 +37,8 @@ export async function setNotificationsEnabled(enabled: boolean, updatedBy: strin
   })
 }
 
-// Веб-терминал: по умолчанию только admin. true — разрешить любому вошедшему пользователю
-// (терминал = root по SSH на хосты, включать осознанно). Читает cc-terminal через /api/config/terminal-access.
+// Web terminal: admin-only by default. true — allow any logged-in user
+// (the terminal = root SSH to hosts, enable deliberately). Read by cc-terminal through /api/config/terminal-access.
 const TERMINAL_ALL_KEY = 'terminalAllUsers'
 export async function isTerminalForAll(): Promise<boolean> {
   const s = await prisma.appSetting.findUnique({ where: { key: TERMINAL_ALL_KEY } })

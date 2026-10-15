@@ -40,7 +40,7 @@ function formatUptime(sec: number): string {
   return `${m}m`
 }
 
-// Load average раскрашиваем относительно количества threads. > threads = красный (overload).
+// Load average is coloured relative to the thread count. > threads = red (overload).
 function loadColor(load: number, threads: number): string {
   if (!threads) return 'text-text-primary'
   const ratio = load / threads
@@ -73,7 +73,7 @@ function Sparkline({ data, color }: { data: PromSample[]; color: string }) {
 export default function NodeCard() {
   const inv = useInventory()
   const nodeName = inv?.host.name ?? ''
-  // основной сетевой порт сервера — первый из rack[].metrics.nics
+  // the server's main network port — the first of rack[].metrics.nics
   const nic = inv?.rack?.find(r => r.metrics?.nics?.length)?.metrics?.nics?.[0] ?? 'uplink'
   const t = useTranslations('dashboard.node')
   const tu = useTranslations('ui')
@@ -113,7 +113,7 @@ export default function NodeCard() {
 
   return (
     <div className="bg-surface border border-border rounded-xl p-4">
-      {/* заголовок и паспорт узла одной строкой */}
+      {/* header and node passport in one line */}
       <div className="flex items-center gap-2 mb-1.5">
         <Server size={16} className="ic-compute" />
         <span className="text-text-muted text-sm font-medium uppercase tracking-wide">
@@ -150,7 +150,7 @@ export default function NodeCard() {
           </div>
         </div>
 
-        {/* загрузка каждого потока — столбики, как в btop */}
+        {/* per-thread load — bars, like in btop */}
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1.5">
             <Cpu size={12} className="text-text-muted" />
@@ -168,7 +168,7 @@ export default function NodeCard() {
           )}
         </div>
 
-        {/* сеть: приём и передача на основном интерфейсе */}
+        {/* network: receive and transmit on the main interface */}
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1.5">
             <Network size={12} className="text-text-muted" />

@@ -8,19 +8,19 @@ import { Wind, Gauge, AlertTriangle, Loader2, Zap } from 'lucide-react'
 
 interface FanReading { name: string; rpm: number; status: string }
 
-// сервер имеет 12 роторов в 6 модулях: FAN MOD 1..6, каждый с A и B ротором.
-// Разделяем визуально: A (передние) слева, B (задние) справа. Внутри — упорядочены
-// по номеру модуля 1..6.
+// the server has 12 rotors in 6 modules: FAN MOD 1..6, each with an A and a B rotor.
+// Split visually: A (front) on the left, B (rear) on the right. Inside — ordered
+// by module number 1..6.
 function splitFans(fans: FanReading[]): { a: FanReading[]; b: FanReading[] } {
   const a: FanReading[] = []
   const b: FanReading[] = []
   for (const f of fans) {
-    // Формат имени: "FAN MOD 1A RPM", "FAN MOD 6B RPM", etc.
+    // Name format: "FAN MOD 1A RPM", "FAN MOD 6B RPM", etc.
     const m = f.name.match(/(\d+)([AB])/)
     if (!m) { a.push(f); continue }
     if (m[2] === 'B') b.push(f); else a.push(f)
   }
-  // Sort by module number чтобы 1A..6A и 1B..6B шли по порядку.
+  // Sort by module number so 1A..6A and 1B..6B come in order.
   const byModule = (x: FanReading, y: FanReading) => {
     const mx = parseInt(x.name.match(/(\d+)/)?.[1] ?? '0', 10)
     const my = parseInt(y.name.match(/(\d+)/)?.[1] ?? '0', 10)
@@ -29,7 +29,7 @@ function splitFans(fans: FanReading[]): { a: FanReading[]; b: FanReading[] } {
   return { a: a.sort(byModule), b: b.sort(byModule) }
 }
 
-// Более лаконичное имя для UI: "FAN MOD 1A RPM" -> "MOD 1A"
+// A shorter name for the UI: "FAN MOD 1A RPM" -> "MOD 1A"
 function shortName(name: string): string {
   const m = name.match(/(\d+[AB])/)
   return m ? `MOD ${m[1]}` : name
@@ -82,8 +82,8 @@ function FanCell({ f }: { f: FanReading }) {
 }
 
 // =============================================================================
-// Fan speed control — компактный. Auto pill + сегментированные % кнопки в один ряд.
-// 20/30% с warning-иконкой (перегрев risk).
+// Fan speed control — compact. An Auto pill + segmented % buttons in one row.
+// 20/30% with a warning icon (overheating risk).
 // =============================================================================
 
 const PRESETS = [20, 30, 40, 50, 60, 70, 80, 90, 100] as const

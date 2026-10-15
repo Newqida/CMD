@@ -1,12 +1,12 @@
-// Порт из aggregator (clients/zerotier.ts) — aggregator выведен, агрегатор живёт внутри cc-app (2026-10-05).
+// ZeroTier client for the collectors.
 import axios from 'axios';
 
 // ZeroTier Central API — https://docs.zerotier.com/api/central/ref/
 // Base:  https://api.zerotier.com/api/v1
 // Auth:  Authorization: token <API_TOKEN>
 //
-// Токен генерируется в my.zerotier.com → Account → API Access Tokens.
-// Scope — только read (network + member listing). Не создаёт членов сети.
+// The token is created in my.zerotier.com → Account → API Access Tokens.
+// Scope — read only (network + member listing). Never creates members.
 
 const ZT_BASE = 'https://api.zerotier.com/api/v1';
 const ZT_TOKEN = process.env.ZEROTIER_API_TOKEN ?? '';
@@ -30,10 +30,10 @@ export interface NetworkInfo {
 
 export interface Member {
   nodeId: string;              // ZeroTier address (10 hex chars)
-  name: string;                // Human-friendly (config.name либо описание)
+  name: string;                // human-friendly (config.name or the description)
   description: string;
-  ztAddresses: string[];       // адреса участника внутри сети ZeroTier
-  physicalAddress: string | null; // Public IP endpoint откуда клиент коннектится
+  ztAddresses: string[];       // the member's addresses inside the ZeroTier network
+  physicalAddress: string | null; // public IP endpoint the client connects from
   online: boolean;
   lastOnline: number | null;   // Unix ms
   lastSeen: number | null;
@@ -70,7 +70,7 @@ export async function getNetwork(): Promise<NetworkInfo> {
   }
   const raw = await ztGet<Raw>(`/network/${ZT_NETWORK}`);
   const routes = raw.config?.routes ?? [];
-  // Первый route.target без via = сама subnet сети.
+  // The first route.target without via is the network subnet itself.
   const subnet = routes.find((r) => !r.via)?.target ?? null;
   return {
     id: raw.id,

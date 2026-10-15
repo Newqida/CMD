@@ -4,8 +4,8 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 
 // GET /api/proxmox/templates — {templates, nextVmid}
-// Использует cc-power token (роль CMDPower расширена Datastore.Audit + ACL /storage).
-// Templates только на storage "Data" — там vztmpl content type.
+// Uses the cc-power token (the CMDPower role extended with Datastore.Audit + ACL /storage).
+// Templates only on the storage that has the vztmpl content type.
 
 export const dynamic = 'force-dynamic'
 

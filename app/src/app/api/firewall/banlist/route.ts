@@ -4,11 +4,11 @@ import { authOptions } from '@/lib/auth'
 import { runFirewall, parseBanlist } from '@/lib/firewall'
 import { logger } from '@/lib/logger'
 
-// GET  /api/firewall/banlist — {ips: string[]} — parsed banlist.txt (без комментов).
+// GET  /api/firewall/banlist — {ips: string[]} — parsed banlist.txt (without comments).
 // POST /api/firewall/banlist — body {op: 'add'|'remove', ip: string}. Admin-only.
 //
-// IP валидируется здесь (IPv4 или CIDR /8-/32) и повторно в wrapper'е на gateway.
-// Wrapper пишет в /etc/rc.d/banlist.txt + iptables -I/-D INPUT DROP.
+// The IP is validated here (IPv4 or CIDR /8-/32) and again in the wrapper on the gateway.
+// The wrapper writes /etc/rc.d/banlist.txt + iptables -I/-D INPUT DROP.
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 
@@ -17,7 +17,7 @@ async function requireAdmin(): Promise<boolean> {
   return s?.user?.name === ADMIN_USERNAME
 }
 
-// IPv4 (a.b.c.d) с опциональной маской /N. Каждый октет 0-255 не проверяем (wrapper проверит).
+// IPv4 (a.b.c.d) with an optional /N mask. Octets 0-255 are not checked here (the wrapper does).
 const IP_RE = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/
 
 export const dynamic = 'force-dynamic'

@@ -1,6 +1,6 @@
-# Не отправлять в Docker build context (иначе COPY . . тащит сотни МБ и
-# раздувает контекст / забивает диск). Зависимости ставятся внутри образа
-# через `npm ci`, Next билдится внутри — хостовые артефакты не нужны.
+# Not sent to the Docker build context (otherwise COPY . . drags in hundreds of MB and
+# bloats the context / fills the disk). Dependencies are installed inside the image
+# with `npm ci`, Next is built inside — host artefacts are not needed.
 node_modules
 .next
 out
@@ -10,19 +10,19 @@ out
 .gitignore
 .github
 
-# Секреты и локальное окружение (env инжектится через docker-compose env_file)
+# Secrets and local environment (env is injected through docker-compose env_file)
 .env
 .env.*
 !.env.example
 
-# Инструменты/кэши
+# Tools / caches
 .husky
 tsconfig.tsbuildinfo
 npm-debug.log*
 .eslintcache
 coverage
 
-# Docker (сам себя копировать не нужно)
+# Docker (no need to copy itself)
 Dockerfile
 .dockerignore
 

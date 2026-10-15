@@ -1,21 +1,21 @@
-// Per-page semantic accent color. Синхронизирует хайлайты Sidebar/TopNav,
-// PageHeading, кнопки со смыслом страницы:
-//   Network / Map    → teal (сетевой поток)
+// Per-page semantic accent colour. Keeps the Sidebar/TopNav highlights,
+// PageHeading and buttons in line with the meaning of the page:
+//   Network / Map    → teal (network flow)
 //   Firewall         → rose (security)
 //   Infrastructure   → emerald (compute)
-//   Alerts           → amber (внимание)
-//   Backups / Wiki   → violet (архив/знания)
+//   Alerts           → amber (attention)
+//   Backups / Wiki   → violet (archive/knowledge)
 //   Inventory        → sky (snapshots)
 //   Terminal/Scripts → emerald
 //   Logs / Settings  → slate
 //
-// CSS var `--page-accent-r/g/b` ставится на <html> компонентом PageAccentSync.
-// Все места, которые должны реагировать на смысл страницы, используют
+// The CSS var `--page-accent-r/g/b` is set on <html> by the PageAccentSync component.
+// Everything that should follow the meaning of the page uses
 // `rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b))`
-// либо helper класс `.text-page-accent` из globals.css.
+// the helper class `.text-page-accent` from globals.css.
 
 export interface Accent {
-  name: string     // slug для data-атрибута
+  name: string     // slug for the data attribute
   rgb:  [number, number, number]
 }
 
@@ -29,7 +29,7 @@ export const ACCENTS: Record<string, Accent> = {
   slate:   { name: 'slate',   rgb: [148, 163, 184] },
 }
 
-// Prefix-match: длиннее правит короче.
+// Prefix match: the longer one wins.
 const ROUTE_MAP: Array<[string, keyof typeof ACCENTS]> = [
   ['/network',        'teal'   ],
   ['/firewall',       'rose'   ],

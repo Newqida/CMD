@@ -3,7 +3,7 @@ Description=CMD flow exporter (conntrack -> node_exporter textfile): who talks t
 After=network-online.target
 
 [Service]
-# учёт байтов по соединениям — без него conntrack не отдаёт bytes=
+# per-connection byte accounting — without it conntrack does not report bytes=
 ExecStartPre=/usr/sbin/sysctl -q -w net.netfilter.nf_conntrack_acct=1
 ExecStart=/usr/bin/python3 /usr/local/bin/flow-exporter.py
 Restart=on-failure

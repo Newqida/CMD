@@ -1,9 +1,9 @@
 import { NextResponse } from 'next/server'
 import { isDemoMode } from '@/lib/appSettings'
 
-// Public read-only endpoint для middleware и client-side banner.
-// Не под auth (middleware сам может проверять, до того как auth прогонится).
-// Возвращает только boolean — никаких secrets.
+// Public read-only endpoint for the middleware and the client-side banner.
+// Not behind auth (the middleware may check it before auth runs).
+// Returns a boolean only — no secrets.
 
 export const dynamic = 'force-dynamic'
 
@@ -12,12 +12,12 @@ export async function GET() {
     const enabled = await isDemoMode()
     return NextResponse.json({ enabled }, {
       headers: {
-        // Короткий cache — 5s, чтобы toggle-эффект был почти сразу.
+        // Short cache — 5s, so the toggle takes effect almost immediately.
         'Cache-Control': 'public, max-age=5, s-maxage=5',
       },
     })
   } catch {
-    // Если БД недоступна (в т.ч. первый запуск, до prisma db push) — default false.
+    // If the database is unavailable (incl. the first start before prisma db push) — default false.
     return NextResponse.json({ enabled: false }, { status: 200 })
   }
 }

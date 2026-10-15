@@ -56,7 +56,7 @@ export default function DemoModeToggle() {
         aria-label={tu('toggleDemo')}
       >
         {/* Knob: 24px, left anchor 2px, on-state translate = track - knob - 2*margin = 56 - 24 - 4 = 28px.
-            Overflow-hidden на кнопке — страховка от рассинхрона CSS-переменных темы. */}
+            Overflow-hidden on the button guards against theme CSS variables getting out of sync. */}
         <span
           className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow-sm transition-transform ${
             enabled ? 'translate-x-7' : 'translate-x-0'

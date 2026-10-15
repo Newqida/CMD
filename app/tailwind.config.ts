@@ -1,8 +1,8 @@
 import type { Config } from 'tailwindcss'
 
-// Цвета берутся из CSS-переменных (globals.css). Это позволяет переключать
-// light/dark тему через class на html без перекомпиляции — next-themes
-// добавляет class="dark" или class="light", переменные подменяются.
+// Colours come from CSS variables (globals.css). This switches
+// the light/dark theme through a class on html without recompiling — next-themes
+// adds class="dark" or class="light", the variables change.
 const config: Config = {
   darkMode: 'class',
   content: [
@@ -20,8 +20,8 @@ const config: Config = {
         'text-primary':'rgb(var(--text-primary) / <alpha-value>)',
         'text-muted':  'rgb(var(--text-muted) / <alpha-value>)',
         border:        'rgb(var(--border) / <alpha-value>)',
-        // Универсальный hover-фон: белый на dark, тёмный на light. Используем
-        // вместо хардкода bg-white/X в hover-стилях.
+        // A universal hover background: white on dark, dark on light. Use it
+        // instead of hard-coded bg-white/X in hover styles.
         hover:         'rgb(var(--hover) / <alpha-value>)',
       },
       fontFamily: {

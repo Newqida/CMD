@@ -10,8 +10,8 @@ interface TemplatesResp { templates: Template[]; nextVmid: number | null }
 
 const VLANS = [1, 10, 20, 30, 40, 99] as const
 
-// Модалка создания LXC. Admin-only на бэке; фронт всё равно показывает
-// (даже non-admin увидит форму, но submit вернёт 403 — простая семантика).
+// LXC creation modal. Admin-only on the backend; the UI shows it anyway
+// (a non-admin sees the form, but submit returns 403 — simple semantics).
 export default function CreateCtModal({ open, onClose }: { open: boolean; onClose: () => void }) {
   const tu = useTranslations('ui')
   const router = useRouter()
@@ -79,7 +79,7 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
         return
       }
       setOk(tu('ct.created', { vmid, upid: j.upid.slice(0, 60) }))
-      // Refresh SSR table после короткой паузы (Proxmox нужно ~5s на template extract)
+      // Refresh the SSR table after a short pause (Proxmox needs ~5s to extract the template)
       setTimeout(() => { router.refresh(); onClose() }, 3000)
     } catch (e) {
       setErr((e as Error).message)
@@ -106,9 +106,9 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
         <div className="rounded-md bg-page-accent-10 border border-page-accent-30 p-3 flex gap-2 text-xs text-text-muted">
           <Info size={14} className="text-page-accent shrink-0 mt-0.5" />
           <div>
-            Создаёт новый LXC контейнер на Proxmox через API токен <code>cc-power</code> (роль CMDPower).
-            VMID должен быть уникальным по всему кластеру. Container стартует под unprivileged user
-            (nesting disabled). После создания появится в <code>/infrastructure</code> и Proxmox WebUI.
+            Creates a new LXC container on Proxmox with the API token <code>cc-power</code> (CMDPower role).
+            The VMID must be unique across the cluster. The container starts as an unprivileged user
+            (nesting disabled). Once created it appears in <code>/infrastructure</code> and the Proxmox web UI.
           </div>
         </div>
 
@@ -212,7 +212,7 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
               onChange={e => setPassword(e.target.value)}
               className="input-field font-mono" />
             <span className="text-[0.6875rem] text-text-muted mt-1 block">
-              Минимум 5 chars. Хранится только у Proxmox (не пишется в CMD).
+              At least 5 characters. Stored only in Proxmox (never written to CMD).
             </span>
           </label>
 

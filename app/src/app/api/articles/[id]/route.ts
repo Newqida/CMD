@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions, requireRole } from '@/lib/auth'
 
 // Per-article endpoints: GET (open), PATCH/DELETE (auth).
-// Не под middleware юзера — /api/* уже прикрыт NextAuth middleware.
+// Not behind a user middleware — /api/* is already covered by the NextAuth middleware.
 
 export const dynamic = 'force-dynamic'
 
@@ -27,7 +27,7 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   const body = await req.json() as Partial<{
     title: string; category: string; content: string; tags: string[]
   }>
-  // Whitelist полей — без этого клиент мог бы PATCH-нуть createdAt/id/etc.
+  // Field whitelist — otherwise a client could PATCH createdAt/id/etc.
   const data: typeof body = {}
   if (typeof body.title    === 'string') data.title    = body.title
   if (typeof body.category === 'string') data.category = body.category

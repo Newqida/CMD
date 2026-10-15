@@ -1,5 +1,5 @@
 # name: APT upgrade (safe, no autoremove)
-# description: apt update + apt upgrade без autoremove/dist-upgrade. Не трогает kernel.
+# description: apt update + apt upgrade without autoremove/dist-upgrade. Does not touch the kernel.
 ---
 - name: APT upgrade
   hosts: all
@@ -10,11 +10,11 @@
         update_cache: true
         cache_valid_time: 0
 
-    - name: Safe upgrade (без dist-upgrade)
+    - name: Safe upgrade (no dist-upgrade)
       ansible.builtin.apt:
         upgrade: safe
       register: apt_result
 
     - name: Report
       ansible.builtin.debug:
-        msg: "{{ inventory_hostname }}: {{ apt_result.msg | default('нечего обновлять') }}"
+        msg: "{{ inventory_hostname }}: {{ apt_result.msg | default('nothing to upgrade') }}"

@@ -15,11 +15,11 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 
-// Ключи локализации — соответствуют messages/*.json → nav.*
+// Localisation keys — match messages/*.json → nav.*
 
-// Backup pill — компактный CTA внизу sidebar (как у прототипа "LOREM" кнопка).
-// Триггерит /api/backup/run — та же логика что и в /settings BackupSection,
-// но одним кликом. Статус (idle/running/ok/err) показывается прямо в кнопке.
+// Backup pill — a compact call to action at the bottom of the sidebar.
+// Triggers /api/backup/run — the same logic as the BackupSection in /settings,
+// but in one click. The status (idle/running/ok/err) is shown right in the button.
 function BackupPill() {
   const t = useTranslations('backup')
   const [state, setState] = useState<'idle' | 'running' | 'ok' | 'err'>('idle')
@@ -74,7 +74,7 @@ export default function Sidebar() {
 
   return (
     <aside className="main-sidebar w-56 sticky top-0 h-screen bg-surface border-r border-border flex flex-col overflow-y-auto shrink-0">
-      {/* Логотип: круглый accent + pill с текстом CMD — как в прототипе */}
+      {/* Logo: a round accent badge + a pill with the text CMD */}
       <Link
         href="/"
         className="px-4 py-5 flex items-center gap-3 hover:bg-hover/5 transition-colors"
@@ -115,7 +115,7 @@ export default function Sidebar() {
         })}
       </nav>
 
-      {/* Backup CTA + logout — pill style как у прототипа "LOREM" */}
+      {/* Backup call to action + logout — pill style */}
       <div className="p-4 space-y-3">
         <div className="rounded-xl border border-border bg-background/50 p-3 space-y-2">
           <div>

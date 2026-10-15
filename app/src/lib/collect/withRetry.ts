@@ -1,4 +1,4 @@
-// Порт из aggregator (util/withRetry.ts) — aggregator выведен, агрегатор живёт внутри cc-app (2026-10-05).
+// Retry with timeout for collector runs.
 export interface RetryOpts {
   retries?: number;
   timeoutMs?: number;

@@ -1,13 +1,13 @@
-// Ansible runner для CMD. Spawn'ит ansible-playbook + parse header comments.
+// Ansible runner for CMD. Spawns ansible-playbook + parses the header comments.
 //
-// Директория (в контейнере):
+// Folder (inside the container):
 //   /app/ansible/
 //     ansible.cfg
 //     inventory.yml
 //     playbooks/*.yml
 //
-// Security: playbook name whitelist regex — только `[a-z][a-z0-9-]*`. Никакого
-// пути от юзера — только имя файла без .yml. Path traversal невозможен.
+// Security: a whitelist regex for the playbook name — only `[a-z][a-z0-9-]*`. No
+// path from the user — only a file name without .yml. Path traversal is impossible.
 
 import { readdir, readFile } from 'fs/promises'
 import { spawn, ChildProcess } from 'child_process'
@@ -20,9 +20,9 @@ const INVENTORY_PATH = path.join(ANSIBLE_DIR, 'inventory.yml')
 const PLAYBOOK_NAME_RE = /^[a-z][a-z0-9-]*$/
 
 export interface Playbook {
-  name:        string    // filename без .yml, safe для передачи в API
-  title:       string    // из "# name: ..." (fallback: name)
-  description: string    // из "# description: ..." (fallback: '')
+  name:        string    // file name without .yml, safe to pass to the API
+  title:       string    // from "# name: ..." (fallback: name)
+  description: string    // from "# description: ..." (fallback: '')
 }
 
 export async function listPlaybooks(): Promise<Playbook[]> {
@@ -66,7 +66,7 @@ export function runPlaybook(name: string): RunHandle {
       cwd: ANSIBLE_DIR,
       env: {
         ...process.env,
-        // Заставляем ansible-core вести себя предсказуемо в non-TTY контейнере.
+        // Make ansible-core behave predictably in a non-TTY container.
         ANSIBLE_FORCE_COLOR: 'false',
         ANSIBLE_STDOUT_CALLBACK: 'default',
         PYTHONUNBUFFERED: '1',
@@ -77,7 +77,7 @@ export function runPlaybook(name: string): RunHandle {
   return {
     proc,
     cancel: () => {
-      // SIGTERM group — ansible-playbook форкает SSH children'ов, надо всех разом.
+      // SIGTERM the group — ansible-playbook forks SSH children, all of them must go.
       if (proc.pid) {
         try { process.kill(-proc.pid, 'SIGTERM') } catch { /* already dead */ }
       }

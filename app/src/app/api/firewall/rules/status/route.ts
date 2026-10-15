@@ -16,7 +16,7 @@ export async function GET() {
     )
   }
 
-  // Парсим key=value output
+  // Parse key=value output
   const parsed: Record<string, string> = {}
   for (const line of result.stdout.split('\n')) {
     const m = line.match(/^(\w+)=(.*)$/)

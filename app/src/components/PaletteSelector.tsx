@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react'
 import { Palette as PaletteIcon } from 'lucide-react'
 import { usePalette, PALETTES, Palette } from './PaletteProvider'
 
-// Микро-preview для каждой палитры — 2 круга (accent+secondary) чтобы кнопка
-// показывала характер темы без реального переключения. Цвета зашиты по значениям
-// из globals.css — если там поменяются, поменять и тут.
+// A tiny preview for each palette — 2 dots (accent+secondary) so the button
+// shows the character of the theme without switching. The colours are hard-coded from
+// globals.css — if they change there, change them here too.
 const PREVIEW: Record<Palette, { a: string; b: string }> = {
   default:    { a: '#00e5a0', b: '#0084ff' },
   catppuccin: { a: '#cba6f7', b: '#89b4fa' },
@@ -21,8 +21,8 @@ export default function PaletteSelector() {
   const { palette, setPalette } = usePalette()
   const [mounted, setMounted] = useState(false)
 
-  // usePalette() возвращает default до гидрации → рендерим плейсхолдер
-  // чтобы избежать hydration mismatch (одинаково с ThemeToggle).
+  // usePalette() returns the default before hydration → render a placeholder
+  // to avoid a hydration mismatch (same as ThemeToggle).
   useEffect(() => setMounted(true), [])
 
   if (!mounted) {

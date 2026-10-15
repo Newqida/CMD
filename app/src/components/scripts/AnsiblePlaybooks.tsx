@@ -7,9 +7,9 @@ import { PlayCircle, StopCircle, Workflow, AlertTriangle, Loader2, RefreshCw } f
 interface Playbook { name: string; title: string; description: string }
 interface StreamLine { kind: 'stdout' | 'stderr' | 'meta'; line: string }
 
-// Секция Ansible playbooks на странице /scripts. Раньше была отдельная
-// страница /ansible, но это тот же жанр — "запусти вещь, посмотри лог",
-// поэтому consolidated в Scripts.
+// The Ansible playbooks section on the /scripts page. It used to be a separate
+// /ansible page, but it is the same kind of thing — "run something, watch the log",
+// so it was merged into Scripts.
 export default function AnsiblePlaybooks() {
   const tu = useTranslations('ui')
   const [playbooks, setPlaybooks] = useState<Playbook[]>([])
@@ -43,7 +43,7 @@ export default function AnsiblePlaybooks() {
   useEffect(() => { load() }, [])
 
   useEffect(() => {
-    // Auto-scroll лога.
+    // Log auto-scroll.
     if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight
   }, [lines])
 

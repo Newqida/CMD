@@ -1,6 +1,6 @@
 'use client'
 
-// Вкладки между родственными разделами, которые в меню собраны в один пункт (Алерты | Логи, Вики | Доки).
+// Tabs between related sections that the menu groups into one item (Alerts | Logs, Wiki | Docs).
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 

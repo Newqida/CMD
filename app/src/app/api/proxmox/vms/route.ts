@@ -3,10 +3,10 @@ import { NextResponse } from 'next/server'
 import { unstable_cache } from 'next/cache'
 import { withMetrics } from '@/lib/metrics'
 
-// Кешируем результат на 30 секунд:
-// - первый запрос -> ~2s (реальный вызов Proxmox API)
-// - последующие в течение 30s -> ~5ms (из памяти)
-// Polling Dashboard каждые 15s = почти всегда hit
+// Cache the result for 30 seconds:
+// - first request -> ~2s (a real Proxmox API call)
+// - the following ones within 30s -> ~5ms (from memory)
+// Dashboard polling every 15s = almost always a hit
 const getCachedProxmoxData = unstable_cache(
   async (node: string) => {
     const [vms, nodes] = await Promise.all([
@@ -15,10 +15,10 @@ const getCachedProxmoxData = unstable_cache(
     ])
     return { vms, nodes }
   },
-  ['proxmox-vms-v1'],     // ключ кеша (меняем версию -> сброс кеша)
+  ['proxmox-vms-v1'],     // cache key (change the version -> cache reset)
   {
     revalidate: 30,
-    tags: ['proxmox'],     // для ручной инвалидации через revalidateTag('proxmox')
+    tags: ['proxmox'],     // for manual invalidation via revalidateTag('proxmox')
   }
 )
 

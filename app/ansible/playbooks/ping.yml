@@ -1,5 +1,5 @@
 # name: Ping all hosts
-# description: Проверка доступности всех хостов из inventory. Безопасно (read-only).
+# description: Checks that every host in the inventory is reachable. Safe (read-only).
 ---
 - name: Ping all hosts
   hosts: all

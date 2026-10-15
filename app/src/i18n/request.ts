@@ -10,9 +10,9 @@ function isLocale(v: string | undefined): v is AppLocale {
   return !!v && (LOCALES as readonly string[]).includes(v)
 }
 
-// Локаль читается из cookie NEXT_LOCALE (ставится LocaleSwitcher в /settings
-// или через server action). Fallback → en. URL остаётся без префикса —
-// у нас single-tenant dashboard где локаль = user preference, не route.
+// The locale is read from the NEXT_LOCALE cookie (set by LocaleSwitcher in /settings
+// or by a server action). Fallback → en. The URL has no prefix —
+// this is a single-tenant dashboard where the locale is a user preference, not a route.
 export default getRequestConfig(async () => {
   const cookieLocale = cookies().get(LOCALE_COOKIE)?.value
   const locale: AppLocale = isLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE

@@ -1,6 +1,6 @@
-// Защита входа от подбора пароля: после MAX_FAILS неудач с одного адреса за WINDOW_MS
-// вход с этого адреса закрыт на LOCK_MS. Счётчики живут в памяти процесса — перезапуск их обнуляет.
-// Адрес берём из заголовков прокси: Cloudflare → цепочка X-Forwarded-For → X-Real-IP.
+// Brute-force protection: after MAX_FAILS failures from one address within WINDOW_MS
+// login from that address is blocked for LOCK_MS. Counters live in process memory — a restart resets them.
+// The address comes from the proxy headers: Cloudflare → the X-Forwarded-For chain → X-Real-IP.
 
 import { logger } from '@/lib/logger'
 
@@ -24,7 +24,7 @@ export function clientIp(headers: Headers): string {
     || 'unknown'
 }
 
-/** сколько секунд ещё закрыт вход с адреса; 0 — открыт */
+/** how many more seconds login from the address is blocked; 0 — open */
 export function lockedFor(ip: string): number {
   const e = store.get(ip)
   if (!e) return 0
@@ -40,7 +40,7 @@ export async function loginFailed(ip: string, username: string): Promise<void> {
   const locked = e.fails.length >= MAX_FAILS
   if (locked) { e.lockedUntil = now + LOCK_MS; e.fails = [] }
   store.set(ip, e)
-  // чистим старые записи, чтобы таблица не росла от сканеров
+  // drop old entries so the table does not grow because of scanners
   if (store.size > 5000) for (const [k, v] of Array.from(store.entries())) if (v.lockedUntil < now && !v.fails.some(t => now - t < WINDOW_MS)) store.delete(k)
   logger.warn({ audit: 'login', ip, username: username.slice(0, 64), locked }, locked ? 'login locked after repeated failures' : 'login failed')
   await new Promise(r => setTimeout(r, FAIL_DELAY_MS))

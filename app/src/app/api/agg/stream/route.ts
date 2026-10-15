@@ -5,13 +5,13 @@ import { logger } from '@/lib/logger'
 import { observeSseOpen, observeSseClose, observeSseRateLimit } from '@/lib/metrics'
 import { snapshot, events, levelOf, type Entry, type Level } from '@/lib/collect/store'
 
-// SSE поток метрик для AggProvider (EventSource('/api/agg/stream')).
-// Источник — in-process store коллекторов (src/lib/collect, бывший aggregator):
-//   event: init   — полный snapshot запрошенного level
-//   event: change — { key, entry } на каждый put() коллектора
-//   : heartbeat   — SSE-комментарий каждые 15s (keep-alive для nginx/Cloudflare)
+// SSE metric stream for AggProvider (EventSource('/api/agg/stream')).
+// Source — the in-process collector store (src/lib/collect):
+//   event: init   — full snapshot of the requested level
+//   event: change — { key, entry } on every collector put()
+//   : heartbeat   — SSE comment every 15s (keep-alive for nginx/Cloudflare)
 //
-// Auth: session-based (NextAuth). Rate limit: max 3 подключения на юзера.
+// Auth: session-based (NextAuth). Rate limit: max 3 connections per user.
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -59,7 +59,7 @@ export async function GET(req: NextRequest) {
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
       const write = (chunk: string) => {
-        try { controller.enqueue(enc.encode(chunk)) } catch { /* поток уже закрыт */ }
+        try { controller.enqueue(enc.encode(chunk)) } catch { /* stream already closed */ }
       }
       const send = (event: string, data: unknown) => write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
 

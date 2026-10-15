@@ -1,7 +1,7 @@
 'use client'
 
-// Оборудование, добавленное вручную: то, что CMD не видит сам (ИБП, роутер, патч-панель, KVM…).
-// Список приходит с сервера; добавление, правка и удаление — через /api/infrastructure/devices (роль editor).
+// Manually added equipment: things CMD cannot see itself (UPS, router, patch panel, KVM…).
+// The list comes from the server; add, edit and delete go through /api/infrastructure/devices (editor role).
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'

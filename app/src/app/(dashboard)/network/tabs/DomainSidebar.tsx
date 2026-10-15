@@ -5,8 +5,8 @@ import { useTranslations } from 'next-intl'
 import { HeartPulse, ListChecks, TrendingUp, Globe, AlertTriangle } from 'lucide-react'
 
 // Domain left sidebar — 3 stacked glass-cards (Health / Total / Traffic Heatmap)
-// + Top countries (собственная карточка ниже, если данные есть).
-// Vertical stacking по прототипу network-examples/domain.
+// + Top countries (a separate card below, if there is data).
+// Vertical stacking.
 
 interface DayStat {
   date: string

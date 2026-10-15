@@ -1,5 +1,5 @@
-// Ссылки на дашборды Grafana. Адрес Grafana — site.json → grafana.url (пусто — ссылки не показываются).
-// uid дашбордов по умолчанию — cmd-<раздел>; свои uid задаются в site.json → grafana.dashboards { раздел: uid }.
+// Links to Grafana dashboards. The Grafana address — site.json → grafana.url (empty — no links).
+// Default dashboard uids are cmd-<section>; your own uids go into site.json → grafana.dashboards { section: uid }.
 export const GRAFANA_DASHBOARDS = {
   overview: 'cmd-overview',
   ipmi: 'cmd-ipmi',

@@ -10,7 +10,7 @@ import WorldMap from './WorldMap'
 // Layout:
 // - Top: 5 Overview metrics (Unique visitors / Requests / Cached % / Data served / Data cached)
 // - Middle: 2-col grid — left sidebar (Health/Total/Heatmap/Countries) + right registry list
-// - Bottom: World map (страны с трафиком)
+// - Bottom: world map (countries with traffic)
 
 export default function DomainTab() {
   const [totalRecords, setTotalRecords] = useState(0)

@@ -1,7 +1,7 @@
 'use client'
 
-// Формы разделов редактора площадки. Каждая получает значение раздела и отдаёт изменённое через onChange;
-// незнакомые поля записи (например, платы и USB-связи сервера) не трогает — они правятся в режиме JSON.
+// Site editor section forms. Each receives the section value and returns the changed one through onChange;
+// unknown record fields (e.g. server cards and USB links) are left alone — edit them in JSON mode.
 
 import { useTranslations } from 'next-intl'
 import { BACKEND_KINDS, DEVICE_KINDS } from '@/lib/site/schema'
@@ -134,7 +134,7 @@ export function CustomTilesForm({ value, onChange }: FormProps<Tile[]>) {
   )
 }
 
-/** Раздел как текст JSON — для полей, которых нет в форме, и разделов без своей формы. */
+/** A section as JSON text — for fields that the form does not have and for sections without a form. */
 export function JsonForm({ text, onChange, error }: { text: string; onChange: (v: string) => void; error: string | null }) {
   return (
     <div>

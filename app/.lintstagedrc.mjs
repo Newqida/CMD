@@ -1,11 +1,11 @@
-// lint-staged config для CMD.
-// Запускается из app/ (там package.json и hooks runtime).
+// lint-staged config for CMD.
+// Runs from app/ (package.json and the hooks runtime live there).
 //
-// Возвращаем функцию: lint-staged по умолчанию подставляет имена
-// staged файлов в конец каждой команды-строки, но `tsc --noEmit` так
-// игнорирует compilerOptions из tsconfig.json. Поэтому tsc запускается
-// без файлов — он сам читает tsconfig.json и проверит весь проект.
-// ESLint наоборот выгодно гонять только на изменённых файлах (быстрее).
+// We return a function: by default lint-staged appends the names of
+// staged files to every command, but then `tsc --noEmit`
+// ignores compilerOptions from tsconfig.json. So tsc runs
+// without files — it reads tsconfig.json itself and checks the whole project.
+// ESLint, on the contrary, is cheaper to run on changed files only.
 export default {
   '*.{ts,tsx}': (files) => [
     `eslint --fix ${files.map((f) => `"${f}"`).join(' ')}`,

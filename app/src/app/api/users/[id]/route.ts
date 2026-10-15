@@ -10,8 +10,8 @@ const ROLES = ['viewer', 'editor', 'admin'] as const
 const LOCALES = ['en', 'ru', 'pl'] as const
 
 // PATCH /api/users/[id]
-// Admin может: role, name, email, locale, password
-// Self может: name, email, locale, password (не role)
+// An admin may change: role, name, email, locale, password
+// Self may change: name, email, locale, password (not role)
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -27,7 +27,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (typeof body.email === 'string') update.email = body.email || null
   if (typeof body.locale === 'string' && LOCALES.includes(body.locale)) update.locale = body.locale
 
-  // Role — только admin, и нельзя понизить последнего admin
+  // Role — admin only, and the last admin cannot be demoted
   if (typeof body.role === 'string' && ROLES.includes(body.role)) {
     if (!isAdmin) return NextResponse.json({ error: 'Cannot change role' }, { status: 403 })
     if (body.role !== 'admin') {
@@ -47,7 +47,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   // Password change
   if (typeof body.newPassword === 'string' && body.newPassword.length >= 8) {
-    // Self должен подтвердить current password. Admin может без.
+    // Self must confirm the current password. An admin does not need to.
     if (isSelf && !isAdmin) {
       if (typeof body.currentPassword !== 'string') {
         return NextResponse.json({ error: 'Current password required' }, { status: 400 })
@@ -73,7 +73,7 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ user: updated })
 }
 
-// DELETE /api/users/[id] — admin, не последний admin
+// DELETE /api/users/[id] — admin, not the last admin
 export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
   const { session, error } = await requireRole('admin')
   if (error) return error

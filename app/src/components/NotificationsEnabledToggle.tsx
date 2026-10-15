@@ -5,9 +5,9 @@ import { useEffect, useState } from 'react'
 import { AlertTriangle, Loader2, Check } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
-// Toggle для settings.notifications AppSetting. Мирроит DemoModeToggle шаблон.
-// После смены — router.refresh() чтобы SSR-рендер /settings перевыполнился
-// и NotificationsSection появилась/скрылась.
+// Toggle for the settings.notifications AppSetting. Mirrors the DemoModeToggle pattern.
+// After a change — router.refresh() so the SSR render of /settings re-runs
+// and NotificationsSection appears/disappears.
 
 export default function NotificationsEnabledToggle() {
   const tu = useTranslations('ui')

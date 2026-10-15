@@ -4,8 +4,8 @@ import { memo } from 'react'
 import { Handle, Position, NodeProps } from 'reactflow'
 import { Server, Cpu, Globe, ShieldCheck, Cog, Circle } from 'lucide-react'
 
-// Каждый VLAN — свой цвет обводки. Соответствует firewall секциям в rc.vlan*.
-// undefined VLAN (main / 0) → нейтральный border.
+// Every VLAN has its own border colour.
+// undefined VLAN (main / 0) → neutral border.
 export const VLAN_STYLE: Record<number, { border: string; dot: string; label: string }> = {
   0:  { border: 'border-text-muted/40',   dot: 'bg-text-muted',   label: 'main' },
   10: { border: 'border-blue-500/60',     dot: 'bg-blue-400',     label: 'monitoring' },
@@ -22,9 +22,9 @@ function statusDot(status?: string | number | boolean | null) {
   return 'bg-yellow-400'
 }
 
-// Live overlay пороги — общие для всех узловых типов:
-//   spike:   CPU >= 80 % (5m avg) → пульсация border-accent, живая точка
-//   probe:   probeUp === false     → красный border override
+// Live overlay thresholds — shared by all node types:
+//   spike:   CPU >= 80 % (5m avg) → pulsing accent border, live dot
+//   probe:   probeUp === false     → red border override
 const CPU_SPIKE = 80
 
 interface LiveState { cpu?: number; probeUp?: boolean | null }

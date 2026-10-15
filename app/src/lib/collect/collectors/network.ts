@@ -1,6 +1,6 @@
-// Коллекторы для вкладок /network (2026-10-11):
-//   slow.security   — fail2ban (jail-ы, настройки, события, нарушители) + файрвол шлюз. Интервал 60s.
-//   normal.netlinks — «кто с кем общается»: трафик по сетям шлюза (интерфейсы шлюз) и по гостям (pve-exporter).
+// Collectors for the /network tabs:
+//   slow.security   — fail2ban (jails, settings, events, offenders) + the gateway firewall.
+//   normal.netlinks — "who talks to whom": traffic per gateway network (gateway interfaces) and per CT/VM (pve-exporter).
 
 import { query, lokiQuery, lokiLogs, type PromInstantResult } from '../prom'
 import { loadInventory, gatewayInstance } from '@/lib/inventory'
@@ -10,7 +10,7 @@ const num = (r: PromInstantResult | undefined): number => {
   return Number.isFinite(v) ? v : 0
 }
 
-// ── Безопасность ─────────────────────────────────────────────────────────
+// ── Security ─────────────────────────────────────────────────────────
 
 export interface Jail {
   jail: string
@@ -29,13 +29,13 @@ export interface SecuritySnapshot {
   fail2ban: {
     up: boolean
     jails: Jail[]
-    events: SecurityEvent[]        // последние, до 12 шт. за 7 дней
-    offenders7d: Offender[]        // топ IP по событиям found/ban за 7 дней
+    events: SecurityEvent[]        // the latest, up to 12 over 7 days
+    offenders7d: Offender[]        // top IPs by found/ban events over 7 days
     bans7d: number
   }
   firewall: {
     last24h: { event: string; count: number }[]   // in / fwd / ban / scan
-    topBanned7d: Offender[]                       // IP из банлиста, которые стучались (DROP-BAN)
+    topBanned7d: Offender[]                       // banlisted IPs that kept knocking (DROP-BAN)
   }
 }
 
@@ -93,22 +93,22 @@ export async function collectSecurity(): Promise<SecuritySnapshot> {
   }
 }
 
-// ── Связи: сети и гости ──────────────────────────────────────────────────
+// ── Links: networks and containers/VMs ──────────────────────────────────────────────────
 
-// интерфейсы шлюза → сети: site.json → gateway.zones (подписи сетей — в UI, здесь только id)
+// gateway interfaces → networks: site.json → gateway.zones (network captions are in the UI, only ids here)
 
 export interface NetGuest { vmid: number; name: string; running: boolean; vlan: number | null; ip: string | null; rxBps: number; txBps: number }
 export interface NetZone {
   zone: string
   vlan: number | null
   device: string
-  rxBps: number          // с точки зрения шлюза: приходит ИЗ этой сети
-  txBps: number          // уходит В эту сеть
+  rxBps: number          // from the gateway's point of view: comes FROM this network
+  txBps: number          // goes TO this network
   guests: NetGuest[]
 }
 export interface NetLinksSnapshot {
   zones: NetZone[]
-  totalBps: number       // сумма rx+tx по всем интерфейсам шлюза / 2 (каждый пакет проходит два интерфейса)
+  totalBps: number       // sum of rx+tx over all gateway interfaces / 2 (every packet crosses two interfaces)
   zerotierBps: number
   conntrack: { entries: number; limit: number } | null
 }
@@ -136,7 +136,7 @@ export async function collectNetLinks(): Promise<NetLinksSnapshot> {
     return {
       vmid, name: r.metric.name ?? String(vmid), running: upBy.get(r.metric.id) === 1,
       vlan: nd?.vlan ?? null, ip: nd?.ip ?? null,
-      // pve считает с точки зрения гостя: receive = гость получил
+      // pve counts from the CT/VM's point of view: receive = the CT/VM received
       rxBps: gRx.get(r.metric.id) ?? 0, txBps: gTx.get(r.metric.id) ?? 0,
     }
   })

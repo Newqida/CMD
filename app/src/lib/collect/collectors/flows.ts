@@ -1,7 +1,7 @@
-// normal.flows — «кто → кому → на какой порт» через шлюз шлюз.
-// Источник: flow-exporter на шлюз (conntrack → textfile node_exporter), метрики homelab_flow_*.
-// Видно только то, что идёт через шлюз: между сетями, в интернет и к самому шлюз.
-// Внешние адреса свёрнуты в "internet" (кто именно — в Loki gw_nginx).
+// normal.flows — "who → whom → which port" through the gateway.
+// Source: flow-exporter on the gateway (conntrack → node_exporter textfile), metrics homelab_flow_*.
+// Only what passes the gateway is visible: between networks, to the internet and to the gateway itself.
+// External addresses are folded into "internet" (who exactly — in Loki gw_nginx).
 
 import { query, type PromInstantResult } from '../prom'
 import { loadInventory, ipInCidr, type Inventory } from '@/lib/inventory'
@@ -9,32 +9,32 @@ import { loadInventory, ipInCidr, type Inventory } from '@/lib/inventory'
 export type EndpointKind = 'guest' | 'gateway' | 'host' | 'device' | 'lan' | 'zerotier' | 'internet'
 
 export interface Endpoint {
-  id: string             // IP или "internet"
+  id: string             // IP or "internet"
   kind: EndpointKind
-  name: string           // имя гостя / устройства; для lan/zerotier — сам IP
+  name: string           // CT/VM / device name; for lan/zerotier — the IP itself
   vmid: number | null
-  vlan: number | null    // null — основная LAN или не применимо
+  vlan: number | null    // null — the main LAN or not applicable
 }
 
 export interface Flow {
   src: string
   dst: string
-  dport: string          // номер, "high" (эфемерный) или "-" (icmp)
+  dport: string          // number, "high" (ephemeral) or "-" (icmp)
   proto: string
   outBps: number         // src → dst
-  inBps: number          // ответ dst → src
+  inBps: number          // reply dst → src
   conns: number
 }
 
 export interface FlowsSnapshot {
   up: boolean
-  flows: Flow[]                          // активные, по убыванию трафика (до 80)
+  flows: Flow[]                          // active, by traffic descending (up to 80)
   endpoints: Record<string, Endpoint>
   totalBps: number
   conntrackEntries: number | null
 }
 
-// Кто есть кто по адресу — из описания площадки (inventory.json + site.json), в коде адресов нет.
+// Who is who by address — from the site description (inventory.json + site.json), no addresses in the code.
 function vlanOf(ip: string, inv: Inventory): number | null {
   const v = inv.vlans.find((x) => x.id !== 0 && ipInCidr(ip, x.subnet))
   return v ? v.id : null
@@ -67,7 +67,7 @@ export async function collectFlows(): Promise<FlowsSnapshot> {
     query('homelab_flow_exporter_up'),
     query('homelab_flow_conntrack_entries'),
   ])
-  if (up.length === 0) throw new Error('flow-exporter: no homelab_flow_* metrics (flow-exporter.service на шлюзе?)')
+  if (up.length === 0) throw new Error('flow-exporter: no homelab_flow_* metrics (is flow-exporter.service running on the gateway?)')
 
   const key = (m: Record<string, string>) => `${m.src}|${m.dst}|${m.dport}|${m.proto}`
   const map = new Map<string, Flow>()

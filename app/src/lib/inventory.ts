@@ -2,35 +2,35 @@ import fs from 'fs'
 import path from 'path'
 import type { RackEntry } from '@/lib/devices'
 
-// Инвентарь площадки — single source of truth для non-secret конфигурации.
-// Файл монтируется в контейнер как volume (`/inventory.json` внутри cc-app,
-// см. docker-compose.yml). Если файла нет — используем встроенные defaults
-// (текущая pve-топология), чтобы CI билд не падал.
+// Site inventory — the single source of truth for non-secret configuration.
+// The file is mounted into the container as a volume (`/inventory.json` inside cc-app,
+// see docker-compose.yml). Without the file built-in defaults are used
+// so the CI build does not fail.
 //
-// Vision: [[cmd-portable-deploy-vision]] — bootstrap CMD на новом сервере
-// через один config. Для новой инфраструктуры достаточно поменять inventory.json,
-// код не трогать.
+// Goal: bootstrap CMD on a new server
+// with configuration only. For a new infrastructure you change inventory.json / site.json,
+// not the code.
 //
-// Что живёт в inventory:
+// What lives in the inventory:
 //   - host: physical server metadata + prometheus instance label
-//   - prometheus.url — endpoint (override через PROMETHEUS_URL env всё ещё работает)
-//   - external: Cloudflare / ZeroTier / iDRAC → hardcoded ноды на карте
-//   - power.blockedVmids: gateway + self-host, где power actions запрещены
+//   - prometheus.url — endpoint (the PROMETHEUS_URL env override still works)
+//   - external: Cloudflare / ZeroTier / BMC
+//   - power.blockedVmids: gateway + self-host, where power actions are forbidden
 //
-// НЕ в inventory (остаются в env):
-//   - PROXMOX_HOST/TOKEN — секреты
+// NOT in the inventory (they stay in env):
+//   - PROXMOX_HOST/TOKEN — secrets
 //   - ADMIN_USERNAME/PASSWORD — auth
 //   - DATABASE_URL — infra secret
 //   - NEXTAUTH_SECRET — secret
 
 export interface HostInventory {
   name:               string   // Proxmox node name, e.g. "pve"
-  displayName:        string   // человекочитаемое, e.g. "сервер · pve"
+  displayName:        string   // human-readable
   ip:                 string
   cpuModel:           string
   ram:                string
   pveVer:             string
-  prometheusInstance: string   // как назван host в prometheus scrape targets
+  prometheusInstance: string   // how the host is named in the Prometheus scrape targets
 }
 
 export interface PrometheusInventory {
@@ -48,14 +48,14 @@ export interface ExternalInventory {
 }
 
 export interface PowerInventory {
-  /** VMID, для которых power actions заблокированы: gateway (SPOF) и self-host cc-app. */
+  /** VMIDs for which power actions are blocked: the gateway (single point of failure) and the cc-app host itself. */
   blockedVmids: number[]
 }
 
-// Одна нода топологии (CT/VM). Заполняется автоматически `scripts/audit.sh`
-// из Proxmox API (tag=VLAN, ip из net0.config). domain/instance — overlay,
-// который Proxmox не отдаёт: домен из Cloudflare/nginx, instance — label
-// в Prometheus scrape (обычно `ct{vmid}-{name}`).
+// One topology node (CT/VM). Filled automatically by `scripts/audit.sh`
+// from the Proxmox API (tag=VLAN, ip from net0.config). domain/instance — an overlay
+// Proxmox does not provide: the domain from Cloudflare/nginx, instance — the label
+// in the Prometheus scrape (usually `ct{vmid}-{name}`).
 export interface NodeInventory {
   vmid:      number
   name:      string
@@ -73,15 +73,15 @@ export interface VlanInventory {
   subnet: string
 }
 
-// ── Описание площадки (site.json, заполняется руками; шаблон — site.example.json) ──────────────
-// Всё, что привязано к конкретной лаборатории: шлюз, сетевые устройства, публичные сайты, имена портов.
-// В коде этих значений быть не должно — при переносе CMD на другое железо меняется только site.json.
+// ── Site description (site.json, filled in by hand; template — site.example.json) ──────────────
+// Everything tied to a particular site: gateway, network devices, public sites, port names.
+// These values must not be in the code — moving CMD to other hardware only changes site.json.
 
 export interface GatewayInventory {
-  vmid:    number                 // гость-шлюз (0 — шлюза-гостя нет)
-  ips:     string[]               // адреса шлюза во всех сетях
-  sshHost: string                 // user@ip для вкладки Firewall (forced-command ключ)
-  zones:   { device: string; zone: string; vlan: number | null }[]   // интерфейс шлюза → сеть
+  vmid:    number                 // the gateway CT/VM (0 — the gateway is not a CT/VM)
+  ips:     string[]               // gateway addresses in all networks
+  sshHost: string                 // user@ip for the Firewall tab (forced-command key)
+  zones:   { device: string; zone: string; vlan: number | null }[]   // gateway interface → network
 }
 
 export type DeviceKind = 'router' | 'ap' | 'switch' | 'bmc' | 'server' | 'gateway' | 'pc' | 'other'
@@ -90,7 +90,7 @@ export interface DeviceInventory {
   kind:  DeviceKind
   name:  string
   ip?:   string
-  macs?: string[]                 // по ним порты свитча подписываются именем устройства
+  macs?: string[]                 // switch ports are labelled with the device name by these
 }
 
 export interface ServiceInventory {
@@ -100,10 +100,10 @@ export interface ServiceInventory {
     | { kind: 'guest'; vmid: number; port: number }
     | { kind: 'host'; port: number }
     | { kind: 'static' }
-    | { kind: 'unknown' }   // домен найден в DNS или в журнале nginx, но в site.json не описан
+    | { kind: 'unknown' }   // the domain was found in DNS or the nginx log but is not described in site.json
 }
 
-/** Своя плитка: значение первого ряда запроса; warn/bad — пороги, от которых число желтеет и краснеет. */
+/** A custom tile: the value of the first series of the query; warn/bad — thresholds where the number turns yellow and red. */
 export interface CustomTile { title: string; query: string; unit?: string; warn?: number; bad?: number; decimals?: number }
 
 export interface StackInventory { prometheusVmid?: number; grafanaVmid?: number; cmdVmid?: number }
@@ -116,36 +116,36 @@ export interface Inventory {
   alertmanager: AlertmanagerInventory
   external:     ExternalInventory
   power:        PowerInventory
-  /** Топология — авто-генерится `scripts/audit.sh`. Единый источник vlan/ip/
-   *  instance для карты и overview (раньше дублировалось хардкодом в TSX). */
+  /** Topology — generated by `scripts/audit.sh`. The single source of vlan/ip/
+   *  instance for the map and overview. */
   nodes:        NodeInventory[]
   vlans:        VlanInventory[]
   gateway:      GatewayInventory
   devices:      DeviceInventory[]
   services:     ServiceInventory[]
-  /** порт → имя сервиса, дополняет общий список из lib/ports.ts */
+  /** port → service name, complements the shared list in lib/ports.ts */
   portNames:    Record<string, string>
   stack:        StackInventory
-  /** модули: какие источники данных есть на площадке. Нет ключа = включён. См. MODULES ниже. */
+  /** modules: which data sources exist on the site. No key = enabled. See MODULES below. */
   modules:      Record<string, boolean>
-  /** устройства на схеме железа и их шаблоны (lib/devices.ts) */
+  /** devices on the hardware diagram and their templates (lib/devices.ts) */
   rack:         RackEntry[]
   loki:         { url: string }
-  /** свои плитки на Dashboard: запрос PromQL → число (правятся в редакторе площадки) */
+  /** custom Dashboard tiles: PromQL query → number (edited in the site editor) */
   customTiles?: CustomTile[]
-  /** Grafana: адрес для ссылок «подробно»; пусто — ссылки не показываются */
-  /** адрес Grafana и, если у дашбордов свои uid, — { раздел: uid } (по умолчанию cmd-<раздел>) */
+  /** Grafana: the address for "details" links; empty — no links */
+  /** Grafana address and, if your dashboards have their own uids, { section: uid } (default cmd-<section>) */
   grafana:      { url: string; dashboards?: Record<string, string> }
-  /** цели Prometheus, которые выключены намеренно (не считать сбоем) */
+  /** Prometheus targets that are switched off on purpose (not a failure) */
   expectedDown: string[]
-  /** Стартовая раскладка карты (percent 0..100), keyed by nodeId
-   *  ('lxc:110', 'host:pve', 'vlan:10', ...). Пользовательский drag
-   *  сохраняется в БД (NodePosition) и переопределяет это. */
+  /** Initial map layout (percent 0..100), keyed by nodeId
+   *  ('lxc:110', 'host:pve', 'vlan:10', ...). The user's drag
+   *  is stored in the database (NodePosition) and overrides this. */
   positions:    Record<string, Pos>
 }
 
-// Значения по умолчанию — пустые: всё про конкретную площадку приходит из inventory.json (scripts/audit.sh)
-// и site.json. Адрес узла Proxmox при отсутствии файлов берётся из переменных окружения.
+// Defaults are empty: everything about a site comes from inventory.json (scripts/audit.sh)
+// and site.json. Without the files the Proxmox node address comes from environment variables.
 const DEFAULT_INVENTORY: Inventory = {
   host: {
     name:               process.env.PROXMOX_NODE ?? '',
@@ -179,11 +179,11 @@ const DEFAULT_INVENTORY: Inventory = {
   positions: {},
 }
 
-// Ищем в этом порядке (первый найденный побеждает):
-//   1. $INVENTORY_PATH (для тестов)
+// Search order (the first one found wins):
+//   1. $INVENTORY_PATH (for tests)
 //   2. /inventory.json (docker volume mount)
-//   3. /opt/command-center/inventory.json (host path в проекте)
-//   4. process.cwd()/inventory.json (dev — рядом с package.json)
+//   3. /opt/command-center/inventory.json (host path in the project)
+//   4. process.cwd()/inventory.json (dev — next to package.json)
 function candidatePaths(): string[] {
   const paths: string[] = []
   if (process.env.INVENTORY_PATH) paths.push(process.env.INVENTORY_PATH)
@@ -193,8 +193,8 @@ function candidatePaths(): string[] {
   return paths
 }
 
-// site.json — ручное описание площадки, накладывается поверх inventory.json (тот перегенерируется scripts/audit.sh).
-// Ищем: $SITE_PATH → /site.json (docker volume) → /opt/command-center/site.json → ./site.json
+// site.json — the manual site description, applied on top of inventory.json (which scripts/audit.sh regenerates).
+// Search: $SITE_PATH → /site.json (docker volume) → /opt/command-center/site.json → ./site.json
 function applySite(inv: Inventory): Inventory {
   const paths = [process.env.SITE_PATH, '/site.json', '/opt/command-center/site.json', path.join(process.cwd(), 'site.json')]
   for (const p of paths) {
@@ -204,7 +204,7 @@ function applySite(inv: Inventory): Inventory {
       const site = JSON.parse(fs.readFileSync(p, 'utf-8')) as Record<string, unknown>
       const out = { ...inv } as unknown as Record<string, unknown>
       for (const [k, v] of Object.entries(site)) {
-        if (k.startsWith('_')) continue                       // _comment и т.п.
+        if (k.startsWith('_')) continue                       // _comment etc.
         const cur = out[k]
         out[k] = v && typeof v === 'object' && !Array.isArray(v) && cur && typeof cur === 'object' && !Array.isArray(cur)
           ? { ...(cur as object), ...(v as object) }
@@ -216,28 +216,28 @@ function applySite(inv: Inventory): Inventory {
   return applyOverrides(inv)
 }
 
-// Правки, сделанные в редакторе площадки (lib/site/store.ts кладёт их в память процесса): раздел заменяется целиком.
+// Edits made in the site editor (lib/site/store.ts keeps them in process memory): a section is replaced as a whole.
 const SITE_G = globalThis as unknown as { __cmdSiteOverrides?: Record<string, unknown>; __cmdSiteVersion?: number }
 function applyOverrides(inv: Inventory): Inventory {
   const ov = SITE_G.__cmdSiteOverrides
   return ov && Object.keys(ov).length ? ({ ...inv, ...ov } as Inventory) : inv
 }
 
-// Модули — что есть на площадке. Выключенный модуль: его коллектор не опрашивается, блоки в интерфейсе скрыты.
-//   ipmi       — BMC сервера через ipmi_exporter (вентиляторы, БП, температура, мощность)
-//   smart      — smartctl_exporter (здоровье дисков)
-//   enclosure  — дисковая полка и бэкплейн сервера (hw-textfile.py: SES, SAS-линии)
-//   switch     — управляемый свитч по SNMP (sw-textfile.py)
-//   flows      — «кто → кому → порт» (flow-exporter.py на шлюзе, conntrack)
-//   gateway    — шлюз: nginx-exporter, логи nginx в Loki, трафик по сетям
-//   security   — fail2ban_exporter + журнал файрвола в Loki
-//   probes     — blackbox_exporter (доступность, SSL)
-//   cloudflare — DNS и аналитика Cloudflare (вкладка Domain)
-//   zerotier   — вкладка VPN
+// Modules — what exists on the site. A disabled module: its collector is not polled, its UI blocks are hidden.
+//   ipmi       — the server BMC through ipmi_exporter (fans, PSUs, temperature, power)
+//   smart      — smartctl_exporter (disk health)
+//   enclosure  — the disk shelf and the server backplane (hw-textfile.py: SES, SAS lanes)
+//   switch     — a managed switch over SNMP (sw-textfile.py)
+//   flows      — "who → whom → port" (flow-exporter.py on the gateway, conntrack)
+//   gateway    — the gateway: nginx-exporter, nginx logs in Loki, traffic per network
+//   security   — fail2ban_exporter + the firewall log in Loki
+//   probes     — blackbox_exporter (availability, SSL)
+//   cloudflare — Cloudflare DNS and analytics (Domain tab)
+//   zerotier   — the VPN tab
 export const MODULES = ['ipmi', 'smart', 'enclosure', 'switch', 'flows', 'gateway', 'security', 'probes', 'cloudflare', 'zerotier'] as const
 export type ModuleName = (typeof MODULES)[number]
-/** Задан ли адрес Prometheus (переменная окружения или конфиг). Без него работает только то, что берётся из Proxmox. */
-/** Вход в Prometheus (basic auth), если он закрыт паролем: PROMETHEUS_USER + PROMETHEUS_PASSWORD в .env. */
+/** Is the Prometheus address set (environment or config). Without it only what comes from Proxmox works. */
+/** Prometheus login (basic auth), if it requires a password: PROMETHEUS_USER + PROMETHEUS_PASSWORD in .env. */
 export function prometheusAuth(): { username: string; password: string } | undefined {
   const username = process.env.PROMETHEUS_USER, password = process.env.PROMETHEUS_PASSWORD
   return username && password ? { username, password } : undefined
@@ -251,23 +251,23 @@ export function moduleOn(name: ModuleName, inv: Pick<Inventory, 'modules'> = loa
   return inv.modules?.[name] !== false
 }
 
-/** Метка instance у node_exporter сервера Proxmox. */
+/** node_exporter instance label of the Proxmox server. */
 export function hostInstance(inv: Inventory = loadInventory()): string {
   return process.env.HOST_TEMPS_HOST || inv.host.prometheusInstance || inv.rack.find((r) => r.metrics?.instance)?.metrics?.instance || ''
 }
 
-/** Метка instance у node_exporter гостя-шлюза (из inventory.json → nodes[].instance). */
+/** node_exporter instance label of the gateway CT/VM (from inventory.json → nodes[].instance). */
 export function gatewayInstance(inv: Inventory = loadInventory()): string {
   return inv.nodes.find((n) => n.vmid === inv.gateway.vmid)?.instance ?? ''
 }
 
-/** Селектор основного пула ZFS для PromQL: заданный в rack[].pool либо «любой, кроме системного». */
+/** Selector of the main ZFS pool for PromQL: the one set in rack[].pool or "any except the system pool". */
 export function poolSelector(inv: Inventory = loadInventory()): string {
   const pool = inv.rack.find((r) => r.pool)?.pool
   return pool ? `zpool="${pool}"` : 'zpool!="rpool"'
 }
 
-/** ip входит в сеть cidr (IPv4). */
+/** the ip belongs to the cidr network (IPv4). */
 export function ipInCidr(ip: string, cidr: string): boolean {
   const [net, bitsRaw] = cidr.split('/')
   const bits = Number(bitsRaw ?? 32)
@@ -282,8 +282,8 @@ let cachedAt = 0
 let cachedVersion = -1
 const CACHE_TTL_MS = 30_000
 
-// Читаем один раз с TTL. Изменения inventory.json подхватятся через 30s без
-// рестарта — для hot-swap host в dev. В prod perf-cost минимален (1 fs read/30s).
+// Read once with a TTL. Changes to inventory.json are picked up within 30s without
+// a restart. The cost is minimal (1 fs read per 30s).
 export function loadInventory(): Inventory {
   const now = Date.now()
   const version = SITE_G.__cmdSiteVersion ?? 0
@@ -295,7 +295,7 @@ export function loadInventory(): Inventory {
       if (!fs.existsSync(p)) continue
       const raw = fs.readFileSync(p, 'utf-8')
       const parsed = JSON.parse(raw) as Partial<Inventory>
-      // Deep-merge с defaults чтобы missing поля не ломали код.
+      // Deep merge with the defaults so missing fields do not break the code.
       cached = {
         host:         { ...DEFAULT_INVENTORY.host,         ...(parsed.host ?? {}) },
         prometheus:   { ...DEFAULT_INVENTORY.prometheus,   ...(parsed.prometheus ?? {}) },

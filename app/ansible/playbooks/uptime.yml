@@ -1,5 +1,5 @@
 # name: Show uptime + kernel
-# description: Собирает uptime и kernel version с каждого хоста. Read-only.
+# description: Collects uptime and kernel version from every host. Read-only.
 ---
 - name: Show uptime + kernel
   hosts: all

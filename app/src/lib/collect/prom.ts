@@ -1,5 +1,5 @@
-// Prometheus + Loki клиенты для коллекторов (порт aggregator clients/prometheus.ts).
-// URL: env PROMETHEUS_URL / LOKI_URL, иначе inventory (prometheus.url) / Prometheus:3100.
+// Prometheus + Loki clients for the collectors.
+// URL: env PROMETHEUS_URL / LOKI_URL, otherwise inventory (prometheus.url / loki.url).
 
 import axios, { type AxiosInstance } from 'axios'
 import { loadInventory, prometheusAuth } from '@/lib/inventory'
@@ -57,14 +57,14 @@ export async function queryRange(promql: string, start: number, end: number, ste
   }
 }
 
-// Первое значение instant-запроса или 0 (пустой результат / NaN).
+// The first value of an instant query or 0 (empty result / NaN).
 export async function scalar(promql: string): Promise<number> {
   const rows = await query(promql)
   const v = Number(rows[0]?.value[1])
   return Number.isFinite(v) ? v : 0
 }
 
-// ---- Loki (Prometheus:3100) — логи шлюза шлюз (gw_nginx / gw_firewall / gw_fail2ban) ----
+// ---- Loki — gateway logs (gw_nginx / gw_firewall / gw_fail2ban) ----
 
 let lokiHttp: AxiosInstance | null = null
 function loki(): AxiosInstance {
@@ -74,7 +74,7 @@ function loki(): AxiosInstance {
   return lokiHttp
 }
 
-// Instant-запрос LogQL (метрический: sum by (...) (count_over_time(...))).
+// LogQL instant query (a metric one: sum by (...) (count_over_time(...))).
 export async function lokiQuery(logql: string): Promise<PromInstantResult[]> {
   const res = await loki().get('/loki/api/v1/query', { params: { query: logql } })
   if (res.data?.status !== 'success') {
@@ -86,10 +86,10 @@ export async function lokiQuery(logql: string): Promise<PromInstantResult[]> {
 export interface LokiLogLine {
   ts: number                        // unix ms
   line: string
-  labels: Record<string, string>    // метки потока + structured metadata (ip, country, org…)
+  labels: Record<string, string>    // stream labels + structured metadata (ip, country, org…)
 }
 
-// Последние строки лога (log query, новые первыми). sinceSec — глубина поиска.
+// The latest log lines (log query, newest first). sinceSec — search depth.
 export async function lokiLogs(logql: string, limit = 20, sinceSec = 7 * 86400): Promise<LokiLogLine[]> {
   const end = Date.now() * 1e6
   const start = end - sinceSec * 1e9

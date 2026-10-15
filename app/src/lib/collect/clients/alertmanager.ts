@@ -1,4 +1,4 @@
-// Порт из aggregator (clients/alertmanager.ts) — aggregator выведен, агрегатор живёт внутри cc-app (2026-10-05).
+// Alertmanager client for the collectors.
 import axios from 'axios';
 import { loadInventory, prometheusAuth } from '@/lib/inventory';
 

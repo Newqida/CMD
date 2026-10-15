@@ -2,8 +2,8 @@
 
 import { Highlight, themes, type Language } from 'prism-react-renderer'
 
-// Тонкая обёртка над prism-react-renderer. VS Dark Plus как база + свои
-// оверрайды через token classes ниже, чтобы совпадало с nghtown палитрой.
+// A thin wrapper over prism-react-renderer. VS Dark Plus as the base + our own
+// overrides through the token classes below.
 
 const LANG_MAP: Record<string, Language> = {
   bash:   'bash',
@@ -22,7 +22,7 @@ const LANG_MAP: Record<string, Language> = {
 interface Props {
   code:      string
   language:  string
-  maxHeight?: string   // px или tailwind size (e.g. "12rem"). По умолч. 192px как раньше.
+  maxHeight?: string   // px or a tailwind size (e.g. "12rem"). Default 192px.
 }
 
 export default function CodeBlock({ code, language, maxHeight = '12rem' }: Props) {

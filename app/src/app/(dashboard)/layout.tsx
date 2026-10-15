@@ -3,12 +3,12 @@ import TopNav from '@/components/layout/TopNav'
 import DemoModeBanner from '@/components/DemoModeBanner'
 import AutoRefresh from '@/components/AutoRefresh'
 
-// Sidebar + TopNav оба в DOM, видимость управляется CSS через `data-preset`
-// атрибут на <html>:
-//   data-preset="main"  → sidebar видим, TopNav скрыт (default)
-//   data-preset="japan" → sidebar скрыт, TopNav видим, оформление «бумага и тушь»
-// Селекторы в globals.css. Это позволяет менять preset без reload и без
-// hydration mismatch (обе структуры уже отрендерены сервером).
+// Sidebar and TopNav are both in the DOM; visibility is controlled by CSS via the `data-preset`
+// attribute on <html>:
+//   data-preset="main"  → sidebar visible, TopNav hidden (default)
+//   data-preset="japan" → sidebar hidden, TopNav visible, "paper and ink" look
+// Selectors are in globals.css. This switches the preset without a reload and without
+// a hydration mismatch (both structures are already rendered by the server).
 export default function DashboardLayout({
   children,
 }: {

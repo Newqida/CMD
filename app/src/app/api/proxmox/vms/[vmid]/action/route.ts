@@ -8,8 +8,8 @@ import { logger } from '@/lib/logger'
 export const dynamic = 'force-dynamic'
 
 const ALLOWED_ACTIONS: PowerAction[] = ['start', 'shutdown', 'reboot']
-// 100 = SPOF gateway (сеть/DNS всего кластера). 140 = сам CMD — self-shutdown
-// убьёт этот запрос до ответа и Docker не сможет корректно завершиться.
+// Power actions are blocked for power.blockedVmids: the gateway (network/DNS for everything) and CMD itself —
+// a self-shutdown would kill this request before the answer and Docker could not stop cleanly.
 const BLOCKED_VMIDS = [100, 140]
 
 export async function POST(

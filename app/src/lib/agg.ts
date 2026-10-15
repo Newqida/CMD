@@ -1,6 +1,6 @@
-// Типы snapshot'а метрик + pick(). Импортируется и клиентскими компонентами —
-// поэтому здесь НЕТ серверного кода. Данные собирают коллекторы внутри cc-app
-// (src/lib/collect, бывший aggregator aggregator), отдают /api/agg/* и SSE /api/agg/stream.
+// Metric snapshot types + pick(). Also imported by client components —
+// so there is NO server code here. Data is collected by the collectors inside cc-app
+// (src/lib/collect) and served by /api/agg/* and the SSE /api/agg/stream.
 
 export type Level = 'fast' | 'normal' | 'ipmi' | 'slow' | 'all'
 
@@ -16,7 +16,7 @@ export interface AggSnapshot {
   entries: Record<string, AggEntry | undefined>
 }
 
-// Convenience: типизированный доступ к конкретному storeKey.
+// Convenience: typed access to a specific storeKey.
 export function pick<T>(snap: AggSnapshot, key: string): AggEntry<T> | undefined {
   return snap.entries[key] as AggEntry<T> | undefined
 }

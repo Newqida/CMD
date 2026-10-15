@@ -1,19 +1,19 @@
-// Порт из aggregator (diskIoHistory.ts) — aggregator выведен, агрегатор живёт внутри cc-app (2026-10-05).
+// Disk I/O history for the Dashboard chart.
 import { hostInstance } from '@/lib/inventory'
 import { queryRange } from './prom';
 
-// Disk I/O history — read+write rates для двух логических групп:
-//   - sda:    Proxmox rootfs disk (446.6G, содержит /, /mnt/data через LVM, /boot/efi, swap)
-//   - pool:   pool (ZFS raidz1) = sum по sd[b-j] (6 HDD + 2 SLOG SSD + 1 L2ARC)
+// Disk I/O history — read+write rates for two logical groups:
+//   - sda:    the system disk (the RAID virtual disk with the Proxmox root file system)
+//   - pool:   the ZFS pool = sum over its disks (sd[b-j])
 //
-// Возвращает {ts, "sda:disk:read": bps, "sda:disk:write": bps, "pool:disk:read": ..., ...}
-// в том же формате что zfsVdevHistory (role:vdev:direction) — чтобы recharts + SubChart
-// в CMD переиспользовались без переделки.
+// Returns {ts, "sda:disk:read": bps, "sda:disk:write": bps, "pool:disk:read": ..., ...}
+// in the same format as zfsVdevHistory (role:vdev:direction) — so recharts + SubChart
+// can be reused without changes.
 
 export type DiskIoRange = '30s' | '1m' | '5m' | '15m' | '1h' | '1d' | '7d';
 export type DiskIoMetric = 'bytes' | 'iops';
 
-// Prometheus опрашивает узлы раз в 10 с → окно rate() не короче 30 с.
+// Prometheus scrapes nodes every 10 s → the rate() window is at least 30 s.
 const RANGES: Record<DiskIoRange, { seconds: number; step: number }> = {
   '30s': { seconds: 30,              step: 5 },
   '1m':  { seconds: 60,              step: 5 },
@@ -24,9 +24,9 @@ const RANGES: Record<DiskIoRange, { seconds: number; step: number }> = {
   '7d':  { seconds: 7 * 24 * 3600,   step: 30 * 60 },
 };
 
-// PromQL шаблоны. `%s` — rate window (2×step).
-// sda: одиночное устройство, отдельная series
-// pool: sum по всем ZFS-дискам (sd[b-j] — Backups pool + special + slog + cache)
+// PromQL templates. `%s` — rate window (2×step).
+// sda: a single device, its own series
+// pool: sum over all ZFS disks (sd[b-j] — data, special, slog and cache)
 const HOST_INSTANCE = hostInstance();
 const POOL_DEVICES_RE = 'sd[b-j]';
 
@@ -52,7 +52,7 @@ interface CacheEntry {
   data: { data: Row[]; series: string[]; range: DiskIoRange; metric: DiskIoMetric };
 }
 
-// TTL per-range: короткие окна должны обновляться быстро.
+// TTL per range: short windows must refresh quickly.
 const CACHE_TTL_MS: Record<DiskIoRange, number> = { '30s': 5_000, '1m': 5_000, '5m': 5_000, '15m': 10_000, '1h': 30_000, '1d': 30_000, '7d': 30_000 };
 const cache = new Map<string, CacheEntry>();
 
@@ -84,7 +84,7 @@ export async function fetchDiskIoHistory(range: DiskIoRange, metric: DiskIoMetri
 
   const byTs = new Map<number, Row>();
   const pushSeries = (series: typeof sdaR, seriesKey: string) => {
-    // Каждый запрос возвращает 0 или 1 series — берём первую если есть.
+    // Every query returns 0 or 1 series — take the first if any.
     const s = series[0];
     if (!s) return;
     for (const [ts, v] of s.values) {
@@ -94,7 +94,7 @@ export async function fetchDiskIoHistory(range: DiskIoRange, metric: DiskIoMetri
     }
   };
 
-  // role:vdev:direction — format совместим с SubChart в CMD.
+  // role:vdev:direction — format compatible with SubChart.
   pushSeries(sdaR,  'sda:disk:read');
   pushSeries(sdaW,  'sda:disk:write');
   pushSeries(poolR, 'pool:disk:read');

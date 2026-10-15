@@ -5,21 +5,21 @@ import { join } from 'path'
 import { logger } from '@/lib/logger'
 import { upsertInfraArticle } from '@/lib/wikiSync'
 
-// /api/sync/snapshot — принимает JSON snapshot от collect-full-info-v3.sh.
+// /api/sync/snapshot — receives a JSON snapshot from the host script.
 //
 // Storage layout (persistent bind mount /backups/snapshots):
-//   <hostname>.json                                — always latest snapshot (для быстрого read)
-//   history/<hostname>/YYYY-MM-DDTHH-MM-SSZ.json   — timestamped, для history/diff
+//   <hostname>.json                                — always the latest snapshot (for fast reads)
+//   history/<hostname>/YYYY-MM-DDTHH-MM-SSZ.json   — timestamped, for history/diff
 //
-// Rotation: держим последние `HISTORY_KEEP` (default 24 = сутки при hourly таймере)
-// на хост, старые удаляем. Full snapshot ~15KB — 24 файла = ~360KB на хост.
+// Rotation: keep the last `HISTORY_KEEP` (default 24 = one day with an hourly timer)
+// per host, older ones are deleted. A full snapshot is ~15KB — 24 files = ~360KB per host.
 //
 // POST — Bearer token auth (CMD_SYNC_TOKEN).
-// GET  — public read. Три режима:
-//   /api/sync/snapshot                    — список хостов + сводка
+// GET  — public read. Three modes:
+//   /api/sync/snapshot                    — host list + summary
 //   /api/sync/snapshot?host=X             — latest snapshot for host
-//   /api/sync/snapshot?host=X&history=1   — список исторических snapshots (name+ts)
-//   /api/sync/snapshot?host=X&at=<ts>     — конкретный historical snapshot по timestamp
+//   /api/sync/snapshot?host=X&history=1   — list of historical snapshots (name+ts)
+//   /api/sync/snapshot?host=X&at=<ts>     — a specific historical snapshot by timestamp
 
 export const dynamic = 'force-dynamic'
 
@@ -43,8 +43,8 @@ function sanitizeHostname(h: string): string | null {
 }
 
 function sanitizeTs(ts: string): string | null {
-  // ISO с/без TZ. Разрешаем цифры + T + Z + `+`/`-` + `:` + `.` (миллисекунды).
-  // Раньше не было `+` — timestamps с TZ offset `+02:00` отклонялись.
+  // ISO with/without TZ. Allowed: digits + T + Z + `+`/`-` + `:` + `.` (milliseconds).
+  // `+` used to be missing — timestamps with a TZ offset `+02:00` were rejected.
   if (!ts || ts.length > 40) return null
   if (!/^[0-9TZ:.+\-]+$/.test(ts)) return null
   return ts
@@ -64,21 +64,21 @@ async function ensureDirs(hostname: string) {
   await mkdir(join(SNAPSHOTS_DIR, 'history', hostname), { recursive: true })
 }
 
-// tsToFileName: ISO → безопасное имя файла (`:` заменяются на `-`)
+// tsToFileName: ISO → safe file name (`:` replaced with `-`)
 function tsToFileName(iso: string): string {
   return iso.replace(/:/g, '-') + '.json'
 }
-// fileNameToTs: обратно. Работает с обоими форматами:
+// fileNameToTs: the reverse. Works with both formats:
 //   - UTC:    `2026-07-09T18-20-54Z.json`         → `2026-07-09T18:20:54Z`
 //   - TZ:    `2026-07-09T22-20-54+02-00.json`     → `2026-07-09T22:20:54+02:00`
-// Раньше матчил только `Z`-суффикс — TZ-варианты возвращались с дефисами
-// и `new Date(...)` давал Invalid Date в UI selector'ах.
+// It used to match only the `Z` suffix — TZ variants came back with dashes
+// and `new Date(...)` gave Invalid Date in the UI selectors.
 function fileNameToTs(name: string): string {
   const noExt = name.replace(/\.json$/, '')
   return noExt.replace(
     /T(\d{2})-(\d{2})-(\d{2})(\.\d+)?(Z|[+-]\d{2}-\d{2})?$/,
     (_m, h, m, s, ms = '', tz = '') => {
-      // Fix TZ offset `+HH-MM` / `-HH-MM` → `+HH:MM` / `-HH:MM`. `Z` не трогаем.
+      // Fix TZ offset `+HH-MM` / `-HH-MM` → `+HH:MM` / `-HH:MM`. `Z` is left alone.
       const tzFixed = tz.replace(/^([+-])(\d{2})-(\d{2})$/, '$1$2:$3')
       return `T${h}:${m}:${s}${ms}${tzFixed}`
     },
@@ -125,15 +125,15 @@ export async function POST(req: NextRequest) {
     const latestPath  = join(SNAPSHOTS_DIR, `${hostname}.json`)
     const historyPath = join(SNAPSHOTS_DIR, 'history', hostname, tsToFileName(snap.capturedAt))
     const jsonStr = JSON.stringify(snap, null, 2)
-    // Пишем в оба места параллельно.
+    // Write to both places in parallel.
     await Promise.all([
       writeFile(latestPath, jsonStr, 'utf-8'),
       writeFile(historyPath, jsonStr, 'utf-8'),
     ])
     await rotateHistory(hostname)
-    // Auto-sync latest snapshot → wiki article. Не блокируем POST если wiki
-    // upsert упал: снапшот уже записан на диск, ошибка wiki не должна ломать
-    // основной pipeline.
+    // Auto-sync the latest snapshot → wiki article. The POST is not blocked if the wiki
+    // upsert fails: the snapshot is already on disk, a wiki error must not break
+    // the main pipeline.
     try {
       const w = await upsertInfraArticle(snap as Snapshot)
       logger.info({ audit: 'wiki-autosync', hostname, articleId: w.id, action: w.action }, 'infra article synced')
@@ -162,7 +162,7 @@ export async function GET(req: NextRequest) {
       const cleaned = sanitizeHostname(host)
       if (!cleaned) return NextResponse.json({ error: 'invalid host' }, { status: 400 })
 
-      // History list — {timestamp, bytes} для UI selector
+      // History list — {timestamp, bytes} for the UI selector
       if (wantHistory) {
         const dir = join(SNAPSHOTS_DIR, 'history', cleaned)
         if (!existsSync(dir)) return NextResponse.json({ history: [] })

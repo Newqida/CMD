@@ -3,9 +3,9 @@
 import { useEffect, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 
-// Публичный баннер: если demo mode включён — показываем warning на всех страницах.
-// Читаем /api/config/demo-mode (публичный endpoint), поллинг 30s чтобы автоматом
-// подхватить изменение когда админ toggle-ит на другой вкладке/устройстве.
+// Public banner: when demo mode is on, a warning is shown on every page.
+// Reads /api/config/demo-mode (public endpoint), polls every 30s to pick up
+// a change when an admin toggles it in another tab/device.
 export default function DemoModeBanner() {
   const [enabled, setEnabled] = useState(false)
 

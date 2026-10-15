@@ -1,5 +1,5 @@
-# Проверка переводов: каждый t("key") из компонентов должен быть во всех messages/{ru,en,pl}.json.
-# Запуск из каталога app/:  python3 scripts/check-i18n.py   (пустой вывод = всё на месте; -v — показать динамические ключи)
+# Translation check: every t("key") in components must exist in all messages/{ru,en,pl}.json.
+# Run from app/:  python3 scripts/check-i18n.py   (empty output = all good; -v shows dynamic keys)
 import json,re,sys,glob,os
 msgs={l:json.load(open(f'messages/{l}.json')) for l in ('ru','en','pl')}
 def has(m,path):
@@ -8,13 +8,13 @@ def has(m,path):
         m=m[p]
     return True
 verbose='-v' in sys.argv
-strict='--strict' in sys.argv   # для CI: код возврата 1, если есть пропуски
+strict='--strict' in sys.argv   # for CI: exit code 1 if anything is missing
 DECL=re.compile(r"const (\w+) = (?:await )?(?:useTranslations|getTranslations)\('([\w.]+)'\)")
 bad=0
 for f in glob.glob('src/**/*.tsx',recursive=True):
     s=open(f).read()
-    # объявления переводчиков с позициями: в файле с несколькими компонентами одно имя (t) может значить разные разделы,
-    # поэтому для каждого вызова берём ближайшее объявление выше по тексту
+    # translator declarations with positions: in a file with several components one name (t) may mean different sections,
+    # so every call uses the nearest declaration above it
     decls={}
     for m in DECL.finditer(s): decls.setdefault(m.group(1),[]).append((m.start(),m.group(2)))
     def ns_at(var,pos):

@@ -1,5 +1,5 @@
-// Сборщик данных модуля. Уровень задаёт частоту опроса (lib/collect/index.ts → INTERVALS), storeKey — ключ в хранилище,
-// из которого блоки интерфейса читают данные (useAggEntry). Поле module проставляется из имени файла модуля.
+// A module data collector. The level sets the polling frequency (lib/collect/index.ts → INTERVALS), storeKey — the store key
+// UI blocks read the data from (useAggEntry). The module field is filled from the module file name.
 export type CollectorLevel = 'fast' | 'normal' | 'ipmi' | 'slow'
 export interface ModuleCollector {
   name: string

@@ -4,7 +4,7 @@ import { createContext, useContext, useEffect, useState, ReactNode } from 'react
 
 export type Palette = 'default' | 'catppuccin' | 'tokyonight' | 'nord' | 'gruvbox' | 'dracula' | 'rosepine'
 
-// Кроме Default — известные открытые цветовые схемы; hint называет тёмный и светлый вариант.
+// Besides Default — well-known open colour schemes; the hint names the dark and light variant.
 export const PALETTES: { value: Palette; label: string; hint: string }[] = [
   { value: 'default',    label: 'Default',     hint: 'emerald + blue' },
   { value: 'catppuccin', label: 'Catppuccin',  hint: 'Mocha / Latte' },
@@ -25,15 +25,15 @@ interface PaletteContextValue {
 
 const PaletteContext = createContext<PaletteContextValue | null>(null)
 
-// Palette независим от next-themes mode (light/dark). Хранится в localStorage,
-// применяется через атрибут data-palette на <html>. CSS в globals.css содержит
-// селекторы `[data-palette="nord"]` и т. д. которые оверрайдят CSS-переменные.
+// The palette is independent of the next-themes mode (light/dark). Stored in localStorage,
+// applied through the data-palette attribute on <html>. globals.css has
+// selectors like `[data-palette="nord"]` that override the CSS variables.
 export default function PaletteProvider({ children }: { children: ReactNode }) {
   const [palette, setPaletteState] = useState<Palette>('default')
 
-  // Первичная загрузка из localStorage. Делается в useEffect чтобы не сломать
-  // SSR (server не знает localStorage). До гидрации применяется default палитра —
-  // короткий flash при первой загрузке допустим.
+  // Initial load from localStorage. Done in useEffect so as not to break
+  // SSR (the server knows nothing about localStorage). Before hydration the default palette applies —
+  // a short flash on the first load is acceptable.
   useEffect(() => {
     try {
       const stored = localStorage.getItem(STORAGE_KEY) as Palette | null
@@ -44,7 +44,7 @@ export default function PaletteProvider({ children }: { children: ReactNode }) {
         document.documentElement.setAttribute(ATTR, 'default')
       }
     } catch {
-      // localStorage недоступен (private mode / SSR) — молча используем default
+      // localStorage unavailable (private mode / SSR) — silently use the default
     }
   }, [])
 

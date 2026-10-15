@@ -25,7 +25,7 @@ export default function TerminalPane({ hosts }: Props) {
   const [state, setState] = useState<ConnState>('idle')
   const [error, setError] = useState<string | null>(null)
 
-  // Init xterm ровно один раз при монтировании.
+  // Init xterm exactly once on mount.
   useEffect(() => {
     if (!containerRef.current || termRef.current) return
     const term = new Terminal({
@@ -39,20 +39,20 @@ export default function TerminalPane({ hosts }: Props) {
     })
     const fit = new FitAddon()
     term.loadAddon(fit)
-    // WebLinks: URL становятся кликабельными (Ctrl/Cmd+click открывает).
+    // WebLinks: URLs become clickable (Ctrl/Cmd+click opens).
     term.loadAddon(new WebLinksAddon((event, uri) => {
       if (event.ctrlKey || event.metaKey) window.open(uri, '_blank', 'noopener')
     }))
 
-    // Copy / paste / cut через Ctrl+Shift+C/V/X (Linux terminal convention).
-    // Возвращаем false → xterm НЕ отправит эти события в pty как обычные keypress
-    // (без false Ctrl+C = SIGINT в шелл, ломая copy).
+    // Copy / paste / cut with Ctrl+Shift+C/V/X (Linux terminal convention).
+    // Returning false → xterm does NOT send these events to the pty as normal key presses
+    // (without false Ctrl+C = SIGINT in the shell, which breaks copy).
     //
-    // Требует HTTPS или localhost для navigator.clipboard — prod через
-    // Cloudflare TLS, поэтому работает.
+    // navigator.clipboard needs HTTPS or localhost — production runs behind
+    // TLS, so it works.
     //
-    // Cut (Ctrl+Shift+X): в терминале нельзя реально «вырезать» уже отрисованный
-    // текст. Реализовано как алиас copy (той же семантики что VSCode terminal).
+    // Cut (Ctrl+Shift+X): you cannot really "cut" already rendered text in a terminal.
+    // Implemented as an alias of copy (same as the VSCode terminal).
     term.attachCustomKeyEventHandler(ev => {
       if (ev.type !== 'keydown') return true
       if (!(ev.ctrlKey && ev.shiftKey)) return true
@@ -67,8 +67,8 @@ export default function TerminalPane({ hosts }: Props) {
       if (key === 'v') {
         navigator.clipboard?.readText().then(text => {
           if (!text) return
-          // term.paste корректно эмулирует bracketed-paste если шелл его
-          // поддерживает (bash 4+, zsh). Fallback: onData подхватит и уйдёт в WS.
+          // term.paste correctly emulates bracketed paste if the shell
+          // supports it (bash 4+, zsh). Fallback: onData picks it up and sends it to the WS.
           term.paste(text)
         }).catch(() => { /* clipboard access denied — silent */ })
         return false
@@ -93,8 +93,8 @@ export default function TerminalPane({ hosts }: Props) {
     }
   }, [])
 
-  // Отправка resize сообщения в WS при fit — чтобы pty на удалённой стороне
-  // подстроился под новую ширину.
+  // Send a resize message to the WS on fit so the remote pty
+  // adapts to the new width.
   useEffect(() => {
     const term = termRef.current
     if (!term) return
@@ -111,7 +111,7 @@ export default function TerminalPane({ hosts }: Props) {
     const term = termRef.current
     if (!term || !host) return
 
-    // Закрыть предыдущий WS если есть
+    // Close the previous WS if any
     if (wsRef.current) {
       wsRef.current.close()
       wsRef.current = null
@@ -121,8 +121,8 @@ export default function TerminalPane({ hosts }: Props) {
     setState('connecting')
     setError(null)
 
-    // Cookie auth — WS отправляет NextAuth session cookie автоматически (same origin).
-    // wss:// на HTTPS домене (Cloudflare + nginx), ws:// на dev.
+    // Cookie auth — the WS sends the NextAuth session cookie automatically (same origin).
+    // wss:// on an HTTPS domain, ws:// in dev.
     const proto = location.protocol === 'https:' ? 'wss' : 'ws'
     const url = `${proto}://${location.host}/ws/shell?host=${encodeURIComponent(host)}`
     const ws = new WebSocket(url)
@@ -131,10 +131,10 @@ export default function TerminalPane({ hosts }: Props) {
 
     ws.onopen = () => {
       setState('open')
-      // Первичный resize сразу — pty на удалёнке узнает актуальные размеры окна
+      // Initial resize right away — the remote pty learns the actual window size
       const { cols, rows } = term
       ws.send(JSON.stringify({ type: 'resize', cols, rows }))
-      // xterm.onData → отправляем в WS
+      // xterm.onData → send to the WS
       const dispData = term.onData(d => {
         if (ws.readyState === WebSocket.OPEN) ws.send(d)
       })
@@ -218,8 +218,8 @@ export default function TerminalPane({ hosts }: Props) {
         )}
       </div>
 
-      {/* Terminal container — фиксированная высота (dashboard main padding
-          не даёт flex-1 растекаться в бесконечность через колонки). */}
+      {/* Terminal container — fixed height (the dashboard main padding
+          keeps flex-1 from growing endlessly across columns). */}
       <div
         ref={containerRef}
         className="bg-background border border-border rounded-xl p-3 flex-1 min-h-[500px]"

@@ -5,15 +5,15 @@ import { queryInstant, PROM_QUERIES } from '@/lib/prometheus'
 import { unstable_cache } from 'next/cache'
 import { get } from '@/lib/collect/store'
 
-// Ambient pills для TopNav в Japan preset. Один endpoint → один poll на клиенте,
-// чтобы не плодить 3 отдельных request'a.
+// Ambient pills for the TopNav in the Japan preset. One endpoint → one poll on the client,
+// instead of three separate requests.
 //
-//   backupAgeSec  — секунд с последнего успешного pg_dump в /backups
-//   hostAmbientC  — Ambient Temp с IPMI (комнатная температура)
-//   hostCpuAvgPct — средний CPU% по всему кластеру (для "пульса")
+//   backupAgeSec  — seconds since the last successful pg_dump in /backups
+//   hostAmbientC  — ambient temperature from the BMC (room temperature)
+//   hostCpuAvgPct — average CPU% across the cluster (the "pulse")
 //
-// Все три опциональны — если один источник упал, остальные всё равно приезжают.
-// Cache 15s: короткий, чтобы pill дышал; но не бомбит IPMI/Prometheus.
+// All three are optional — if one source fails, the others still arrive.
+// Cache 15s: short so the pill feels alive, but it does not hammer the BMC/Prometheus.
 
 export const dynamic = 'force-dynamic'
 
@@ -30,7 +30,7 @@ async function readBackupAgeSec(): Promise<number | null> {
     const files = readdirSync(BACKUP_DIR)
       .filter(f => f.startsWith('command_center-') && f.endsWith('.sql.gz'))
     if (files.length === 0) return null
-    // Берём newest mtime, avoid full sort — линейный min.
+    // Take the newest mtime, avoid a full sort — a linear min.
     let newest = 0
     for (const f of files) {
       const m = statSync(join(BACKUP_DIR, f)).mtimeMs
@@ -41,9 +41,9 @@ async function readBackupAgeSec(): Promise<number | null> {
 }
 
 async function readHostAmbientC(): Promise<number | null> {
-  // Из коллектора ipmi.thermal (Prometheus ipmi_exporter). Раньше — внутренний вызов
-  // /api/hardware и поиск в `temperatures`, а маршрут отдавал `temps` (и iDRAC по сети
-  // не отвечал) — Ambient в шапке не показывался никогда. Исправлено 2026-10-05.
+  // From the ipmi.thermal collector (Prometheus ipmi_exporter).
+  // (It used to call /api/hardware internally and look up the wrong field,
+  // so the ambient pill was never shown.)
   const d = get<{ temperatures?: { name: string; celsius: number }[] }>('ipmi.thermal')?.data
   const ambient = d?.temperatures?.find(t => t.name.toLowerCase().includes('ambient'))
   return typeof ambient?.celsius === 'number' ? Math.round(ambient.celsius) : null

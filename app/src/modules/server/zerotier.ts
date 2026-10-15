@@ -1,4 +1,4 @@
-// Модуль zerotier — сеть и участники VPN (вкладка Network → VPN).
+// The zerotier module — VPN network and members (Network → VPN tab).
 import type { ModuleCollector } from './types'
 import { collectZerotier } from '@/lib/collect/collectors/slow'
 

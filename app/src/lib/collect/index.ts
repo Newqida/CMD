@@ -1,12 +1,12 @@
-// Планировщик коллекторов — бывший aggregator (collectors/index.ts), теперь
-// внутри cc-app. Стартует один раз из src/instrumentation.ts (Node runtime).
+// Collector scheduler inside cc-app.
+// Started once from src/instrumentation.ts (Node runtime).
 //
-// Cadence (как было на aggregator):
+// Cadence:
 //   fast   5s  — CPU / bandwidth (Prometheus)
 //   normal 15s — Proxmox API + Prometheus (guests, storages, zfs, kpi, alerts…)
-//   ipmi   30s — температура/вентиляторы (теперь из Prometheus ipmi_exporter)
+//   ipmi   30s — temperatures/fans (from Prometheus ipmi_exporter)
 //   slow   30s — Cloudflare / ZeroTier / snapshot / hostTemps / power / gateway / security
-//   Правило: ни один сборщик не обновляется реже раза в 30 секунд.
+//   Rule: no collector refreshes less often than every 30 seconds.
 
 import { put } from './store'
 import { withRetry } from './withRetry'
@@ -30,12 +30,12 @@ interface Collector {
   level: CollectorLevel
   storeKey: string
   run: () => Promise<unknown>
-  intervalMs?: number   // свой интервал вместо интервала уровня
-  module?: ModuleName   // site.json → modules: выключен — коллектор не опрашивается
+  intervalMs?: number   // own interval instead of the level interval
+  module?: ModuleName   // site.json → modules: disabled — the collector is not polled
 }
 
-// Эти коллекторы берут данные из Proxmox API / внешних сервисов и работают без Prometheus («уровень 0»).
-// Остальным нужен Prometheus: если его адрес не задан, они не опрашиваются.
+// These collectors take data from the Proxmox API / external services and work without Prometheus ("level 0").
+// The others need Prometheus: if its address is not set, they are not polled.
 const NO_PROMETHEUS = new Set(['guests', 'storages', 'backups', 'host-status', 'cloudflare', 'dns-names', 'zerotier', 'snapshot-age'])
 
 
@@ -46,7 +46,7 @@ const INTERVALS: Record<CollectorLevel, number> = {
   slow: Number(process.env.SLOW_INTERVAL_MS ?? 30_000),
 }
 
-// Общие сборщики — работают на любой площадке. Сборщики модулей лежат в src/modules/server/<модуль>.ts.
+// Core collectors — work on any site. Module collectors live in src/modules/server/<module>.ts.
 const CORE: Collector[] = [
   { name: 'vms-cpu', level: 'fast', storeKey: 'fast.cpu', run: collectVms },
   { name: 'bandwidth', level: 'fast', storeKey: 'fast.bandwidth', run: collectBandwidth },
@@ -65,7 +65,7 @@ const CORE: Collector[] = [
   { name: 'alerts', level: 'normal', storeKey: 'normal.alerts', run: collectAlerts },
   { name: 'alerts-full', level: 'normal', storeKey: 'normal.alertsFull', run: collectAlertsFull },
   { name: 'snapshot-age', level: 'slow', storeKey: 'slow.snapshot', run: collectSnapshotAge },
-  // Физическое железо для схемы на /infrastructure (сервер, полка, свитч; модули enclosure и switch проверяет сам)
+  // Physical hardware for the diagram on /infrastructure (server, shelf, switch; checks the enclosure and switch modules itself)
   { name: 'hardware', level: 'normal', storeKey: 'normal.hardware', run: collectHardware },
 ]
 
@@ -80,7 +80,7 @@ export function startCollectors(): void {
 
   for (const c of collectors) {
     const tick = async () => {
-      // модуль выключен в site.json — не опрашиваем (проверка на каждом тике: включение подхватится без перезапуска)
+      // module disabled in site.json — do not poll (checked on every tick: enabling it is picked up without a restart)
       if ((c.module && !moduleOn(c.module)) || (!NO_PROMETHEUS.has(c.name) && !prometheusConfigured())) {
         put(c.storeKey, { disabled: true }, false)
         return

@@ -1,9 +1,9 @@
-// Правки площадки, сделанные с сайта. Хранятся в таблице настроек (ключ siteOverrides) как { раздел: значение }
-// и накладываются поверх site.json (см. applySite в lib/inventory.ts). Файл остаётся исходным описанием:
-// «сбросить раздел» возвращает значение из файла.
+// Site edits made in the UI. Stored in the settings table (key siteOverrides) as { section: value }
+// and applied on top of site.json (see applySite in lib/inventory.ts). The file stays the original description:
+// "reset section" restores the value from the file.
 //
-// inventory.ts читается синхронно и из многих мест, поэтому правки лежат в памяти процесса (globalThis)
-// и подтягиваются из базы при старте, раз в 30 секунд и сразу после сохранения.
+// inventory.ts is read synchronously and from many places, so the edits live in process memory (globalThis)
+// and are reloaded from the database at start, every 30 seconds and right after a save.
 
 import { prisma } from '@/lib/prisma'
 import { logger } from '@/lib/logger'
@@ -16,7 +16,7 @@ const G = globalThis as unknown as { __cmdSiteOverrides?: Overrides; __cmdSiteVe
 function apply(next: Overrides) {
   if (JSON.stringify(G.__cmdSiteOverrides ?? {}) === JSON.stringify(next)) return
   G.__cmdSiteOverrides = next
-  G.__cmdSiteVersion = (G.__cmdSiteVersion ?? 0) + 1     // сбрасывает кэш loadInventory()
+  G.__cmdSiteVersion = (G.__cmdSiteVersion ?? 0) + 1     // invalidates the loadInventory() cache
 }
 
 export async function loadSiteOverrides(): Promise<Overrides> {

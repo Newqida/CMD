@@ -4,7 +4,7 @@
   "vendor": "Dell",
   "model": "PowerEdge R610",
   "units": 1,
-  "source": "расположение — по фото владельца и составу портов из документации Dell; с чертежами не сверялось",
+  "source": "layout from photos and the port list in the Dell documentation; not checked against drawings",
   "front": {
     "usb": 2,
     "vga": true,

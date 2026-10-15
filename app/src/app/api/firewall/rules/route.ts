@@ -25,7 +25,7 @@ function validate(body: Record<string, unknown>): string | null {
   return null
 }
 
-// GET — все могут читать (editor может редактировать)
+// GET — everyone may read (editors may edit)
 export async function GET() {
   const { error } = await requireRole('viewer')
   if (error) return error

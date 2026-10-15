@@ -5,20 +5,20 @@ import { loadInventory } from '@/lib/inventory'
 import { spawn } from 'child_process'
 import { logger } from '@/lib/logger'
 
-// POST /api/host/shutdown — триггерит /usr/local/bin/zfs-off на Proxmox host
-// через SSH-ключ /host-shutdown-key/id_ed25519 (bind mount). Ключ авторизован
-// на <ip> с forced command /usr/local/bin/cc-host-cmd (allowlist:
-// cc-ping, cc-shutdown). Никакие другие команды невозможны.
+// POST /api/host/shutdown — triggers /usr/local/bin/zfs-off on the Proxmox host
+// with the SSH key /host-shutdown-key/id_ed25519 (bind mount). The key is authorised
+// on the host with the forced command /usr/local/bin/cc-host-cmd (allowlist:
+// cc-ping, cc-shutdown). No other command is possible.
 //
-// Проверки:
-//   1. NextAuth session — только залогиненный
-//   2. body.confirm === 'SHUTDOWN pve' — точная фраза
+// Checks:
+//   1. NextAuth session — logged-in users only
+//   2. body.confirm === 'SHUTDOWN pve' — the exact phrase
 //   3. Header x-cc-danger: yes
 //
-// Response — text/event-stream, живой stdout/stderr от cc-shutdown → zfs-off,
-// клиент показывает построчно в модалке. Финальный event `done` с exit code.
+// Response — text/event-stream, live stdout/stderr of cc-shutdown → zfs-off,
+// the client shows it line by line in a modal. The final `done` event carries the exit code.
 //
-// GET /api/host/shutdown — dry ping (cc-ping) для проверки живости связки.
+// GET /api/host/shutdown — dry ping (cc-ping) to check the link is alive.
 
 const hostSsh = () => `root@${loadInventory().host.ip}`
 const phrase = () => `SHUTDOWN ${loadInventory().host.name}`
@@ -32,13 +32,13 @@ const SSH_OPTS  = [
 ]
 
 async function requireSession() {
-  // выключение хоста — только admin (до 2026-10-11 хватало любой сессии, в т.ч. viewer)
+  // host shutdown — admin only
   const { session, error } = await requireRole('admin')
   if (error) return { error }
   return { user: (session.user?.name ?? 'admin') as string }
 }
 
-// GET → cc-ping (проверка что SSH связка работает без риска)
+// GET → cc-ping (checks the SSH link works, no risk)
 export async function GET() {
   const auth = await requireSession()
   if ('error' in auth) return auth.error
@@ -62,7 +62,7 @@ export async function GET() {
   })
 }
 
-// POST → cc-shutdown (реальный zfs-off, необратимо). Stream логов в SSE формате.
+// POST → cc-shutdown (real zfs-off, irreversible). Logs are streamed as SSE.
 export async function POST(req: NextRequest) {
   const auth = await requireSession()
   if ('error' in auth) return auth.error
@@ -100,7 +100,7 @@ export async function POST(req: NextRequest) {
 
       const ssh = spawn('ssh', [...SSH_OPTS, hostSsh(), 'cc-shutdown'])
 
-      // Разбиваем chunks по строкам чтобы клиент показывал построчно.
+      // Split chunks into lines so the client shows them line by line.
       const linebuf = { out: '', err: '' }
       const flushLines = (which: 'out' | 'err', chunk: string) => {
         linebuf[which] += chunk
@@ -116,7 +116,7 @@ export async function POST(req: NextRequest) {
       ssh.stderr.on('data', d => flushLines('err', d.toString()))
 
       ssh.on('close', code => {
-        // Финальные остатки без \n.
+        // Final remainder without \n.
         if (linebuf.out) emit('log', { stream: 'stdout', line: linebuf.out })
         if (linebuf.err) emit('log', { stream: 'stderr', line: linebuf.err })
         emit('done', {
@@ -140,7 +140,7 @@ export async function POST(req: NextRequest) {
     headers: {
       'Content-Type':       'text/event-stream; charset=utf-8',
       'Cache-Control':      'no-cache, no-transform',
-      'X-Accel-Buffering':  'no',   // nginx: не буферизуй, шли сразу
+      'X-Accel-Buffering':  'no',   // nginx: do not buffer, send immediately
       'Connection':         'keep-alive',
     },
   })

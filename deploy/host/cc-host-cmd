@@ -1,18 +1,18 @@
 #!/bin/bash
-# cc-host-cmd — command dispatcher для SSH ключа cc-app@shutdown.
-# Форс-команда в authorized_keys ставит SSH_ORIGINAL_COMMAND в реальный запрос
-# клиента, а мы whitelistим только:
-#   cc-ping           — проверка живости
-#   cc-shutdown       — полный zfs-off хоста
-#   cc-fan-auto       — вентиляторы сервер → автоматическое управление BMC
-#   cc-fan-manual N   — ручная скорость N% (целое 20..100)
-# Вентиляторы — через ЛОКАЛЬНЫЙ BMC (/dev/ipmi0, in-band): сеть iDRAC не нужна
-# (iDRAC в режиме dedicated, порт не подключён — lanplus из CMD не работает). 2026-10-05.
+# cc-host-cmd — command dispatcher for the cc-app@shutdown SSH key.
+# The forced command in authorized_keys puts the real client request into SSH_ORIGINAL_COMMAND,
+# and only these are allowed:
+#   cc-ping           — liveness check
+#   cc-shutdown       — full zfs-off of the host
+#   cc-fan-auto       — server fans → automatic BMC control
+#   cc-fan-manual N   — manual speed N% (integer 20..100)
+# Fans go through the LOCAL BMC (/dev/ipmi0, in-band): the BMC network is not needed
+# (with a dedicated BMC port left unplugged, lanplus from CMD would not work).
 LOGFILE="/var/log/cc-host-cmd.log"
 ts() { date -Iseconds; }
 log() { echo "[$(ts)] client=${SSH_CLIENT%% *} cmd='$1' verdict='$2'" >> "$LOGFILE"; }
 
-# сервер OEM raw: 0x30 0x30 0x01 0x00/0x01 — авто выкл/вкл; 0x30 0x30 0x02 0xff 0xXX — XX% всем вентиляторам
+# Dell OEM raw: 0x30 0x30 0x01 0x00/0x01 — auto off/on; 0x30 0x30 0x02 0xff 0xXX — XX% for all fans
 fan_auto() { ipmitool raw 0x30 0x30 0x01 0x01 >/dev/null; }
 fan_manual() {
   ipmitool raw 0x30 0x30 0x01 0x00 >/dev/null && \
@@ -26,7 +26,7 @@ case "$SSH_ORIGINAL_COMMAND" in
     ;;
   cc-shutdown)
     log "$SSH_ORIGINAL_COMMAND" "trigger"
-    # Detach: скрипт может занять минуты (stop VMs, export ZFS), не блокируем HTTP request
+    # Detach: the script may take minutes (stop VMs, export ZFS), do not block the HTTP request
     setsid /usr/local/bin/zfs-off < /dev/null > /var/log/zfs-off-cc.log 2>&1 &
     echo "shutdown initiated, pid=$!"
     ;;
@@ -35,7 +35,7 @@ case "$SSH_ORIGINAL_COMMAND" in
     else log "$SSH_ORIGINAL_COMMAND" "ipmi-error"; echo "cc: ipmitool failed" >&2; exit 1; fi
     ;;
   *)
-    # cc-fan-manual N — строго одно целое 20..100, без лишних символов
+    # cc-fan-manual N — exactly one integer 20..100, nothing else
     if [[ "$SSH_ORIGINAL_COMMAND" =~ ^cc-fan-manual\ ([0-9]{2,3})$ ]] && \
        (( 10#${BASH_REMATCH[1]} >= 20 && 10#${BASH_REMATCH[1]} <= 100 )); then
       pct=$((10#${BASH_REMATCH[1]}))

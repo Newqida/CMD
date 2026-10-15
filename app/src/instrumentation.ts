@@ -1,13 +1,13 @@
-// Next.js instrumentation hook — вызывается один раз при старте сервера.
-// Запускает коллекторы метрик (бывший aggregator aggregator) внутри cc-app.
+// Next.js instrumentation hook — called once when the server starts.
+// Starts the metric collectors inside cc-app.
 //
-// Именно `if (NEXT_RUNTIME === 'nodejs') { await import(...) }`: Next подставляет
-// NEXT_RUNTIME на этапе сборки и выкидывает ветку из edge-бандла. С ранним
-// `return` ветка не вырезается и edge-сборка падает на fs/v8/cluster (prom-client).
+// Exactly `if (NEXT_RUNTIME === 'nodejs') { await import(...) }`: Next substitutes
+// NEXT_RUNTIME at build time and drops the branch from the edge bundle. With an early
+// `return` the branch is not removed and the edge build fails on fs/v8/cluster (prom-client).
 
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
-    // правки площадки из базы — до первого опроса сборщиков, чтобы модули и устройства были уже с ними
+    // site edits from the database — before the first collector poll, so modules and devices already include them
     const site = await import('./lib/site/store')
     await site.loadSiteOverrides()
     site.startSiteSync()

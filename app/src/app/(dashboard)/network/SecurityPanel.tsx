@@ -1,8 +1,8 @@
 'use client'
 
-// Network → Overview: всё про баны и jail (fail2ban) + что отбросил файрвол шлюз.
-// Данные — коллектор slow.security (fail2ban_exporter + Loki gw_fail2ban / gw_firewall), раз в минуту.
-// Раньше сводка fail2ban жила на Dashboard (GatewayCard / NowTiles) — перенесена сюда 2026-10-11.
+// Network → security: everything about bans and jails (fail2ban) + what the gateway firewall dropped.
+// Data — the slow.security collector (fail2ban_exporter + Loki gw_fail2ban / gw_firewall).
+// The fail2ban summary used to live on the Dashboard — it was moved here.
 
 import { ShieldAlert, ShieldCheck, Ban, Flame } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -100,7 +100,7 @@ export default function SecurityPanel() {
           </div>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
-            {/* Jail-ы */}
+            {/* Jails */}
             <div className="xl:col-span-1">
               <div className="lg-mono text-[0.6875rem] mb-2">{t('jails')}</div>
               <div className="space-y-2">
@@ -135,7 +135,7 @@ export default function SecurityPanel() {
               </div>
             </div>
 
-            {/* Последние события */}
+            {/* Latest events */}
             <div>
               <div className="lg-mono text-[0.6875rem] mb-2">{t('events')}</div>
               {s.fail2ban.events.length === 0 ? (
@@ -157,7 +157,7 @@ export default function SecurityPanel() {
               )}
             </div>
 
-            {/* Нарушители */}
+            {/* Offenders */}
             <div className="space-y-4">
               <div>
                 <div className="lg-mono text-[0.6875rem] mb-2">{t('offenders')}</div>

@@ -1,16 +1,16 @@
-// normal.hardware — физическое «железо» для схемы на /infrastructure: сервер, SAS HBA, дисковая полка, свитч,
-// сетевые устройства (ping). Какие устройства есть и откуда брать их метрики — site.json → rack[].metrics и modules;
-// выключенный модуль (ipmi / enclosure / switch / probes / smart) не опрашивается, его часть снимка пустая.
+// normal.hardware — physical hardware for the diagram on /infrastructure: server, SAS HBA, disk shelf, switch,
+// network devices (ping). Which devices exist and where their metrics come from — site.json → rack[].metrics and modules;
+// a disabled module (ipmi / enclosure / switch / probes / smart) is not polled and its part of the snapshot is empty.
 //
-// Источники (всё Prometheus):
-//   homelab_enclosure_* / homelab_sas_*  — hw-textfile.py на хосте (SES полки + sysfs enclosure/sas_phy)   [enclosure]
-//   smartctl_*                           — через normal.smart, join по smart_device                         [smart]
-//   node_disk_* / node_network_*         — node_exporter сервера (I/O дисков, порты на задней панели)
-//   ipmi_*                               — вентиляторы, БП, температура на входе, мощность                   [ipmi]
-//   probe_success{job="blackbox-icmp"}   — роутер / точка доступа / свитч                                    [probes]
-//   homelab_switch_*                     — sw-textfile.py (SNMP): порты, трафик, FDB                         [switch]
-// Строки для человека здесь НЕ хранятся — только id; перевод в UI (infrastructure.hw.*).
-// Устройств каждого вида может быть несколько: по одному элементу servers[] / shelves[] / switches[] на запись rack.
+// Sources (all Prometheus):
+//   homelab_enclosure_* / homelab_sas_*  — hw-textfile.py on the host (shelf SES + sysfs enclosure/sas_phy)   [enclosure]
+//   smartctl_*                           — through normal.smart, joined by smart_device                      [smart]
+//   node_disk_* / node_network_*         — the server's node_exporter (disk I/O, rear panel ports)
+//   ipmi_*                               — fans, PSUs, inlet temperature, power                               [ipmi]
+//   probe_success{job="blackbox-icmp"}   — router / access point / switch                                    [probes]
+//   homelab_switch_*                     — sw-textfile.py (SNMP): ports, traffic, FDB                        [switch]
+// No human-readable strings here — only ids; translation happens in the UI (infrastructure.hw.*).
+// There may be several devices of each kind: one element of servers[] / shelves[] / switches[] per rack entry.
 
 import { openLinkMemory } from '../linkMemory'
 import { loadInventory, moduleOn } from '@/lib/inventory'
@@ -22,9 +22,9 @@ import { collectSmart, type SmartDisk, type SmartSnapshot } from './monitoring'
 
 export interface HwDisk extends SmartDisk {
   bay: number
-  blockDevice: string        // sdb…; для отсеков сервер — sda (виртуальный диск PERC, I/O общий на оба SSD)
+  blockDevice: string        // sdb…; for server bays — sda (the RAID virtual disk, I/O shared by its disks)
   sesOk: boolean
-  /** состояние диска на RAID-контроллере (online / rebuild / failed / …); null — не за контроллером или данных нет */
+  /** disk state on the RAID controller (online / rebuild / failed / …); null — not behind a controller or no data */
   raidState: string | null
   rebuildPct: number | null
   readBps: number
@@ -34,27 +34,27 @@ export interface HwDisk extends SmartDisk {
 
 export interface HwBay { bay: number; disk: HwDisk | null }
 
-// устройства сети — из site.json (devices с kind router/ap/switch); подпись роли UI берёт из словаря по kind
+// network devices — from site.json (devices of kind router/ap/switch); the UI takes the role caption from the dictionary by kind
 export interface HwNetDevice { id: string; kind: 'router' | 'ap' | 'switch'; name: string; ip: string; ok: boolean | null; rttMs: number | null }
 
 export interface HwSwitchPort {
   port: number
   up: boolean
   speedMbps: number
-  rxBps: number            // вошло в порт (от подключённого устройства)
-  txBps: number            // вышло из порта
-  errors: number           // ошибок за последний час (in + out)
-  macs: number             // сколько MAC выучено
-  peers: string[]          // известные устройства (id из site.json → devices) или MAC-адреса
-  /** все устройства за портом: имя (site.json / гость Proxmox / DNS), адрес из ARP хоста, производитель по MAC */
+  rxBps: number            // into the port (from the attached device)
+  txBps: number            // out of the port
+  errors: number           // errors in the last hour (in + out)
+  macs: number             // number of learned MACs
+  peers: string[]          // known devices (id from site.json → devices) or MAC addresses
+  /** every device behind the port: name (site.json / Proxmox CT/VM / DNS), address from the host ARP table, vendor by MAC */
   devices: { mac: string; known: string | null; name: string; ip: string; vendor: string }[]
-  lostSince: number | null // линк был и пропал
+  lostSince: number | null // the link existed and was lost
 }
 
-// lostSince — линк был и пропал (см. linkMemory.ts); null — линк есть или его давно нет
+// lostSince — the link existed and was lost (see linkMemory.ts); null — the link is up or has been gone for a long time
 export interface HwNic { dev: string; label: string; up: boolean; speedMbps: number | null; rxBps: number; txBps: number; mac: string | null; lostSince: number | null }
 
-// lostSince — когда связь пропала (мс); null — связь есть либо её не было давно/никогда (см. linkMemory.ts)
+// lostSince — when the link was lost (ms); null — the link is up or has not existed for a long time / ever (see linkMemory.ts)
 export interface HwSas { hba: string; ports: { port: string; lanes: number; lanesUp: number; gbit: number; lostSince: number | null }[]; expanders: number }
 
 export interface HwServer {
@@ -68,22 +68,22 @@ export interface HwServer {
   cpuPct: number | null
   memPct: number | null
   sda: { readBps: number; writeBps: number; iops: number }
-  nics: HwNic[]                   // интерфейсы в порядке портов на задней панели
+  nics: HwNic[]                   // interfaces in rear-panel port order
   idrac: { ip: string; reachable: boolean; nicMode: string } | null
   sas: HwSas
-  /** тома RAID-контроллера: уровень и состояние (optimal / degraded / offline) */
+  /** RAID controller volumes: level and state (optimal / degraded / offline) */
   raid: { vd: string; level: string; state: string }[]
 }
 
 export interface HwShelf {
   key: string
-  attachedTo: string | null       // key сервера, к HBA которого подключена полка
+  attachedTo: string | null       // key of the server whose HBA the shelf is attached to
   bays: HwBay[]
   psus: { psu: number; ok: boolean }[]
   fans: { fan: number; rpm: number | null; ok: boolean }[]
   temps: { sensor: string; celsius: number }[]
   maxTempC: number | null
-  /** present=false — модуль не отвечает; hbaPort — через какой порт HBA он виден (null — не знаем) */
+  /** present=false — the module does not answer; hbaPort — which HBA port it is seen through (null — unknown) */
   ioModules: { module: string; ok: boolean; present: boolean; lostSince: number | null; hbaPort: string | null }[]
   pool: { name: string; state: string | null }
 }
@@ -95,9 +95,9 @@ export interface HardwareSnapshot {
   shelves: HwShelf[]
   switches: HwSwitch[]
   net: HwNetDevice[]
-  /** id устройства → имя (для подписей на портах свитча) */
+  /** device id → name (for switch port captions) */
   peerNames: Record<string, string>
-  /** id устройства-сервера по умолчанию (если у записи rack нет своего устройства в devices) */
+  /** default server device id (when a rack entry has no device of its own in devices) */
   hostPeer: string | null
 }
 
@@ -107,7 +107,7 @@ const n = (r: PromInstantResult | undefined): number | null => {
 }
 const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-// сетевые порты меняются чаще кабелей SAS (ноутбук ушёл, ПК выключили) — потерю показываем сутки
+// network ports change more often than SAS cables (a laptop left, a PC was switched off) — a loss is shown for a day
 const LINK_TTL_MS = 86_400_000
 
 export async function collectHardware(): Promise<HardwareSnapshot> {
@@ -117,11 +117,11 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
   const KNOWN_MAC: Record<string, string> = {}
   for (const d of site.devices) for (const mac of d.macs ?? []) KNOWN_MAC[mac.toLowerCase()] = d.id
 
-  // устройства площадки: rack (site.json) + шаблон
+  // site devices: rack (site.json) + template
   const rack = (site.rack ?? []).map((entry) => ({ entry, tpl: TEMPLATES[entry.template] })).filter((x) => x.tpl)
   const srvE = rack.filter((x) => x.tpl.kind === 'server')
   const links = await openLinkMemory()
-  // первый запуск: наполняем память из истории Prometheus за неделю, чтобы уже отключённое не выглядело «никогда не было»
+  // first run: fill the memory from a week of Prometheus history so things already unplugged do not look like "never existed"
   const seedRows = links.needsSeed && moduleOn('enclosure', site) ? await Promise.all([
     query('max_over_time((timestamp(homelab_sas_host_phy_gbit) and homelab_sas_host_phy_gbit > 0)[7d:5m])').catch(() => []),
     query('max_over_time(timestamp(homelab_enclosure_iomodule_ok)[7d:5m])').catch(() => []),
@@ -193,9 +193,9 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
     q(on.sw, 'homelab_switch_fdb'),
   ])
   const wantsEnc = srvE.some((x) => x.entry.metrics?.enclosure) || shelfE.some((x) => x.entry.metrics?.enclosure)
-  if (on.enc && wantsEnc && bays.length === 0) throw new Error('homelab_enclosure_bay: нет данных (hw-textfile.timer на хосте?)')
+  if (on.enc && wantsEnc && bays.length === 0) throw new Error('homelab_enclosure_bay: no data (is hw-textfile.timer running on the host?)')
 
-  // отбор рядов: по instance (если у ряда есть такая метка) и по произвольной метке
+  // row selection: by instance (if the row has that label) and by an arbitrary label
   const ofInst = (rows: PromInstantResult[], inst: string | undefined) => rows.filter((r) => !inst || !r.metric.instance || r.metric.instance === inst)
   const firstOf = (rows: PromInstantResult[], inst: string, pred: (r: PromInstantResult) => boolean = () => true) => ofInst(rows, inst).find(pred)
   const ioOf = (inst: string, dev: string) => {
@@ -218,18 +218,18 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
         const okRow = ofInst(bayOk, inst).find((x) => x.metric.enclosure === enclosure && x.metric.bay === r.metric.bay)
         const sameBay = (x: PromInstantResult) => x.metric.enclosure === enclosure && x.metric.bay === r.metric.bay
         const pd = ofInst(raidPd, inst).find(sameBay)
-        // новый диск, которого ещё нет в данных SMART: модель берём с контроллера
+        // a new disk not yet in the SMART data: take the model from the controller
         const disk = !s && pd?.metric.model ? { ...base, model: pd.metric.model } : base
         return { bay, disk: { ...disk, bay, blockDevice: dev, sesOk: okRow ? okRow.value[1] === '1' : true, raidState: pd?.metric.state ?? null, rebuildPct: n(ofInst(raidRb, inst).find(sameBay)), ...ioOf(inst, dev) } }
       })
       .sort((a, b) => a.bay - b.bay)
 
-  // ── серверы ──
+  // ── servers ──
   const servers: HwServer[] = srvE.map(({ entry, tpl }) => {
     const inst = instOf(entry)
     const job = jobOf(entry)
-    // BMC: ряды этого сервера — по job и, если задано, по instance экспортёра (metrics.ipmiInstance).
-    // Если несколько серверов делят один job без ipmiInstance, показания получает только первый — иначе они бы задвоились.
+    // BMC: this server's rows — by job and, if set, by the exporter instance (metrics.ipmiInstance).
+    // If several servers share one job without ipmiInstance, only the first gets the readings — otherwise they would be doubled.
     const ipmiInst = entry.metrics?.ipmiInstance
     const sharedJob = !ipmiInst && srvE.findIndex((x) => jobOf(x.entry) === job && !x.entry.metrics?.ipmiInstance) !== srvE.findIndex((x) => x.entry === entry)
     const ofJob = (rows: PromInstantResult[]) => (sharedJob ? [] : rows.filter((r) => (!r.metric.job || r.metric.job === job) && (!ipmiInst || r.metric.instance === ipmiInst)))
@@ -291,7 +291,7 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
     }
   })
 
-  // ── полки ──
+  // ── shelves ──
   const defaultSrv = srvE.find((x) => (x.entry.cards ?? []).some((c) => (c.sasPorts ?? 0) > 0)) ?? srvE[0]
   const shelves: HwShelf[] = shelfE.map(({ entry, tpl }) => {
     const parent = srvE.find((x) => x.entry.device === entry.attachedTo) ?? defaultSrv
@@ -315,7 +315,7 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
         .sort((a, b) => a.fan - b.fan),
       temps: shelfTemps,
       maxTempC: shelfTemps.length ? Math.max(...shelfTemps.map((t) => t.celsius)) : null,
-      // модули из шаблона полки показываем всегда: не ответивший остаётся на схеме (красным, если связь была недавно)
+      // modules from the shelf template are always shown: one that does not answer stays on the diagram (red if the link was recent)
       ioModules: (() => {
         const seen = new Map(mine(iom).map((r) => [r.metric.module, r.value[1] === '1']))
         const expected = tpl.kind === 'shelf' ? tpl.back.ioModules : []
@@ -330,7 +330,7 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
     }
   })
 
-  // ── свитчи: ряды отбираются по метке switch (rack[].metrics.switch); единственный свитч без метки берёт всё ──
+  // ── switches: rows are selected by the switch label (rack[].metrics.switch); a single switch without a label takes everything ──
   const switches: HwSwitch[] = swE.map(({ entry }) => {
     const label = entry.metrics?.switch
     const mine = (rows: PromInstantResult[]) => rows.filter((r) => (label ? r.metric.switch === label : swE.length === 1))
@@ -370,7 +370,7 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
   const probeOk = new Map(probes.map((r) => [r.metric.instance, r.value[1] === '1']))
   const probeRtt = new Map(rtt.map((r) => [r.metric.instance, n(r) ?? 0]))
 
-  // сколько чего нашлось по каждому устройству — в /api/metrics (cmd_hardware_items)
+  // how much of everything was found per device — in /api/metrics (cmd_hardware_items)
   metrics.hardwareItems.reset()
   const put = (kind: string, device: string, item: string, v: number) => metrics.hardwareItems.set({ kind, device, item }, v)
   for (const x of servers) {

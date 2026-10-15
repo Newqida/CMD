@@ -1,4 +1,4 @@
-// Модуль flows — «кто → кому → порт» через шлюз (flow-exporter, conntrack).
+// The flows module — "who → whom → port" through the gateway (flow-exporter, conntrack).
 import type { ModuleCollector } from './types'
 import { collectFlows } from '@/lib/collect/collectors/flows'
 

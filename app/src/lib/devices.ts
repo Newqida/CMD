@@ -1,7 +1,7 @@
-// Шаблоны устройств для схемы железа (/infrastructure). Шаблон описывает, КАК выглядит модель:
-// сколько отсеков и как они лежат, какие порты спереди и сзади. Какие устройства стоят на площадке
-// и какой шаблон у каждого — site.json → rack. Новая модель = новый файл в src/devices/templates + строка здесь.
-// Устройств каждого вида может быть несколько: device в rack должен быть уникальным.
+// Device templates for the hardware diagram (/infrastructure). A template describes HOW a model looks:
+// how many bays and how they are laid out, which ports are on the front and rear. Which devices exist on the site
+// and which template each uses — site.json → rack. A new model = a new file in src/devices/templates + a line here.
+// There may be several devices of each kind: device in rack must be unique.
 import r610 from '@/devices/templates/dell-poweredge-r610.json'
 import d3710 from '@/devices/templates/hpe-d3710.json'
 import procurve2626 from '@/devices/templates/hp-procurve-2626.json'
@@ -14,7 +14,7 @@ import r630x10 from '@/devices/templates/dell-poweredge-r630-10sff.json'
 import hapAx2 from '@/devices/templates/mikrotik-hap-ax2.json'
 
 export interface BayLayout { count: number; cols: number; rows: number; first: number; orientation: 'horizontal' | 'vertical' }
-interface Base { id: string; vendor: string; model: string; units: number; source: string; match?: string /* регулярное выражение по названию модели — для автообнаружения */ }
+interface Base { id: string; vendor: string; model: string; units: number; source: string; match?: string /* regular expression for the model name — for auto-discovery */ }
 export interface ServerTemplate extends Base {
   kind: 'server'
   front: { usb: number; vga: boolean; lcd: boolean; optical: string | null; bays: BayLayout; fanModules: number }
@@ -30,7 +30,7 @@ export interface ShelfTemplate extends Base {
 }
 export interface SwitchTemplate extends Base {
   kind: 'switch'
-  ports: { count: number; block: number; label: string; rows?: number /* рядов портов, по умолчанию 2 */ }
+  ports: { count: number; block: number; label: string; rows?: number /* port rows, default 2 */ }
   uplinks: { ports: number[]; label: string }
   sfp: number[]
 }
@@ -40,30 +40,30 @@ export const TEMPLATES: Record<string, DeviceTemplate> = Object.fromEntries(
   ([r610, d3710, procurve2626, server1u, shelf24, switch24, switch48, r630x8, r630x10, hapAx2] as unknown as DeviceTemplate[]).map((t) => [t.id, t]),
 )
 
-/** Запись site.json → rack: какое устройство площадки рисовать каким шаблоном. */
+/** A site.json → rack entry: which site device to draw with which template. */
 export interface RackEntry {
-  device: string                  // id из site.json → devices (для подписи) или произвольный
-  template: string                // id шаблона
-  title?: string                  // подпись над корпусом; по умолчанию «vendor model»
-  /** сервер: платы в слотах; sasPorts > 0 — внешний SAS HBA, от него рисуются кабели к полке */
+  device: string                  // id from site.json → devices (for the caption) or any id
+  template: string                // template id
+  title?: string                  // caption above the chassis; default "vendor model"
+  /** server: cards in slots; sasPorts > 0 — an external SAS HBA, cables to the shelf start from it */
   cards?: { slot: number; name: string; sasPorts?: number }[]
-  /** сервер: USB сзади, подключённые к другим устройствам (port — номер заднего порта, с 1) */
-  usbLinks?: { port: number; to: string; note?: string; module?: string /* в какой I/O-модуль полки воткнут (по умолчанию первый) */ }[]
-  /** сервер: как называется системный RAID-контроллер и уровень, например «PERC H730 · RAID 1» — подпись роли системных дисков */
+  /** server: rear USB ports connected to other devices (port — rear port number, from 1) */
+  usbLinks?: { port: number; to: string; note?: string; module?: string /* which shelf I/O module it is plugged into (default the first) */ }[]
+  /** server: the system RAID controller name and level, e.g. "PERC H730 · RAID 1" — the role caption of the system disks */
   raid?: string
-  /** полка: имя пула ZFS, чьё состояние показывать */
+  /** shelf: the ZFS pool whose state to show */
   pool?: string
-  /** откуда брать метрики этого устройства в Prometheus */
+  /** where to take this device's metrics from in Prometheus */
   metrics?: {
-    instance?: string    // сервер: метка instance у node_exporter (по умолчанию host.prometheusInstance)
-    ipmiJob?: string     // сервер: job ipmi_exporter (по умолчанию "ipmi")
-    ipmiInstance?: string // сервер: метка instance у ipmi_exporter — нужна, если серверов несколько в одном job
-    enclosure?: string   // сервер/полка: метка enclosure у homelab_enclosure_*
-    nics?: string[]      // сервер: сетевые интерфейсы в порядке портов на задней панели
-    sysDisk?: string     // сервер: блочное устройство системного RAID (I/O отсеков бэкплейна общий)
-    switch?: string      // свитч: значение метки switch у homelab_switch_* (SNMP_NAME в /etc/default/sw-textfile)
+    instance?: string    // server: node_exporter instance label (default host.prometheusInstance)
+    ipmiJob?: string     // server: ipmi_exporter job (default "ipmi")
+    ipmiInstance?: string // server: ipmi_exporter instance label — needed when several servers share one job
+    enclosure?: string   // server/shelf: the enclosure label of homelab_enclosure_*
+    nics?: string[]      // server: network interfaces in rear-panel port order
+    sysDisk?: string     // server: the block device of the system RAID (I/O shared by the backplane bays)
+    switch?: string      // switch: the switch label of homelab_switch_* (SNMP_NAME in /etc/default/sw-textfile)
   }
-  /** полка: device сервера, к HBA которого она подключена (по умолчанию — первый сервер с внешним SAS) */
+  /** shelf: device of the server whose HBA it is attached to (default — the first server with external SAS) */
   attachedTo?: string
 }
 
@@ -78,7 +78,7 @@ export function rackTemplate<K extends DeviceTemplate['kind']>(rack: RackEntry[]
   return null
 }
 
-/** Все записи rack заданного вида с их шаблонами. */
+/** All rack entries of a given kind with their templates. */
 export function rackOfKind<K extends DeviceTemplate['kind']>(rack: RackEntry[] | undefined, kind: K):
   { entry: RackEntry; tpl: Extract<DeviceTemplate, { kind: K }>; title: string }[] {
   const out: { entry: RackEntry; tpl: Extract<DeviceTemplate, { kind: K }>; title: string }[] = []

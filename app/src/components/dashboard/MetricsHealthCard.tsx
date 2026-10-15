@@ -5,11 +5,11 @@ import { useEffect, useState } from 'react'
 import { useAggEntry } from '@/lib/useAggEntry'
 import { Activity, CheckCircle2, XCircle, ChevronDown } from 'lucide-react'
 
-// MetricsHealthCard — показывает scrape targets в Prometheus. Свёрнутый режим:
-// «X/Y targets up» + expand. Развёрнутый: список DOWN targets (instance + job).
+// MetricsHealthCard — shows the Prometheus scrape targets. Collapsed:
+// "X/Y targets up" + expand. Expanded: the list of DOWN targets (instance + job).
 //
-// Если down > 0 — красная рамка + автоматически expanded (важно чтобы не
-// пропустить). Всё-up → зелёный, свёрнут по умолчанию.
+// If down > 0 — red border + expanded automatically (so it is not
+// missed). All up → green, collapsed by default.
 
 interface Target {
   instance: string
@@ -30,7 +30,7 @@ interface Resp {
   expectedDown:   Target[]
 }
 
-// Симпатичное имя instance для UI. Отсекает :port suffix.
+// A nicer instance name for the UI. Strips the :port suffix.
 function prettyInstance(inst: string): string {
   return inst.replace(/:\d+$/, '')
 }
@@ -64,8 +64,8 @@ export default function MetricsHealthCard() {
   const allUp = unexpectedDownCount === 0 && expectedDownCount === 0
   const onlyExpectedDown = unexpectedDownCount === 0 && expectedDownCount > 0
 
-  // Auto-expand только если что-то UNEXPECTED down. Expected (stopped VMs) не
-  // считается тревогой, но всё равно показываем в свёрнутом badge.
+  // Auto-expand only if something is UNEXPECTEDLY down. Expected ones (stopped VMs) are not
+  // an alarm, but are still shown in the collapsed badge.
   const expanded = manualExpand !== null ? manualExpand : unexpectedDownCount > 0
 
   const borderTone = unexpectedDownCount > 0 ? 'border-red-400/40'

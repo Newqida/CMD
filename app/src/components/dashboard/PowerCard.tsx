@@ -20,8 +20,8 @@ interface PowerData {
   error: string | null
 }
 
-// Пороги общие для 2× 717W сервер PSU — типичное потребление 180-250W,
-// >400W = всплеск (бэкап, сборка и тяжёлые сервисы одновременно).
+// Thresholds for a server with two PSUs — typical draw 180-250W,
+// >400W = a burst (backup, builds and heavy services at once).
 function wattsColor(w: number): string {
   if (w >= 400) return 'text-red-400'
   if (w >= 300) return 'text-yellow-400'
@@ -86,7 +86,7 @@ export default function PowerCard() {
             </div>
           </div>
 
-          {/* PSU breakdown + баланс (меньший БП / больший; ~0% — один БП не работает) */}
+          {/* PSU breakdown + balance (smaller PSU / larger; ~0% — one PSU is not working) */}
           {p.psu.length > 0 && (
             <div className="grid grid-cols-3 gap-2 mb-3">
               {p.psu.map(psu => (

@@ -1,5 +1,5 @@
-// История для мини-графиков в плитках KPI — под общий интервал Dashboard (RangeContext).
-// Те же запросы, что в сборщике kpi, но с выбранным окном и коротким кэшем.
+// History for the KPI tile sparklines — following the shared Dashboard range (RangeContext).
+// The same queries as the kpi collector, but with the chosen window and a short cache.
 import { hostInstance } from '@/lib/inventory'
 import { queryRange } from './prom'
 

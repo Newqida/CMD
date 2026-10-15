@@ -7,8 +7,8 @@ import SiteView from './SiteView'
 
 export const dynamic = 'force-dynamic'
 
-// /site — «Площадка»: что CMD нашёл на этой установке, чего не хватает и как это добавить;
-// ниже — редактор описания площадки (только admin).
+// /site — Site: what CMD found on this installation, what is missing and how to add it;
+// below — the site description editor (admin only).
 export default async function SitePage() {
   const t = await getTranslations('pages')
   const role = (await getServerSession(authOptions))?.user?.role

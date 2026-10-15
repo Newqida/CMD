@@ -3,22 +3,22 @@ import { readFile } from 'fs/promises'
 import { existsSync } from 'fs'
 import { join } from 'path'
 
-// /api/sync/diff?host=X&from=<ts>&to=<ts> — diff двух snapshots для одного host.
+// /api/sync/diff?host=X&from=<ts>&to=<ts> — diff of two snapshots for one host.
 //
-// Возвращает added/removed/changed для нескольких структурированных полей:
-//   - services.systemdEnabled       (added/removed списки имён)
-//   - docker.containers             (added/removed по name)
-//   - proxmox.vms                   (added/removed по vmid, changed: status transition)
-//   - network.interfaces            (added/removed по name)
-//   - storage.zfsPools              (added/removed по name, changed: health)
+// Returns added/removed/changed for several structured fields:
+//   - services.systemdEnabled       (added/removed name lists)
+//   - docker.containers             (added/removed by name)
+//   - proxmox.vms                   (added/removed by vmid, changed: status transition)
+//   - network.interfaces            (added/removed by name)
+//   - storage.zfsPools              (added/removed by name, changed: health)
 //   - host.*                        (scalar changes: kernel, cpu.model)
 //
-// Не включаем: capturedAt (уходит всегда), uptimeSec (тривиально растёт),
-// loadavg / memory (шумные без диапазонной логики — это метрики Prometheus).
+// Not included: capturedAt (always differs), uptimeSec (grows trivially),
+// loadavg / memory (noisy without range logic — those are Prometheus metrics).
 //
 // Query:
 //   host = required
-//   from = ISO timestamp OR 'previous' (взять предыдущий сохранённый)
+//   from = ISO timestamp OR 'previous' (take the previous saved one)
 //   to   = ISO timestamp OR 'latest'   (default) — latest snapshot
 
 export const dynamic = 'force-dynamic'
@@ -33,9 +33,9 @@ function sanitizeHostname(h: string): string | null {
 
 function sanitizeTs(ts: string): string | null {
   if (!ts || ts.length > 40) return null
-  // Разрешаем цифры + T + Z + timezone offset `+`/`-` + `:` + `.` (миллисекунды).
-  // Раньше не было `+` — timestamps с TZ offset типа `2026-07-09T22:20:54+02:00`
-  // отклонялись с 400. Теперь ловит и `Z`-суффикс, и `+HH:MM`/`-HH:MM`.
+  // Allowed: digits + T + Z + timezone offset `+`/`-` + `:` + `.` (milliseconds).
+  // `+` used to be missing — timestamps with a TZ offset like `2026-07-09T22:20:54+02:00`
+  // were rejected with 400. Now both the `Z` suffix and `+HH:MM`/`-HH:MM` match.
   if (!/^[0-9TZ:.+\-]+$/.test(ts)) return null
   return ts
 }
@@ -67,8 +67,8 @@ async function loadSnapshot(hostname: string, kind: 'latest' | 'ts' | 'previous'
   if (files.length === 0) return null
 
   if (kind === 'previous') {
-    // Возвращаем предпоследний файл (before latest). Если только 1 — нет
-    // «предыдущего», return null.
+    // Returns the second-to-last file (before latest). With only 1 there is
+    // no "previous", return null.
     if (files.length < 2) return null
     const file = files[files.length - 2]
     return JSON.parse(await readFile(join(dir, file), 'utf-8'))
@@ -82,7 +82,7 @@ async function loadSnapshot(hostname: string, kind: 'latest' | 'ts' | 'previous'
   return null
 }
 
-// Diff helper: два массива → {added, removed}
+// Diff helper: two arrays → {added, removed}
 function diffArrays<T>(from: T[], to: T[], keyFn: (x: T) => string): {
   added: T[]
   removed: T[]
@@ -95,8 +95,8 @@ function diffArrays<T>(from: T[], to: T[], keyFn: (x: T) => string): {
   }
 }
 
-// Diff по key + сравнение поля (например status): возвращает элементы у которых
-// key совпадает в обоих snapshot'ах, но поле изменилось.
+// Diff by key + field comparison (e.g. status): returns items whose
+// key matches in both snapshots but whose field changed.
 function changedByField<T>(
   from: T[], to: T[],
   keyFn: (x: T) => string,

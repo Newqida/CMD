@@ -3,10 +3,10 @@
 import { useEffect, useState } from 'react'
 import type { Inventory } from '@/lib/inventory'
 
-// Клиентский хук — тянет /api/inventory один раз при mount, кэширует в модуле.
-// Первый компонент, который смонтируется, инициирует fetch; остальные ждут его.
-// Если inventory ещё не готов — возвращаем null (компоненты используют
-// свои fallback константы). Sprint 3 vision — постепенно убрать все хардкоды.
+// Client hook — fetches /api/inventory once on mount and caches it in the module.
+// The first component to mount starts the fetch; the others wait for it.
+// While the inventory is not ready it returns null (components use
+// their own fallbacks).
 
 let cache: Inventory | null = null
 let inFlight: Promise<Inventory | null> | null = null
@@ -40,7 +40,7 @@ export function useInventory(): Inventory | null {
   return inv
 }
 
-/** Включён ли модуль площадки (site.json → modules). Пока конфиг не загружен — считаем включённым, чтобы блоки не мигали. */
+/** Is a site module enabled (site.json → modules). Until the config is loaded it counts as enabled, so blocks do not flicker. */
 export function useModules(): (name: string) => boolean {
   const inv = useInventory()
   return (name: string) => inv?.modules?.[name] !== false

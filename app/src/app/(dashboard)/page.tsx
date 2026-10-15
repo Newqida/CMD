@@ -32,7 +32,7 @@ export default async function Dashboard() {
 
   const t = await getTranslations('dashboard.sections')
   const tUi = await getTranslations('ui')
-  // модули площадки (site.json): выключенный модуль — блок не показываем
+  // site modules (site.json): a disabled module — its block is not shown
   const site = loadInventory()
   const on = (m: ModuleName) => moduleOn(m, site)
   const running = vms.filter(v => v.status === 'running').length
@@ -41,11 +41,11 @@ export default async function Dashboard() {
   return (
     <DashRangeProvider>
     <div className="space-y-4">
-      {/* общий интервал для графиков */}
+      {/* shared chart range */}
       <div className="flex justify-end"><RangePicker label={tUi('dash.range')} /></div>
 
       <DashSection id="overview" title={tUi('dash.secOverview')}>
-        {/* состояние одной строкой: алерты, снимок, бэкапы, цели Prometheus; ниже — узел во всю ширину */}
+        {/* status in one row: alerts, snapshot, backups, Prometheus targets; below — the node at full width */}
         <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 2xl:grid-cols-4">
           <AlertsSummaryPill />
           <SnapshotStatusPill />

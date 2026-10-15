@@ -20,8 +20,8 @@ interface HistResp {
   metric: Metric
 }
 
-// Read = cyan, write = accent green. Слабо контрастны как в старом
-// DiskIOChart (обе линии — cool tones), различаются только оттенком.
+// Read and write colours come from the theme (chart series 2 and 1).
+// Both lines use cool tones and differ only in hue.
 const READ_COLOR  = 'var(--chart-2)'
 const WRITE_COLOR = 'var(--chart-1)'
 
@@ -58,8 +58,8 @@ function parseKey(k: string) {
   return { role, vdev, direction }
 }
 
-// Метаданные для подписи каждого sub-chart'а. Ключи соответствуют `role`
-// в series (первый сегмент до `:`).
+// Metadata for the caption of every sub-chart. Keys match the `role`
+// in series (the first segment before `:`).
 const SUB_META: Record<string, { title: string; hint: string }> = {
   sda:  { title: 'sda', hint: '' },
   pool: { title: 'ZFS pool', hint: '' },
@@ -81,8 +81,8 @@ function Pill({ active, onClick, children }: { active: boolean; onClick: () => v
   )
 }
 
-// Один подграф — фильтр keys по role prefix. Header показывает title +
-// текущие значения read/write как inline chips (как старый DiskIOChart).
+// One sub-chart — keys filtered by role prefix. The header shows the title +
+// current read/write values as inline chips.
 function SubChart({
   title,
   hint,
@@ -207,14 +207,14 @@ function SubChart({
 }
 
 interface Props {
-  // bare = true → рендер без своего wrapper (родитель предоставляет card).
+  // bare = true → render without its own wrapper (the parent provides the card).
   bare?: boolean
 }
 
 export default function VdevIOChart({ bare = false }: Props = {}) {
   const tu = useTranslations('ui')
   const { range } = useDashRange()
-  // системный RAID: все его диски видны как одно устройство sda, поэтому и график один
+  // system RAID: all its disks show up as one device sda, hence a single chart
   const sysRaid = useInventory()?.rack?.find(r => r.raid)?.raid
   const [metric, setMetric] = useState<Metric>('bytes')
   const [data,   setData]   = useState<HistResp | null>(null)

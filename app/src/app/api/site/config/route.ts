@@ -5,10 +5,10 @@ import { TEMPLATES } from '@/lib/devices'
 import { SECTIONS, isSection, validateSection } from '@/lib/site/schema'
 import { loadSiteOverrides, overriddenSections, resetSection, saveSection } from '@/lib/site/store'
 
-// Редактор площадки (только admin):
-//   GET    — действующие значения разделов, какие из них изменены с сайта, список шаблонов и модулей
-//   PUT    — { section, value }: проверить и сохранить раздел
-//   DELETE — ?section=…: вернуть раздел к значению из site.json
+// Site editor (admin only):
+//   GET    — effective section values, which were changed in the UI, the template and module lists
+//   PUT    — { section, value }: validate and save a section
+//   DELETE — ?section=…: restore a section to its site.json value
 export const dynamic = 'force-dynamic'
 
 const ctx = () => ({ modules: MODULES, templates: Object.keys(TEMPLATES) })

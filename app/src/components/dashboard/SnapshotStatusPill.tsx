@@ -7,9 +7,9 @@ import { useAgg } from '@/lib/useAgg'
 import { pick } from '@/lib/agg'
 import { Camera, AlertTriangle, ExternalLink } from 'lucide-react'
 
-// SnapshotStatusPill — показывает возраст последнего host snapshot
-// (collect-full-info-v3 → /api/sync/snapshot). Порог свежести — 2h
-// (timer hourly, +1h запас на задержки). Кликается на /inventory.
+// SnapshotStatusPill — shows the age of the latest host snapshot
+// (host script → /api/sync/snapshot). Freshness threshold — 2h
+// (hourly timer, +1h margin for delays). Clicks through to /inventory.
 
 interface HostSummary {
   hostname:   string
@@ -77,7 +77,7 @@ export default function SnapshotStatusPill() {
     )
   }
 
-  // Худший (самый старый) snapshot определяет цвет пилюли.
+  // The worst (oldest) snapshot decides the pill colour.
   const oldest = hosts.reduce((a, b) => a.ageSec > b.ageSec ? a : b)
   const stale = oldest.ageSec > FRESH_SEC
   const tone = stale ? 'border-yellow-400/40' : 'border-border'

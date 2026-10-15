@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { loadInventory } from '@/lib/inventory'
 
-// Public endpoint — читает inventory.json. Секретов внутри нет (см. inventory.ts),
-// поэтому доступно без auth. Клиент кэширует ETag через HTTP.
+// Public endpoint — reads inventory.json. There are no secrets in it (see inventory.ts),
+// so it is available without auth. The client caches via HTTP.
 
 export const dynamic = 'force-dynamic'
 

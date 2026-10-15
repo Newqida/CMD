@@ -4,14 +4,14 @@ import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import { accentForPath } from '@/lib/pageAccent'
 
-// Устанавливает --page-accent-r/g/b на <html> в зависимости от текущего пути.
-// Дефолт (SSR) уже задан в globals.css как teal, чтобы избежать flash.
+// Sets --page-accent-r/g/b on <html> depending on the current path.
+// The default (SSR) is already set in globals.css as teal, to avoid a flash.
 //
-// Через эти vars работают:
+// These vars drive:
 //   .text-page-accent / .bg-page-accent-15 / .border-page-accent-30 utility classes
-//   Sidebar активный item
+//   the active Sidebar item
 //   PageHeading kanji underline / decorator
-//   Кнопки-акценты внутри страниц
+//   accent buttons inside pages
 
 export default function PageAccentSync() {
   const pathname = usePathname()

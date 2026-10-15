@@ -1,4 +1,4 @@
-// Метка disk_role из Prometheus (smartctl_exporter) → ключ словаря; подпись переводится в UI (infrastructure.hw.role.*).
+// The disk_role label from Prometheus (smartctl_exporter) → a dictionary key; the caption is translated in the UI (infrastructure.hw.role.*).
 export type DiskRoleKey = 'raidz' | 'special' | 'l2arc' | 'system' | 'unknown'
 
 export function roleKey(role: string): DiskRoleKey {

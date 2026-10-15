@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { AlertTriangle, Loader2, Check } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 
-// Переключатель «терминал для всех пользователей» (по умолчанию только admin).
+// The "terminal for all users" switch (admin-only by default).
 
 export default function TerminalAccessToggle() {
   const tu = useTranslations('ui')

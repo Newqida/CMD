@@ -4,7 +4,7 @@
   "vendor": "Generic",
   "model": "Server 1U",
   "units": 1,
-  "source": "обобщённый шаблон",
+  "source": "generic template",
   "front": {
     "usb": 2,
     "vga": true,

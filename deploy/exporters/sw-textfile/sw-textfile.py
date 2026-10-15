@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""sw-textfile.py — порты управляемого свитча по SNMP для node_exporter textfile collector.
+"""sw-textfile.py — managed switch ports over SNMP for the node_exporter textfile collector.
 
-Источник: command-center/deploy/exporters/sw-textfile/sw-textfile.py -> /usr/local/bin/sw-textfile.py на хосте,
-sw-textfile.timer (раз в минуту) -> /var/lib/node_exporter/textfile/homelab_switch.prom
-Параметры — /etc/default/sw-textfile (root 0600): SNMP_HOST, SNMP_COMMUNITY (только чтение), SNMP_NAME, SNMP_PORTS.
+Source: deploy/exporters/sw-textfile/sw-textfile.py -> /usr/local/bin/sw-textfile.py on the host,
+sw-textfile.timer (every minute) -> /var/lib/node_exporter/textfile/homelab_switch.prom
+Settings — /etc/default/sw-textfile (root 0600): SNMP_HOST, SNMP_COMMUNITY (read-only), SNMP_NAME, SNMP_PORTS.
 
-  homelab_switch_up{switch}                       1 = свитч ответил по SNMP
+  homelab_switch_up{switch}                       1 = the switch answered over SNMP
   homelab_switch_uptime_seconds{switch}
-  homelab_switch_port_up{switch,port}             ifOperStatus (1 = линк есть)
+  homelab_switch_port_up{switch,port}             ifOperStatus (1 = link up)
   homelab_switch_port_speed_mbps{switch,port}     ifHighSpeed
-  homelab_switch_port_bytes_total{switch,port,dir}   ifHCInOctets / ifHCOutOctets (dir=in|out, с точки зрения порта)
+  homelab_switch_port_bytes_total{switch,port,dir}   ifHCInOctets / ifHCOutOctets (dir=in|out, from the port's point of view)
   homelab_switch_port_errors_total{switch,port,dir}  ifInErrors / ifOutErrors
-  homelab_switch_port_macs{switch,port}           сколько MAC выучено на порту (FDB)
-  homelab_switch_fdb{switch,port,mac,ip,name,vendor}  1 — MAC на порту (только порты с ≤ 12 MAC); ip — из ARP хоста,
-                                                   name — гость Proxmox / свой интерфейс / DNS, vendor — по OUI (ieee-data)
+  homelab_switch_port_macs{switch,port}           number of MACs learned on the port (FDB)
+  homelab_switch_fdb{switch,port,mac,ip,name,vendor}  1 — MAC on the port (only ports with ≤ 12 MACs); ip — from the host ARP table,
+                                                   name — Proxmox CT/VM / own interface / DNS, vendor — by OUI (ieee-data)
 """
 import glob
 import os
@@ -36,12 +36,12 @@ def load(path):
     return c
 
 
-# Один свитч — /etc/default/sw-textfile. Ещё свитчи — по файлу на каждый в /etc/default/sw-textfile.d/*.conf
-# (те же ключи; SNMP_NAME у каждого свой — он попадает в метку switch и в site.json CMD: rack[].metrics.switch).
+# One switch — /etc/default/sw-textfile. More switches — one file each in /etc/default/sw-textfile.d/*.conf
+# (same keys; every switch has its own SNMP_NAME — it becomes the switch label and goes into site.json: rack[].metrics.switch).
 CONFS = [load(f) for f in ([CONF] if os.path.exists(CONF) else []) + sorted(glob.glob(CONF + ".d/*.conf"))]
 CONFS = [c for c in CONFS if c.get("SNMP_HOST")]
 if not CONFS:
-    sys.exit("sw-textfile: задайте SNMP_HOST в " + CONF)
+    sys.exit("sw-textfile: set SNMP_HOST in " + CONF)
 HOST = NAME = COMMUNITY = ""
 PORTS = range(0)
 
@@ -54,7 +54,7 @@ def emit(name, labels, value):
 
 
 def walk(oid):
-    """-> {suffix: value-строка}"""
+    """-> {suffix: value string}"""
     try:
         out = subprocess.run(["snmpbulkwalk", "-v2c", "-c", COMMUNITY, "-On", "-t", "3", "-r", "1", HOST, oid],
                              capture_output=True, text=True, timeout=25).stdout
@@ -73,7 +73,7 @@ def num(v):
     return int(m.group(0)) if m else 0
 
 
-# ── кто стоит за MAC: адрес из ARP хоста, имя гостя Proxmox, имя из DNS, производитель по OUI ──
+# ── who is behind a MAC: address from the host ARP table, Proxmox CT/VM name, DNS name, vendor by OUI ──
 def _arp():
     out = {}
     try:
@@ -93,7 +93,7 @@ def _guests():
         kind = "CT" if "/lxc/" in f else "VM"
         name = ""
         try:
-            text = open(f).read().split("\n[")[0]          # без снимков
+            text = open(f).read().split("\n[")[0]          # without snapshots
         except OSError:
             continue
         m = re.search(r"^(?:hostname|name): (\S+)", text, re.M)
@@ -116,7 +116,7 @@ _OUI = None
 def _vendor(mac):
     global _OUI
     if int(mac[1], 16) & 2:
-        return "random"                                  # локальный (случайный) MAC: телефоны, виртуальные сети
+        return "random"                                  # locally administered (random) MAC: phones, virtual networks
     if _OUI is None:
         _OUI = {}
         try:
@@ -180,8 +180,8 @@ def poll():
 ARP, GUESTS = _arp(), _guests()
 for conf in CONFS:
     HOST = conf["SNMP_HOST"]
-    NAME = conf.get("SNMP_NAME", "switch")                  # метка switch у всех метрик этого свитча
-    PORTS = range(1, int(conf.get("SNMP_PORTS", "24")) + 1)  # сколько портов опрашивать (вместе с аплинками)
+    NAME = conf.get("SNMP_NAME", "switch")                  # the switch label of every metric of this switch
+    PORTS = range(1, int(conf.get("SNMP_PORTS", "24")) + 1)  # how many ports to poll (including uplinks)
     COMMUNITY = conf.get("SNMP_COMMUNITY", "")
     poll()
 

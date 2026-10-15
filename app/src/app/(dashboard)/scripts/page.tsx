@@ -27,7 +27,7 @@ export default async function ScriptsPage() {
     <div className="space-y-6">
       <PageHeading english={t('scripts')} hint={t('hint.scripts')} kanji="記述" />
 
-      {/* Ansible playbooks (top section) — источник: /app/ansible/playbooks/*.yml */}
+      {/* Ansible playbooks (top section) — source: /app/ansible/playbooks/*.yml */}
       <AnsiblePlaybooks />
 
       <div className="flex items-center justify-between border-t border-border pt-4">

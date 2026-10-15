@@ -1,5 +1,5 @@
-// Значок «i» с пояснением при наведении (или по фокусу с клавиатуры). Пояснения на страницах не пишем
-// обычным текстом — только через этот значок, чтобы экран не был заставлен подсказками.
+// The "i" icon with an explanation on hover (or keyboard focus). Explanations are never written on pages
+// as plain text — only through this icon, so the screen is not cluttered with hints.
 import { Info } from 'lucide-react'
 
 export default function InfoHint({ text, align = 'left', className = '' }: { text: string; align?: 'left' | 'right'; className?: string }) {

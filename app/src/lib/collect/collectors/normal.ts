@@ -1,4 +1,4 @@
-// Порт из aggregator (collectors/normal.ts) — aggregator выведен, агрегатор живёт внутри cc-app (2026-10-05).
+// Normal-tier collectors (15 s): Proxmox API + Prometheus.
 import axios from 'axios';
 import { listGuests, listStorages, hasCredentials as hasProxmox, type ProxmoxGuest, type ProxmoxStorage } from '../clients/proxmox';
 import { query, queryRange } from '../prom';
@@ -20,16 +20,16 @@ export async function collectGuests(): Promise<ProxmoxGuest[]> {
   return await listGuests();
 }
 
-// Proxmox storages — usage + type + total/used/avail. Обновляется в normal
-// tier (30s), для Storages виджета на Overview странице.
+// Proxmox storages — usage + type + total/used/avail. Updated in the normal
+// tier, for the Storages widget.
 export async function collectStorages(): Promise<ProxmoxStorage[]> {
   return await listStorages();
 }
 
-// ── IPMI: раньше ipmitool lanplus в iDRAC 6 (UDP 623, пул из 6 сессий), теперь —
-// Prometheus ipmi_exporter на хосте (локальный BMC /dev/ipmi0, job="ipmi").
-// Shape не меняется: TemperatureCard / FansCard / PowerCard работают как раньше.
-// Управление вентиляторами (/api/hardware/fan-speed) по-прежнему прямой IPMI — это запись.
+// ── IPMI: Prometheus ipmi_exporter on the host (local BMC /dev/ipmi0, job="ipmi").
+// In-band access works even when the BMC network port is unplugged.
+// The shape is what TemperatureCard / FansCard / PowerCard expect.
+// Fan control (/api/hardware/fan-speed) is still direct IPMI — that is a write.
 export interface TemperatureReading { name: string; celsius: number; status: string }
 export interface FanReading { name: string; rpm: number; status: string }
 export interface PowerReading {
@@ -38,7 +38,7 @@ export interface PowerReading {
   status: string;
 }
 
-// ipmi_*_state: 0 nominal, 1 warning, 2 critical → строковый status как в ipmitool sdr.
+// ipmi_*_state: 0 nominal, 1 warning, 2 critical → a string status as in ipmitool sdr.
 function sensorStatus(state: string | undefined): string {
   return state === undefined || state === '0' ? 'ok' : state === '1' ? 'nc' : 'cr';
 }
@@ -65,7 +65,7 @@ export async function collectThermal(): Promise<ThermalSnapshot> {
     ipmiSensors('ipmi_temperature_celsius', 'ipmi_temperature_state'),
     ipmiSensors('ipmi_fan_speed_rpm', 'ipmi_fan_speed_state'),
   ]);
-  if (temps.length === 0 && fans.length === 0) throw new Error('ipmi_exporter: нет данных в Prometheus (job="ipmi")');
+  if (temps.length === 0 && fans.length === 0) throw new Error('ipmi_exporter: no data in Prometheus (job="ipmi")');
   return {
     temperatures: temps.map((t) => ({ name: t.name, celsius: t.v, status: t.status })),
     fans: fans.map((f) => ({ name: f.name, rpm: f.v, status: f.status })),
@@ -79,15 +79,15 @@ async function readPower(): Promise<PowerReading> {
     ipmiSensors('ipmi_voltage_volts', 'ipmi_voltage_state'),
   ]);
   const watts = Number(w[0]?.value[1]);
-  if (!Number.isFinite(watts)) throw new Error('ipmi_exporter: нет ipmi_power_watts (System Level)');
-  // BMC сервер: ток id 116/117, напряжение 118/119 — по порядку БП 1 / БП 2.
+  if (!Number.isFinite(watts)) throw new Error('ipmi_exporter: no ipmi_power_watts (System Level)');
+  // Server BMC: current sensors and voltage sensors in order PSU 1 / PSU 2.
   const psu = amps.map((a, i) => ({ name: `PSU${i + 1}`, amps: a.v, volts: volts[i]?.v ?? 0 }));
   return { watts, psu, status: 'ok' };
 }
 
-// Тарифы электричества по умолчанию (можно override через env):
-// - EU средний retail ~0.30 EUR/kWh
-// - PL G12 средний retail ~0.85 PLN/kWh
+// Default electricity prices (override through env):
+// - EU average retail ~0.30 EUR/kWh
+// - PL G12 average retail ~0.85 PLN/kWh
 const PRICE_EUR_KWH = Number(process.env.ELECTRICITY_PRICE_EUR_PER_KWH ?? 0.30);
 const PRICE_PLN_KWH = Number(process.env.ELECTRICITY_PRICE_PLN_PER_KWH ?? 0.85);
 
@@ -176,7 +176,7 @@ export interface AlertSummary {
   startsAt: string;
 }
 
-// ARC / L2ARC / pool aggregate — full shape для ZFSMonitorRow.
+// ARC / L2ARC / pool aggregate — the full shape for ZFSMonitorRow.
 const HOST_OF = () => hostInstance();
 
 export interface ZfsMonitorSnapshot {
@@ -212,10 +212,10 @@ async function scalar(promql: string): Promise<number> {
   return Number.isFinite(v) ? v : 0;
 }
 
-// node_zfs_zpool_state — по серии на каждое состояние (online/degraded/…), активное = 1.
-// UI (ZFSMonitorRow POOL_STATE) ждёт код: 0 ONLINE, 1 DEGRADED, 2 FAULTED, 3 OFFLINE,
-// 4 REMOVED, 5 UNAVAIL, 6 SUSPENDED. Раньше брался value первой серии (degraded=0 →
-// «ONLINE» случайно, FAULTED-пул тоже показался бы ONLINE) — исправлено 2026-10-05.
+// node_zfs_zpool_state — one series per state (online/degraded/…), the active one = 1.
+// The UI (ZFSMonitorRow POOL_STATE) expects a code: 0 ONLINE, 1 DEGRADED, 2 FAULTED, 3 OFFLINE,
+// 4 REMOVED, 5 UNAVAIL, 6 SUSPENDED. Taking the value of the first series would be wrong (degraded=0 →
+// "ONLINE" by accident, a FAULTED pool would look ONLINE too).
 const POOL_STATE_CODE: Record<string, number> = {
   online: 0, degraded: 1, faulted: 2, offline: 3, removed: 4, unavail: 5, suspended: 6,
 };
@@ -223,7 +223,7 @@ const POOL_STATE_CODE: Record<string, number> = {
 async function poolStateCode(): Promise<number> {
   const rows = await query(`node_zfs_zpool_state{instance="${HOST_OF()}",${poolSelector()}} == 1`);
   const state = rows[0]?.metric.state;
-  if (!state) throw new Error('node_zfs_zpool_state: нет активного состояния пула');
+  if (!state) throw new Error('node_zfs_zpool_state: no active pool state');
   return POOL_STATE_CODE[state] ?? 5;
 }
 
@@ -258,8 +258,8 @@ export async function collectZfsMonitor(): Promise<ZfsMonitorSnapshot> {
   };
 }
 
-// Prometheus /api/v1/targets — полный snapshot + summary counts.
-// Совместим с legacy /api/prometheus/targets shape для minimum-diff migration.
+// Prometheus /api/v1/targets — full snapshot + summary counts.
+// Compatible with the legacy /api/prometheus/targets shape.
 export interface Target {
   instance: string;
   job: string;
@@ -274,7 +274,7 @@ export interface TargetsSnapshot {
   downCount: number;
   unexpectedDownCount: number;
   expectedDownCount: number;
-  // Alias для NetworkView compat.
+  // Alias for NetworkView compat.
   downUnexpected: number;
   targets: Target[];
   down_targets: Target[];
@@ -287,7 +287,7 @@ interface PromTarget {
   health: 'up' | 'down' | 'unknown';
 }
 
-// Instances которых Prometheus scrape'ит, но CT/VM намеренно stopped.
+// Instances Prometheus scrapes although their CT/VM is stopped on purpose.
 const expectedDownSet = () => new Set(loadInventory().expectedDown);
 
 export async function collectTargets(): Promise<TargetsSnapshot> {
@@ -323,8 +323,8 @@ export async function collectTargets(): Promise<TargetsSnapshot> {
   };
 }
 
-// CPU% per-instance + 7d-ago для trend (CpuDonutCard). Отдельно от fast.cpu
-// потому что 7d offset — тяжёлый query, нет смысла тикать 10s.
+// CPU% per instance + 7 days ago for the trend (CpuDonutCard). Separate from fast.cpu
+// because the 7d offset is a heavy query, no point ticking every few seconds.
 export interface InstanceCpu {
   instance: string;
   cpu: number;
@@ -435,7 +435,7 @@ export async function collectBackups(): Promise<UnifiedBackup[]> {
   return [...vz, ...pg].sort((a, b) => b.ctime - a.ctime);
 }
 
-// Host status (Proxmox node status API) — для NodeCard.
+// Host status (Proxmox node status API) — for NodeCard.
 export async function collectHostStatus(): Promise<Awaited<ReturnType<typeof getNodeStatus>> | null> {
   if (!hasProxmoxAlt()) return null;
   try {
@@ -445,7 +445,7 @@ export async function collectHostStatus(): Promise<Awaited<ReturnType<typeof get
   }
 }
 
-// Host WAN rx/tx: 1h range + instant для NodeCard sparkline.
+// Host uplink rx/tx: 1h range + instant for the NodeCard sparkline.
 export interface PromSample { ts: number; value: number }
 export interface NetIoSnapshot {
   rx: PromSample[];
@@ -487,7 +487,7 @@ export async function collectAlerts(): Promise<AlertSummary[]> {
   }));
 }
 
-// KPI сводка: CPU/Mem/Rootfs now + 7d ago + 24h history для верхней строки Dashboard.
+// KPI summary: CPU/Mem/Rootfs now + 7 days ago + 24h history for the top Dashboard row.
 export interface KpiHistoryPoint { ts: number; cpu: number; mem: number; rootfs: number }
 export interface KpiPair { now: number; weekAgo: number }
 export interface KpiData {
@@ -551,7 +551,7 @@ export async function collectKpi(): Promise<KpiData> {
   };
 }
 
-// Полный AlertsResp — {alerts, groups, silences} — для AlertsView/AlertsSummaryPill.
+// Full AlertsResp — {alerts, groups, silences} — for AlertsView/AlertsSummaryPill.
 export interface AlertsFull {
   alerts: AmAlert[];
   groups: PromRuleGroup[];
@@ -568,7 +568,7 @@ export async function collectAlertsFull(): Promise<AlertsFull> {
   return { alerts, groups, silences };
 }
 
-// Свои плитки (site → customTiles): каждая — запрос PromQL, берём значение первого ряда. Ошибка одной не роняет остальные.
+// Custom tiles (site → customTiles): each is a PromQL query, we take the value of the first series. One failing does not break the others.
 export interface CustomTileValue { title: string; unit: string; value: number | null; error: string | null; warn: number | null; bad: number | null; decimals: number | null }
 
 export async function collectCustomTiles(): Promise<CustomTileValue[]> {

@@ -1,4 +1,4 @@
-// Единый вид «подпись сверху — значение под ней» для мелких показателей внутри карточек Dashboard.
+// One look for "label on top — value below" for small values inside Dashboard cards.
 import type { ReactNode } from 'react'
 
 export default function Stat({ label, value, tone = 'text-text-primary', sub, icon }: {

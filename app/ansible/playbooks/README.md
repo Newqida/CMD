@@ -1,16 +1,16 @@
 # CMD Ansible playbooks
 
-Playbooks запускаются из cc-app контейнера через `/ansible` UI или напрямую:
+Playbooks run from the cc-app container through the `/ansible` UI or directly:
 ```bash
 docker exec cc-app ansible-playbook -i /app/ansible/inventory.yml /app/ansible/playbooks/ping.yml
 ```
 
-## Формат
+## Format
 
-Первые 2 строки каждого playbook — комментарии, парсятся UI:
+The first 2 lines of every playbook are comments parsed by the UI:
 ```yaml
-# name: Human-readable название
-# description: Короткое описание что делает и safe/destructive
+# name: Human-readable name
+# description: Short description of what it does and whether it is safe or destructive
 ---
 - name: Playbook
   hosts: all
@@ -19,20 +19,20 @@ docker exec cc-app ansible-playbook -i /app/ansible/inventory.yml /app/ansible/p
 
 ## Whitelist
 
-`/api/ansible/run` принимает **только** имена файлов из этой папки без расширения
-(`.yml`), плюс паттерн `^[a-z][a-z0-9-]*$`. Никакой path traversal.
+`/api/ansible/run` accepts **only** file names from this folder without the extension
+(`.yml`), matching `^[a-z][a-z0-9-]*$`. No path traversal.
 
-## SSH ключ
+## SSH key
 
-Ключ на CMD: `/opt/command-center/terminal-keys/id_ed25519`. Mount:
-`/ansible-keys/id_ed25519` внутри контейнера, mode 600, owner nextjs (1001).
+Key in CMD: `terminal-keys/id_ed25519`. Mounted as
+`/ansible-keys/id_ed25519` inside the container, mode 600, owner nextjs (1001).
 
-Публичная часть должна быть в `authorized_keys` каждого target-хоста. Сейчас
-работают: `proxmox` (<ip>), `gateway` (<ip>). Остальные CT надо
-инициализировать вручную (см. INSTALL.md).
+Its public part must be in `authorized_keys` of every target host.
+Hosts are listed in your inventory file.
+See INSTALL.md.
 
-## Добавить playbook
+## Adding a playbook
 
-1. Создай `playbooks/foo.yml` с header-комментами.
-2. Commit + push CMD → CI пересобирает образ (COPY app/ansible включит новый файл).
-3. Появится в `/ansible` UI автоматически.
+1. Create `playbooks/foo.yml` with the header comments.
+2. Rebuild the image (COPY app/ansible picks up the new file).
+3. It appears in the `/ansible` UI automatically.

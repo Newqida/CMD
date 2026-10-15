@@ -1,5 +1,5 @@
 import { hostInstance } from '@/lib/inventory'
-// Порт из aggregator (collectors/fast.ts) — aggregator выведен, агрегатор живёт внутри cc-app (2026-10-05).
+// Fast collectors (5 s): CPU and bandwidth.
 import { query } from '../prom';
 
 export interface VmSnapshot {
@@ -19,7 +19,7 @@ export interface BandwidthSnapshot {
   aggregate: { rxBps: number; txBps: number; totalBps: number };
 }
 
-/** загрузка каждого потока процессора сервера, % (как в btop) */
+/** load of every thread of the server CPU, % (like btop) */
 export interface CpuCore { cpu: number; pct: number }
 
 export async function collectCpuCores(): Promise<CpuCore[]> {

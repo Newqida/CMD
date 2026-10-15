@@ -1,13 +1,13 @@
-// Порт из aggregator (history.ts) — aggregator выведен, агрегатор живёт внутри cc-app (2026-10-05).
+// CPU / memory history for the Dashboard chart.
 import { queryRange } from './prom';
 
-// Parameterized query endpoint /agg/history?metric=X&hours=Y — не snapshot,
-// а on-demand PromQL range query с локальным TTL-кэшем по ключу metric+hours.
-// Заменяет /api/prometheus/resource-history (cc-app).
+// Parameterised query endpoint /agg/history?metric=X&hours=Y — not a snapshot,
+// but an on-demand PromQL range query with a local TTL cache keyed by metric+hours.
+// Replaces /api/prometheus/resource-history.
 
-// cc-app компоненты ждут { labels, samples: [{ts, value}] } shape (не сырой
-// Prometheus values [[ts, "str"]]). Reshape здесь чтоб компоненты работали
-// без изменений.
+// The components expect the { labels, samples: [{ts, value}] } shape (not raw
+// Prometheus values [[ts, "str"]]). Reshaped here so the components work
+// unchanged.
 export interface Series {
   labels: Record<string, string>;
   samples: Array<{ ts: number; value: number }>;
@@ -15,7 +15,7 @@ export interface Series {
 
 export type HistoryMetric = 'cpu' | 'mem';
 
-// Окно rate() растёт вместе с шагом: на коротких интервалах 5 минут сгладили бы всё в прямую линию.
+// The rate() window grows with the step: on short ranges 5 minutes would flatten everything into a straight line.
 const METRIC_QUERY: Record<HistoryMetric, (win: number) => string> = {
   // 100 - avg by(instance) idle-rate * 100.
   cpu: (win) => `100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[${win}s])) * 100)`,
@@ -23,9 +23,9 @@ const METRIC_QUERY: Record<HistoryMetric, (win: number) => string> = {
 };
 
 function autoStep(hours: number): number {
-  if (hours <= 0.02) return 5;      // 30 секунд и 1 минута
-  if (hours <= 0.1) return 15;      // 5 минут
-  if (hours <= 0.25) return 30;     // 15 минут
+  if (hours <= 0.02) return 5;      // 30 seconds and 1 minute
+  if (hours <= 0.1) return 15;      // 5 minutes
+  if (hours <= 0.25) return 30;     // 15 minutes
   if (hours <= 6) return 60;
   if (hours <= 24) return 300;
   if (hours <= 168) return 1800;

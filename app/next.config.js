@@ -1,7 +1,7 @@
 const createNextIntlPlugin = require('next-intl/plugin')
 
-// Указываем свой путь к request-config (не дефолтный ./i18n/request.ts,
-// а внутри src/ где живёт весь app-код).
+// Our own path to request-config (not the default ./i18n/request.ts,
+// but inside src/ where all app code lives).
 const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts')
 
 /** @type {import('next').NextConfig} */
@@ -9,7 +9,7 @@ const nextConfig = {
   output: 'standalone',
   experimental: {
     serverComponentsExternalPackages: ['@prisma/client'],
-    // src/instrumentation.ts — запуск коллекторов (бывший aggregator) при старте сервера.
+    // src/instrumentation.ts — starts the collectors when the server starts.
     instrumentationHook: true,
   },
 }

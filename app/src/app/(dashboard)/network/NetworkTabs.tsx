@@ -60,7 +60,7 @@ export default function NetworkTabs({ initialTab, zerotier }: { initialTab: Netw
             <button
               key={x.id}
               onClick={() => switchTo(x.id)}
-              className={`px-4 py-2 text-sm flex items-center gap-2 border-b-2 -mb-px transition-colors ${
+              className={`px-4 py-2 text-body flex items-center gap-2 border-b-2 -mb-px transition-colors ${
                 active
                   ? 'border-emerald-400 text-emerald-300'
                   : 'border-transparent text-neutral-400 hover:text-neutral-200'

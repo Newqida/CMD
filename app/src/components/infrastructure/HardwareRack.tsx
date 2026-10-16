@@ -6,7 +6,8 @@
 // There may be several devices of each kind (rack is a list); data — the normal.hardware collector. Everything is "live": LEDs blink
 // with real traffic/IOPS, fans spin by RPM. Hovering an element → tooltip. Labels come from the dictionary.
 
-import { roleKey } from '@/lib/disk-role'
+import { roleKey, type DiskRoleKey } from '@/lib/disk-role'
+import { Segmented } from '@/components/dashboard/RangeContext'
 import { useCallback, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Globe, Router, Wifi, Fan, Thermometer, Disc3, Usb, MonitorSmartphone, Power } from 'lucide-react'
@@ -31,7 +32,10 @@ const HEALTH_DOT: Record<Health, string> = {
 const CHASSIS = 'rounded-md border border-[#454d58] bg-gradient-to-b from-[#262c35] to-[#15191e] shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_2px_8px_rgba(0,0,0,0.35)]'
 const EAR = 'w-5 shrink-0 self-stretch rounded-sm bg-gradient-to-b from-[#3a424d] to-[#232931] border border-[#4b5563] flex flex-col items-center justify-around py-1'
 
-const ROLE_COLOR = { raidz: '#38bdf8', special: '#c084fc', l2arc: '#fb923c', system: '#34d399', unknown: '#8b949e' }
+const ROLE_COLOR: Record<DiskRoleKey, string> = {
+  raidz: '#38bdf8', mirror: '#60a5fa', stripe: '#22d3ee', special: '#c084fc', log: '#f472b6', l2arc: '#fb923c',
+  spare: '#a3e635', dedup: '#facc15', system: '#34d399', unknown: '#8b949e',
+}
 
 function diskHealth(d: HwDisk): Health {
   if (d.raidState && !['online', 'rebuild', 'hotspare'].includes(d.raidState)) return 'bad'
@@ -43,7 +47,7 @@ function diskHealth(d: HwDisk): Health {
 
 function fmtBytes(b: number | null): string {
   if (b === null) return '—'
-  const u = ['B', 'KB', 'MB', 'GB', 'TB']
+  const u = ['B', 'kB', 'MB', 'GB', 'TB']
   let i = 0
   let v = b
   while (v >= 1000 && i < u.length - 1) { v /= 1000; i++ }
@@ -63,7 +67,7 @@ interface Tip { x: number; y: number; node: ReactNode }
 function Row({ k, v, tone }: { k: string; v: ReactNode; tone?: string }) {
   return (
     <div className="flex justify-between gap-4">
-      <span className="text-text-muted">{k}</span>
+      <span className="text-text-muted text-xs">{k}</span>
       <span className={`font-mono text-right ${tone ?? 'text-text-primary'}`}>{v}</span>
     </div>
   )
@@ -77,10 +81,10 @@ function TipBody({ title, sub, health, healthLabel, children }: {
       <div className="flex items-center gap-2">
         <span className={`h-2 w-2 rounded-full ${HEALTH_DOT[health]}`} />
         <span className="font-semibold text-text-primary">{title}</span>
-        <span className={`ml-auto text-[10px] uppercase tracking-wide ${HEALTH_TEXT[health]}`}>{healthLabel}</span>
+        <span className={`ml-auto text-xs ${HEALTH_TEXT[health]}`}>{healthLabel}</span>
       </div>
-      {sub && <div className="text-[11px] text-text-muted mt-0.5">{sub}</div>}
-      {children && <div className="mt-2 space-y-0.5 text-[11px]">{children}</div>}
+      {sub && <div className="text-xs text-text-muted mt-0.5">{sub}</div>}
+      {children && <div className="mt-2 space-y-0.5 text-xs">{children}</div>}
     </div>
   )
 }
@@ -107,8 +111,8 @@ function DiskTip({ d, t, shared }: { d: HwDisk; t: T; shared?: boolean }) {
       <div className="border-t border-border/50 my-1" />
       <Row k={t('io')} v={busy ? `↓ ${fmtRate(d.readBps)} · ↑ ${fmtRate(d.writeBps)}` : t('idle')} tone={busy ? 'text-accent' : 'text-text-muted'} />
       {busy && <Row k="IOPS" v={t('iops', { v: d.iops.toFixed(d.iops < 10 ? 1 : 0) })} />}
-      {shared && <div className="text-[10px] text-text-muted/80 pt-1">{t('sharedIo')}</div>}
-      <div className="text-[10px] text-text-muted/60 pt-1 font-mono break-all">{d.serial} · {d.blockDevice}</div>
+      {shared && <div className="text-xs text-text-muted/80 pt-1">{t('sharedIo')}</div>}
+      <div className="text-xs text-text-muted/60 pt-1 font-mono break-all">{d.serial} · {d.blockDevice}</div>
     </TipBody>
   )
 }
@@ -151,7 +155,7 @@ function Bay({ b, t, hover, vertical, shared }: { b: HwBay; t: T; hover: Hover; 
       {/* RAID rebuild: a yellow progress bar and percentage */}
       {d.raidState === 'rebuild' && <>
         <span className="absolute left-0 bottom-0 h-[3px] bg-yellow-400/80" style={{ width: `${d.rebuildPct ?? 0}%` }} />
-        <span className="absolute right-[22px] top-1/2 -translate-y-1/2 font-mono text-[9px] text-yellow-300">{d.rebuildPct ?? 0}%</span>
+        <span className="absolute right-[22px] top-1/2 -translate-y-1/2 font-mono text-xs text-yellow-300">{d.rebuildPct ?? 0}%</span>
       </>}
     </div>
   )
@@ -179,11 +183,11 @@ function Jack({ up, activity, label, tip, hover, wide, tone, big, lost }: {
 }
 
 function Tag({ children }: { children: ReactNode }) {
-  return <span className="text-[9px] font-mono rounded bg-amber-400/10 border border-amber-400/30 text-amber-200 px-1.5 py-[1px] whitespace-nowrap">{children}</span>
+  return <span className="text-[0.6875rem] leading-4 font-mono rounded bg-amber-400/10 border border-amber-400/30 text-amber-200 px-1.5 py-[1px] whitespace-nowrap">{children}</span>
 }
 
 function PanelLabel({ children }: { children: ReactNode }) {
-  return <span className="text-[9px] uppercase tracking-widest text-text-muted/60">{children}</span>
+  return <span className="text-xs text-text-muted/60">{children}</span>
 }
 
 // ── power supply (rear panel) ──
@@ -192,7 +196,7 @@ function Psu({ title, health, value, tip, hover }: { title: string; health: Heal
     <div {...hover(tip)} className={`flex-1 min-h-[62px] rounded-[3px] border ${health === 'bad' ? 'border-red-400/70' : 'border-[#4b5563]'} bg-[#12161b] p-2 flex flex-col justify-between gap-1 cursor-default hover:border-accent/60 transition-colors`}>
       <div className="flex items-center gap-1.5 whitespace-nowrap">
         <span className={`h-[7px] w-[7px] shrink-0 rounded-full ${HEALTH_DOT[health]} ${health === 'bad' ? 'hw-led-fault' : ''}`} />
-        <span className="text-[12px] text-text-primary truncate">{title}</span>
+        <span className="text-xs text-text-primary truncate">{title}</span>
         <span className={`ml-auto font-mono text-[13px] font-medium ${HEALTH_TEXT[health]}`}>{value}</span>
       </div>
       <div className="flex items-end justify-between gap-2">
@@ -211,15 +215,15 @@ function Psu({ title, health, value, tip, hover }: { title: string; health: Heal
 function DevHeader({ name, sub, children }: { name: string; sub?: string; side?: string; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-1.5">
-      <span className="text-[12px] font-semibold text-text-primary">{name}</span>
-      {sub && <span className="text-[10px] text-text-muted hidden md:inline">{sub}</span>}
+      <span className="text-xs text-text-primary">{name}</span>
+      {sub && <span className="text-xs text-text-muted hidden md:inline">{sub}</span>}
       {children}
     </div>
   )
 }
 
 function Chip({ children, tone }: { children: ReactNode; tone?: string }) {
-  return <span className={`flex items-center gap-1 text-[10px] font-mono rounded border border-border/60 bg-background/40 px-1.5 py-0.5 cursor-default ${tone ?? 'text-text-muted'}`}>{children}</span>
+  return <span className={`flex items-center gap-1 text-[0.625rem] leading-4 font-mono rounded border border-border/60 bg-background/40 px-1.5 py-px cursor-default ${tone ?? 'text-text-muted'}`}>{children}</span>
 }
 
 // rear panel: one grid for the server, cables and shelf — so the HBA ports sit above the I/O module ports
@@ -235,7 +239,7 @@ const IO_PORT_X = IO_RIGHT - 14 - 32 - 6 - 16 // centre of port P1 (P1 and P2 si
 
 const EMPTY_SERVER: HwServer = {
   key: '', bays: [], fans: [], psus: [], ambientC: null, watts: null, powerOn: null, cpuPct: null, memPct: null,
-  raid: [], sda: { readBps: 0, writeBps: 0, iops: 0 }, nics: [], idrac: null, sas: { hba: '', ports: [], expanders: 0 },
+  raid: [], sda: { readBps: 0, writeBps: 0, iops: 0 }, nics: [], bmc: null, sas: { hba: '', ports: [], expanders: 0 },
 }
 // "5m", "3h", "2d" — time since the link was lost
 const sinceShort = (ms: number) => { const m = Math.max(1, Math.round((Date.now() - ms) / 60000)); return m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h` : `${Math.round(m / 1440)}d` }
@@ -318,19 +322,19 @@ export default function HardwareRack() {
         {p.macs > 0 && <Row k={t('macs')} v={p.macs} />}
         {(p.devices ?? []).length > 0 && (
           <div className="pt-1">
-            <div className="text-text-muted">{t('connected')}</div>
+            <div className="text-text-muted text-xs">{t('connected')}</div>
             {/* identified ones first: site devices, Proxmox containers and VMs, DNS names; then by vendor */}
             {[...p.devices].sort((a, b) => Number(!!b.known || !!b.name) - Number(!!a.known || !!a.name)).slice(0, 8).map(d => (
               <div key={d.mac} className="flex items-baseline gap-2 font-mono">
                 <span className="text-text-primary truncate">{d.known ? peerName(d.known) : d.name || (d.vendor === 'random' ? t('randomMac') : d.vendor || t('unknownDevice'))}</span>
-                {d.ip && <span className="text-text-muted">{d.ip}</span>}
-                <span className="ml-auto text-text-muted/60 text-[10px]">{d.mac}</span>
+                {d.ip && <span className="text-text-muted text-xs">{d.ip}</span>}
+                <span className="ml-auto text-text-muted/60 text-xs">{d.mac}</span>
               </div>
             ))}
-            {p.devices.length > 8 && <div className="text-text-muted text-[10px]">+{p.devices.length - 8}</div>}
+            {p.devices.length > 8 && <div className="text-text-muted text-xs">+{p.devices.length - 8}</div>}
           </div>
         )}
-        {p.up && p.macs === 0 && <div className="text-[10px] text-text-muted/80 pt-1">{t('noMac')}</div>}
+        {p.up && p.macs === 0 && <div className="text-xs text-text-muted/80 pt-1">{t('noMac')}</div>}
       </TipBody>
     )
   }
@@ -350,10 +354,10 @@ export default function HardwareRack() {
               <Row k={t('portsUp')} v={`${sw.ports.filter(p => p.up).length} / ${sw.ports.length}`} />
             </TipBody>,
           )}
-          className="shrink-0 w-[104px] rounded-sm bg-[#0e1114] border border-[#2e353e] px-2 py-1.5 flex flex-col justify-between cursor-default"
+          className="shrink-0 w-[104px] rounded-sm bg-[#0e1114] border border-[#2e353e] px-2 py-1.5 flex flex-col items-center justify-center gap-1.5 text-center cursor-default"
         >
-          <span className="text-[10px] font-semibold text-text-primary leading-tight">{swT.vendor}<br /><span className="font-normal text-text-muted">{swT.model}</span></span>
-          <div className="flex items-center gap-2 text-[7px] font-mono text-text-muted">
+          <span className="text-xs text-text-primary leading-tight">{swT.vendor}<br /><span className="font-normal text-text-muted text-xs">{swT.model}</span></span>
+          <div className="flex items-center gap-2 text-[9px] font-mono text-text-muted">
             <span className="flex items-center gap-1"><span className={`h-[5px] w-[5px] rounded-full ${sw.up ? 'bg-accent' : 'bg-white/10'}`} />PWR</span>
             <span className="flex items-center gap-1"><span className={`h-[5px] w-[5px] rounded-full ${sw.up === false ? 'bg-orange-400 hw-led-fault' : 'bg-white/10'}`} />FAULT</span>
           </div>
@@ -409,7 +413,7 @@ export default function HardwareRack() {
         {n.up && n.speedMbps !== null && <Row k={t('speed')} v={t('mbit', { v: n.speedMbps })} />}
         {n.up && <Row k={t('traffic')} v={`↓ ${fmtRate(n.rxBps)} · ↑ ${fmtRate(n.txBps)}`} tone="text-accent" />}
         {n.up && uplink && <Row k={t('connected')} v={`${sw.name} · ${t('swPort', { n: uplink.port })}`} />}
-        {n.mac && <div className="text-[10px] text-text-muted/60 pt-1 font-mono">{n.mac}</div>}
+        {n.mac && <div className="text-xs text-text-muted/60 pt-1 font-mono">{n.mac}</div>}
       </TipBody>
     )
 
@@ -420,7 +424,7 @@ export default function HardwareRack() {
       if (!card || !(card.sasPorts ?? 0)) {
         return (
           <div {...hover(<TipBody title={card ? card.name : t('slotEmpty', { n })} health="empty" healthLabel={t('empty')} />)}
-            className="h-[40px] rounded-[2px] border border-[#2e353e] bg-black/40 flex items-center px-2 text-[9px] font-mono text-text-muted/50 cursor-default"
+            className="h-[40px] rounded-[2px] border border-[#2e353e] bg-black/40 flex items-center px-2 text-xs font-mono text-text-muted/50 cursor-default"
             style={{ backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 7px, rgba(255,255,255,0.04) 7px 9px)' }}>
             PCIe {n}{card ? ` · ${card.name}` : ''}
           </div>
@@ -428,7 +432,7 @@ export default function HardwareRack() {
       }
       return (
         <div className="h-[40px] rounded-[2px] border border-[#4b5563] bg-[#151a20] relative flex items-center px-2">
-          <span className="text-[9px] font-mono text-text-muted truncate max-w-[38%]">PCIe {n} · {card.name}</span>
+          <span className="text-[0.625rem] font-mono text-text-muted truncate max-w-[30%]" title={`PCIe ${n} · ${card.name}`}>PCIe {n} · {card.name}</span>
           {sas.ports.map((p, i) => {
             // red only if the link existed and was lost; a port that has been empty for a long time is grey
             const h: Health = p.lanesUp === 0 ? (p.lostSince ? 'bad' : 'unknown') : p.lanesUp < p.lanes ? 'warn' : 'ok'
@@ -438,7 +442,7 @@ export default function HardwareRack() {
                   <Row k="" v={p.lanesUp ? t('sasLanes', { up: p.lanesUp, total: p.lanes, gbit: p.gbit }) : p.lostSince ? t('linkLost', { v: sinceShort(p.lostSince) }) : t('sasDown')} />
                 </TipBody>)}
                 style={{ left: `calc(50% ${i === 0 ? '-' : '+'} ${SAS_DX}px)` }}
-                className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[46px] h-[20px] rounded-[2px] border text-[9px] font-mono flex items-center justify-center cursor-default ${h === 'ok' ? 'border-amber-400/30 text-amber-200/70 hover:border-amber-400/80 hover:text-amber-200' : h === 'warn' ? 'border-yellow-400/70 text-yellow-300' : h === 'bad' ? 'border-red-400 text-red-300 hw-led-fault' : 'border-[#3a424d] text-text-muted/60'} transition-colors`}>
+                className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[46px] h-[20px] rounded-[2px] border text-xs font-mono flex items-center justify-center cursor-default ${h === 'ok' ? 'border-amber-400/30 text-amber-200/70 hover:border-amber-400/80 hover:text-amber-200' : h === 'warn' ? 'border-yellow-400/70 text-yellow-300' : h === 'bad' ? 'border-red-400 text-red-300 hw-led-fault' : 'border-[#3a424d] text-text-muted/60'} transition-colors`}>
                 {p.port}
               </span>
             )
@@ -453,7 +457,8 @@ export default function HardwareRack() {
     // shelf values — in the caption above the chassis (shared by the front and rear views)
     // RAID volume state — in the caption above the server
     const rebuilding = srvD.bays.find(b => b.disk?.raidState === 'rebuild')?.disk
-    const raidChips = srvD.raid.map(v => (
+    // only a volume that is not optimal gets a chip — a healthy RAID needs no caption
+    const raidChips = srvD.raid.filter(v => v.state !== 'optimal' || rebuilding).map(v => (
       <Chip key={v.vd} tone={v.state === 'optimal' ? 'text-accent' : v.state === 'offline' ? 'text-red-400' : 'text-yellow-400'}>
         {t('raidLabel', { level: v.level })}: {t.has(`raidVd.${v.state}`) ? t(`raidVd.${v.state}`) : v.state}{rebuilding ? ` · ${t('raidRebuild', { p: rebuilding.rebuildPct ?? 0 })}` : ''}
       </Chip>
@@ -481,9 +486,9 @@ export default function HardwareRack() {
         <div className="h-[110px] w-[110px] rounded-[4px] border border-[#3a424d] flex items-center justify-center" style={{ backgroundImage: 'radial-gradient(circle, #2e353e 1.2px, transparent 1.5px)', backgroundSize: '7px 7px' }}>
           <Fan size={60} className={`hw-fan ${f.ok ? 'text-accent/80' : 'text-red-400'}`} style={f.rpm ? spinStyle(f.rpm) : { animation: 'none' }} />
         </div>
-        <div className="text-center font-mono text-[10px] leading-tight whitespace-nowrap">
+        <div className="text-center font-mono text-xs leading-tight whitespace-nowrap">
           <div className="text-text-primary">{t('shelfFan', { n: f.fan })}</div>
-          <div className="text-text-muted">{f.rpm === null ? '—' : t('rpm', { v: f.rpm.toLocaleString() })}</div>
+          <div className="text-text-muted text-xs">{f.rpm === null ? '—' : t('rpm', { v: f.rpm.toLocaleString() })}</div>
         </div>
       </div>
     )
@@ -513,10 +518,10 @@ export default function HardwareRack() {
             </div>
             <div className="shrink-0 w-[250px] flex flex-col gap-[4px]">
               <div className="flex-1 rounded-sm bg-[#0e1114] border border-[#2e353e] px-1.5 flex items-center gap-2">
-                <span className="flex gap-1 text-text-muted/70">
+                <span className="flex gap-1 text-text-muted/70 text-xs">
                   {Array.from({ length: srvT.front.usb }, (_, i) => i + 1).map(n => <span key={n} {...hover(<TipBody title={t('usbN', { n, total: srvT.front.usb })} health="empty" healthLabel={t('empty')} />)} className="cursor-default rounded-[2px] border border-[#3a424d] bg-black/50 p-[2px]"><Usb size={10} /></span>)}
                 </span>
-                <span {...hover(<TipBody title="VGA" health="empty" healthLabel={t('empty')} />)} className="cursor-default text-text-muted/70"><MonitorSmartphone size={10} /></span>
+                <span {...hover(<TipBody title="VGA" health="empty" healthLabel={t('empty')} />)} className="cursor-default text-text-muted/70 text-xs"><MonitorSmartphone size={10} /></span>
                 {/* LCD — like on a real server: power draw and inlet temperature */}
                 <div
                   {...hover(<TipBody title={t('lcd')} sub={t('lcdSub')} health={ambientH} healthLabel={t(ambientH)}>
@@ -534,7 +539,7 @@ export default function HardwareRack() {
               </div>
               {srvT.front.optical && <div {...hover(<TipBody title={t('dvd')} sub={srvT.front.optical} health="ok" healthLabel={t('ok')} />)}
                 className="h-[12px] rounded-[2px] border border-[#3a424d] bg-[#0e1114] flex items-center px-1.5 gap-1 cursor-default">
-                <Disc3 size={8} className="text-text-muted/60" /><span className="h-[2px] flex-1 bg-black/60 rounded" />
+                <Disc3 size={8} className="text-text-muted/60 text-xs" /><span className="h-[2px] flex-1 bg-black/60 rounded" />
               </div>}
             </div>
             {/* bays from the template, numbered by column (0/1, 2/3, 4/5) */}
@@ -594,7 +599,7 @@ export default function HardwareRack() {
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-7 pt-1.5">
             {(['raidz', 'special', 'l2arc', 'system'] as const).map(k => (
-              <span key={k} className="flex items-center gap-1.5 text-[10px] text-text-muted"><span className="h-[5px] w-3 rounded-sm" style={{ background: ROLE_COLOR[k] }} />{t(`role.${k}`)}</span>
+              <span key={k} className="flex items-center gap-1.5 text-[0.625rem] text-text-muted"><span className="h-[5px] w-3 rounded-sm" style={{ background: ROLE_COLOR[k] }} />{t(`role.${k}`)}</span>
             ))}
           </div>
           </>)}
@@ -610,14 +615,15 @@ export default function HardwareRack() {
               <div className="flex flex-col gap-1.5">
                 {slotBox(srvT.back.slots[0])}
                 <div className="flex-1 rounded-sm bg-[#0e1114] border border-[#2e353e] px-3 py-2 flex items-end justify-around gap-3">
-                  <Jack big wide up={srvD.idrac ? srvD.idrac.reachable : null} activity={0} label={srvT.back.bmc.label} hover={hover} tone="bg-pink-400"
-                    tip={<TipBody title={t('idrac', { name: srvT.back.bmc.name })} sub={srvD.idrac ? `${srvD.idrac.ip} · ${srvD.idrac.nicMode}` : undefined}
-                      health={srvD.idrac?.reachable ? 'ok' : 'warn'} healthLabel={t(srvD.idrac?.reachable ? 'online' : 'offline')}>
-                      <div className="text-[10px] text-text-muted/80">{t(srvD.idrac?.reachable ? 'idracUp' : 'idracDown')}</div>
+                  <Jack big wide up={srvD.bmc ? srvD.bmc.reachable : null} activity={0} label={srvT.back.bmc.label} hover={hover} tone="bg-pink-400"
+                    tip={<TipBody title={t('bmc', { name: srvT.back.bmc.name })} sub={srvD.bmc ? `${srvD.bmc.ip} · ${srvD.bmc.nicMode}` : undefined}
+                      health={srvD.bmc?.reachable ? 'ok' : 'warn'} healthLabel={t(srvD.bmc?.reachable ? 'online' : 'offline')}>
+                      <div className="text-xs text-text-muted/80">{t(srvD.bmc?.reachable ? 'bmcUp' : 'bmcDown')}</div>
                     </TipBody>} />
-                  <div {...hover(<TipBody title={t('serialVga')} health="empty" healthLabel={t('empty')} />)} className="flex items-end gap-3 cursor-default">
-                    <span className="flex flex-col items-center gap-[2px]"><span className="w-[52px] h-[20px] rounded-[3px] border border-[#3a424d] bg-black/50" /><span className="text-[9px] font-mono leading-none text-text-muted/40">COM</span></span>
-                    <span className="flex flex-col items-center gap-[2px]"><span className="w-[52px] h-[20px] rounded-[3px] border border-[#3a424d] bg-[#0b1a33]" /><span className="text-[9px] font-mono leading-none text-text-muted/40">VGA</span></span>
+                  {/* each connector has its own tip: what it is and that nothing is plugged in */}
+                  <div className="flex items-end gap-3">
+                    <span {...hover(<TipBody title={t('portCom')} sub={t('notConnected')} health="empty" healthLabel={t('empty')} />)} className="flex flex-col items-center gap-[2px] cursor-default"><span className="w-[52px] h-[20px] rounded-[3px] border border-[#3a424d] bg-black/50" /><span className="text-xs font-mono leading-none text-text-muted/40">COM</span></span>
+                    <span {...hover(<TipBody title={t('portVga')} sub={t('notConnected')} health="empty" healthLabel={t('empty')} />)} className="flex flex-col items-center gap-[2px] cursor-default"><span className="w-[52px] h-[20px] rounded-[3px] border border-[#3a424d] bg-[#0b1a33]" /><span className="text-xs font-mono leading-none text-text-muted/40">VGA</span></span>
                   </div>
                 </div>
               </div>
@@ -637,7 +643,7 @@ export default function HardwareRack() {
                       )
                     })}
                   </div>
-                  <span className="text-[9px] font-mono leading-none text-text-muted">USB</span>
+                  <span className="text-xs font-mono leading-none text-text-muted">USB</span>
                   </div>
                   <div className="flex gap-[8px]">
                     {srvD.nics.map(n => <Jack key={n.dev} big up={n.up} activity={n.rxBps + n.txBps} label={n.label} tip={nicTip(n)} hover={hover} lost={!n.up && !!n.lostSince} />)}
@@ -681,7 +687,7 @@ export default function HardwareRack() {
                     <path d={d} fill="none" stroke="transparent" strokeWidth="14" vectorEffect="non-scaling-stroke" style={{ pointerEvents: 'stroke', cursor: 'default' }}
                       {...hover(<TipBody title={`SAS ${p.port} · ${p.lanesUp ? `${p.lanesUp}×${p.gbit}G` : '—'}`} sub={`${srvR?.title ?? ''} · ${hbaCard?.name ?? sas.hba} · ${p.port}  →  ${shR?.title ?? ''} · ${t('ioModule', { m: mod })} · P1`} health={h} healthLabel={t(h)}>
                         <Row k="" v={p.lanesUp ? t('sasLanes', { up: p.lanesUp, total: p.lanes, gbit: p.gbit }) : p.lostSince ? t('linkLost', { v: sinceShort(p.lostSince) }) : t('sasDown')} />
-                        <div className="text-[10px] text-text-muted/80 pt-1">{t('sasNote')}</div>
+                        <div className="text-xs text-text-muted/80 pt-1">{t('sasNote')}</div>
                       </TipBody>)} />
                   </g>
                 )
@@ -703,7 +709,7 @@ export default function HardwareRack() {
                   const linked = m.present && (port?.lanesUp ?? 0) > 0
                   const p1Lost = !linked && !!(m.lostSince || port?.lostSince)
                   const usb = srvR?.entry.usbLinks?.find(x => x.to === shR?.entry.device && (x.module ?? shD.ioModules[0]?.module) === m.module)
-                  const sq = 'h-[32px] w-[32px] rounded-[3px] border text-[10px] font-mono flex items-center justify-center'
+                  const sq = 'h-[32px] w-[32px] rounded-[3px] border text-xs font-mono flex items-center justify-center'
                   // the module does not answer: red if the link existed recently, otherwise grey "not connected"
                   const mh: Health = m.present ? (m.ok ? 'ok' : 'bad') : m.lostSince ? 'bad' : 'unknown'
                   return (
@@ -716,16 +722,16 @@ export default function HardwareRack() {
                       </TipBody>)}
                       className={`flex-1 min-h-[72px] rounded-[3px] border ${mh === 'ok' ? 'border-[#4b5563]' : mh === 'bad' ? 'border-red-400/70' : 'border-[#3a424d] opacity-70'} bg-[#12161b] flex items-center gap-3 pl-3 pr-[14px] cursor-default hover:border-accent/60 transition-colors`}>
                       <span className={`h-[7px] w-[7px] rounded-full ${mh === 'ok' ? 'bg-accent' : mh === 'bad' ? 'bg-red-400 hw-led-fault' : 'bg-text-muted/40'}`} />
-                      <span className="text-[12px] font-mono text-text-primary">I/O {m.module}</span>
+                      <span className="text-xs font-mono text-text-primary">I/O {m.module}</span>
                       {/* USB-B service port */}
                       <span className="flex flex-col items-center gap-[2px]">
                         <span className={`${sq} ${usb ? 'border-amber-400/70 bg-amber-400/10' : 'border-[#3a424d] bg-black/50'}`}>{usb && <Usb size={15} className="text-amber-300" />}</span>
-                        <span className={`text-[9px] font-mono leading-none ${usb ? 'text-text-primary' : 'text-text-muted/50'}`}>USB-B</span>
+                        <span className={`text-xs font-mono leading-none ${usb ? 'text-text-primary' : 'text-text-muted/50'}`}>USB-B</span>
                       </span>
                       {/* SAS ports — square, in a row at the right edge */}
                       <span className="ml-auto flex gap-[6px]">
                         <span className={`${sq} ${linked ? 'border-amber-400/50 text-amber-200/80' : p1Lost ? 'border-red-400/80 text-red-300 hw-led-fault' : 'border-[#3a424d] text-text-muted/50'} bg-black/50`}>P1</span>
-                        <span className={`${sq} border-[#3a424d] text-text-muted/50 bg-black/50`}>P2</span>
+                        <span className={`${sq} border-[#3a424d] text-text-muted/50 bg-black/50 text-xs`}>P2</span>
                       </span>
                     </div>
                   )
@@ -751,14 +757,7 @@ export default function HardwareRack() {
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
-          <div className="flex rounded-md border border-border overflow-hidden text-[11px]">
-            {(['front', 'back'] as const).map(v => (
-              <button key={v} type="button" onClick={() => setView(v)}
-                className={`px-3 py-1 transition-colors ${view === v ? 'bg-accent/15 text-accent' : 'text-text-muted hover:text-text-primary'}`}>
-                {t(v)}
-              </button>
-            ))}
-          </div>
+          <Segmented options={[{ value: 'front', label: t('front') }, { value: 'back', label: t('back') }]} value={view} onChange={(v: 'front' | 'back') => setView(v)} />
           <DataStatus status={status} compact />
           <GrafanaLink dashboard="smart" label="SMART" />
           <GrafanaLink dashboard="ipmi" label={tu('sensors')} />
@@ -768,9 +767,9 @@ export default function HardwareRack() {
       <ScaleToFit width={1180} minScale={0.45}>
       {/* ── Internet → hub → router → switch ── */}
       <div className="flex items-center overflow-x-auto pb-2">
-        <div className="flex items-center gap-1.5 shrink-0 rounded-lg border border-border/60 bg-background/50 px-2.5 py-1.5">
-          <Globe size={14} className="text-secondary" />
-          <span className="text-[11px] text-text-primary">{t('internet')}</span>
+        <div className="flex items-center gap-1.5 shrink-0 rounded-lg border border-border/60 bg-background/30 px-2 py-1">
+          <Globe size={12} className="text-secondary" />
+          <span className="text-[0.6875rem] text-text-primary">{t('internet')}</span>
         </div>
         {net.filter(d => d.kind !== 'switch').map(d => {
           const h: Health = d.ok === null ? 'unknown' : d.ok ? 'ok' : 'bad'
@@ -784,10 +783,10 @@ export default function HardwareRack() {
                     {d.rttMs !== null && <Row k="ICMP" v={t('ping', { ms: d.rttMs })} />}
                   </TipBody>,
                 )}
-                className={`flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 bg-background/50 cursor-default transition-colors ${h === 'bad' ? 'border-red-400/60' : 'border-border/60 hover:border-accent/50'}`}
+                className={`flex items-center gap-1.5 rounded-lg border px-2 py-1 bg-background/50 cursor-default transition-colors ${h === 'bad' ? 'border-red-400/60' : 'border-border/60 hover:border-accent/50'}`}
               >
-                <span className={HEALTH_TEXT[h]}>{d.kind === 'router' ? <Router size={14} /> : <Wifi size={14} />}</span>
-                <span className="text-[11px] text-text-primary whitespace-nowrap">{d.name}</span>
+                <span className={HEALTH_TEXT[h]}>{d.kind === 'router' ? <Router size={12} /> : <Wifi size={12} />}</span>
+                <span className="text-[0.6875rem] text-text-primary whitespace-nowrap">{d.name}</span>
                 <span className={`h-1.5 w-1.5 rounded-full ${HEALTH_DOT[h]} ${h === 'ok' ? 'hw-led-activity' : ''}`} style={{ animationDuration: '2.4s' }} />
               </div>
             </div>

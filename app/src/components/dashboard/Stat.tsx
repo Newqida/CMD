@@ -5,10 +5,10 @@ export default function Stat({ label, value, tone = 'text-text-primary', sub, ic
   label: string; value: ReactNode; tone?: string; sub?: ReactNode; icon?: ReactNode
 }) {
   return (
-    <div className="bg-background/50 rounded px-2.5 py-2 min-w-0">
-      <div className="text-text-muted text-[0.6875rem] uppercase tracking-wide truncate flex items-center gap-1">{icon}{label}</div>
+    <div className="rounded-lg border border-border/60 bg-background/30 px-3 py-2 min-w-0">
+      <div className="text-text-muted text-xs truncate flex items-center gap-1">{icon}{label}</div>
       <div className={`font-mono text-base font-semibold truncate ${tone}`}>{value}</div>
-      {sub && <div className="text-text-muted text-[0.6875rem] font-mono truncate">{sub}</div>}
+      {sub && <div className="text-text-muted text-xs font-mono truncate">{sub}</div>}
     </div>
   )
 }

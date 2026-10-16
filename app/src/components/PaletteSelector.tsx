@@ -29,7 +29,7 @@ export default function PaletteSelector() {
     return (
       <div className="flex flex-wrap gap-1 bg-background border border-border rounded p-1 opacity-50">
         {PALETTES.map(p => (
-          <div key={p.value} className="px-3 py-1.5 text-xs">
+          <div key={p.value} className="px-3 py-1.5 text-body">
             <PaletteIcon size={14} />
           </div>
         ))}
@@ -48,7 +48,7 @@ export default function PaletteSelector() {
             type="button"
             onClick={() => setPalette(p.value)}
             title={p.hint}
-            className={`px-3 py-1.5 text-xs rounded transition-colors flex items-center gap-2 ${
+            className={`px-3 py-1.5 text-body rounded transition-colors flex items-center gap-2 ${
               active
                 ? 'bg-accent/15 text-accent border border-accent/30'
                 : 'text-text-muted hover:text-text-primary hover:bg-hover/5 border border-transparent'

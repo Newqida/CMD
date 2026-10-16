@@ -131,3 +131,77 @@ export async function getGuestConfig(type: 'lxc' | 'qemu', vmid: number): Promis
   const res = await http.get(`/nodes/${PROXMOX_NODE}/${type}/${vmid}/config`);
   return (res.data?.data ?? null) as Record<string, unknown> | null;
 }
+
+// Node task history (Proxmox "Tasks" panel): newest first. Running tasks have no endtime and no status yet.
+export interface ProxmoxTask {
+  upid: string;
+  type: string;
+  id: string;
+  user: string;
+  start: number;
+  end: number | null;
+  state: 'running' | 'ok' | 'warning' | 'error';
+  status: string;
+}
+
+export async function listTasks(limit = 50): Promise<ProxmoxTask[]> {
+  if (!hasCredentials()) return [];
+  const res = await http.get(`/nodes/${PROXMOX_NODE}/tasks`, { params: { limit, source: 'all' } });
+  return (res.data?.data ?? []).map((t: Record<string, unknown>) => {
+    const status = String(t.status ?? '');
+    const end = Number(t.endtime) || null;
+    const state: ProxmoxTask['state'] = !end && !status ? 'running'
+      : status === 'OK' ? 'ok' : status.startsWith('WARNINGS') ? 'warning' : 'error';
+    return {
+      upid: String(t.upid ?? ''), type: String(t.type ?? ''), id: String(t.id ?? ''), user: String(t.user ?? ''),
+      start: Number(t.starttime) || 0, end, state, status,
+    };
+  });
+}
+
+// Last hour of a CT/VM from the Proxmox RRD (1-minute averages): CPU (fraction of its cores),
+// memory, network and disk rates. Needs only VM.Audit — works without Prometheus.
+export interface GuestRrdPoint { ts: number; cpu: number; mem: number; netin: number; netout: number; diskread: number; diskwrite: number }
+
+export async function getGuestRrd(type: 'lxc' | 'qemu', vmid: number): Promise<GuestRrdPoint[]> {
+  if (!hasCredentials()) return [];
+  const res = await http.get(`/nodes/${PROXMOX_NODE}/${type}/${vmid}/rrddata`, { params: { timeframe: 'hour', cf: 'AVERAGE' } });
+  return (res.data?.data ?? [])
+    .filter((p: Record<string, unknown>) => p.cpu !== undefined)
+    .map((p: Record<string, number>) => ({
+      ts: p.time, cpu: p.cpu ?? 0, mem: p.mem ?? 0,
+      netin: p.netin ?? 0, netout: p.netout ?? 0, diskread: p.diskread ?? 0, diskwrite: p.diskwrite ?? 0,
+    }));
+}
+
+// ── Storage layout: ZFS pools (with the vdev tree), LVM volume groups, the physical disk list ──
+export interface PveZfsPool { name: string; size: number; alloc: number; free: number; frag: number; dedup: number; health: string }
+export interface PveZfsNode { name: string; state?: string; leaf?: number; read?: number; write?: number; cksum?: number; msg?: string; children?: PveZfsNode[] }
+export interface PveZfsDetail { name: string; state: string; scan?: string; errors?: string; status?: string; action?: string; children: PveZfsNode[] }
+export interface PveDisk { devpath: string; model: string; serial: string; wwn: string; by_id_link: string; size: number; type: string; used: string; rpm: number | string }
+export interface PveLvm { name: string; size: number; free: number; pvs: string[] }
+
+export async function listZfsPools(): Promise<PveZfsPool[]> {
+  if (!hasCredentials()) return [];
+  return (await http.get(`/nodes/${PROXMOX_NODE}/disks/zfs`)).data?.data ?? [];
+}
+export async function getZfsPool(name: string): Promise<PveZfsDetail | null> {
+  if (!hasCredentials()) return null;
+  return (await http.get(`/nodes/${PROXMOX_NODE}/disks/zfs/${encodeURIComponent(name)}`)).data?.data ?? null;
+}
+export async function listPhysicalDisks(): Promise<PveDisk[]> {
+  if (!hasCredentials()) return [];
+  return (await http.get(`/nodes/${PROXMOX_NODE}/disks/list`)).data?.data ?? [];
+}
+export async function listLvm(): Promise<PveLvm[]> {
+  if (!hasCredentials()) return [];
+  const vgs = ((await http.get(`/nodes/${PROXMOX_NODE}/disks/lvm`)).data?.data?.children ?? []) as { name: string; size: number; free: number; children?: { name: string }[] }[];
+  return vgs.map((v) => ({ name: v.name, size: v.size, free: v.free, pvs: (v.children ?? []).map((c) => c.name) }));
+}
+
+// Storage definitions (datacenter level): where a storage lives — zfspool → pool, dir → path, lvm/lvmthin → vgname.
+export interface PveStorageConfig { storage: string; type: string; path?: string; pool?: string; vgname?: string; thinpool?: string }
+export async function listStorageConfig(): Promise<PveStorageConfig[]> {
+  if (!hasCredentials()) return [];
+  return (await http.get('/storage')).data?.data ?? [];
+}

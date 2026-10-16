@@ -1,5 +1,5 @@
 // normal.flows — "who → whom → which port" through the gateway.
-// Source: flow-exporter on the gateway (conntrack → node_exporter textfile), metrics homelab_flow_*.
+// Source: flow-exporter on the gateway (conntrack → node_exporter textfile), metrics cmd_flow_*.
 // Only what passes the gateway is visible: between networks, to the internet and to the gateway itself.
 // External addresses are folded into "internet" (who exactly — in Loki gw_nginx).
 
@@ -62,12 +62,12 @@ const num = (r: PromInstantResult | undefined): number => {
 
 export async function collectFlows(): Promise<FlowsSnapshot> {
   const [rates, conns, up, entries] = await Promise.all([
-    query('sum by (src, dst, dport, proto, dir) (rate(homelab_flow_bytes_total[2m])) > 0'),
-    query('homelab_flow_connections'),
-    query('homelab_flow_exporter_up'),
-    query('homelab_flow_conntrack_entries'),
+    query('sum by (src, dst, dport, proto, dir) (rate(cmd_flow_bytes_total[2m])) > 0'),
+    query('cmd_flow_connections'),
+    query('cmd_flow_exporter_up'),
+    query('cmd_flow_conntrack_entries'),
   ])
-  if (up.length === 0) throw new Error('flow-exporter: no homelab_flow_* metrics (is flow-exporter.service running on the gateway?)')
+  if (up.length === 0) throw new Error('flow-exporter: no cmd_flow_* metrics (is flow-exporter.service running on the gateway?)')
 
   const key = (m: Record<string, string>) => `${m.src}|${m.dst}|${m.dport}|${m.proto}`
   const map = new Map<string, Flow>()

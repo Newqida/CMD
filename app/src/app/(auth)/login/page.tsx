@@ -50,7 +50,7 @@ export default function LoginPage() {
                 type="text"
                 value={username}
                 onChange={e => setUsername(e.target.value)}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
                 autoFocus
               />
             </div>
@@ -61,18 +61,18 @@ export default function LoginPage() {
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
               />
             </div>
 
             {error && (
-              <p className="text-red-400 text-xs">{error}</p>
+              <p className="text-red-400 text-body">{error}</p>
             )}
 
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-accent/10 border border-accent/30 text-accent rounded px-4 py-2 text-sm hover:bg-accent/20 transition-colors disabled:opacity-50"
+              className="w-full bg-accent/10 border border-accent/30 text-accent rounded px-4 py-2 text-body hover:bg-accent/20 transition-colors disabled:opacity-50"
             >
               {loading ? t('submitting') : t('submit')}
             </button>

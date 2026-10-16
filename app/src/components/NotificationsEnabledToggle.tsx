@@ -68,8 +68,8 @@ export default function NotificationsEnabledToggle() {
           }`}
         />
       </button>
-      <div className="flex items-center gap-1 text-[0.75rem] h-4">
-        {busy && <Loader2 size={11} className="animate-spin text-text-muted" />}
+      <div className="flex items-center gap-1 text-body h-4">
+        {busy && <Loader2 size={11} className="animate-spin text-text-muted text-xs" />}
         {savedAt && !busy && <span className="text-accent flex items-center gap-1"><Check size={10} /> saved</span>}
         {error && <span className="text-red-400 flex items-center gap-1"><AlertTriangle size={10} /> {error}</span>}
       </div>

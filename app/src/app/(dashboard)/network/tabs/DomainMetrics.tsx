@@ -156,7 +156,7 @@ function MetricCard({ icon, label, value, rows, selector, yFmt, max }: {
     <div className="glass-card rounded-xl p-4 flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <span className="text-page-accent">{icon}</span>
-        <span className="lg-mono text-[0.6875rem]">{label}</span>
+        <span className="lg-mono text-body">{label}</span>
       </div>
       <div className="text-2xl lg-heading text-neutral-100 tabular-nums">{value}</div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-10" preserveAspectRatio="none">
@@ -169,7 +169,7 @@ function MetricCard({ icon, label, value, rows, selector, yFmt, max }: {
         <path d={areaPath} fill={`url(#grad-${label})`} />
         <path d={path} fill="none" stroke="rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b))" strokeWidth="1.2" strokeOpacity="0.9" strokeLinejoin="round" strokeLinecap="round" />
       </svg>
-      <div className="lg-mono text-[0.6875rem] flex justify-between" style={{ textTransform: 'none' }}>
+      <div className="lg-mono text-body flex justify-between" style={{ textTransform: 'none' }}>
         <span>{fmtHour(rows[0].ts)}</span>
         <span>{fmtHour(rows[rows.length - 1].ts)}</span>
       </div>

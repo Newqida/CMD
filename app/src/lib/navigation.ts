@@ -13,7 +13,7 @@ export const NAVIGATION: NavItem[] = [
   { key: 'architecture',   href: '/architecture',   icon: GitBranch },
   { key: 'inventory',      href: '/inventory',      icon: Camera },
   { key: 'network',        href: '/network',        icon: Network },
-  { key: 'events',         href: '/alerts',         icon: BellRing, also: ['/logs'] },
+  { key: 'events',         href: '/alerts',         icon: BellRing, also: ['/metrics', '/logs'] },
   { key: 'backups',        href: '/backups',        icon: Archive },
   { key: 'terminal',       href: '/terminal',       icon: SquareTerminal },
   { key: 'scripts',        href: '/scripts',        icon: TerminalIcon },
@@ -24,3 +24,10 @@ export const NAVIGATION: NavItem[] = [
 
 const under = (path: string, href: string) => path === href || (href !== '/' && path.startsWith(`${href}/`))
 export const isNavActive = (item: NavItem, path: string) => under(path, item.href) || (item.also ?? []).some((h) => under(path, h))
+
+// Tabs of the Events section (alerts, metrics, logs) — the same on every page of the section.
+export const EVENTS_TABS = [
+  { key: 'alerts', href: '/alerts' },
+  { key: 'metrics', href: '/metrics' },
+  { key: 'logs', href: '/logs' },
+] as const

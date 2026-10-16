@@ -3,25 +3,21 @@ import DashSection from '@/components/dashboard/DashSection'
 import CustomTiles from '@/components/dashboard/CustomTiles'
 import DiskTempChart from '@/components/dashboard/DiskTempChart'
 import { DashRangeProvider, RangePicker } from '@/components/dashboard/RangeContext'
-import { loadInventory, moduleOn, type ModuleName } from '@/lib/inventory'
-import ResourceStackedChart from '@/components/dashboard/ResourceStackedChart'
-import CpuDonutCard from '@/components/dashboard/CpuDonutCard'
+import { loadInventory, moduleOn, gatewayInstance, type ModuleName } from '@/lib/inventory'
+import GuestsTable from '@/components/dashboard/GuestsTable'
 import KpiCards from '@/components/dashboard/KpiCards'
 import NodeCard from '@/components/dashboard/NodeCard'
-import AlertsSummaryPill from '@/components/dashboard/AlertsSummaryPill'
-import BackupStatusPill from '@/components/dashboard/BackupStatusPill'
-import SnapshotStatusPill from '@/components/dashboard/SnapshotStatusPill'
-import MetricsHealthCard from '@/components/dashboard/MetricsHealthCard'
+import OverviewStatus from '@/components/dashboard/OverviewStatus'
+import { ServerProvider, ServerPicker } from '@/components/dashboard/ServerContext'
 import TemperatureCard from '@/components/dashboard/TemperatureCard'
 import FansCard from '@/components/dashboard/FansCard'
 import PowerCard from '@/components/dashboard/PowerCard'
-import ZFSMonitorRow from '@/components/dashboard/ZFSMonitorRow'
-import VdevIOChart from '@/components/dashboard/VdevIOChart'
-import StoragesOverview from '@/components/dashboard/StoragesOverview'
+import StorageSection from '@/components/dashboard/StorageSection'
 import SectionHeader from '@/components/dashboard/SectionHeader'
 import DisksCard from '@/components/dashboard/DisksCard'
 import AvailabilityCard from '@/components/dashboard/AvailabilityCard'
 import GatewayCard from '@/components/dashboard/GatewayCard'
+import GatewayOverview from '@/components/dashboard/GatewayOverview'
 import { getTranslations } from 'next-intl/server'
 
 export const dynamic = 'force-dynamic'
@@ -45,41 +41,32 @@ export default async function Dashboard() {
       <div className="flex justify-end"><RangePicker label={tUi('dash.range')} /></div>
 
       <DashSection id="overview" title={tUi('dash.secOverview')}>
-        {/* status in one row: alerts, snapshot, backups, Prometheus targets; below — the node at full width */}
-        <div className="grid grid-cols-1 items-start gap-3 md:grid-cols-2 2xl:grid-cols-4">
-          <AlertsSummaryPill />
-          <SnapshotStatusPill />
-          <BackupStatusPill />
-          <MetricsHealthCard />
+        {/* the node on the left; on the right — metric collection and alerts (links to Events) */}
+        <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1fr)_18rem]">
+          <NodeCard />
+          <OverviewStatus />
         </div>
-        <NodeCard />
         <KpiCards running={running} stopped={stopped} />
       </DashSection>
 
       <DashSection id="guests" title={t('guests')} grafana={[{ dashboard: 'proxmox', label: 'Proxmox' }]}>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-          <div className="lg:col-span-2"><ResourceStackedChart /></div>
-          <CpuDonutCard />
-        </div>
+        <GuestsTable />
       </DashSection>
 
       {on('ipmi') && (
-        <DashSection id="host" title={t('host')} grafana={[{ dashboard: 'ipmi', label: tUi('sensors') }]}>
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <TemperatureCard />
-            <FansCard />
-            <PowerCard />
-          </div>
-        </DashSection>
+        <ServerProvider>
+          <DashSection id="host" title={t('host')} actions={<ServerPicker />} grafana={[{ dashboard: 'ipmi', label: tUi('sensors') }]}>
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+              <TemperatureCard />
+              <FansCard />
+              <PowerCard />
+            </div>
+          </DashSection>
+        </ServerProvider>
       )}
 
       <DashSection id="storage" title={t('storage')} grafana={[{ dashboard: 'zfs', label: 'ZFS' }]}>
-        <ZFSMonitorRow />
-        <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-5">
-          <StoragesOverview bare />
-          <div className="h-px bg-border/60" />
-          <VdevIOChart bare />
-        </div>
+        <StorageSection />
       </DashSection>
 
       {on('smart') && (
@@ -93,9 +80,13 @@ export default async function Dashboard() {
 
       <CustomTiles />
 
-      {on('gateway') && (
-        <DashSection id="gateway" title={t('gateway')} grafana={[{ dashboard: 'gateway' }]}>
-          <GatewayCard />
+      {/* the gateway: the basics from any Linux gateway with node_exporter; nginx with its logs — only with the gateway module */}
+      {(gatewayInstance(site) || on('gateway')) && (
+        <DashSection id="gateway" title={t('gateway')} grafana={on('gateway') ? [{ dashboard: 'gateway' }] : []}>
+          <div className="space-y-4">
+            <GatewayOverview />
+            {on('gateway') && <GatewayCard />}
+          </div>
         </DashSection>
       )}
 

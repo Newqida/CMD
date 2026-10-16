@@ -24,6 +24,8 @@ const config: Config = {
         // instead of hard-coded bg-white/X in hover styles.
         hover:         'rgb(var(--hover) / <alpha-value>)',
       },
+      // body text (Font 4): 13px; titles (Font 2) stay text-sm 14px, muted text (Font 6) text-xs 12px
+      fontSize: { body: ['0.8125rem', '1.25rem'] },
       fontFamily: {
         mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
       },

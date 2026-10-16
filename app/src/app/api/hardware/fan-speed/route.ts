@@ -5,6 +5,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions, requireRole } from '@/lib/auth'
 import { logger } from '@/lib/logger'
 import { loadInventory } from '@/lib/inventory'
+import { serverTargets } from '@/lib/servers'
 
 // Server fan speed control (IPMI OEM raw 0x30 0x30 …).
 //
@@ -49,6 +50,10 @@ function runHostCmd(cmd: string): Promise<string> {
 // /api/hardware is public in the middleware (sensor reads) — so the role is checked here.
 export async function POST(req: Request) {
   { const { error } = await requireRole('admin'); if (error) return error }
+  // only when fan control is set up for the host server on the Site page (rack → fanControl)
+  if (!serverTargets().some(s => s.isHost && s.fanControl)) {
+    return NextResponse.json({ error: 'fan control is not set up for this server (Site → rack → fan control)' }, { status: 409 })
+  }
   const session = await getServerSession(authOptions)
   const user = session?.user?.name ?? 'anonymous'
   let body: { action?: string; percent?: number } = {}

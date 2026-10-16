@@ -54,12 +54,12 @@ export default function NotificationsSection() {
   return (
     <div className="bg-surface border border-border rounded divide-y divide-border">
       <div className="px-4 py-3">
-        <p className="text-text-primary text-sm flex items-center gap-2">{t('title')} <InfoHint text={t('hint')} /></p>
+        <p className="text-text-primary text-body flex items-center gap-2">{t('title')} <InfoHint text={t('hint')} /></p>
       </div>
 
       <div className="px-4 py-3 flex items-center justify-between gap-4">
         <div>
-          <p className="text-text-primary text-sm">{tu('status')}</p>
+          <p className="text-text-primary text-body">{tu('status')}</p>
           <p className="text-text-muted text-xs mt-1">
             {status === null
               ? tCommon('loading')
@@ -79,13 +79,13 @@ export default function NotificationsSection() {
 
       <div className="px-4 py-3 flex items-center justify-between gap-4">
         <div>
-          <p className="text-text-primary text-sm">Telegram</p>
+          <p className="text-text-primary text-body">Telegram</p>
           <p className="text-text-muted text-xs mt-1">{t('sendTest')}</p>
         </div>
         <button
           disabled={!tgReady || testing !== null}
           onClick={() => void test('telegram')}
-          className="bg-accent text-background px-3 py-1.5 rounded text-sm hover:opacity-90 disabled:opacity-50 shrink-0"
+          className="bg-accent text-background px-3 py-1.5 rounded text-body hover:opacity-90 disabled:opacity-50 shrink-0"
         >
           {testing === 'telegram' ? tCommon('sending') : t('sendTest')}
         </button>
@@ -93,30 +93,30 @@ export default function NotificationsSection() {
 
       <div className="px-4 py-3 flex items-center justify-between gap-4">
         <div>
-          <p className="text-text-primary text-sm">Discord</p>
+          <p className="text-text-primary text-body">Discord</p>
           <p className="text-text-muted text-xs mt-1">{t('sendTest')}</p>
         </div>
         <button
           disabled={!dcReady || testing !== null}
           onClick={() => void test('discord')}
-          className="bg-accent text-background px-3 py-1.5 rounded text-sm hover:opacity-90 disabled:opacity-50 shrink-0"
+          className="bg-accent text-background px-3 py-1.5 rounded text-body hover:opacity-90 disabled:opacity-50 shrink-0"
         >
           {testing === 'discord' ? tCommon('sending') : t('sendTest')}
         </button>
       </div>
 
       {msg && (
-        <div className="px-4 py-3 bg-accent/10 text-accent text-sm">{msg}</div>
+        <div className="px-4 py-3 bg-accent/10 text-accent text-body">{msg}</div>
       )}
       {err && (
-        <div className="px-4 py-3 bg-red-500/10 text-red-500 text-sm">
+        <div className="px-4 py-3 bg-red-500/10 text-red-500 text-body">
           {t('testFailed')}: {err}
         </div>
       )}
 
       <div className="px-4 py-3">
         <details className="group">
-          <summary className="text-text-primary text-sm cursor-pointer list-none flex items-center justify-between gap-2 hover:text-accent transition-colors">
+          <summary className="text-text-primary text-body cursor-pointer list-none flex items-center justify-between gap-2 hover:text-accent transition-colors">
             <span>{t('faqTitle')}</span>
             <span className="text-text-muted/60 text-xs group-open:rotate-180 transition-transform">
               ▾
@@ -138,7 +138,7 @@ export default function NotificationsSection() {
 function FaqStep({ title, body }: { title: string; body: string }) {
   return (
     <li>
-      <p className="text-text-primary text-xs font-medium mb-0.5">{title}</p>
+      <p className="text-text-primary text-body mb-0.5">{title}</p>
       <p className="text-text-muted text-xs leading-relaxed">{body}</p>
     </li>
   )
@@ -149,8 +149,8 @@ function Badge({ ok, label }: { ok: boolean; label: string }) {
     <span
       className={
         ok
-          ? 'text-xs border border-emerald-500/40 text-emerald-500 px-2 py-0.5 rounded'
-          : 'text-xs border border-red-500/40 text-red-500 px-2 py-0.5 rounded'
+          ? 'text-body border border-emerald-500/40 text-emerald-500 px-2 py-0.5 rounded'
+          : 'text-body border border-red-500/40 text-red-500 px-2 py-0.5 rounded'
       }
     >
       {label} {ok ? '✓' : '✗'}

@@ -6,7 +6,7 @@
 //
 // Subcommands (see /usr/local/bin/cc-firewall-cmd):
 //   list                  — iptables -nvL for all chains
-//   scripts               — cat rc.firewall / rc.vlan* / banlist.txt with delimiters
+//   scripts               — the files listed in SCRIPTS on the gateway, with delimiters
 //   banlist-get           — cat banlist.txt
 //   banlist-add <ip|cidr> — validates, adds to the file + iptables -I INPUT DROP
 //   banlist-remove <ip>   — removes from the file + iptables -D INPUT (all matches)

@@ -134,7 +134,7 @@ function ConfigureTab({
       )}
 
       {!isAdmin && (
-        <div className="bg-surface border border-border rounded px-4 py-6 text-text-muted text-sm text-center">
+        <div className="bg-surface border border-border rounded px-4 py-6 text-text-muted text-xs text-center">
           {/* Regular users do not see the add-on toggles */}
           —
         </div>
@@ -150,7 +150,7 @@ function ConfigureTab({
 function SectionHeader({ label }: { label: string }) {
   return (
     <div className="px-4 py-3">
-      <span className="text-text-muted text-xs uppercase tracking-wider">{label}</span>
+      <span className="text-text-muted text-xs">{label}</span>
     </div>
   )
 }
@@ -159,7 +159,7 @@ function Row({ title, hint, children }: { title: string; hint?: string; children
   return (
     <div className="px-4 py-3 flex items-center justify-between gap-4">
       <div>
-        <p className="text-text-primary text-sm">{title}</p>
+        <p className="text-text-primary text-body">{title}</p>
         {hint && <p className="text-text-muted text-xs">{hint}</p>}
       </div>
       {children}
@@ -174,21 +174,21 @@ function ProxmoxCard() {
       <SectionHeader label="Proxmox" />
       <div className="px-4 py-3 flex items-center justify-between">
         <div>
-          <p className="text-text-primary text-sm">{tu('set.host')}</p>
+          <p className="text-text-primary text-body">{tu('set.host')}</p>
           <p className="text-text-muted text-xs font-mono">{process.env.PROXMOX_HOST ?? '—'}:{process.env.PROXMOX_PORT ?? '8006'}</p>
         </div>
-        <span className="text-xs text-accent border border-accent/30 px-2 py-0.5 rounded">{tu('set.connected')}</span>
+        <span className="text-body text-accent border border-accent/30 px-2 py-0.5 rounded">{tu('set.connected')}</span>
       </div>
       <div className="px-4 py-3 flex items-center justify-between">
         <div>
-          <p className="text-text-primary text-sm">{tu('set.apiToken')}</p>
+          <p className="text-text-primary text-body">{tu('set.apiToken')}</p>
           <p className="text-text-muted text-xs font-mono">{process.env.PROXMOX_TOKEN_ID ?? '—'}</p>
         </div>
-        <span className="text-xs text-accent border border-accent/30 px-2 py-0.5 rounded">PVEAuditor</span>
+        <span className="text-body text-accent border border-accent/30 px-2 py-0.5 rounded">PVEAuditor</span>
       </div>
       <div className="px-4 py-3 flex items-center justify-between">
         <div>
-          <p className="text-text-primary text-sm">{tu('set.node')}</p>
+          <p className="text-text-primary text-body">{tu('set.node')}</p>
           <p className="text-text-muted text-xs font-mono">{process.env.PROXMOX_NODE ?? '—'}</p>
         </div>
       </div>
@@ -212,7 +212,7 @@ function StackCard() {
 function StackRow({ label, value }: { label: string; value: string }) {
   return (
     <div className="px-4 py-3 flex items-center justify-between">
-      <p className="text-text-primary text-sm">{label}</p>
+      <p className="text-text-primary text-body">{label}</p>
       <span className="text-text-muted text-xs font-mono">{value}</span>
     </div>
   )
@@ -241,7 +241,7 @@ function FaqSection({ t }: { t: T }) {
       <SectionHeader label={t('sections.faq')} />
       {items.map((f, i) => (
         <details key={i} className="px-4 py-3 group">
-          <summary className="text-text-primary text-sm cursor-pointer list-none flex items-center justify-between gap-2 hover:text-accent transition-colors">
+          <summary className="text-text-primary text-body cursor-pointer list-none flex items-center justify-between gap-2 hover:text-accent transition-colors">
             <span>{f.q}</span>
             <span className="text-text-muted/60 text-xs group-open:rotate-180 transition-transform">▾</span>
           </summary>
@@ -257,7 +257,7 @@ function FaqSection({ t }: { t: T }) {
 function SettingsFooter() {
   const year = new Date().getFullYear()
   return (
-    <div className="text-center text-text-muted/60 text-[0.75rem] py-4">
+    <div className="text-center text-text-muted/60 text-xs py-4">
       © {year} command-center
     </div>
   )

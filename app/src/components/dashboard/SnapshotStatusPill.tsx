@@ -31,7 +31,7 @@ function formatAge(sec: number): string {
 
 function formatSize(b: number): string {
   if (b < 1024) return `${b} B`
-  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB`
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} kB`
   return `${(b / 1024 / 1024).toFixed(2)} MB`
 }
 
@@ -55,7 +55,7 @@ export default function SnapshotStatusPill() {
     return (
       <Link
         href="/inventory"
-        className="bg-surface border border-yellow-400/40 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-y-1 [&_span]:whitespace-nowrap gap-2 text-xs text-yellow-400 hover:bg-hover/5 transition-colors"
+        className="bg-surface border border-yellow-400/40 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-y-1 [&_span]:whitespace-nowrap gap-2 text-body text-yellow-400 hover:bg-hover/5 transition-colors"
       >
         <AlertTriangle size={13} />
         {tu('dash.snapDown')}
@@ -68,11 +68,11 @@ export default function SnapshotStatusPill() {
     return (
       <Link
         href="/inventory"
-        className="bg-surface border border-yellow-400/40 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-y-1 [&_span]:whitespace-nowrap gap-2 text-xs text-yellow-400 hover:bg-hover/5 transition-colors"
+        className="bg-surface border border-yellow-400/40 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-y-1 [&_span]:whitespace-nowrap gap-2 text-body text-yellow-400 hover:bg-hover/5 transition-colors"
       >
         <Camera size={13} />
         <span>{tu('dash.noSnapshot')}</span>
-        <span className="text-text-muted/70">{tu('dash.noSnapshotHint')}</span>
+        <span className="text-text-muted/70 text-xs">{tu('dash.noSnapshotHint')}</span>
       </Link>
     )
   }
@@ -86,23 +86,23 @@ export default function SnapshotStatusPill() {
   return (
     <Link
       href="/inventory"
-      className={`bg-surface border ${tone} rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-y-1 [&_span]:whitespace-nowrap gap-3 text-xs hover:bg-hover/5 transition-colors group`}
+      className={`bg-surface border ${tone} rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-y-1 [&_span]:whitespace-nowrap gap-3 text-body hover:bg-hover/5 transition-colors group`}
     >
       <Camera size={13} className={iconColor} />
-      <span className="text-text-muted">{tu('dash.snapshot')}</span>
+      <span className="text-text-muted text-xs">{tu('dash.snapshot')}</span>
       <span className="font-mono text-text-primary">{oldest.hostname}</span>
       <span className={`font-mono ${stale ? 'text-yellow-400' : 'text-text-primary'}`}>
         {tu('dash.ago', { v: formatAge(oldest.ageSec) })}
       </span>
-      <span className="text-text-muted/60">
+      <span className="text-text-muted/60 text-xs">
         · {formatSize(oldest.bytes)}
       </span>
       {hosts.length > 1 && (
-        <span className="text-text-muted/60">
+        <span className="text-text-muted/60 text-xs">
           · {tu('dash.hosts', { n: hosts.length })}
         </span>
       )}
-      <span className="ml-auto text-text-muted/60 group-hover:text-text-primary transition-colors flex items-center gap-1">
+      <span className="ml-auto text-text-muted/60 group-hover:text-text-primary transition-colors flex items-center gap-1 text-xs">
         <ExternalLink size={11} />
       </span>
     </Link>

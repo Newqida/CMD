@@ -34,7 +34,7 @@ export default function BackupCalendar({ backups }: { backups: UnifiedBackup[] }
         <CalendarDays size={16} className="ic-storage" />
         <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
         <InfoHint text={t('hint')} />
-        <span className="ml-auto flex items-center gap-3 text-[0.6875rem] text-text-muted">
+        <span className="ml-auto flex items-center gap-3 text-xs text-text-muted">
           <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm border bg-accent/70 border-accent" />{t('both')}</span>
           <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm border bg-yellow-400/50 border-yellow-400/70" />{t('one')}</span>
           <span className="flex items-center gap-1"><span className="h-2.5 w-2.5 rounded-sm border bg-background border-border" />{t('none')}</span>

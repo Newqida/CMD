@@ -138,11 +138,11 @@ export default function DomainList({ onCountChange }: Props) {
 
   useEffect(() => { fetchAll() }, [])   // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (loading) return <div className="text-text-muted text-sm">{tu('dns.loading')}</div>
+  if (loading) return <div className="text-text-muted text-xs">{tu('dns.loading')}</div>
 
   if (err) {
     return (
-      <div className="glass-card rounded-xl p-4 flex items-center gap-2 text-xs text-yellow-400">
+      <div className="glass-card rounded-xl p-4 flex items-center gap-2 text-body text-yellow-400">
         <AlertTriangle size={14} /> {err}
       </div>
     )
@@ -157,7 +157,7 @@ export default function DomainList({ onCountChange }: Props) {
           <AlertTriangle size={16} />
           <span className="font-medium">{tu('dns.apiNotConfigured')}</span>
         </div>
-        <p className="text-text-muted text-sm">{data.hint}</p>
+        <p className="text-text-muted text-xs">{data.hint}</p>
       </div>
     )
   }
@@ -176,7 +176,7 @@ export default function DomainList({ onCountChange }: Props) {
           <h2 className="lg-heading text-2xl md:text-3xl text-neutral-100 mb-1">
             {tu('dns.registryA')} <span className="text-page-accent">{tu('dns.registryB')}</span>
           </h2>
-          <p className="text-sm text-text-muted">
+          <p className="text-xs text-text-muted">
             {zone?.name} · {records.length} records
             {withProbe.length > 0 && (
               <span className={probesOk === withProbe.length ? 'text-emerald-300' : 'text-rose-300'}>
@@ -206,7 +206,7 @@ export default function DomainList({ onCountChange }: Props) {
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 border font-medium transition-colors bg-page-accent-15 text-page-accent border-page-accent-30 hover:bg-page-accent-15"
+            className="px-3 py-1.5 rounded-lg text-body flex items-center gap-1.5 border transition-colors bg-page-accent-15 text-page-accent border-page-accent-30 hover:bg-page-accent-15"
           >
             <Plus size={11} />
             Register domain
@@ -289,30 +289,30 @@ function DomainCard({ group, probe, onEdit, onRefresh }: {
         </div>
         <div className="min-w-0">
           <h3 className="lg-heading text-base text-neutral-100 truncate">{group.name}</h3>
-          <p className="lg-mono text-[0.6875rem] text-text-muted mt-0.5">{domainSubtitle(group.name)}</p>
+          <p className="lg-mono text-xs text-text-muted mt-0.5">{domainSubtitle(group.name)}</p>
         </div>
       </div>
 
       <div className="flex-1 grid grid-cols-2 md:grid-cols-3 gap-4">
         <div>
-          <p className="lg-mono text-[0.6875rem]">{tu('dns.status')}</p>
+          <p className="lg-mono text-body">{tu('dns.status')}</p>
           <div className="flex items-center gap-2 mt-1">
             <span
               className="w-2 h-2 rounded-full animate-pulse"
               style={{ background: color, boxShadow: `0 0 6px ${color}` }}
             />
-            <span className="lg-mono text-[0.75rem]" style={{ color }}>
+            <span className="lg-mono text-body" style={{ color }}>
               {group.anyProxied ? 'PROXIED' : 'DNS ONLY'}
             </span>
           </div>
         </div>
         <div>
-          <p className="lg-mono text-[0.6875rem]">{tu('dns.records')}</p>
-          <span className="lg-mono text-[0.75rem] text-neutral-200" style={{ textTransform: 'none' }}>{recordsSummary}</span>
+          <p className="lg-mono text-body">{tu('dns.records')}</p>
+          <span className="lg-mono text-body text-neutral-200" style={{ textTransform: 'none' }}>{recordsSummary}</span>
         </div>
         {/* Availability — blackbox probe from inside the network (normal.probes collector). Instead of TTL: TTL is almost always Auto. */}
         <div className="hidden md:block" title={probe ? `${tp('hint')} · TTL ${ttlStr}` : `TTL ${ttlStr}`}>
-          <p className="lg-mono text-[0.6875rem]">{tu('dns.availability')}</p>
+          <p className="lg-mono text-body">{tu('dns.availability')}</p>
           {probe ? (
             <>
               <div className="flex items-center gap-2 mt-1">
@@ -320,13 +320,13 @@ function DomainCard({ group, probe, onEdit, onRefresh }: {
                   className={`w-2 h-2 rounded-full ${probe.ok ? 'animate-pulse' : ''}`}
                   style={{ background: probe.ok ? 'rgb(var(--c-ok))' : 'rgb(var(--c-bad))', boxShadow: `0 0 6px ${probe.ok ? 'rgb(var(--c-ok))' : 'rgb(var(--c-bad))'}` }}
                 />
-                <span className="lg-mono text-[0.75rem]" style={{ color: probe.ok ? 'rgb(var(--c-ok))' : 'rgb(var(--c-bad))', textTransform: 'none' }}>
+                <span className="lg-mono text-body" style={{ color: probe.ok ? 'rgb(var(--c-ok))' : 'rgb(var(--c-bad))', textTransform: 'none' }}>
                   {probe.ok ? tp('up') : tp('down')}
                   {probe.ok && probe.durationSec !== null ? ` · ${Math.round(probe.durationSec * 1000)} ms` : ''}
                   {!probe.ok && probe.httpStatus ? ` · ${tp('http', { code: probe.httpStatus })}` : ''}
                 </span>
               </div>
-              <p className="lg-mono text-[0.6875rem] text-text-muted mt-0.5" style={{ textTransform: 'none' }}>
+              <p className="lg-mono text-xs text-text-muted mt-0.5" style={{ textTransform: 'none' }}>
                 {probe.sslDaysLeft !== null && (
                   <span className={probe.sslDaysLeft < 7 ? 'text-rose-300' : probe.sslDaysLeft < 21 ? 'text-amber-300' : ''}>
                     {tp('ssl', { d: probe.sslDaysLeft })}
@@ -341,7 +341,7 @@ function DomainCard({ group, probe, onEdit, onRefresh }: {
               </p>
             </>
           ) : (
-            <span className="lg-mono text-[0.75rem] text-neutral-500" style={{ textTransform: 'none' }}>{tp('none')}</span>
+            <span className="lg-mono text-body text-neutral-500" style={{ textTransform: 'none' }}>{tp('none')}</span>
           )}
         </div>
       </div>
@@ -350,7 +350,7 @@ function DomainCard({ group, probe, onEdit, onRefresh }: {
         {isPrimaryEditable && (
           <button
             onClick={() => onEdit(primary)}
-            className="p-2 rounded-lg text-text-muted hover:text-page-accent hover:bg-white/5 transition-colors"
+            className="p-2 rounded-lg text-text-muted hover:text-page-accent hover:bg-white/5 transition-colors text-xs"
             title={tu('edit')}
           >
             <Pencil size={14} />
@@ -360,7 +360,7 @@ function DomainCard({ group, probe, onEdit, onRefresh }: {
           <button
             ref={triggerRef}
             onClick={() => menuOpen ? setMenuOpen(false) : openMenu()}
-            className="p-2 rounded-lg text-text-muted hover:text-page-accent hover:bg-white/5 transition-colors"
+            className="p-2 rounded-lg text-text-muted hover:text-page-accent hover:bg-white/5 transition-colors text-xs"
           >
             <MoreVertical size={14} />
           </button>
@@ -381,7 +381,7 @@ function DomainCard({ group, probe, onEdit, onRefresh }: {
                   <button
                     key={r.id}
                     onClick={() => { setMenuOpen(false); onEdit(r) }}
-                    className="w-full text-left px-3 py-1.5 text-xs text-neutral-300 hover:bg-white/5 flex items-center gap-2"
+                    className="w-full text-left px-3 py-1.5 text-body text-neutral-300 hover:bg-white/5 flex items-center gap-2"
                   >
                     <Pencil size={11} /> Edit {r.type}
                   </button>
@@ -389,7 +389,7 @@ function DomainCard({ group, probe, onEdit, onRefresh }: {
                 {isPrimaryEditable && (
                   <button
                     onClick={del}
-                    className="w-full text-left px-3 py-1.5 text-xs text-rose-400 hover:bg-white/5 flex items-center gap-2"
+                    className="w-full text-left px-3 py-1.5 text-body text-rose-400 hover:bg-white/5 flex items-center gap-2"
                   >
                     <Trash2 size={11} /> Delete record
                   </button>
@@ -495,10 +495,10 @@ function RecordModal({ initial, onClose, onSaved }: { initial?: CfRecord; onClos
           {isProxiable(type) && (
             <label className="flex items-center gap-2 self-end pb-2 cursor-pointer">
               <input type="checkbox" checked={proxied} onChange={e => setProxied(e.target.checked)} className="accent-current text-page-accent" />
-              <span className="text-sm text-neutral-200 flex items-center gap-1">
+              <span className="text-body text-neutral-200 flex items-center gap-1">
                 {proxied
                   ? <ShieldCheck size={13} className="text-page-accent" />
-                  : <ShieldOff size={13} className="text-text-muted" />}
+                  : <ShieldOff size={13} className="text-text-muted text-xs" />}
                 Proxy through Cloudflare
               </span>
             </label>
@@ -511,18 +511,18 @@ function RecordModal({ initial, onClose, onSaved }: { initial?: CfRecord; onClos
         </label>
 
         {err && (
-          <div className="text-xs text-rose-400 flex items-start gap-1">
+          <div className="text-body text-rose-400 flex items-start gap-1">
             <AlertTriangle size={12} className="mt-0.5 shrink-0" />
             <span className="break-all">{err}</span>
           </div>
         )}
 
         <div className="flex items-center justify-end gap-2 pt-2">
-          <button onClick={onClose} className="text-xs px-3 py-2 rounded text-text-muted hover:text-neutral-100">cancel</button>
+          <button onClick={onClose} className="text-body px-3 py-2 rounded text-text-muted hover:text-neutral-100">cancel</button>
           <button
             onClick={submit}
             disabled={busy || !name || !content}
-            className="text-xs px-4 py-2 rounded-lg font-medium border bg-page-accent-15 text-page-accent border-page-accent-30 disabled:opacity-50 flex items-center gap-1.5"
+            className="text-body px-4 py-2 rounded-lg border bg-page-accent-15 text-page-accent border-page-accent-30 disabled:opacity-50 flex items-center gap-1.5"
           >
             {busy ? '…' : isEdit ? 'Save' : 'Create'}
           </button>

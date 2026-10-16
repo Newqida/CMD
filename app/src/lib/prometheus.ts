@@ -126,7 +126,6 @@ const RAW_QUERIES = {
 
   // Cluster-wide aggregates (for the KPI cards):
   // avg CPU% over all instances, scalar
-  cpuAvgAll: 'avg(100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100))',
   // total used RAM in bytes over all instances
   memUsedBytesAll: 'sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)',
   // root fs usage (the Proxmox node only) — bytes

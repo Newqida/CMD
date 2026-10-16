@@ -3,7 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { runFirewall, parseScripts } from '@/lib/firewall'
 
-// GET /api/firewall/scripts — {path → content} for rc.firewall + rc.vlan* + rc.banlist + banlist.txt.
+// GET /api/firewall/scripts — {path → content} for the firewall scripts the gateway lists in SCRIPTS (/etc/default/cc-firewall-cmd).
 // Admin-only, read-only. Does not show .bak files.
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'

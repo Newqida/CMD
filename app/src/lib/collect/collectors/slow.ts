@@ -1,5 +1,5 @@
 // Slow-tier collectors (30 s): external services and slow-changing data.
-import { hostInstance } from '@/lib/inventory'
+import { serverTargets } from '@/lib/servers'
 import { stat, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
@@ -101,11 +101,13 @@ export async function collectSnapshotAge(): Promise<SnapshotAge> {
 //
 // PromQL join with node_hwmon_sensor_label to get a human-readable label
 // (e.g. "Package id 0", "Core 0"). Without a label — fallback to the sensor name.
-const HOST_TEMPS_HOST = hostInstance();
-const HOST_TEMPS_QUERY = `node_hwmon_temp_celsius{instance="${HOST_TEMPS_HOST}"} * on(chip,sensor,instance) group_left(label) node_hwmon_sensor_label or on(chip,sensor,instance) node_hwmon_temp_celsius{instance="${HOST_TEMPS_HOST}"}`;
+const hostTempsQuery = (inst: string) =>
+  `node_hwmon_temp_celsius{instance="${inst}"} * on(chip,sensor,instance) group_left(label) node_hwmon_sensor_label or on(chip,sensor,instance) node_hwmon_temp_celsius{instance="${inst}"}`;
 
 export interface HostTemp {
   chip: string;
+  /** driver name of the chip (node_hwmon_chip_names): coretemp, k10temp, zenpower, nct6779, nvme… */
+  chipName: string;
   sensor: string;
   label: string;
   value: number;
@@ -116,25 +118,34 @@ export interface HostTemps {
   error: string | null;
 }
 
-export async function collectHostTemps(): Promise<HostTemps> {
-  try {
-    const series = await promQuery(HOST_TEMPS_QUERY);
-    const temps: HostTemp[] = [];
-    for (const s of series) {
-      const raw = Number(s.value?.[1]);
-      if (!Number.isFinite(raw)) continue;
-      temps.push({
-        chip: s.metric.chip ?? 'unknown',
-        sensor: s.metric.sensor ?? 'unknown',
-        label: s.metric.label || s.metric.sensor || '',
-        value: Math.round(raw * 10) / 10,
-      });
+// hwmon of every server of the site (its node_exporter instance from rack[].metrics.instance).
+export async function collectHostTemps(): Promise<{ servers: Record<string, HostTemps> }> {
+  const servers: Record<string, HostTemps> = {};
+  await Promise.all(serverTargets().map(async (srv) => {
+    try {
+      const [series, names] = await Promise.all([
+        promQuery(hostTempsQuery(srv.instance)),
+        promQuery(`node_hwmon_chip_names{instance="${srv.instance}"}`).catch(() => []),
+      ]);
+      const chipName = new Map(names.map((n) => [n.metric.chip, n.metric.chip_name ?? '']));
+      const temps: HostTemp[] = [];
+      for (const s of series) {
+        const raw = Number(s.value?.[1]);
+        if (!Number.isFinite(raw)) continue;
+        temps.push({
+          chip: s.metric.chip ?? 'unknown',
+          chipName: chipName.get(s.metric.chip) ?? '',
+          sensor: s.metric.sensor ?? 'unknown',
+          label: s.metric.label || s.metric.sensor || '',
+          value: Math.round(raw * 10) / 10,
+        });
+      }
+      servers[srv.device] = { temps, error: null };
+    } catch (err) {
+      servers[srv.device] = { temps: [], error: err instanceof Error ? err.message : String(err) };
     }
-    return { temps, error: null };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return { temps: [], error: msg };
-  }
+  }));
+  return { servers };
 }
 
 // ZeroTier network + members. Collected every 5min (slow tier) — members

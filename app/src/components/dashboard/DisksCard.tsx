@@ -1,7 +1,7 @@
 'use client'
 
 // Disks · SMART — the system RAID disks + the shelf disks (ZFS pool).
-// Data — the normal.smart collector (smartctl_exporter, disk_role label). Details — Grafana "SMART".
+// Data — the normal.smart collector (smartctl_exporter; roles from the storage layout). Details — Grafana "SMART".
 
 import { HardDrive } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -51,7 +51,7 @@ export default function DisksCard() {
         case 'model': return d.model
         case 'protocol': return d.protocol
         case 'smart': return d.smartOk ? 1 : 0
-        case 'wear': return d.wearLeftPct ?? 101
+        case 'wear': return d.wearLeftPct ?? d.hddLifePct ?? 101
         case 'temp': return d.tempC ?? -1
         case 'hours': return d.powerOnHours ?? -1
         case 'realloc': return d.reallocated ?? -1
@@ -84,10 +84,10 @@ export default function DisksCard() {
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="text-text-muted text-[0.6875rem] uppercase tracking-wide border-b border-border/60">
+                <tr className="text-text-muted text-xs border-b border-border/60">
                   {COLS.map((c, i) => (
                     <th key={c.key} onClick={() => setSort(p => ({ key: c.key, desc: p.key === c.key ? !p.desc : c.key !== 'role' && c.key !== 'model' && c.key !== 'protocol' }))}
-                      className={`font-medium py-1.5 cursor-pointer select-none hover:text-text-primary whitespace-nowrap ${i === 0 ? 'text-left pl-3 pr-2' : i < 3 ? 'text-left pr-2' : 'text-center px-2'}`}>
+                      className={`font-medium py-1.5 px-2 text-center cursor-pointer select-none hover:text-text-primary whitespace-nowrap ${i === 0 ? 'pl-3' : ''}`}>
                       {c.key === 'protocol' ? tu('dash.protocol') : t(c.key)}{sort.key === c.key ? (sort.desc ? ' ↓' : ' ↑') : ''}
                     </th>
                   ))}
@@ -96,24 +96,26 @@ export default function DisksCard() {
               <tbody className="font-mono">
                 {sorted.map(d => (
                   <tr key={d.device} className={`border-b border-border/30 ${problems(d) ? 'bg-yellow-400/[0.04]' : ''}`}>
-                    <td className="py-1.5 pl-3 pr-2 font-sans whitespace-nowrap">
+                    <td className="py-1.5 pl-3 pr-2 text-center font-sans whitespace-nowrap">
                       {roleKey(d.role) === 'system' && sysRaid
                         ? <span className="text-text-primary">{sysRaid}</span>
-                        : <><span className="text-text-primary">{roleGroup(d.role)}</span><span className="text-text-muted"> {tr(`role.${roleKey(d.role)}`)}</span></>}
+                        : <><span className="text-text-primary">{roleGroup(d.role)}</span><span className="text-text-muted text-xs"> {tr(`role.${roleKey(d.role)}`)}</span></>}
                     </td>
-                    <td className="py-1.5 pr-2 text-text-primary whitespace-nowrap" title={`${d.serial} · ${d.device}`}>{d.model}</td>
-                    <td className="py-1.5 pr-2 text-text-muted whitespace-nowrap">{d.protocol || '—'}</td>
+                    <td className="py-1.5 px-2 text-center text-text-primary whitespace-nowrap" title={`${d.serial} · ${d.device}`}>{d.model}</td>
+                    <td className="py-1.5 px-2 text-center text-text-muted whitespace-nowrap text-xs">{d.protocol || '—'}</td>
                     <td className={`py-1.5 px-2 text-center ${d.smartOk ? 'text-accent' : 'text-red-400 font-semibold'}`}>
                       {d.smartOk ? 'OK' : 'FAIL'}
                     </td>
-                    <td className={`py-1.5 px-2 text-center ${wearTone(d.wearLeftPct)}`}>
-                      {d.wearLeftPct === null ? <span title={t('noLife')}>—</span> : `${d.wearLeftPct}%`}
+                    <td className={`py-1.5 px-2 text-center ${wearTone(d.wearLeftPct ?? d.hddLifePct)}`}>
+                      {d.wearLeftPct !== null ? `${d.wearLeftPct}%`
+                        : d.hddLifePct !== null ? <span title={t('hddLife', { n: (d.loadCycles ?? 0).toLocaleString(), rated: (d.loadCyclesRated ?? 0).toLocaleString() })} className="underline decoration-dotted decoration-text-muted/40 underline-offset-2">{d.hddLifePct}%</span>
+                        : <span title={t('noLife')}>—</span>}
                     </td>
                     <td className={`py-1.5 px-2 text-center ${cellTone(d.tempC, 45, 55)}`}>
                       {d.tempC === null ? '—' : `${d.tempC}°`}
                     </td>
-                    <td className="py-1.5 px-2 text-center text-text-muted">
-                      {d.powerOnHours === null ? '—' : t('years', { v: (d.powerOnHours / 8766).toFixed(1) })}
+                    <td className="py-1.5 px-2 text-center text-text-muted text-xs">
+                      {d.powerOnHours === null ? '—' : t('hoursV', { v: d.powerOnHours.toLocaleString() })}
                     </td>
                     <td className={`py-1.5 px-2 text-center ${cellTone(d.reallocated, 1, 100)}`}>{d.reallocated ?? '—'}</td>
                     <td className={`py-1.5 px-2 text-center ${cellTone(d.uncorrectable, 1, 50)}`}>{d.uncorrectable ?? '—'}</td>

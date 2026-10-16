@@ -12,12 +12,15 @@ import { put } from './store'
 import { withRetry } from './withRetry'
 import { collectVms, collectBandwidth, collectCpuCores } from './collectors/fast'
 import {
-  collectGuests, collectZfs, collectAlerts, collectZfsMonitor, collectTargets,
-  collectCpuInstances, collectBackups, collectHostStatus, collectNetIo, collectAlertsFull, collectKpi,
-  collectStorages, collectCustomTiles,
+  collectGuests, collectAlerts, collectPoolIo, collectTargets,
+  collectBackups, collectHostStatus, collectNetIo, collectAlertsFull, collectKpi,
+  collectStorages, collectCustomTiles, collectTasks, collectGuestRrd, collectServers,
 } from './collectors/normal'
 import { collectSnapshotAge } from './collectors/slow'
 import { collectHardware } from './collectors/hardware'
+import { collectStorageLayout } from './storageLayout'
+import { collectGatewayBase } from './collectors/gatewayBase'
+import { evaluateRules } from '@/lib/alertRules'
 import { logger } from '@/lib/logger'
 import { observeCollector } from '@/lib/metrics'
 import { moduleOn, prometheusConfigured, type ModuleName } from '@/lib/inventory'
@@ -36,7 +39,7 @@ interface Collector {
 
 // These collectors take data from the Proxmox API / external services and work without Prometheus ("level 0").
 // The others need Prometheus: if its address is not set, they are not polled.
-const NO_PROMETHEUS = new Set(['guests', 'storages', 'backups', 'host-status', 'cloudflare', 'dns-names', 'zerotier', 'snapshot-age'])
+const NO_PROMETHEUS = new Set(['servers', 'storage-layout', 'guests', 'guest-rrd', 'storages', 'tasks', 'backups', 'host-status', 'cloudflare', 'dns-names', 'zerotier', 'snapshot-age'])
 
 
 const INTERVALS: Record<CollectorLevel, number> = {
@@ -53,10 +56,14 @@ const CORE: Collector[] = [
   { name: 'cpu-cores', level: 'fast', storeKey: 'fast.cpuCores', run: collectCpuCores },
   { name: 'guests', level: 'normal', storeKey: 'normal.guests', run: collectGuests },
   { name: 'storages', level: 'normal', storeKey: 'normal.storages', run: collectStorages },
-  { name: 'zfs', level: 'normal', storeKey: 'normal.zfs', run: collectZfs },
-  { name: 'zfs-monitor', level: 'normal', storeKey: 'normal.zfsMonitor', run: collectZfsMonitor },
+  { name: 'servers', level: 'normal', storeKey: 'normal.servers', run: collectServers },
+  { name: 'tasks', level: 'normal', storeKey: 'normal.tasks', run: collectTasks },
+  { name: 'guest-rrd', level: 'slow', storeKey: 'slow.guestRrd', run: collectGuestRrd },
+  { name: 'storage-layout', level: 'normal', storeKey: 'normal.storageLayout', run: collectStorageLayout },
+  { name: 'pool-io', level: 'normal', storeKey: 'normal.poolIo', run: collectPoolIo },
+  // the gateway whatever it runs: node_exporter basics + which proxy / protection / VPN tools are found
+  { name: 'gateway-base', level: 'normal', storeKey: 'normal.gatewayBase', run: collectGatewayBase },
   { name: 'targets', level: 'normal', storeKey: 'normal.targets', run: collectTargets },
-  { name: 'cpu-instances', level: 'normal', storeKey: 'normal.cpuInstances', run: collectCpuInstances },
   { name: 'backups', level: 'normal', storeKey: 'normal.backups', run: collectBackups },
   { name: 'host-status', level: 'normal', storeKey: 'normal.hostStatus', run: collectHostStatus },
   { name: 'net-io', level: 'normal', storeKey: 'normal.netIo', run: collectNetIo },
@@ -64,6 +71,8 @@ const CORE: Collector[] = [
   { name: 'kpi', level: 'normal', storeKey: 'normal.kpi', run: collectKpi },
   { name: 'alerts', level: 'normal', storeKey: 'normal.alerts', run: collectAlerts },
   { name: 'alerts-full', level: 'normal', storeKey: 'normal.alertsFull', run: collectAlertsFull },
+  // CMD's own alert rules (Events → Alerts): PromQL against Prometheus, the state lives in process memory
+  { name: 'cmd-alerts', level: 'normal', storeKey: 'normal.cmdAlerts', run: evaluateRules },
   { name: 'snapshot-age', level: 'slow', storeKey: 'slow.snapshot', run: collectSnapshotAge },
   // Physical hardware for the diagram on /infrastructure (server, shelf, switch; checks the enclosure and switch modules itself)
   { name: 'hardware', level: 'normal', storeKey: 'normal.hardware', run: collectHardware },

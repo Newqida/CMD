@@ -73,6 +73,7 @@ export default function BackupsView({ initialBackups, vzdumpStorage }: Props) {
       <BackupCalendar backups={backups} />
       {/* Controls */}
       <div className="flex items-center gap-2 flex-wrap">
+<div className="flex rounded border border-border overflow-hidden">
         <Chip active={kind === 'all'}      onClick={() => setKind('all')}>all ({backups.length})</Chip>
         <Chip active={kind === 'vzdump'}   onClick={() => setKind('vzdump')}>
           <Archive size={11} className="inline mr-1" />
@@ -82,6 +83,7 @@ export default function BackupsView({ initialBackups, vzdumpStorage }: Props) {
           <Database size={11} className="inline mr-1" />
           pg_dump ({backups.filter(b => b.kind === 'pg-dump').length})
         </Chip>
+        </div>
 
         <div className="flex-1" />
 
@@ -89,7 +91,7 @@ export default function BackupsView({ initialBackups, vzdumpStorage }: Props) {
           type="button"
           onClick={triggerPgDump}
           disabled={runPg === 'running'}
-          className={`px-3 py-1.5 text-xs rounded border transition-colors flex items-center gap-1.5 ${
+          className={`px-3 py-1.5 text-body rounded border transition-colors flex items-center gap-1.5 ${
             runPg === 'ok'  ? 'bg-accent/20 text-accent border-accent/40'
             : runPg === 'err' ? 'bg-red-500/20 text-red-300 border-red-500/40'
             : 'border-accent/30 bg-accent/10 text-accent hover:bg-accent/20'
@@ -107,7 +109,7 @@ export default function BackupsView({ initialBackups, vzdumpStorage }: Props) {
       </div>
 
       {runError && (
-        <div className="text-xs text-red-400 bg-red-500/10 border border-red-500/30 rounded p-2">
+        <div className="text-body text-red-400 bg-red-500/10 border border-red-500/30 rounded p-2">
           {runError}
         </div>
       )}
@@ -121,7 +123,7 @@ export default function BackupsView({ initialBackups, vzdumpStorage }: Props) {
 
       {/* Backups list */}
       {grouped.length === 0 ? (
-        <div className="p-6 text-center text-sm text-text-muted bg-surface border border-border rounded-lg">
+        <div className="p-6 text-center text-xs text-text-muted bg-surface border border-border rounded-lg">
           No backups yet — press <em>pg_dump now</em> or wait for the 21:00 vzdump run.
         </div>
       ) : (
@@ -142,10 +144,8 @@ function Chip({ children, active, onClick }: { children: React.ReactNode; active
     <button
       type="button"
       onClick={onClick}
-      className={`px-2.5 py-1 rounded-full border text-xs transition-colors ${
-        active
-          ? 'bg-accent/20 text-accent border-accent/40'
-          : 'border-border text-text-muted hover:text-text-primary'
+      className={`px-1.5 py-0.5 text-[0.6875rem] leading-4 font-mono transition-colors ${
+        active ? 'bg-accent/15 text-accent' : 'text-text-muted hover:text-text-primary'
       }`}
     >
       {children}
@@ -166,26 +166,26 @@ function BackupGroup({ groupKey, items }: { groupKey: string; items: UnifiedBack
         {isVzdump
           ? <Archive size={13} className="text-accent" />
           : <Database size={13} className="text-accent" />}
-        <h3 className="text-sm font-medium text-text-primary">{label}</h3>
+        <h3 className="text-text-primary text-sm font-medium uppercase tracking-wide">{label}</h3>
         <span className="text-xs text-text-muted">
           · {items.length} backups · newest {relativeTime(items[0].ctime)}
         </span>
       </header>
       <ul className="divide-y divide-border">
         {items.map(b => (
-          <li key={b.name} className="px-4 py-2.5 flex items-center gap-3 text-xs">
-            <span className="tabular-nums text-text-muted min-w-[10ch]">
+          <li key={b.name} className="px-4 py-2.5 flex items-center gap-3 text-body">
+            <span className="tabular-nums text-text-muted min-w-[10ch] text-xs">
               {formatBytes(b.size)}
             </span>
             <span className="text-text-primary truncate min-w-0 flex-1 font-mono">
               {b.name}
             </span>
             {b.protected && (
-              <span className="text-xs text-amber-400 flex items-center gap-1">
+              <span className="text-body text-amber-400 flex items-center gap-1">
                 <Lock size={10} /> protected
               </span>
             )}
-            <span className="text-text-muted tabular-nums shrink-0">
+            <span className="text-text-muted tabular-nums shrink-0 text-xs">
               {new Date(b.ctime * 1000).toLocaleString()}
             </span>
           </li>
@@ -198,7 +198,7 @@ function BackupGroup({ groupKey, items }: { groupKey: string; items: UnifiedBack
 function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B'
   const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB']
+  const sizes = ['B', 'kB', 'MB', 'GB', 'TB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
   return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`
 }

@@ -31,14 +31,14 @@ export default function CodeBlock({ code, language, maxHeight = '12rem' }: Props
     <Highlight code={code} language={lang} theme={themes.vsDark}>
       {({ className, style, tokens, getLineProps, getTokenProps }) => (
         <pre
-          className={`${className} px-4 py-3 text-xs font-mono overflow-auto !bg-background/60 !leading-relaxed`}
+          className={`${className} px-4 py-3 text-body font-mono overflow-auto !bg-background/60 !leading-relaxed`}
           style={{ ...style, maxHeight, background: 'transparent' }}
         >
           {tokens.map((line, i) => {
             const { key: _k, ...lineProps } = getLineProps({ line })
             return (
               <div key={i} {...lineProps}>
-                <span className="inline-block w-8 text-right pr-3 text-text-muted/40 select-none">
+                <span className="inline-block w-8 text-right pr-3 text-text-muted/40 select-none text-xs">
                   {i + 1}
                 </span>
                 {line.map((token, j) => {

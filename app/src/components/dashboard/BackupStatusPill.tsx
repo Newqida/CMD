@@ -8,7 +8,7 @@ import { pick } from '@/lib/agg'
 import { Database, HardDrive, ExternalLink, AlertTriangle } from 'lucide-react'
 
 // BackupStatusPill — a compact summary of "when were the last pg_dump and vzdump".
-// Sits next to AlertsSummaryPill. Clicks through to /backups.
+// Shown at the top of the Backups page.
 //
 // Freshness threshold — 30 hours (daily jobs, +6h margin).
 // Older — yellow border + warning icon.
@@ -62,7 +62,7 @@ export default function BackupStatusPill() {
     return (
       <Link
         href="/backups"
-        className="bg-surface border border-yellow-400/40 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-y-1 [&_span]:whitespace-nowrap gap-2 text-xs text-yellow-400 hover:bg-hover/5 transition-colors"
+        className="bg-surface border border-yellow-400/40 rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-y-1 [&_span]:whitespace-nowrap gap-2 text-body text-yellow-400 hover:bg-hover/5 transition-colors"
       >
         <AlertTriangle size={13} />
         {tu('dash.backupDown')}
@@ -83,11 +83,11 @@ export default function BackupStatusPill() {
   return (
     <Link
       href="/backups"
-      className={`bg-surface border ${tone} rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-y-1 [&_span]:whitespace-nowrap gap-4 text-xs hover:bg-hover/5 transition-colors group`}
+      className={`bg-surface border ${tone} rounded-xl px-4 py-2.5 flex flex-wrap items-center gap-y-1 [&_span]:whitespace-nowrap gap-4 text-body hover:bg-hover/5 transition-colors group`}
     >
       <span className={`flex items-center gap-1.5 ${pgColor}`}>
         <Database size={13} className={isFresh(pg) ? 'ic-storage' : ''} />
-        <span className="text-text-muted">pg_dump</span>
+        <span className="text-text-muted text-xs">pg_dump</span>
         <span className="font-mono">
           {pg ? tu('dash.ago', { v: formatAge(pg.ctime) }) : '—'}
         </span>
@@ -95,17 +95,17 @@ export default function BackupStatusPill() {
 
       <span className={`flex items-center gap-1.5 ${vzColor}`}>
         <HardDrive size={13} className={isFresh(vz) ? 'ic-storage' : ''} />
-        <span className="text-text-muted">vzdump</span>
+        <span className="text-text-muted text-xs">vzdump</span>
         <span className="font-mono">
           {vz ? tu('dash.ago', { v: formatAge(vz.ctime) }) : '—'}
         </span>
       </span>
 
-      <span className="text-text-muted/60">
+      <span className="text-text-muted/60 text-xs">
         · {tu('dash.total', { n: backups?.length ?? 0 })}
       </span>
 
-      <span className="ml-auto text-text-muted/60 group-hover:text-text-primary transition-colors flex items-center gap-1">
+      <span className="ml-auto text-text-muted/60 group-hover:text-text-primary transition-colors flex items-center gap-1 text-xs">
         <span>{tu('dash.details')}</span>
         <ExternalLink size={11} />
       </span>

@@ -40,7 +40,7 @@ export default function ThemeToggle() {
             key={o.value}
             type="button"
             onClick={() => setTheme(o.value)}
-            className={`px-3 py-1.5 text-xs rounded transition-colors flex items-center gap-1.5 ${
+            className={`px-3 py-1.5 text-body rounded transition-colors flex items-center gap-1.5 ${
               active
                 ? 'bg-accent/15 text-accent border border-accent/30'
                 : 'text-text-muted hover:text-text-primary hover:bg-hover/5 border border-transparent'

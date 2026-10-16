@@ -16,7 +16,8 @@
     "main": "Główne",
     "site": "Instalacja",
     "events": "Zdarzenia",
-    "knowledge": "Wiedza"
+    "knowledge": "Wiedza",
+    "metrics": "Metryki"
   },
   "pages": {
     "dashboard": "Pulpit",
@@ -41,8 +42,10 @@
       "wiki": "Własne artykuły i notatki o instalacji — edytowane tutaj (rola editor).",
       "docs": "Pliki dokumentacji z podłączonych katalogów. Katalogi tylko do odczytu są oznaczone — edytuj je u źródła.",
       "scripts": "Zapisane skrypty i playbooki Ansible. Uruchamianie — tylko admin.",
-      "site": "Co CMD znalazł w tej instalacji, jakich danych brakuje i jak je dodać; niżej — edytor opisu instalacji (admin)."
-    }
+      "site": "Co CMD znalazł w tej instalacji, jakich danych brakuje i jak je dodać; niżej — edytor opisu instalacji (admin).",
+      "metrics": "Co zbiera Prometheus oraz Twoje własne metryki. Cel „down” — eksporter nie odpowiedział przy ostatnim odczycie: sprawdź, czy działa i czy port jest otwarty. Szare cele to maszyny wyłączone celowo."
+    },
+    "metrics": "Metryki"
   },
   "login": {
     "brand": "CMD CENTER",
@@ -177,11 +180,7 @@
     "kpi": {
       "ctVm": "CT / VM",
       "running": "Uruchomione",
-      "stopped": "Zatrzymane",
-      "cpuAvg": "Śr. CPU (klaster)",
-      "ramUsed": "Zajęty RAM",
-      "storage": "Dysk (pve root)",
-      "lastWeek": "Tydzień temu"
+      "stopped": "Zatrzymane"
     },
     "node": {
       "title": "Węzeł",
@@ -200,45 +199,31 @@
       "coreTip": "Wątek {n}: {v}%",
       "networkNic": "Sieć · {nic}"
     },
-    "zfs": {
-      "arcTitle": "ARC · cache RAM",
-      "l2arcTitle": "L2ARC · cache SSD",
-      "poolTitle": "ZFS",
-      "loadingName": "Ładowanie {name}…",
-      "hit5m": "Hit · 5m",
-      "life": "Life {value}%",
-      "data": "Dane",
-      "metadata": "Metadane",
-      "read": "Odczyt",
-      "write": "Zapis",
-      "compression": "Kompresja {pct}% ({saved} zaoszczędzono)",
-      "iops": "IOPS",
-      "alloc": "Alok"
-    },
     "power": {
       "title": "Zasilanie",
       "loading": "Ładowanie zasilania…",
-      "notConfigured": "Brak danych o zasilaniu — sprawdź ipmi_exporter na hoście (Prometheus job=\"ipmi\").",
+      "notConfigured": "Brak danych o zasilaniu — sprawdź ipmi_exporter tego serwera",
       "currentDraw": "Aktualny pobór",
       "estimatedCost": "Szacowany koszt",
-      "perKWh": "@ €{eur}/{pln}zł za kWh",
+      "perKWh": "{price} za kWh",
       "hour": "Godzina",
       "day": "Dzień",
       "month": "Miesiąc",
       "year": "Rok",
       "error": "Błąd",
       "psuBalance": "Balans zasilaczy",
-      "psuBalanceHint": "Mniejszy zasilacz względem większego. Około 0% — jeden nie działa."
+      "psuBalanceHint": "Mniejszy zasilacz względem większego. Około 0% — jeden nie działa.",
+      "energy": "Zużycie energii",
+      "noPrice": "Brak ceny — Instalacja → Prąd",
+      "unit": "kWh"
     },
     "fans": {
       "title": "Wentylatory",
       "loading": "Ładowanie wentylatorów…",
       "noData": "Brak danych wentylatorów.",
-      "sectionAFront": "Sekcja A · przednie rotory",
-      "sectionBRear": "Sekcja B · tylne rotory",
       "fanSpeed": "Prędkość",
       "auto": "Auto",
-      "autoTitle": "Przywróć automatyczne sterowanie Dell BMC",
+      "autoTitle": "Przywróć automatyczne sterowanie wentylatorami przez BMC",
       "lockAt": "Zablokuj na {p}%",
       "lockAtRisk": "Zablokuj na {p}% (ryzyko przegrzania)",
       "confirmSlow": "Ustawić prędkość wentylatorów na {p}%?\n\nNiskie RPM pod obciążeniem = ryzyko przegrzania. Tylko gdy serwer bezczynny."
@@ -290,21 +275,27 @@
       "loading": "Ładuję SMART…",
       "problems": "{count, plural, =0 {brak problemów} one {# dysk wymaga uwagi} few {# dyski wymagają uwagi} other {# dysków wymaga uwagi}}",
       "legend": "Wiersz jest podświetlony, gdy dysk wymaga uwagi: SMART nie przeszedł, zasób SSD poniżej 20 % albo są sektory realokowane, oczekujące lub niekorygowalne. Podświetlenie znika samo, gdy wartości wrócą do normy — np. po wymianie dysku. Kliknij nagłówek kolumny, aby sortować.",
-      "years": "{v} l.",
-      "noLife": "Ten dysk nie ma licznika zużycia — tak jest w dyskach twardych i części SSD"
+      "noLife": "Dysk nie podaje licznika żywotności",
+      "hoursV": "{v} h",
+      "hddLife": "Dysk twardy: {n} parkowań głowic z typowych {rated}. Dyski laptopowe w serwerze ciągle parkują głowice — to je właśnie zużywa."
     },
     "availability": {
       "title": "Dostępność · blackbox",
       "loading": "Ładuję sondy…",
-      "target": "Cel",
+      "target": "Adres",
       "time": "Czas",
       "ssl": "SSL",
       "day": "24 h",
       "summary": "{ok} z {total} OK",
-      "sslDays": "{d} dni"
+      "sslDays": "{d} dni",
+      "what": "Usługa",
+      "check": "Test",
+      "kindLocal": "HTTPS (lokalnie)",
+      "gateway": "Brama",
+      "server": "Serwer"
     },
     "gateway": {
-      "title": "Brama · nginx / firewall",
+      "title": "nginx i logi bramy · 24 h",
       "loading": "Ładuję dane bramy…",
       "reqps": "Żądań/s",
       "conns": "Połączenia",
@@ -320,6 +311,118 @@
       "noErrors": "Brak błędów",
       "byVhost": "Według domen (24 h)",
       "note": "Patrz na 5xx — to błędy samych usług; 4xx to zwykle skanery i złe linki. Tablica połączeń powyżej 70 % oznacza, że brama jest blisko limitu. Nieznany kraj lub adres na górze listy klientów to powód, by zajrzeć do Network → Przepływy."
+    },
+    "tasks": {
+      "title": "Historia zadań",
+      "empty": "Brak zadań",
+      "running": "Trwa",
+      "types": {
+        "vzdump": "Kopia",
+        "vzstart": "Start",
+        "vzstop": "Stop",
+        "vzshutdown": "Wyłączenie",
+        "vzreboot": "Restart",
+        "vzcreate": "Utworzenie",
+        "vzdestroy": "Usunięcie",
+        "vzmigrate": "Migracja",
+        "vzsnapshot": "Migawka",
+        "vzrollback": "Przywrócenie",
+        "qmstart": "Start",
+        "qmstop": "Stop",
+        "qmshutdown": "Wyłączenie",
+        "qmreboot": "Restart",
+        "qmcreate": "Utworzenie",
+        "qmdestroy": "Usunięcie",
+        "qmigrate": "Migracja",
+        "qmsnapshot": "Migawka",
+        "qmrollback": "Przywrócenie",
+        "startall": "Start wszystkich",
+        "stopall": "Stop wszystkich",
+        "aptupdate": "Aktualizacja pakietów",
+        "srvreload": "Przeładowanie usługi",
+        "srvrestart": "Restart usługi",
+        "imgcopy": "Kopiowanie obrazu",
+        "download": "Pobieranie",
+        "zfscreate": "Utworzenie ZFS",
+        "zfsscrub": "Scrub ZFS",
+        "imgdel": "Usunięcie obrazu"
+      }
+    },
+    "status": {
+      "metrics": "Zbieranie metryk",
+      "alerts": "Alerty",
+      "allUp": "Wszystkie cele odpowiadają",
+      "upStopped": "Reszta odpowiada · wyłączone celowo: {n}",
+      "down": "Nie odpowiadają: {list}",
+      "noPrometheus": "Prometheus niedostępny",
+      "firing": "Aktywne: {n}",
+      "pending": "Oczekujące: {n}",
+      "quiet": "Spokojnie",
+      "rules": "Reguł: {n}"
+    },
+    "guests": {
+      "title": "Maszyny węzła",
+      "hint": "Wszystkie kontenery i VM tego węzła, dane wprost z Proxmoxa. CPU to udział rdzeni przydzielonych maszynie, linia obok — ostatnia godzina. Sieć i dysk — średnia prędkość z ostatniej minuty. Kliknij nazwę, aby otworzyć maszynę; nagłówek kolumny — aby posortować.",
+      "count": "Uruchomione: {running} z {total}",
+      "name": "Usługa",
+      "disk": "Dysk",
+      "net": "Sieć",
+      "io": "Disk I/O",
+      "cores": "Cores",
+      "stopped": "Zatrzymana"
+    },
+    "storage": {
+      "loading": "Wczytuję układ pamięci…",
+      "root": "Katalog główny",
+      "otherStorages": "Inne magazyny",
+      "frag": "Fragmentacja",
+      "dedup": "Deduplikacja",
+      "check": "Kontrola",
+      "scrub": "Scrub",
+      "resilver": "Resilver",
+      "scrubRunning": "Scrub trwa · {p}%",
+      "resilverRunning": "Resilver trwa · {p}%",
+      "scrubNever": "Scrub jeszcze nie uruchamiany",
+      "errorsN": "błędów: {n}",
+      "today": "dziś",
+      "daysAgo": "{n} dn. temu",
+      "read": "Odczyt",
+      "write": "Zapis",
+      "vdevProblem": "Nie wszystkie dyski puli są ONLINE lub są błędy odczytu/zapisu — szczegóły w zpool status",
+      "content": {
+        "images": "dyski VM",
+        "rootdir": "dyski CT",
+        "backup": "kopie",
+        "iso": "ISO",
+        "vztmpl": "szablony CT",
+        "snippets": "fragmenty",
+        "import": "import"
+      },
+      "io": "Obciążenie dysków",
+      "ioHint": "Odczyt i zapis dysków hosta w wybranym zakresie. „Pule” — katalog główny i każda pula w całości, „vdev” — każda grupa wewnątrz pul (raidz, special, log, cache). Skala w wybranych jednostkach (k — kilobajty, M — megabajty).",
+      "viewPools": "Pule",
+      "viewVdevs": "vdev",
+      "noIo": "Brak danych o dyskach w Prometheusie (node_exporter hosta)"
+    },
+    "gwBase": {
+      "none": "Brama nie występuje w Prometheusie: ustaw gateway.vmid na stronie Instalacja i zainstaluj na bramie node_exporter",
+      "hint": "To, co ma każda brama Linux z node_exporter: obciążenie, tablica połączeń i ruch na interfejsach (nazwy sieci — z site.json → gateway.zones). Niżej — jakie narzędzia znaleziono na bramie; ich bloki są pokazywane tylko, gdy istnieją.",
+      "load": "Load 1m",
+      "conntrack": "Połączenia",
+      "uptime": "Czas pracy",
+      "found": {
+        "proxy": "Proxy",
+        "protection": "Ochrona",
+        "firewall": "Zapora",
+        "vpn": "VPN"
+      },
+      "notFound": "nie znaleziono",
+      "iface": "Interfejs",
+      "zone": "Sieć",
+      "in": "Wejście",
+      "out": "Wyjście",
+      "coresLabel": "Cores",
+      "conntrackN": "Wpisy w tabeli"
     }
   },
   "infrastructure": {
@@ -373,7 +476,12 @@
         "special": "Special / log",
         "l2arc": "L2ARC",
         "system": "Systemowy RAID",
-        "unknown": "Rola nieznana"
+        "unknown": "Rola nieznana",
+        "mirror": "Mirror",
+        "stripe": "Stripe",
+        "log": "Log (SLOG)",
+        "spare": "Spare",
+        "dedup": "Dedup"
       },
       "model": "Model",
       "serial": "Nr seryjny",
@@ -393,7 +501,7 @@
       "write": "Zapis",
       "iops": "{v} op/s",
       "idle": "Bezczynny",
-      "sharedIo": "I/O wspólne dla obu SSD (RAID PERC, /dev/sda)",
+      "sharedIo": "I/O woluminu systemowego RAID (wspólne dla jego dysków)",
       "power": "Zasilanie",
       "on": "Wł.",
       "off": "Wył.",
@@ -414,7 +522,7 @@
       "pool": "Pula",
       "ioModule": "Moduł I/O {m}",
       "ioModuleDetail": "Ekspander SAS półki, port {m}",
-      "shelfPsu": "Zasilacz półki {n}",
+      "shelfPsu": "Zasilacz {n}",
       "shelfFan": "Wentylator półki {n}",
       "maxTemp": "Maks. temperatura",
       "temps": "Czujniki półki",
@@ -448,17 +556,13 @@
       "dvd": "Napęd optyczny",
       "inside": "Wewnątrz · wentylatory",
       "shelfHealth": "Stan półki",
-      "idrac": "{name} · zdalne zarządzanie",
-      "idracUp": "Odpowiada w sieci — zdalne zarządzanie działa.",
-      "idracDown": "Nie odpowiada w sieci. Odczyty czujników są pobierane lokalnie na hoście.",
-      "serialVga": "Serial, VGA, 2×USB — nic nie podłączono",
       "slotEmpty": "Slot PCIe {n} — pusty",
       "hbaPort": "{name} · port {port}",
       "psuN": "Zasilacz {n}",
       "usbShelfSub": "Port serwisowy półki (FTDI USB-UART)",
       "usbN": "USB {n} z {total}",
       "linkLost": "Połączenie utracone {v} temu",
-      "notConnected": "Niepodłączone",
+      "notConnected": "Nic nie podłączono",
       "noAnswer": "Brak odpowiedzi — kabel odłączony lub moduł wyłączony",
       "raidRebuild": "Odbudowa {p}%",
       "raidPd": {
@@ -477,7 +581,12 @@
       },
       "raidLabel": "RAID {level}",
       "randomMac": "Losowy MAC (telefon lub sieć wirtualna)",
-      "unknownDevice": "Nieznane urządzenie"
+      "unknownDevice": "Nieznane urządzenie",
+      "bmc": "{name} · zdalne zarządzanie",
+      "bmcUp": "Odpowiada w sieci — zdalne zarządzanie działa.",
+      "bmcDown": "Nie odpowiada w sieci. Odczyty czujników są pobierane lokalnie na hoście.",
+      "portCom": "Port szeregowy (COM)",
+      "portVga": "VGA — wyjście wideo"
     },
     "guest": {
       "loading": "Ładowanie…",
@@ -488,8 +597,8 @@
       "stopped": "Zatrzymany",
       "disk": "Dysk",
       "uptime": "Czas pracy",
-      "outTitle": "Dokąd się łączy",
-      "inTitle": "Kto się z nim łączy",
+      "outTitle": "Połączenia wychodzące",
+      "inTitle": "Połączenia przychodzące",
       "day": "24 h",
       "noFlows": "Brak połączeń przez bramę w ciągu 24 h",
       "idle": "Cisza",
@@ -572,7 +681,7 @@
       "expired": "Wygasł"
     },
     "rules": {
-      "title": "Skonfigurowane reguły",
+      "title": "Reguły Prometheusa",
       "count": "{rules} reguł w {groups} grupach"
     },
     "modal": {
@@ -584,6 +693,50 @@
       "cancel": "Anuluj",
       "submit": "Silence",
       "submitting": "Silencing…"
+    },
+    "cmd": {
+      "title": "Reguły CMD",
+      "hint": "Własne reguły: zapytanie PromQL i próg. CMD sprawdza je samo co 15 sekund, pliki Prometheusa się nie zmieniają. Warunek trwa dłużej niż „Czas trwania” — alert jest aktywny; krócej — oczekuje.",
+      "count": "Reguł: {n}",
+      "add": "Reguła",
+      "empty": "Brak własnych reguł",
+      "emptyEdit": "Brak własnych reguł — kliknij „Reguła” i wybierz gotowy szablon",
+      "state": {
+        "firing": "Aktywny",
+        "pending": "Oczekuje",
+        "inactive": "W normie",
+        "error": "Błąd zapytania",
+        "disabled": "Wyłączona"
+      },
+      "forShort": "dłużej niż {v}",
+      "edit": "Edytuj",
+      "delete": "Usuń",
+      "confirmDelete": "Usunąć regułę „{name}”?",
+      "newTitle": "Nowa reguła",
+      "editTitle": "Reguła",
+      "templates": "Szablony",
+      "tpl": {
+        "targetDown": "Cel nie odpowiada",
+        "cpu": "CPU powyżej 90%",
+        "ram": "RAM powyżej 90%",
+        "disk": "Dysk zapełniony w 85%"
+      },
+      "name": "Nazwa",
+      "query": "Zapytanie PromQL",
+      "queryHint": "Każda seria wyniku jest porównywana z progiem osobno — np. jedna na maszynę. Kliknij „Sprawdź”, aby zobaczyć wynik zapytania.",
+      "check": "Sprawdź",
+      "series": "Zwróconych serii: {n}",
+      "condition": "Warunek",
+      "threshold": "Próg",
+      "for": "Czas trwania",
+      "forHint": "Jak długo warunek musi trwać bez przerwy, zanim alert się uaktywni. Chroni przed pojedynczymi skokami.",
+      "immediately": "Od razu",
+      "severity": "Ważność",
+      "summary": "Opis (opcjonalnie)",
+      "enabled": "Włączona",
+      "cancel": "Anuluj",
+      "save": "Zapisz",
+      "saving": "Zapisuję…"
     }
   },
   "network": {
@@ -753,9 +906,6 @@
     "dash": {
       "noSnapshot": "Brak migawki hosta",
       "noSnapshotHint": "— synchronizacja jeszcze nie działała",
-      "expectedDown": "Cele są niedostępne, ale ich kontener/VM jest zatrzymany (oczekiwane)",
-      "sum": "Suma",
-      "allClear": "Wszystko w porządku",
       "protocol": "Protokół",
       "gwTraffic": "Ruch",
       "gwErrors": "Błędy, 24 h",
@@ -770,34 +920,14 @@
       "gwProblems": "Błędy i odrzucenia",
       "total": "Razem: {n}",
       "details": "Szczegóły",
-      "rulesArmed": "Aktywnych reguł: {n}",
-      "firing": "Aktywne: {n}",
-      "pending": "Oczekujące: {n}",
-      "silenced": "Wyciszone: {n}",
-      "ofRules": "Z {n} reguł",
-      "hide": "Ukryj",
-      "top": "Top {n}",
       "hosts": "Hostów: {n}",
       "snapshot": "Migawka",
       "ago": "{v} temu",
-      "amDown": "Alertmanager niedostępny",
       "backupDown": "Lista kopii niedostępna",
       "snapDown": "Dane migawki niedostępne",
-      "targetsDown": "Lista celów Prometheusa niedostępna",
-      "metricsHealth": "Zbieranie metryk",
-      "targetsUp": "Celów odpowiada",
-      "down": "Nie odpowiada",
-      "stoppedN": "Zatrzymane",
-      "allTargetsOk": "Wszystkie cele odpowiadają.",
-      "expectedDownTitle": "Oczekiwanie niedostępne · kontener/VM zatrzymany",
-      "resUsage": "Zużycie zasobów",
       "resCpu": "CPU %, wg kontenerów i VM",
       "resMem": "Zajęta pamięć, wg kontenerów i VM",
-      "memShort": "Pamięć",
-      "promNoData": "Brak danych z Prometheusa",
       "diskIo": "Dyskowe we/wy",
-      "compression": "Kompresja",
-      "saved": "Zaoszczędzono",
       "secCustom": "Własne wskaźniki"
     },
     "ct": {
@@ -1088,8 +1218,6 @@
       "temp": "Ambient to powietrze na wlocie serwera: do 27 °C w normie, powyżej 32 °C w pomieszczeniu jest za ciepło. Rdzenie: do 65 °C spokojnie, 65–80 °C to duże obciążenie lub słaby przepływ, powyżej 80 °C trzeba reagować. Jeśli jeden rdzeń jest wyraźnie cieplejszy — sprawdź, który kontener/VM obciąża procesor.",
       "fans": "Obroty powinny być zbliżone w każdej sekcji. Wentylator wyraźnie wolniejszy lub na zerze jest do wymiany. Wzrost obrotów bez wzrostu obciążenia oznacza rosnącą temperaturę na wlocie.",
       "power": "Pobór rośnie z obciążeniem — nagły skok bez powodu warto sprawdzić. Balans zasilaczy bliski 100 % oznacza równy podział; jeśli jeden bierze prawie wszystko, drugi jest wyłączony lub uszkodzony.",
-      "usage": "Każdy pas to jeden kontener/VM. Zobacz, kto powoduje szczyty i czy powtarzają się według harmonogramu. Płaski wysoki poziom u jednego kontenerów i VMa to zawieszony proces lub brak zasobów.",
-      "cpuTop": "Kto teraz zużywa procesor. Strzałka to zmiana względem tej samej godziny tydzień temu: czerwona w górę — zużywa więcej.",
       "diskTemp": "Dyski żyją najdłużej przy 25–40 °C. Powyżej 45 °C to ostrzeżenie, powyżej 55 °C jest groźnie. Dysk stale cieplejszy od sąsiadów ma słaby przepływ powietrza lub się zużywa.",
       "avail": "Sondy działają z wnętrza sieci co 30 sekund. Zwracaj uwagę na czerwone wiersze i dostępność dobową poniżej 99 %. „SSL” to dni do końca certyfikatu: mniej niż 21 — czas odnowić.",
       "node": "Load average to liczba zadań czekających na procesor: wartość powyżej liczby wątków oznacza przeciążenie. Porównaj 1, 5 i 15 minut: rośnie od lewej do prawej — obciążenie spada, odwrotnie — narasta."
@@ -1237,7 +1365,8 @@
         "gateway": "Brama",
         "stack": "Kontenery i VM usługowi",
         "portNames": "Nazwy portów",
-        "customTiles": "Własne wskaźniki"
+        "customTiles": "Własne wskaźniki",
+        "electricity": "Prąd"
       },
       "about": {
         "modules": "Jakie źródła danych są w tej instalacji. Wyłączony moduł nie jest odpytywany, a jego bloki są ukryte.",
@@ -1247,7 +1376,8 @@
         "gateway": "Kontener/VM-brama: numer, adresy, cel SSH i przypisanie interfejsów do sieci.",
         "stack": "Numery kontenerów i VM z Prometheusem, Grafaną i samym CMD — do linków i schematu.",
         "portNames": "Własne podpisy portów w tabelach przepływów: numer portu → nazwa usługi.",
-        "customTiles": "Własne kafelki na Dashboardzie bez zmian w kodzie: nazwa, zapytanie PromQL i jednostka. Pokazywana jest wartość pierwszej serii; progi określają, od jakiej liczby kafelek żółknie i czerwienieje."
+        "customTiles": "Własne kafelki na Dashboardzie bez zmian w kodzie: nazwa, zapytanie PromQL i jednostka. Pokazywana jest wartość pierwszej serii; progi określają, od jakiej liczby kafelek żółknie i czerwienieje.",
+        "electricity": "Cena za kilowatogodzinę do szacowania kosztu na karcie „Zasilanie”. Bez ceny karta pokazuje tylko zużycie w kWh na godzinę, dzień, miesiąc i rok."
       },
       "save": "Zapisz",
       "saving": "Zapisywanie…",
@@ -1283,7 +1413,11 @@
         "unit": "Jednostka",
         "warn": "Żółty od",
         "bad": "Czerwony od",
-        "query": "Zapytanie PromQL"
+        "query": "Zapytanie PromQL",
+        "price": "Cena za kWh",
+        "currency": "Waluta",
+        "fanControl": "Sterowanie wentylatorami z CMD",
+        "fanControlHint": "Tylko dla serwera-hosta Proxmox: zainstalowano na nim cc-host-cmd, a klucz host-shutdown jest w authorized_keys (zob. INSTALL.md). Wtedy na Pulpicie pojawią się przyciski prędkości."
       },
       "m": {
         "instance": "Etykieta instance (node_exporter)",
@@ -1313,5 +1447,24 @@
         "switch": "Przełącznik"
       }
     }
+  },
+  "metricsPage": {
+    "targets": "Cele Prometheusa",
+    "targetsHint": "Eksportery odpytywane przez Prometheusa, pogrupowane według job. Grupy z problemami są rozwinięte i na początku.",
+    "targetsUp": "Odpowiada {up} z {total}",
+    "downN": "Nie odpowiada: {n}",
+    "instance": "Cel",
+    "state": "Stan",
+    "lastScrape": "Odczyt",
+    "duration": "Czas odpowiedzi",
+    "error": "Błąd",
+    "stopped": "Wyłączony",
+    "own": "Moje metryki",
+    "ownHint": "Dowolna liczba z Prometheusa według zapytania PromQL. Progi kolorują wartość na żółto i czerwono. Te same metryki są kafelkami na Pulpicie.",
+    "ownEmpty": "Brak własnych metryk",
+    "ownEmptyEdit": "Brak własnych metryk — kliknij „Edytuj”, aby dodać",
+    "edit": "Edytuj",
+    "cancel": "Anuluj",
+    "save": "Zapisz"
   }
 }

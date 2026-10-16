@@ -2,6 +2,8 @@
 // so they change with the palette and preset. Components take series colours only from here.
 export const CHART_COLORS: string[] = Array.from({ length: 12 }, (_, i) => `var(--chart-${i + 1})`)
 export const chartColor = (i: number) => CHART_COLORS[i % CHART_COLORS.length]
+/** Maximally different hues (--distinct-1 … 12): for many similar series, e.g. one line per disk. Not tied to the palette. */
+export const DISTINCT_COLORS: string[] = Array.from({ length: 12 }, (_, i) => `var(--distinct-${i + 1})`)
 export const CHART_GRID = 'rgb(var(--border))'
 export const CHART_TEXT = 'rgb(var(--text-muted))'
 export const CHART_SURFACE = 'rgb(var(--surface))'

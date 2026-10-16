@@ -1,7 +1,7 @@
 # What CMD expects to find in Prometheus. Add the jobs you need to your prometheus.yml (scrape_configs section).
 # Job names matter where noted; the server instance goes into site.json → rack[].metrics.instance.
 scrape_configs:
-  - job_name: node                     # node_exporter of the server and the gateway (+ textfile: homelab_enclosure_*, homelab_switch_*, homelab_flow_*)
+  - job_name: node                     # node_exporter of the server and the gateway (+ textfile: cmd_hw_enclosure_*, cmd_switch_*, cmd_flow_*)
     static_configs:
       - targets: ['SERVER_IP:9100']
         labels: { instance: 'NODE_EXPORTER_INSTANCE' }

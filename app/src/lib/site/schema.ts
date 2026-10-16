@@ -1,7 +1,7 @@
 // Site description sections editable in the UI, and their validation. The file has no server dependencies —
 // both the editor forms and the API use it. A new section: add the name to SECTIONS and a branch in validateSection.
 
-export const SECTIONS = ['modules', 'services', 'devices', 'rack', 'customTiles', 'gateway', 'stack', 'portNames'] as const
+export const SECTIONS = ['modules', 'services', 'devices', 'rack', 'customTiles', 'electricity', 'gateway', 'stack', 'portNames'] as const
 export type Section = (typeof SECTIONS)[number]
 export const isSection = (x: unknown): x is Section => typeof x === 'string' && (SECTIONS as readonly string[]).includes(x)
 
@@ -93,6 +93,7 @@ export function validateSection(section: Section, value: unknown, ctx: Ctx): Res
         const template = str(raw.template)
         if (!ctx.templates.includes(template)) return { error: `rack.${device}: template "${template}" not found` }
         const entry: Record<string, unknown> = { ...raw, device, template }
+        if (raw.fanControl === true) entry.fanControl = true; else delete entry.fanControl
         for (const k of ['title', 'attachedTo', 'pool', 'raid']) { if (str(raw[k])) entry[k] = str(raw[k]); else delete entry[k] }
         if (raw.metrics !== undefined) {
           if (!isObj(raw.metrics)) return { error: `rack.${device}.metrics: object expected` }
@@ -126,6 +127,18 @@ export function validateSection(section: Section, value: unknown, ctx: Ctx): Res
         }
         out.push(tile)
       }
+      return { value: out }
+    }
+    case 'electricity': {
+      if (!isObj(value)) return { error: 'electricity: object expected' }
+      const out: Record<string, unknown> = {}
+      if (value.price !== undefined && value.price !== '' && value.price !== null) {
+        const n = typeof value.price === 'number' ? value.price : Number(String(value.price).replace(',', '.'))
+        if (!Number.isFinite(n) || n < 0 || n > 100) return { error: 'electricity.price: a number 0..100 per kWh expected' }
+        if (n > 0) out.price = n
+      }
+      const cur = str(value.currency).slice(0, 8)
+      if (cur) out.currency = cur
       return { value: out }
     }
     case 'gateway': {

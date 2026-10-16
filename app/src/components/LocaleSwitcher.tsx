@@ -44,13 +44,13 @@ export default function LocaleSwitcher() {
             onClick={() => change(loc)}
             disabled={pending}
             title={t(loc)}
-            className={`px-3 py-1 rounded-full text-xs font-medium transition-colors flex items-center gap-1 ${
+            className={`px-3 py-1 rounded-full text-body transition-colors flex items-center gap-1 ${
               isActive
                 ? 'bg-accent text-background'
                 : 'text-text-muted hover:text-text-primary hover:bg-hover/10'
             } disabled:opacity-60`}
           >
-            <span className="uppercase tracking-wider">{loc}</span>
+            <span className="">{loc}</span>
             {savedTick === loc && <Check size={11} />}
             {pending && isActive && <Loader2 size={11} className="animate-spin" />}
           </button>

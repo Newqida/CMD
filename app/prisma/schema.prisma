@@ -154,7 +154,7 @@ model Invite {
 
 // Firewall rules — edited in /firewall → Custom Rules tab.
 // Applied into a separate iptables chain "cc-rules" by cc-firewall-cmd
-// rules-apply. They do not replace the base rc.firewall.
+// rules-apply. They do not replace the gateway's own base firewall.
 model FirewallRule {
   id        Int      @id @default(autoincrement())
   enabled   Boolean  @default(true)

@@ -1,6 +1,8 @@
 import PageHeading from '@/components/layout/PageHeading'
 import { getTranslations } from 'next-intl/server'
 import BackupsView from './BackupsView'
+import SnapshotStatusPill from '@/components/dashboard/SnapshotStatusPill'
+import BackupStatusPill from '@/components/dashboard/BackupStatusPill'
 import { getStorageBackups } from '@/lib/proxmox'
 import { loadInventory } from '@/lib/inventory'
 import { readdirSync, statSync } from 'fs'
@@ -61,6 +63,11 @@ export default async function BackupsPage() {
   return (
     <div className="space-y-6">
       <PageHeading english={t('backups')} hint={t('hint.backups')} kanji="控えめ" meta={meta} />
+      {/* freshness of the last vzdump / pg_dump and of the host snapshot (moved here from the Dashboard) */}
+      <div className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
+        <BackupStatusPill />
+        <SnapshotStatusPill />
+      </div>
       <BackupsView initialBackups={backups} vzdumpStorage={VZDUMP_STORAGE} />
     </div>
   )
@@ -83,7 +90,7 @@ function listPgDumps(): PgDumpFile[] {
 function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B'
   const k = 1024
-  const sizes = ['B', 'KB', 'MB', 'GB', 'TB']
+  const sizes = ['B', 'kB', 'MB', 'GB', 'TB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
   return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`
 }

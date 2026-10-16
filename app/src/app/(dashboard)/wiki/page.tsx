@@ -35,10 +35,10 @@ export default async function WikiPage() {
       <PageHeading english={t('wiki')} hint={t('hint.wiki')} kanji="記録" />
       <PageTabs tabs={[{ href: '/wiki', label: tn('wiki') }, { href: '/docs', label: tn('docs') }]} />
       <div className="flex items-center justify-between">
-        <span className="text-text-muted text-sm">{tu('wiki.count', { n: articles.length })}</span>
+        <span className="text-text-muted text-xs">{tu('wiki.count', { n: articles.length })}</span>
         <a
           href="/wiki/new"
-          className="px-3 py-1.5 bg-accent/10 border border-accent/30 text-accent text-sm rounded hover:bg-accent/20 transition-colors"
+          className="px-3 py-1.5 bg-accent/10 border border-accent/30 text-accent text-body rounded hover:bg-accent/20 transition-colors"
         >
           + New Article
         </a>
@@ -46,9 +46,9 @@ export default async function WikiPage() {
 
       {articles.length === 0 && (
         <div className="bg-surface border border-border rounded p-12 text-center">
-          <BookOpen size={32} className="text-text-muted mx-auto mb-3" />
-          <p className="text-text-muted text-sm">{tu('wiki.none')}</p>
-          <a href="/wiki/new" className="text-accent text-sm hover:underline mt-2 inline-block">
+          <BookOpen size={32} className="text-text-muted mx-auto mb-3 text-xs" />
+          <p className="text-text-muted text-xs">{tu('wiki.none')}</p>
+          <a href="/wiki/new" className="text-accent text-body hover:underline mt-2 inline-block">
             {tu('wiki.addFirst')}
           </a>
         </div>
@@ -57,7 +57,7 @@ export default async function WikiPage() {
       {Object.entries(byCategory).map(([category, items]) => (
         <div key={category} className="space-y-2">
           <div className="flex items-center gap-2">
-            <span className={`text-xs px-2 py-0.5 rounded border ${categoryColors[category] ?? 'text-text-muted border-border'}`}>
+            <span className={`text-body px-2 py-0.5 rounded border ${categoryColors[category] ?? 'text-text-muted border-border'}`}>
               {category}
             </span>
             <span className="text-text-muted text-xs">{tu('wiki.count', { n: items.length })}</span>
@@ -73,11 +73,11 @@ export default async function WikiPage() {
                   href={`/wiki/${article.id}`}
                   className="flex items-center gap-4 flex-1 min-w-0"
                 >
-                  <BookOpen size={14} className="text-text-muted shrink-0" />
-                  <span className="text-text-primary text-sm flex-1 truncate">{article.title}</span>
+                  <BookOpen size={14} className="text-text-muted shrink-0 text-xs" />
+                  <span className="text-text-primary text-body flex-1 truncate">{article.title}</span>
                   {article.tags.length > 0 && (
                     <div className="flex items-center gap-1 shrink-0">
-                      <Tag size={10} className="text-text-muted" />
+                      <Tag size={10} className="text-text-muted text-xs" />
                       {article.tags.slice(0, 3).map(tag => (
                         <span key={tag} className="text-xs text-text-muted bg-hover/5 px-1.5 py-0.5 rounded">
                           {tag}

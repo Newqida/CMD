@@ -65,7 +65,7 @@ export default function InviteAcceptPage() {
       <div className="min-h-screen flex items-center justify-center bg-background p-6">
         <div className="bg-surface border border-border rounded p-6 max-w-md w-full">
           <h1 className="text-lg text-text-primary mb-2">Invite invalid</h1>
-          <p className="text-text-muted text-sm">{loadError}</p>
+          <p className="text-text-muted text-xs">{loadError}</p>
           <p className="text-text-muted text-xs mt-4">
             The link may have expired (7 days) or has already been used. Ask an admin for a new one.
           </p>
@@ -77,7 +77,7 @@ export default function InviteAcceptPage() {
   if (!info) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-text-muted">Loading invite…</p>
+        <p className="text-text-muted text-xs">Loading invite…</p>
       </div>
     )
   }
@@ -90,21 +90,21 @@ export default function InviteAcceptPage() {
       >
         <div>
           <h1 className="text-lg text-text-primary">Accept invite</h1>
-          <p className="text-text-muted text-sm mt-1">
+          <p className="text-text-muted text-xs mt-1">
             You are joining as <span className="text-accent">{info.role}</span> with email{' '}
             <span className="text-text-primary">{info.email}</span>.
           </p>
         </div>
 
         <div>
-          <label className="text-text-muted text-xs uppercase tracking-wider">Username</label>
+          <label className="text-text-muted text-xs">Username</label>
           <input
             type="text"
             required
             pattern="^[a-z][a-z0-9_-]{2,31}$"
             value={username}
             onChange={(e) => setUsername(e.target.value.toLowerCase())}
-            className="w-full bg-background border border-border rounded px-3 py-2 text-sm mt-1"
+            className="w-full bg-background border border-border rounded px-3 py-2 text-body mt-1"
             placeholder="e.g. john_doe"
           />
           <p className="text-text-muted text-xs mt-1">
@@ -113,30 +113,30 @@ export default function InviteAcceptPage() {
         </div>
 
         <div>
-          <label className="text-text-muted text-xs uppercase tracking-wider">Display name</label>
+          <label className="text-text-muted text-xs">Display name</label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full bg-background border border-border rounded px-3 py-2 text-sm mt-1"
+            className="w-full bg-background border border-border rounded px-3 py-2 text-body mt-1"
             placeholder="Optional"
           />
         </div>
 
         <div>
-          <label className="text-text-muted text-xs uppercase tracking-wider">Password</label>
+          <label className="text-text-muted text-xs">Password</label>
           <input
             type="password"
             required
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full bg-background border border-border rounded px-3 py-2 text-sm mt-1"
+            className="w-full bg-background border border-border rounded px-3 py-2 text-body mt-1"
           />
         </div>
 
         <div>
-          <label className="text-text-muted text-xs uppercase tracking-wider">
+          <label className="text-text-muted text-xs">
             Confirm password
           </label>
           <input
@@ -145,16 +145,16 @@ export default function InviteAcceptPage() {
             minLength={8}
             value={password2}
             onChange={(e) => setPassword2(e.target.value)}
-            className="w-full bg-background border border-border rounded px-3 py-2 text-sm mt-1"
+            className="w-full bg-background border border-border rounded px-3 py-2 text-body mt-1"
           />
         </div>
 
-        {error && <p className="text-red-500 text-sm">{error}</p>}
+        {error && <p className="text-red-500 text-body">{error}</p>}
 
         <button
           type="submit"
           disabled={submitting}
-          className="w-full bg-accent text-background py-2 rounded text-sm hover:opacity-90 disabled:opacity-50"
+          className="w-full bg-accent text-background py-2 rounded text-body hover:opacity-90 disabled:opacity-50"
         >
           {submitting ? 'Creating account…' : 'Create account'}
         </button>

@@ -53,15 +53,17 @@ export interface RackEntry {
   raid?: string
   /** shelf: the ZFS pool whose state to show */
   pool?: string
+  /** server: fan control from CMD is set up (cc-host-cmd on the host + the host-shutdown key) — only then the Dashboard shows the buttons */
+  fanControl?: boolean
   /** where to take this device's metrics from in Prometheus */
   metrics?: {
     instance?: string    // server: node_exporter instance label (default host.prometheusInstance)
     ipmiJob?: string     // server: ipmi_exporter job (default "ipmi")
     ipmiInstance?: string // server: ipmi_exporter instance label — needed when several servers share one job
-    enclosure?: string   // server/shelf: the enclosure label of homelab_enclosure_*
+    enclosure?: string   // server/shelf: the enclosure label of cmd_hw_enclosure_*
     nics?: string[]      // server: network interfaces in rear-panel port order
     sysDisk?: string     // server: the block device of the system RAID (I/O shared by the backplane bays)
-    switch?: string      // switch: the switch label of homelab_switch_* (SNMP_NAME in /etc/default/sw-textfile)
+    switch?: string      // switch: the switch label of cmd_switch_* (SNMP_NAME in /etc/default/sw-textfile)
   }
   /** shelf: device of the server whose HBA it is attached to (default — the first server with external SAS) */
   attachedTo?: string

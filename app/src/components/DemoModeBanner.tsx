@@ -26,7 +26,7 @@ export default function DemoModeBanner() {
   if (!enabled) return null
 
   return (
-    <div className="bg-yellow-500/10 border-b border-yellow-500/30 px-4 py-1.5 text-xs text-yellow-400 flex items-center justify-center gap-2">
+    <div className="bg-yellow-500/10 border-b border-yellow-500/30 px-4 py-1.5 text-body text-yellow-400 flex items-center justify-center gap-2">
       <AlertTriangle size={12} />
       <span>Demo mode — auth disabled. Anyone with the URL can view and modify data.</span>
     </div>

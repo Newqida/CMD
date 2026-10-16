@@ -6,8 +6,12 @@ import { useAgg } from '@/lib/useAgg'
 import { pick } from '@/lib/agg'
 import { BellRing, ShieldCheck, CircleDot, ChevronDown, VolumeX, X } from 'lucide-react'
 import type { AmAlert, AmSilence, PromRuleGroup, PromRule } from '@/lib/alertmanager'
+import type { CmdAlertsSnapshot } from '@/lib/alertRules'
+import { useAggEntry } from '@/lib/useAggEntry'
+import CmdRules from './CmdRules'
 
 interface Props {
+  canEdit: boolean
   initialAlerts: AmAlert[]
   initialGroups: PromRuleGroup[]
   initialSilences?: AmSilence[]
@@ -17,7 +21,7 @@ type SeverityFilter = 'all' | 'critical' | 'warning'
 type StateFilter    = 'all' | 'firing'   | 'inactive'
 type Duration       = '1h'  | '4h' | '1d' | '1w'
 
-export default function AlertsView({ initialAlerts, initialGroups, initialSilences = [] }: Props) {
+export default function AlertsView({ canEdit, initialAlerts, initialGroups, initialSilences = [] }: Props) {
   const t = useTranslations('alerts')
   const [alerts,   setAlerts]   = useState(initialAlerts)
   const [groups,   setGroups]   = useState(initialGroups)
@@ -64,34 +68,60 @@ export default function AlertsView({ initialAlerts, initialGroups, initialSilenc
 
   const activeSilences = silences.filter(s => s.status.state === 'active')
 
+  // CMD rules that hold right now (firing and pending) — shown in the same "Active" list
+  const cmd = useAggEntry<CmdAlertsSnapshot>('normal.cmdAlerts').data
+  const cmdActive = (cmd?.rules ?? [])
+    .flatMap(r => r.matches.map(m => ({ rule: r, m })))
+    .filter(({ rule }) => sev === 'all' || rule.severity === sev)
+    .filter(({ m }) => st !== 'firing' || m.state === 'firing')
+  const activeCount = filteredAlerts.length + cmdActive.length
+
   return (
     <div className="space-y-6">
       {/* Filters */}
-      <div className="flex items-center gap-2 text-xs flex-wrap">
+      <div className="flex items-center gap-2 text-body flex-wrap">
+<div className="flex rounded border border-border overflow-hidden">
         <Chip active={sev === 'all'}      onClick={() => setSev('all')}>{t('filters.allSeverity')}</Chip>
         <Chip active={sev === 'critical'} onClick={() => setSev('critical')} tone="red">{t('filters.critical')}</Chip>
         <Chip active={sev === 'warning'}  onClick={() => setSev('warning')}  tone="amber">{t('filters.warning')}</Chip>
-        <div className="w-px h-4 bg-border mx-2" />
+        </div>
+        <div className="flex rounded border border-border overflow-hidden">
         <Chip active={st === 'all'}      onClick={() => setSt('all')}>{t('filters.allState')}</Chip>
         <Chip active={st === 'firing'}   onClick={() => setSt('firing')} tone="red">{t('filters.firing')}</Chip>
+        </div>
       </div>
 
       {/* Active alerts */}
       <section className="bg-surface rounded-lg border border-border">
         <header className="px-4 py-2 border-b border-border flex items-center justify-between">
-          <h2 className="text-sm font-medium text-text-primary flex items-center gap-2">
+          <h2 className="text-text-primary flex items-center gap-2 text-sm font-medium uppercase tracking-wide">
             <BellRing size={14} className="text-accent" />
             {t('active.title')}
           </h2>
-          <span className="text-xs text-text-muted">{filteredAlerts.length}</span>
+          <span className="text-xs text-text-muted">{activeCount}</span>
         </header>
-        {filteredAlerts.length === 0 ? (
-          <div className="p-6 text-center text-sm text-text-muted flex flex-col items-center gap-2">
+        {activeCount === 0 ? (
+          <div className="p-6 text-center text-xs text-text-muted flex flex-col items-center gap-2">
             <ShieldCheck size={24} className="text-emerald-400" />
             {t('active.empty')}
           </div>
         ) : (
           <ul className="divide-y divide-border">
+            {cmdActive.map(({ rule, m }, i) => (
+              <li key={`cmd-${rule.id}-${i}`} className="px-4 py-3 flex items-start gap-3">
+                <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${rule.severity === 'critical' ? 'bg-red-500' : 'bg-amber-500'} ${m.state === 'firing' ? 'animate-pulse' : 'opacity-60'}`} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="text-body text-text-primary truncate">{rule.name}</span>
+                    <span className="text-xs text-text-muted">{m.labels.instance ?? m.labels.job ?? ''}</span>
+                    <span className="text-xs px-1.5 py-0.5 rounded border border-border text-text-muted">CMD</span>
+                    {m.state === 'pending' && <span className="text-body text-amber-400">{t('cmd.state.pending')}</span>}
+                  </div>
+                  <div className="text-xs text-text-muted mt-0.5 truncate">{rule.summary || `= ${Number(m.value.toFixed(2))}`}</div>
+                </div>
+                <span className="text-xs text-text-muted tabular-nums shrink-0">{formatDuration(Math.floor(Date.now() / 1000 - m.since))}</span>
+              </li>
+            ))}
             {filteredAlerts.map(a => (
               <AlertRow
                 key={a.fingerprint}
@@ -107,7 +137,7 @@ export default function AlertsView({ initialAlerts, initialGroups, initialSilenc
       {activeSilences.length > 0 && (
         <section className="bg-surface rounded-lg border border-border">
           <header className="px-4 py-2 border-b border-border flex items-center justify-between">
-            <h2 className="text-sm font-medium text-text-primary flex items-center gap-2">
+            <h2 className="text-text-primary flex items-center gap-2 text-sm font-medium uppercase tracking-wide">
               <VolumeX size={14} className="text-amber-400" />
               {t('silences.title')}
             </h2>
@@ -124,10 +154,13 @@ export default function AlertsView({ initialAlerts, initialGroups, initialSilenc
         </section>
       )}
 
-      {/* Configured rules */}
+      {/* CMD's own rules */}
+      <CmdRules canEdit={canEdit} />
+
+      {/* Prometheus rules */}
       <section className="bg-surface rounded-lg border border-border">
         <header className="px-4 py-2 border-b border-border flex items-center justify-between">
-          <h2 className="text-sm font-medium text-text-primary">{t('rules.title')}</h2>
+          <h2 className="text-text-primary text-sm font-medium uppercase tracking-wide">{t('rules.title')}</h2>
           <span className="text-xs text-text-muted">
             {t('rules.count', {
               rules: groups.reduce((n, g) => n + g.rules.filter(r => r.type === 'alerting').length, 0),
@@ -164,17 +197,14 @@ export default function AlertsView({ initialAlerts, initialGroups, initialSilenc
 function Chip({
   children, active, onClick, tone,
 }: { children: React.ReactNode; active: boolean; onClick: () => void; tone?: 'red' | 'amber' }) {
-  const activeClasses = tone === 'red'
-    ? 'bg-red-500/20 text-red-300 border-red-500/40'
-    : tone === 'amber'
-    ? 'bg-amber-500/20 text-amber-300 border-amber-500/40'
-    : 'bg-accent/20 text-accent border-accent/40'
+  // a segment of a segmented switch (the group is wrapped in a bordered box)
+  const activeClasses = tone === 'red' ? 'bg-red-500/15 text-red-300' : tone === 'amber' ? 'bg-amber-500/15 text-amber-300' : 'bg-accent/15 text-accent'
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`px-2 py-1 rounded-full border transition-colors ${
-        active ? activeClasses : 'border-border text-text-muted hover:text-text-primary'
+      className={`px-1.5 py-0.5 text-[0.6875rem] leading-4 font-mono transition-colors ${
+        active ? activeClasses : 'text-text-muted hover:text-text-primary'
       }`}
     >
       {children}
@@ -198,14 +228,14 @@ function AlertRow({ alert, onSilence }: { alert: AmAlert; onSilence: () => void 
       <span className={`mt-1.5 w-2 h-2 rounded-full shrink-0 ${sevDot} ${isActive && !isSilenced ? 'animate-pulse' : ''}`} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="text-sm font-medium text-text-primary truncate">
+          <span className="text-body text-text-primary truncate">
             {alert.labels.alertname}
           </span>
           <span className="text-xs text-text-muted">
             {alert.labels.instance ?? alert.labels.job ?? ''}
           </span>
           {isSilenced && (
-            <span className="text-xs text-amber-400 px-1.5 py-0.5 bg-amber-500/10 border border-amber-500/30 rounded">
+            <span className="text-body text-amber-400 px-1.5 py-0.5 bg-amber-500/10 border border-amber-500/30 rounded">
               {t('silenced')}
             </span>
           )}
@@ -240,7 +270,7 @@ function SilenceRow({ silence, onUnsilence }: { silence: AmSilence; onUnsilence:
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           {silence.matchers.map((m, i) => (
-            <code key={i} className="text-xs text-text-primary bg-background px-1.5 py-0.5 rounded border border-border">
+            <code key={i} className="text-body text-text-primary bg-background px-1.5 py-0.5 rounded border border-border">
               {`${m.name}${m.isRegex ? '=~' : '='}"${m.value}"`}
             </code>
           ))}
@@ -303,17 +333,17 @@ function SilenceModal({
     <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
       <div className="bg-surface border border-border rounded-lg max-w-md w-full">
         <header className="px-4 py-3 border-b border-border flex items-center justify-between">
-          <h2 className="text-sm font-medium text-text-primary flex items-center gap-2">
+          <h2 className="text-text-primary flex items-center gap-2 text-sm font-medium uppercase tracking-wide">
             <VolumeX size={14} className="text-amber-400" /> {t('title')}
           </h2>
-          <button onClick={onClose} className="text-text-muted hover:text-text-primary"><X size={16} /></button>
+          <button onClick={onClose} className="text-text-muted hover:text-text-primary text-xs"><X size={16} /></button>
         </header>
         <div className="p-4 space-y-4">
           <div>
             <div className="text-xs text-text-muted mb-1.5">{t('matchers')}</div>
             <div className="flex flex-wrap gap-1.5">
               {matchers.map((m, i) => (
-                <code key={i} className="text-xs text-text-primary bg-background px-2 py-1 rounded border border-border">
+                <code key={i} className="text-body text-text-primary bg-background px-2 py-1 rounded border border-border">
                   {`${m.name}="${m.value}"`}
                 </code>
               ))}
@@ -328,7 +358,7 @@ function SilenceModal({
                   key={d}
                   type="button"
                   onClick={() => setDuration(d)}
-                  className={`px-3 py-1.5 rounded text-xs border transition-colors ${
+                  className={`px-3 py-1.5 rounded text-body border transition-colors ${
                     duration === d
                       ? 'bg-accent/20 text-accent border-accent/40'
                       : 'border-border text-text-muted hover:text-text-primary'
@@ -345,24 +375,24 @@ function SilenceModal({
               value={comment}
               onChange={e => setComment(e.target.value)}
               placeholder={t('commentPlaceholder')}
-              className="w-full bg-background border border-border rounded px-2 py-1.5 text-sm text-text-primary"
+              className="w-full bg-background border border-border rounded px-2 py-1.5 text-body text-text-primary"
             />
           </div>
 
-          {error && <div className="text-xs text-red-400">{error}</div>}
+          {error && <div className="text-body text-red-400">{error}</div>}
         </div>
         <footer className="px-4 py-3 border-t border-border flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="px-3 py-1.5 text-sm rounded border border-border text-text-muted hover:text-text-primary transition-colors disabled:opacity-50"
+            className="px-3 py-1.5 text-xs rounded border border-border text-text-muted hover:text-text-primary transition-colors disabled:opacity-50"
           >{t('cancel')}</button>
           <button
             type="button"
             onClick={submit}
             disabled={busy}
-            className="px-3 py-1.5 text-sm rounded border border-accent/40 bg-accent/20 text-accent hover:bg-accent/30 transition-colors disabled:opacity-70 flex items-center gap-1.5"
+            className="px-3 py-1.5 text-body rounded border border-accent/40 bg-accent/20 text-accent hover:bg-accent/30 transition-colors disabled:opacity-70 flex items-center gap-1.5"
           >
             {busy ? t('submitting') : t('submit')}
           </button>
@@ -386,12 +416,12 @@ function GroupBlock({
         onClick={onToggle}
         className="w-full px-4 py-2 flex items-center gap-3 hover:bg-hover/50 transition-colors"
       >
-        <ChevronDown size={14} className={`text-text-muted transition-transform ${isOpen ? '' : '-rotate-90'}`} />
-        <span className="text-sm text-text-primary">{group.name}</span>
+        <ChevronDown size={14} className={`text-text-muted transition-transform ${isOpen ? '' : '-rotate-90'} text-xs`} />
+        <span className="text-body text-text-primary">{group.name}</span>
         <span className="text-xs text-text-muted">({alerting.length})</span>
         <div className="flex-1" />
-        {firing > 0 && <span className="text-xs text-red-300">🔥 {firing}</span>}
-        {pending > 0 && <span className="text-xs text-amber-300">◔ {pending}</span>}
+        {firing > 0 && <span className="text-body text-red-300">🔥 {firing}</span>}
+        {pending > 0 && <span className="text-body text-amber-300">◔ {pending}</span>}
       </button>
       {isOpen && (
         <ul className="px-4 pb-3 pl-11 space-y-1.5 border-t border-border/50">
@@ -410,13 +440,13 @@ function RuleRow({ rule }: { rule: PromRule }) {
   const sev = rule.labels.severity ?? '—'
 
   return (
-    <li className="flex items-center gap-2 text-xs pt-1.5">
+    <li className="flex items-center gap-2 text-body pt-1.5">
       <CircleDot size={10} className={`${dotColor} shrink-0`} />
       <span className="text-text-primary">{rule.name}</span>
-      <span className="text-text-muted">·</span>
-      <span className="text-text-muted">{sev}</span>
-      <span className="text-text-muted">·</span>
-      <span className="text-text-muted truncate">
+      <span className="text-text-muted text-xs">·</span>
+      <span className="text-text-muted text-xs">{sev}</span>
+      <span className="text-text-muted text-xs">·</span>
+      <span className="text-text-muted truncate text-xs">
         {rule.annotations.summary ?? rule.query}
       </span>
     </li>

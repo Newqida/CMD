@@ -119,7 +119,7 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
               <input type="number" min={100} max={9999} required value={vmid}
                 onChange={e => setVmid(parseInt(e.target.value) || 0)}
                 className="input-field font-mono" />
-              <span className="text-[0.6875rem] text-text-muted mt-1 block">{tu('ct.vmidHint')}</span>
+              <span className="text-xs text-text-muted mt-1 block">{tu('ct.vmidHint')}</span>
             </label>
             <label className="block">
               <span className="input-label">Hostname</span>
@@ -127,7 +127,7 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
                 onChange={e => setHostname(e.target.value)}
                 placeholder="test-ct"
                 className="input-field font-mono" />
-              <span className="text-[0.6875rem] text-text-muted mt-1 block">{tu('ct.hostnameHint')}</span>
+              <span className="text-xs text-text-muted mt-1 block">{tu('ct.hostnameHint')}</span>
             </label>
           </div>
 
@@ -142,7 +142,7 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
                 </option>
               ))}
             </select>
-            <span className="text-[0.6875rem] text-text-muted mt-1 block">
+            <span className="text-xs text-text-muted mt-1 block">
               {tu('ct.templatesHint')}
             </span>
           </label>
@@ -154,19 +154,19 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
                 <input type="number" min={1} max={32} required value={cores}
                   onChange={e => setCores(parseInt(e.target.value) || 1)}
                   className="input-field font-mono" />
-                <span className="text-[0.6875rem] text-text-muted mt-1 block">Cores · 1-32</span>
+                <span className="text-xs text-text-muted mt-1 block">Cores · 1-32</span>
               </label>
               <label className="block">
                 <input type="number" min={128} max={65536} step={128} required value={memoryMb}
                   onChange={e => setMemoryMb(parseInt(e.target.value) || 128)}
                   className="input-field font-mono" />
-                <span className="text-[0.6875rem] text-text-muted mt-1 block">RAM MB · 128-65536</span>
+                <span className="text-xs text-text-muted mt-1 block">RAM MB · 128-65536</span>
               </label>
               <label className="block">
                 <input type="number" min={2} max={500} required value={diskGb}
                   onChange={e => setDiskGb(parseInt(e.target.value) || 2)}
                   className="input-field font-mono" />
-                <span className="text-[0.6875rem] text-text-muted mt-1 block">Disk GB · 2-500</span>
+                <span className="text-xs text-text-muted mt-1 block">Disk GB · 2-500</span>
               </label>
             </div>
           </div>
@@ -179,14 +179,14 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
                   className="input-field font-mono">
                   {VLANS.map(v => <option key={v} value={v}>VLAN {v}</option>)}
                 </select>
-                <span className="text-[0.6875rem] text-text-muted mt-1 block">Bridge vmbr0.{vlan}</span>
+                <span className="text-xs text-text-muted mt-1 block">Bridge vmbr0.{vlan}</span>
               </label>
               <label className="block col-span-2">
                 <input type="text" value={ipCidr}
                   onChange={e => setIpCidr(e.target.value)}
                   placeholder={tu('ct.ipPlaceholder')}
                   className="input-field font-mono" />
-                <span className="text-[0.6875rem] text-text-muted mt-1 block">
+                <span className="text-xs text-text-muted mt-1 block">
                   <code>dhcp</code> / CIDR
                 </span>
               </label>
@@ -200,7 +200,7 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
                 onChange={e => setGateway(e.target.value)}
                 placeholder={`10.0.${vlan}.1`}
                 className="input-field font-mono" />
-              <span className="text-[0.6875rem] text-text-muted mt-1 block">
+              <span className="text-xs text-text-muted mt-1 block">
                 gateway
               </span>
             </label>
@@ -211,39 +211,39 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
             <input type="password" required minLength={5} value={password}
               onChange={e => setPassword(e.target.value)}
               className="input-field font-mono" />
-            <span className="text-[0.6875rem] text-text-muted mt-1 block">
+            <span className="text-xs text-text-muted mt-1 block">
               At least 5 characters. Stored only in Proxmox (never written to CMD).
             </span>
           </label>
 
-          <label className="flex items-center gap-2 text-sm cursor-pointer">
+          <label className="flex items-center gap-2 text-body cursor-pointer">
             <input type="checkbox" checked={start} onChange={e => setStart(e.target.checked)} className="accent-accent" />
             <span className="text-text-primary">{tu('ct.startAfter')}</span>
           </label>
 
           {/* Summary */}
-          <div className="rounded-md bg-black/30 border border-white/10 p-3 space-y-1.5 text-xs">
-            <div className="flex items-center gap-2 text-text-muted uppercase tracking-wider text-[0.6875rem]">
+          <div className="rounded-md bg-black/30 border border-white/10 p-3 space-y-1.5 text-body">
+            <div className="flex items-center gap-2 text-text-muted text-xs">
               <Server size={11} /> Summary
             </div>
             <div className="font-mono text-text-primary">
-              CT <span className="text-page-accent">{vmid}</span> · {hostname || <span className="text-text-muted italic">hostname?</span>} · VLAN {vlan}
+              CT <span className="text-page-accent">{vmid}</span> · {hostname || <span className="text-text-muted italic text-xs">hostname?</span>} · VLAN {vlan}
             </div>
-            <div className="font-mono text-text-muted text-[0.75rem]">
+            <div className="font-mono text-text-muted text-xs">
               {cores}c / {memoryMb}MB / {diskGb}GB · {ipCidr === 'dhcp' ? 'dhcp' : ipCidr || '?'}
               {ipCidr !== 'dhcp' && gateway && ` gw ${gateway}`}
             </div>
-            {start && <div className="text-[0.75rem] text-page-accent">{tu('ct.autostart')}</div>}
+            {start && <div className="text-body text-page-accent">{tu('ct.autostart')}</div>}
           </div>
 
           {err && (
-            <div className="text-xs text-red-400 flex items-start gap-1">
+            <div className="text-body text-red-400 flex items-start gap-1">
               <AlertTriangle size={11} className="mt-0.5 shrink-0" />
               <span className="break-all">{err}</span>
             </div>
           )}
           {ok && (
-            <div className="text-xs text-accent break-all">{ok}</div>
+            <div className="text-body text-accent break-all">{ok}</div>
           )}
 
           <div className="flex items-center justify-end gap-2 pt-2">
@@ -252,7 +252,7 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
               cancel
             </button>
             <button type="submit" disabled={busy || !hostname || !template || !password}
-              className="text-xs px-4 py-2 rounded border border-page-accent-40 bg-page-accent-15 text-page-accent hover:bg-page-accent-15 disabled:opacity-50 transition-all flex items-center gap-1.5 font-medium">
+              className="text-body px-4 py-2 rounded border border-page-accent-40 bg-page-accent-15 text-page-accent hover:bg-page-accent-15 disabled:opacity-50 transition-all flex items-center gap-1.5">
               {busy && <Loader2 size={11} className="animate-spin" />}
               {busy ? 'creating…' : 'Create container'}
             </button>

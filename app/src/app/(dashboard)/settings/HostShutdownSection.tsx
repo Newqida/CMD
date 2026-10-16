@@ -183,7 +183,7 @@ export default function HostShutdownSection() {
     <>
       <div className="bg-surface border border-red-900/40 rounded divide-y divide-border">
         <div className="px-4 py-3 flex items-center justify-between">
-          <span className="text-red-400 text-xs uppercase tracking-wider inline-flex items-center gap-2">
+          <span className="text-red-400 text-body inline-flex items-center gap-2">
             <ShieldAlert size={12} /> {tu('set.hsDanger')}
           </span>
           {stage === 'closed' ? (
@@ -194,7 +194,7 @@ export default function HostShutdownSection() {
               {tu('set.expand')}
             </button>
           ) : (
-            <button onClick={collapse} className="text-xs text-text-muted hover:text-text-primary">
+            <button onClick={collapse} className="text-body text-text-muted hover:text-text-primary">
               {tu('set.collapse')}
             </button>
           )}
@@ -224,7 +224,7 @@ export default function HostShutdownSection() {
                 type="button"
                 onClick={ping}
                 disabled={pingState === 'checking'}
-                className="text-xs px-3 py-1.5 rounded bg-background border border-border hover:bg-hover/5 inline-flex items-center gap-2"
+                className="text-body px-3 py-1.5 rounded bg-background border border-border hover:bg-hover/5 inline-flex items-center gap-2"
               >
                 {pingState === 'checking' && <Loader2 size={12} className="animate-spin" />}
                 {pingState === 'ok'       && <Check size={12} className="text-accent" />}
@@ -233,7 +233,7 @@ export default function HostShutdownSection() {
               </button>
               {pingMsg && (
                 <span
-                  className={`text-xs font-mono truncate ${
+                  className={`text-body font-mono truncate ${
                     pingState === 'ok' ? 'text-text-muted' : 'text-red-400'
                   }`}
                 >
@@ -253,13 +253,13 @@ export default function HostShutdownSection() {
                   onChange={(e) => setPhrase(e.target.value)}
                   placeholder={PHRASE}
                   disabled={stage === 'countdown'}
-                  className="w-full px-2 py-1.5 text-xs font-mono bg-background border border-border rounded focus:outline-none focus:border-red-500 text-text-primary disabled:opacity-50"
+                  className="w-full px-2 py-1.5 text-body font-mono bg-background border border-border rounded focus:outline-none focus:border-red-500 text-text-primary disabled:opacity-50"
                 />
                 <button
                   type="button"
                   disabled={phrase !== PHRASE || stage === 'countdown'}
                   onClick={() => setStage('countdown')}
-                  className="mt-2 text-xs px-3 py-1.5 rounded bg-red-500/10 border border-red-500/40 text-red-400 hover:bg-red-500/20 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-2"
+                  className="mt-2 text-body px-3 py-1.5 rounded bg-red-500/10 border border-red-500/40 text-red-400 hover:bg-red-500/20 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-2"
                 >
                   <Power size={12} /> {tu('set.hsArm')}
                 </button>
@@ -333,8 +333,8 @@ function ShutdownModal({
           {stage === 'firing'   && <Loader2 size={14} className="animate-spin text-yellow-400" />}
           {stage === 'done'     && <Check size={14} className="text-accent" />}
           {stage === 'error'    && <X size={14} className="text-red-400" />}
-          <span className={`text-sm font-semibold ${titleColor}`}>{title}</span>
-          <span className="ml-auto text-[0.6875rem] text-text-muted font-mono uppercase tracking-wider">
+          <span className={`text-body ${titleColor}`}>{title}</span>
+          <span className="ml-auto text-xs text-text-muted font-mono">
             {stage}
           </span>
         </div>
@@ -351,7 +351,7 @@ function ShutdownModal({
             <button
               type="button"
               onClick={onAbort}
-              className="text-sm px-4 py-2 rounded bg-background border border-accent/40 text-accent hover:bg-accent/10 inline-flex items-center gap-2"
+              className="text-body px-4 py-2 rounded bg-background border border-accent/40 text-accent hover:bg-accent/10 inline-flex items-center gap-2"
             >
               <X size={13} /> {tu('set.hsAbort')}
             </button>
@@ -360,23 +360,23 @@ function ShutdownModal({
 
         {stage !== 'countdown' && (
           <>
-            <div className="px-4 py-2 border-b border-border flex items-center gap-2 text-[0.75rem] text-text-muted">
+            <div className="px-4 py-2 border-b border-border flex items-center gap-2 text-xs text-text-muted">
               <Terminal size={11} />
               <span>cc-shutdown</span>
               <span className="ml-auto font-mono">{tu('set.hsLines', { n: logs.length })}</span>
             </div>
             <div
               ref={logRef}
-              className="max-h-[50vh] min-h-[240px] overflow-y-auto bg-background font-mono text-[0.75rem] leading-relaxed p-3"
+              className="max-h-[50vh] min-h-[240px] overflow-y-auto bg-background font-mono text-body leading-relaxed p-3"
             >
               {logs.length === 0 ? (
-                <div className="text-text-muted italic">{tu('set.hsWaiting')}</div>
+                <div className="text-text-muted italic text-xs">{tu('set.hsWaiting')}</div>
               ) : logs.map((e, i) => (
                 <div key={i} className="flex gap-2">
-                  <span className="text-text-muted/40 shrink-0 w-14 tabular-nums">
+                  <span className="text-text-muted/40 shrink-0 w-14 tabular-nums text-xs">
                     {new Date(e.ts).toLocaleTimeString('en-GB', { hour12: false })}
                   </span>
-                  <span className={`shrink-0 w-14 uppercase text-[0.6875rem] mt-0.5 ${
+                  <span className={`shrink-0 w-14 text-body mt-0.5 ${
                     e.stream === 'stderr' ? 'text-red-400/70'
                     : e.stream === 'sys'   ? 'text-accent/70'
                     : 'text-text-muted/50'
@@ -398,13 +398,13 @@ function ShutdownModal({
 
         {(stage === 'done' || stage === 'error') && (
           <div className="px-4 py-3 border-t border-border flex items-center gap-2">
-            <span className={`text-xs ${stage === 'done' ? 'text-accent' : 'text-red-400'} flex-1`}>
+            <span className={`text-body ${stage === 'done' ? 'text-accent' : 'text-red-400'} flex-1`}>
               {doneMsg}
             </span>
             <button
               type="button"
               onClick={onClose}
-              className="text-xs px-3 py-1.5 rounded bg-background border border-border hover:bg-hover/5 text-text-primary"
+              className="text-body px-3 py-1.5 rounded bg-background border border-border hover:bg-hover/5 text-text-primary"
             >
               {tu('close')}
             </button>

@@ -32,7 +32,7 @@ export default function DataStatus({ status, compact, staleAfterSec }: Props) {
   const tu = useTranslations('ui')
   if (status.loading) {
     return (
-      <span className="lg-mono text-[0.6875rem] px-1.5 py-0.5 rounded flex items-center gap-1"
+      <span className="lg-mono text-body px-1.5 py-0.5 rounded flex items-center gap-1"
             style={{ background: 'rgb(var(--hover) / 0.05)', color: 'rgb(var(--text-muted))' }}
             title={tu('ds.waiting')}>
         <CircleDashed size={9} className="animate-spin" />
@@ -43,7 +43,7 @@ export default function DataStatus({ status, compact, staleAfterSec }: Props) {
 
   if (!status.configured) {
     return (
-      <span className="lg-mono text-[0.6875rem] px-1.5 py-0.5 rounded flex items-center gap-1"
+      <span className="lg-mono text-body px-1.5 py-0.5 rounded flex items-center gap-1"
             style={{ background: 'rgb(var(--text-muted) / 0.15)', color: 'rgb(var(--text-muted))' }}
             title={tu('ds.notConfiguredTip')}>
         <Ban size={9} />
@@ -54,7 +54,7 @@ export default function DataStatus({ status, compact, staleAfterSec }: Props) {
 
   if (!status.exists) {
     return (
-      <span className="lg-mono text-[0.6875rem] px-1.5 py-0.5 rounded flex items-center gap-1"
+      <span className="lg-mono text-body px-1.5 py-0.5 rounded flex items-center gap-1"
             style={{ background: 'rgb(var(--text-muted) / 0.15)', color: 'rgb(var(--text-muted))' }}
             title={tu('ds.noDataTip')}>
         <CircleDashed size={9} />
@@ -65,7 +65,7 @@ export default function DataStatus({ status, compact, staleAfterSec }: Props) {
 
   if (status.error) {
     return (
-      <span className="lg-mono text-[0.6875rem] px-1.5 py-0.5 rounded flex items-center gap-1"
+      <span className="lg-mono text-body px-1.5 py-0.5 rounded flex items-center gap-1"
             style={{ background: 'rgb(var(--c-bad) / 0.15)', color: 'rgb(var(--c-bad))' }}
             title={tu('ds.errorTip', { e: status.error })}>
         <AlertTriangle size={9} />
@@ -77,7 +77,7 @@ export default function DataStatus({ status, compact, staleAfterSec }: Props) {
   const isStale = status.stale || (staleAfterSec != null && (status.ageSec ?? 0) > staleAfterSec)
   if (isStale) {
     return (
-      <span className="lg-mono text-[0.6875rem] px-1.5 py-0.5 rounded flex items-center gap-1"
+      <span className="lg-mono text-body px-1.5 py-0.5 rounded flex items-center gap-1"
             style={{ background: 'rgb(var(--c-warn) / 0.15)', color: 'rgb(var(--c-warn))' }}
             title={status.stale ? tu('ds.failedTick') : tu('ds.staleTip', { age: fmtAge(status.ageSec) })}>
         <Clock size={9} />
@@ -90,7 +90,7 @@ export default function DataStatus({ status, compact, staleAfterSec }: Props) {
   // fresh: render a thin age chip only if > 5s (otherwise noise)
   if ((status.ageSec ?? 0) <= 5) return null
   return (
-    <span className="lg-mono text-[0.6875rem] px-1.5 py-0.5 rounded flex items-center gap-1 opacity-60"
+    <span className="lg-mono text-body px-1.5 py-0.5 rounded flex items-center gap-1 opacity-60"
           style={{ color: 'rgb(var(--text-muted))' }}
           title={tu('ds.updated', { age: fmtAge(status.ageSec) })}>
       <Clock size={9} />

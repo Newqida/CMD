@@ -56,7 +56,7 @@ function BackupPill() {
       type="button"
       onClick={run}
       disabled={state === 'running'}
-      className={`w-full flex items-center justify-center gap-2 px-4 py-2 rounded-full text-xs font-medium transition-colors disabled:opacity-70 ${bg}`}
+      className={`w-full flex items-center justify-center gap-2 px-4 py-2 rounded-full text-body transition-colors disabled:opacity-70 ${bg}`}
     >
       <Icon size={13} className={state === 'running' ? 'animate-spin' : ''} />
       {label}
@@ -79,17 +79,17 @@ export default function Sidebar() {
         href="/"
         className="px-4 py-5 flex items-center gap-3 hover:bg-hover/5 transition-colors"
       >
-        <span className="w-9 h-9 rounded-full bg-accent text-background flex items-center justify-center font-bold text-sm shrink-0">
+        <span className="w-9 h-9 rounded-full bg-accent text-background flex items-center justify-center text-body shrink-0">
           {(siteName[0] ?? 'C').toUpperCase()}
         </span>
         <span className="flex flex-col">
-          <span className="text-text-primary font-bold text-sm tracking-[0.15em]">CMD</span>
-          <span className="text-text-muted text-[0.6875rem] tracking-wider">{siteName}</span>
+          <span className="text-text-primary text-body tracking-[0.15em]">CMD</span>
+          <span className="text-text-muted text-xs">{siteName}</span>
         </span>
       </Link>
 
       <div className="px-4 pt-3 pb-2">
-        <span className="text-text-muted text-[0.6875rem] tracking-[0.2em] font-medium uppercase">
+        <span className="text-text-muted text-xs">
           {tNav('main')}
         </span>
       </div>
@@ -102,7 +102,7 @@ export default function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
+              className={`flex items-center gap-3 px-3 py-2 rounded-lg text-body transition-colors ${
                 isActive
                   ? 'bg-page-accent-10 text-page-accent border border-page-accent-30'
                   : 'text-text-muted hover:text-text-primary hover:bg-hover/5 border border-transparent'
@@ -119,8 +119,8 @@ export default function Sidebar() {
       <div className="p-4 space-y-3">
         <div className="rounded-xl border border-border bg-background/50 p-3 space-y-2">
           <div>
-            <p className="text-text-primary text-xs font-medium">{tBackup('postgres')}</p>
-            <p className="text-text-muted text-[0.6875rem]">{tBackup('autoDaily')}</p>
+            <p className="text-text-primary text-body">{tBackup('postgres')}</p>
+            <p className="text-text-muted text-xs">{tBackup('autoDaily')}</p>
           </div>
           <BackupPill />
         </div>

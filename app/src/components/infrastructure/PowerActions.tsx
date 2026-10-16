@@ -113,7 +113,7 @@ export default function PowerActions({ vmid, hostname, status, blocked, labeled 
   const running = status === 'running'
   const disabled = busy !== null
   const btn = labeled
-    ? 'flex items-center justify-center gap-2 rounded-lg border border-border bg-background/40 px-3 py-2 text-xs font-medium hover:border-current hover:bg-hover/5 disabled:opacity-30 disabled:cursor-not-allowed transition-colors'
+    ? 'flex items-center justify-center gap-2 rounded-lg border border-border bg-background/40 px-3 py-2 text-body hover:border-current hover:bg-hover/5 disabled:opacity-30 disabled:cursor-not-allowed transition-colors'
     : 'p-1.5 rounded hover:bg-hover/5 disabled:opacity-30 disabled:cursor-not-allowed transition-colors'
 
   const stop = (e: React.MouseEvent) => {
@@ -258,21 +258,21 @@ function DestroyModal({ vmid, hostname, onCancel, onConfirm }: DestroyProps) {
           <div className="flex items-center gap-3">
             <AlertTriangle size={20} className="text-red-400" />
             <h3 className="text-text-primary font-medium">
-              {tu('pw.l.destroy')} <span className="text-text-muted font-mono text-sm">{hostname}</span>?
+              {tu('pw.l.destroy')} <span className="text-text-muted font-mono text-xs">{hostname}</span>?
             </h3>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="text-text-muted hover:text-text-primary transition-colors"
+            className="text-text-muted hover:text-text-primary transition-colors text-xs"
             aria-label={tu('close')}
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="px-5 py-4 space-y-3 text-sm">
-          <p className="text-red-400 text-xs font-medium">{tu('pw.destroyWarn')}</p>
+        <div className="px-5 py-4 space-y-3 text-body">
+          <p className="text-red-400 text-body">{tu('pw.destroyWarn')}</p>
           <div className="bg-background border border-border rounded px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
             <span>VMID</span>
             <span className="text-text-primary">{vmid}</span>
@@ -291,7 +291,7 @@ function DestroyModal({ vmid, hostname, onCancel, onConfirm }: DestroyProps) {
               onPaste={e => e.preventDefault()}
               autoFocus
               placeholder={expected}
-              className="w-full mt-1 bg-background border border-border rounded px-3 py-2 text-sm text-text-primary font-mono focus:outline-none focus:border-red-500/50"
+              className="w-full mt-1 bg-background border border-border rounded px-3 py-2 text-body text-text-primary font-mono focus:outline-none focus:border-red-500/50"
               aria-label={tu('pw.confirmPhrase')}
             />
           </label>
@@ -301,7 +301,7 @@ function DestroyModal({ vmid, hostname, onCancel, onConfirm }: DestroyProps) {
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-1.5 text-sm rounded border border-border text-text-primary hover:bg-hover/5 transition-colors"
+            className="px-4 py-1.5 text-body rounded border border-border text-text-primary hover:bg-hover/5 transition-colors"
           >
             {tu('cancel')}
           </button>
@@ -309,7 +309,7 @@ function DestroyModal({ vmid, hostname, onCancel, onConfirm }: DestroyProps) {
             type="button"
             onClick={onConfirm}
             disabled={!matches}
-            className="px-4 py-1.5 text-sm rounded border font-medium transition-colors bg-red-500/20 text-red-400 border-red-500/40 hover:bg-red-500/30 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-4 py-1.5 text-body rounded border transition-colors bg-red-500/20 text-red-400 border-red-500/40 hover:bg-red-500/30 disabled:opacity-30 disabled:cursor-not-allowed"
           >
             {tu('pw.l.destroy')}
           </button>
@@ -343,20 +343,20 @@ function ConfirmModal({ action, vmid, hostname, onCancel, onConfirm }: ModalProp
           <div className="flex items-center gap-3">
             <AlertTriangle size={20} className={TONE_ICON[meta.tone]} />
             <h3 className="text-text-primary font-medium">
-              {tu(`pw.l.${action}`)} <span className="text-text-muted font-mono text-sm">{hostname}</span>?
+              {tu(`pw.l.${action}`)} <span className="text-text-muted font-mono text-xs">{hostname}</span>?
             </h3>
           </div>
           <button
             type="button"
             onClick={onCancel}
-            className="text-text-muted hover:text-text-primary transition-colors"
+            className="text-text-muted hover:text-text-primary transition-colors text-xs"
             aria-label={tu('close')}
           >
             <X size={18} />
           </button>
         </div>
 
-        <div className="px-5 py-4 space-y-3 text-sm">
+        <div className="px-5 py-4 space-y-3 text-body">
           <p className="text-text-primary">{tu(`pw.desc.${action}`)}</p>
           <div className="bg-background border border-border rounded px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
             <span>VMID</span>
@@ -376,7 +376,7 @@ function ConfirmModal({ action, vmid, hostname, onCancel, onConfirm }: ModalProp
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-1.5 text-sm rounded border border-border text-text-primary hover:bg-hover/5 transition-colors"
+            className="px-4 py-1.5 text-body rounded border border-border text-text-primary hover:bg-hover/5 transition-colors"
           >
             {tu('cancel')}
           </button>
@@ -384,7 +384,7 @@ function ConfirmModal({ action, vmid, hostname, onCancel, onConfirm }: ModalProp
             type="button"
             onClick={onConfirm}
             autoFocus
-            className={`px-4 py-1.5 text-sm rounded border font-medium transition-colors ${TONE_BTN[meta.tone]}`}
+            className={`px-4 py-1.5 text-body rounded border transition-colors ${TONE_BTN[meta.tone]}`}
           >
             {tu(`pw.l.${action}`)}
           </button>

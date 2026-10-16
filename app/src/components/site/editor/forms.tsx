@@ -26,7 +26,7 @@ export function ModulesForm({ value, onChange, meta }: FormProps<Record<string, 
           <label key={id} className="flex items-start gap-3 rounded-lg border border-border/60 bg-background/30 px-3 py-2 cursor-pointer">
             <input type="checkbox" className="mt-1 accent-[rgb(var(--accent))]" checked={on} onChange={e => onChange({ ...value, [id]: e.target.checked })} />
             <span className="min-w-0">
-              <span className="block font-mono text-xs text-text-primary">{id}</span>
+              <span className="block font-mono text-body text-text-primary">{id}</span>
               <span className="block text-xs text-text-muted">{t(`mod.gives.${id}`)}</span>
             </span>
           </label>
@@ -82,7 +82,7 @@ export function DevicesForm({ value, onChange }: FormProps<Device[]>) {
   )
 }
 
-interface RackRow extends Rec { device: string; template: string; title?: string; attachedTo?: string; pool?: string; raid?: string; metrics?: Record<string, unknown> }
+interface RackRow extends Rec { device: string; template: string; title?: string; attachedTo?: string; pool?: string; raid?: string; fanControl?: boolean; metrics?: Record<string, unknown> }
 const METRIC_KEYS: Record<string, string[]> = { server: ['instance', 'ipmiJob', 'ipmiInstance', 'enclosure'], shelf: ['enclosure'], switch: ['switch'] }
 export function RackForm({ value, onChange, meta }: FormProps<RackRow[]>) {
   const t = useTranslations('site.edit')
@@ -101,6 +101,12 @@ export function RackForm({ value, onChange, meta }: FormProps<RackRow[]>) {
             <Field label={t('f.caption')} className="sm:col-span-2"><Text value={r.title ?? ''} onChange={title => set({ title })} /></Field>
             {(METRIC_KEYS[kind] ?? []).map(metric)}
             {kind === 'server' && <Field label={t('f.raid')}><Text value={r.raid ?? ''} onChange={raid => set({ raid })} placeholder="PERC H730 · RAID 1" /></Field>}
+            {kind === 'server' && (
+              <label className="flex items-start gap-2 text-body text-text-primary sm:col-span-2 cursor-pointer">
+                <input type="checkbox" className="mt-0.5 accent-[rgb(var(--accent))]" checked={r.fanControl === true} onChange={e => set({ fanControl: e.target.checked })} />
+                <span><span className="block">{t('f.fanControl')}</span><span className="block text-text-muted text-xs">{t('f.fanControlHint')}</span></span>
+              </label>
+            )}
             {kind === 'shelf' && (
               <>
                 <Field label={t('f.attachedTo')}>
@@ -134,12 +140,24 @@ export function CustomTilesForm({ value, onChange }: FormProps<Tile[]>) {
   )
 }
 
+interface Electricity { price?: number | ''; currency?: string }
+export function ElectricityForm({ value, onChange }: FormProps<Electricity>) {
+  const t = useTranslations('site.edit')
+  const v = value ?? {}
+  return (
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 max-w-md">
+      <Field label={t('f.price')}><Num value={v.price ?? ''} onChange={price => onChange({ ...v, price })} /></Field>
+      <Field label={t('f.currency')}><Text value={v.currency ?? ''} onChange={currency => onChange({ ...v, currency })} placeholder="€, zł, $" /></Field>
+    </div>
+  )
+}
+
 /** A section as JSON text — for fields that the form does not have and for sections without a form. */
 export function JsonForm({ text, onChange, error }: { text: string; onChange: (v: string) => void; error: string | null }) {
   return (
     <div>
-      <textarea className="input-field font-mono text-xs leading-relaxed" rows={Math.min(28, Math.max(8, text.split('\n').length + 1))} spellCheck={false} value={text} onChange={e => onChange(e.target.value)} />
-      {error && <div className="mt-1 text-xs text-red-400">{error}</div>}
+      <textarea className="input-field font-mono text-body leading-relaxed" rows={Math.min(28, Math.max(8, text.split('\n').length + 1))} spellCheck={false} value={text} onChange={e => onChange(e.target.value)} />
+      {error && <div className="mt-1 text-body text-red-400">{error}</div>}
     </div>
   )
 }

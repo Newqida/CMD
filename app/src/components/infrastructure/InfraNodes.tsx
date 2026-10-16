@@ -2,7 +2,7 @@
 
 import { memo } from 'react'
 import { Handle, Position, NodeProps } from 'reactflow'
-import { Server, Cpu, Globe, ShieldCheck, Cog, Circle } from 'lucide-react'
+import { Server, Cpu, Globe, ShieldCheck, Cog } from 'lucide-react'
 
 // Every VLAN has its own border colour.
 // undefined VLAN (main / 0) → neutral border.
@@ -46,14 +46,14 @@ const HostNode = memo(function HostNode({ data }: NodeProps) {
     <div className={`bg-surface border-2 ${lc.border || 'border-accent/60'} ${lc.anim} rounded-xl px-4 py-3 min-w-[220px] shadow-lg`}>
       <div className="flex items-center gap-2 mb-2">
         <Server size={16} className="text-accent" />
-        <span className="text-text-primary text-sm font-bold flex-1">{data.label}</span>
+        <span className="text-text-primary text-xs flex-1">{data.label}</span>
         {live?.cpu != null && (
-          <span className={`font-mono text-[0.6875rem] ${lc.spike ? 'text-red-400' : 'text-text-muted'}`}>
+          <span className={`font-mono text-xs ${lc.spike ? 'text-red-400' : 'text-text-muted'}`}>
             {live.cpu.toFixed(0)}%
           </span>
         )}
       </div>
-      <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-[0.75rem] font-mono text-text-muted">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs font-mono text-text-muted">
         <div>IP</div>          <div className="text-text-primary">{String(meta.ip ?? '—')}</div>
         <div>CPU</div>         <div className="text-text-primary truncate">{String(meta.cpuModel ?? '—')}</div>
         <div>RAM</div>         <div className="text-text-primary">{String(meta.ram ?? '—')}</div>
@@ -75,19 +75,19 @@ const CTNode = memo(function CTNode({ data }: NodeProps) {
   return (
     <div className={`bg-surface border ${lc.border || vs.border} ${lc.anim} rounded-lg px-3 py-2 min-w-[180px]`}>
       <div className="flex items-center gap-2">
-        {isVM ? <Cpu size={12} className="text-text-muted" /> : <Cog size={12} className="text-text-muted" />}
+        {isVM ? <Cpu size={12} className="text-text-muted text-xs" /> : <Cog size={12} className="text-text-muted text-xs" />}
         <span className="text-text-primary text-xs font-mono truncate flex-1">
           {data.label}
         </span>
         {live?.cpu != null && (
-          <span className={`text-[0.6875rem] font-mono tabular-nums ${lc.spike ? 'text-red-400' : 'text-text-muted'}`}>
+          <span className={`text-xs font-mono tabular-nums ${lc.spike ? 'text-red-400' : 'text-text-muted'}`}>
             {live.cpu.toFixed(0)}
           </span>
         )}
         <span className={`w-1.5 h-1.5 rounded-full ${lc.down ? 'bg-red-500 animate-pulse' : statusDot(meta.status)} shrink-0`} />
       </div>
-      <div className="flex items-center gap-2 mt-1 text-[0.6875rem] text-text-muted font-mono">
-        <span className={`px-1 py-0 rounded ${vs.dot} bg-opacity-20 text-[0.6875rem]`}>
+      <div className="flex items-center gap-2 mt-1 text-xs text-text-muted font-mono">
+        <span className={`px-1 py-0 rounded ${vs.dot} bg-opacity-20 text-xs`}>
           <span className={`inline-block w-1 h-1 rounded-full ${vs.dot} mr-0.5`} />
           VLAN {vlan || 'main'}
         </span>
@@ -104,13 +104,12 @@ const ExternalNode = memo(function ExternalNode({ data }: NodeProps) {
   const meta = data.meta ?? {}
   const icon = data.label === 'Cloudflare'   ? <Globe       size={12} className="text-orange-400" />
              : data.label === 'ZeroTier'     ? <ShieldCheck size={12} className="text-blue-400"   />
-             : data.label === 'iDRAC · BMC'  ? <Circle      size={12} className="text-red-400"    />
              : <Globe size={12} />
   return (
     <div className="bg-background border border-border rounded-full px-3 py-1.5 flex items-center gap-2 shadow-md">
       {icon}
       <span className="text-text-primary text-xs">{data.label}</span>
-      {meta.ip && <span className="text-text-muted text-[0.6875rem] font-mono">{String(meta.ip)}</span>}
+      {meta.ip && <span className="text-text-muted text-xs font-mono">{String(meta.ip)}</span>}
       <Handle type="source" position={Position.Bottom} className="!bg-text-muted !w-1.5 !h-1.5" />
     </div>
   )

@@ -25,9 +25,15 @@ export async function fetchDiskTempHistory(range: TempRange): Promise<DiskTempHi
     queryRange('max by (device) (smartctl_device_temperature{temperature_type="current"})', end - cfg.seconds, end, cfg.step),
     query('smartctl_device'),
   ])
-  // series caption: model + the tail of the identifier (identical disks share the model name)
+  // series caption: the disk model; identical models get a number (" 2", " 3") instead of a serial tail
   const label = new Map<string, string>()
-  for (const r of info) label.set(r.metric.device, `${(r.metric.model_name ?? 'disk').split(' ').slice(0, 2).join(' ')} ·${r.metric.device.slice(-4)}`)
+  const used = new Map<string, number>()
+  for (const r of info.slice().sort((a, b) => a.metric.device.localeCompare(b.metric.device))) {
+    const model = r.metric.model_name ?? 'disk'
+    const n = (used.get(model) ?? 0) + 1
+    used.set(model, n)
+    label.set(r.metric.device, n === 1 ? model : `${model} ${n}`)
+  }
   const byTs = new Map<number, Record<string, number>>()
   const series: string[] = []
   for (const r of rows) {

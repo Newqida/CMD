@@ -56,7 +56,7 @@ export default function ManualDevices({ rows, canEdit }: { rows: ManualDeviceRow
         <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
         <InfoHint text={t('hint')} />
         {canEdit && !form && (
-          <button type="button" onClick={() => open()} className="ml-auto flex items-center gap-1 rounded border border-accent/30 bg-accent/10 px-2.5 py-1 text-xs text-accent hover:bg-accent/20 transition-colors">
+          <button type="button" onClick={() => open()} className="ml-auto flex items-center gap-1 rounded border border-accent/30 bg-accent/10 px-2.5 py-1 text-body text-accent hover:bg-accent/20 transition-colors">
             <Plus size={12} /> {t('add')}
           </button>
         )}
@@ -75,13 +75,13 @@ export default function ManualDevices({ rows, canEdit }: { rows: ManualDeviceRow
             <label className="block sm:col-span-2 lg:col-span-4"><span className="input-label">{t('f.notes')}</span><textarea className="input-field" rows={2} value={form.notes} onChange={set('notes')} maxLength={1000} /></label>
           </div>
           <div className="mt-3 flex items-center gap-2">
-            <button type="submit" disabled={busy} className="rounded border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs text-accent hover:bg-accent/20 disabled:opacity-50">{busy ? tu('saving') : tu('save')}</button>
-            <button type="button" onClick={() => setForm(null)} className="flex items-center gap-1 rounded border border-border px-3 py-1.5 text-xs text-text-muted hover:text-text-primary"><X size={12} /> {tu('cancel')}</button>
-            {err && <span className="text-xs text-red-400">{err}</span>}
+            <button type="submit" disabled={busy} className="rounded border border-accent/30 bg-accent/10 px-3 py-1.5 text-body text-accent hover:bg-accent/20 disabled:opacity-50">{busy ? tu('saving') : tu('save')}</button>
+            <button type="button" onClick={() => setForm(null)} className="flex items-center gap-1 rounded border border-border px-3 py-1.5 text-body text-text-muted hover:text-text-primary"><X size={12} /> {tu('cancel')}</button>
+            {err && <span className="text-body text-red-400">{err}</span>}
           </div>
         </form>
       )}
-      {!form && err && <div className="mb-2 text-xs text-red-400">{err}</div>}
+      {!form && err && <div className="mb-2 text-body text-red-400">{err}</div>}
 
       {rows.length === 0 ? (
         <div className="py-4 text-center text-xs text-text-muted">{t('empty')}</div>
@@ -89,7 +89,7 @@ export default function ManualDevices({ rows, canEdit }: { rows: ManualDeviceRow
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-text-muted text-[0.6875rem] uppercase tracking-wide border-b border-border/60">
+              <tr className="text-text-muted text-xs border-b border-border/60">
                 {(['name', 'kind', ...FIELDS, 'notes'] as const).map(k => <th key={k} className="text-left font-medium py-1.5 pr-3 whitespace-nowrap">{t(`f.${k}`)}</th>)}
                 {canEdit && <th className="py-1.5" />}
               </tr>
@@ -98,9 +98,9 @@ export default function ManualDevices({ rows, canEdit }: { rows: ManualDeviceRow
               {rows.map(r => (
                 <tr key={r.id} className="border-b border-border/30 align-top">
                   <td className="py-1.5 pr-3 text-text-primary font-medium whitespace-nowrap">{r.name}</td>
-                  <td className="py-1.5 pr-3 text-text-muted whitespace-nowrap">{t(`kind.${(DEVICE_KINDS as readonly string[]).includes(r.kind) ? r.kind : 'other'}`)}</td>
-                  {FIELDS.map(k => <td key={k} className="py-1.5 pr-3 font-mono text-text-primary whitespace-nowrap">{r[k] || <span className="text-text-muted">—</span>}</td>)}
-                  <td className="py-1.5 pr-3 text-text-muted max-w-[24rem]">{r.notes || '—'}</td>
+                  <td className="py-1.5 pr-3 text-text-muted whitespace-nowrap text-xs">{t(`kind.${(DEVICE_KINDS as readonly string[]).includes(r.kind) ? r.kind : 'other'}`)}</td>
+                  {FIELDS.map(k => <td key={k} className="py-1.5 pr-3 font-mono text-text-primary whitespace-nowrap">{r[k] || <span className="text-text-muted text-xs">—</span>}</td>)}
+                  <td className="py-1.5 pr-3 text-text-muted max-w-[24rem] text-xs">{r.notes || '—'}</td>
                   {canEdit && (
                     <td className="py-1.5 text-right whitespace-nowrap">
                       <button type="button" onClick={() => open(r)} title={tu('edit')} className="p-1 text-text-muted hover:text-accent"><Pencil size={13} /></button>

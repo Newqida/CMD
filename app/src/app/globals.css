@@ -183,6 +183,9 @@
     background-color: rgb(var(--bg));
     color: rgb(var(--text-primary));
     font-family: theme('fontFamily.mono');
+    /* the main text size (Font 4, 13px) for everything without its own size class */
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
   }
 
   /* Native <option> in the dark theme — most browsers ignore CSS
@@ -774,3 +777,14 @@ main table th:last-child, main table td:last-child { padding-right: 0.75rem; }
 /* ── Status colours (good / warning / bad) for places where the colour is set in code (style, charts, terminal) ── */
 :root, .dark { --c-ok: 74 222 128; --c-warn: 251 191 36; --c-bad: 248 113 113; }
 .light { --c-ok: 21 128 61; --c-warn: 161 98 7; --c-bad: 185 28 28; }
+
+/* ── Distinct colours (lib/chartColors.ts → DISTINCT_COLORS): many series that must be told apart at a glance,
+   e.g. one line per disk. Hues as far from each other as possible, the same in every palette; darker on light. ── */
+:root, .dark {
+  --distinct-1: #60a5fa; --distinct-2: #fb923c; --distinct-3: #4ade80; --distinct-4: #f87171; --distinct-5: #c084fc; --distinct-6: #facc15;
+  --distinct-7: #22d3ee; --distinct-8: #f472b6; --distinct-9: #a3e635; --distinct-10: #e5e7eb; --distinct-11: #d6a36b; --distinct-12: #818cf8;
+}
+.light {
+  --distinct-1: #2563eb; --distinct-2: #ea580c; --distinct-3: #16a34a; --distinct-4: #dc2626; --distinct-5: #9333ea; --distinct-6: #ca8a04;
+  --distinct-7: #0891b2; --distinct-8: #db2777; --distinct-9: #65a30d; --distinct-10: #374151; --distinct-11: #92400e; --distinct-12: #4f46e5;
+}

@@ -51,11 +51,11 @@ function Meter({ label, ratio }: { label: string; ratio: number | null }) {
   const tone = pct >= 90 ? 'bg-red-400' : pct >= 75 ? 'bg-yellow-400' : 'bg-accent'
   return (
     <div className="flex items-center gap-2">
-      <span className="w-7 text-[0.6875rem] uppercase tracking-wide text-text-muted">{label}</span>
+      <span className="w-7 text-xs text-text-muted">{label}</span>
       <div className="h-1 flex-1 rounded-full bg-background">
         <div className={`h-1 rounded-full ${tone} transition-all duration-700`} style={{ width: `${pct}%` }} />
       </div>
-      <span className="w-9 text-right font-mono text-[0.6875rem] text-text-muted">{ratio === null ? '—' : `${pct.toFixed(0)}%`}</span>
+      <span className="w-9 text-right font-mono text-xs text-text-muted">{ratio === null ? '—' : `${pct.toFixed(0)}%`}</span>
     </div>
   )
 }
@@ -83,13 +83,13 @@ export default function GuestGrid({ rows }: { rows: GuestRow[] }) {
     <div className="bg-surface border border-border rounded-xl p-4">
       <div className="flex flex-wrap items-center gap-3 mb-3">
         <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{th('guestsTitle')}</span>
-        <div className="flex rounded-md border border-border overflow-hidden text-[0.75rem]">
+        <div className="flex rounded border border-border overflow-hidden text-[0.6875rem] leading-4">
           {(['all', 'running', 'stopped'] as const).map(f => (
             <button
               key={f}
               type="button"
               onClick={() => setFilter(f)}
-              className={`px-2.5 py-1 transition-colors ${filter === f ? 'bg-accent/15 text-accent' : 'text-text-muted hover:text-text-primary'}`}
+              className={`px-1.5 py-0.5 font-mono transition-colors ${filter === f ? 'bg-accent/15 text-accent' : 'text-text-muted hover:text-text-primary'}`}
             >
               {t(`filters.${f}`)}
               <span className="ml-1 font-mono opacity-70">
@@ -102,7 +102,7 @@ export default function GuestGrid({ rows }: { rows: GuestRow[] }) {
           <button
             type="button"
             onClick={() => setShowCreate(true)}
-            className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-[0.75rem] text-text-muted hover:text-accent hover:border-accent/40 transition-colors"
+            className="flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs text-text-muted hover:text-accent hover:border-accent/40 transition-colors"
           >
             <Plus size={11} /> {t('actions.newCt')}
           </button>
@@ -135,18 +135,18 @@ export default function GuestGrid({ rows }: { rows: GuestRow[] }) {
                     {on && <span className="absolute inline-flex h-full w-full rounded-full bg-accent opacity-60 animate-ping" style={{ animationDuration: '2.5s' }} />}
                     <span className={`relative inline-flex h-2 w-2 rounded-full ${on ? 'bg-accent' : 'bg-text-muted/40'}`} />
                   </span>
-                  {g.type === 'CT' ? <Box size={13} className="text-text-muted" /> : <Monitor size={13} className="text-text-muted" />}
-                  <span className="font-medium text-sm text-text-primary truncate">{g.hostname}</span>
-                  <span className="font-mono text-[0.6875rem] text-text-muted">{g.type} {g.vmid}</span>
-                  <ChevronRight size={14} className="ml-auto text-text-muted/40 group-hover:text-accent group-hover:translate-x-0.5 transition-all" />
+                  {g.type === 'CT' ? <Box size={13} className="text-text-muted text-xs" /> : <Monitor size={13} className="text-text-muted text-xs" />}
+                  <span className="text-body text-text-primary truncate">{g.hostname}</span>
+                  <span className="font-mono text-xs text-text-muted">{g.type} {g.vmid}</span>
+                  <ChevronRight size={14} className="ml-auto text-text-muted/40 group-hover:text-accent group-hover:translate-x-0.5 transition-all text-xs" />
                 </div>
 
-                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[0.6875rem]">
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-body">
                   <span className={`rounded border px-1.5 py-[1px] font-mono ${g.vlan ? (VLAN_TONE[g.vlan] ?? 'text-text-muted border-border') : 'text-text-muted border-border'}`}>
                     {g.vlan ? `VLAN ${g.vlan}` : th('noVlan')}
                   </span>
-                  {g.ip && <span className="font-mono text-text-muted">{g.ip}</span>}
-                  {on && g.live?.uptime ? <span className="ml-auto text-text-muted/70">{th('uptime', { v: fmtUptime(g.live.uptime) })}</span> : null}
+                  {g.ip && <span className="font-mono text-text-muted text-xs">{g.ip}</span>}
+                  {on && g.live?.uptime ? <span className="ml-auto text-text-muted/70 text-xs">{th('uptime', { v: fmtUptime(g.live.uptime) })}</span> : null}
                 </div>
 
                 <div className="mt-2 space-y-1">

@@ -13,7 +13,7 @@ export default function SectionHeader({ title, grafana = [] }: {
   const t = useTranslations('dashboard.sections')
   return (
     <div className="flex items-center gap-3 pt-2">
-      <h2 className="text-text-muted text-xs font-semibold uppercase tracking-widest">{title}</h2>
+      <h2 className="text-text-muted text-sm font-medium uppercase tracking-wide">{title}</h2>
       <div className="h-px flex-1 bg-border/60" />
       {grafana.map(g => (
         <GrafanaLink key={g.dashboard} dashboard={g.dashboard} label={g.label ?? t('grafana')} />
@@ -36,7 +36,7 @@ export function GrafanaLink({ dashboard, label, className = '' }: {
       href={grafanaUrl(base, dashboard, g?.dashboards)}
       target="_blank"
       rel="noopener noreferrer"
-      className={`inline-flex items-center gap-1 text-[0.75rem] text-text-muted hover:text-accent transition-colors ${className}`}
+      className={`inline-flex items-center gap-1 text-xs text-text-muted hover:text-accent transition-colors ${className}`}
     >
       {label ?? t('grafana')}
       <ExternalLink size={11} />

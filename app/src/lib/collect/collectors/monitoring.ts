@@ -1,10 +1,12 @@
 // Collectors for the Dashboard cards — the same data
 // as the Grafana dashboards "SMART", "Availability", "Gateway":
-//   normal.smart   — smartctl_exporter, disk_role label from prometheus.yml
+//   normal.smart   — smartctl_exporter; disk roles from the storage layout (or a disk_role label, if set)
 //   normal.probes  — blackbox_exporter (Prometheus), probes job=~"blackbox-.*"
 //   slow.gateway   — gateway: nginx/fail2ban/conntrack (Prometheus) + 24 h logs (Loki)
 
 import { gatewayInstance } from '@/lib/inventory'
+import { get } from '../store'
+import { diskRoles, type StorageLayout } from '../storageLayout'
 import { query, scalar, lokiQuery, type PromInstantResult } from '../prom'
 
 const num = (v: string | undefined): number | null => {
@@ -32,6 +34,11 @@ export interface SmartDisk {
   tempC: number | null
   powerOnHours: number | null
   wearLeftPct: number | null      // normalised SSD life, 100 = new (null — no attribute / HDD)
+  // HDD life by head parking: Load_Cycle_Count against the typical rating (600k for 2.5", 300k for 3.5").
+  // Laptop drives in a server park their heads constantly, and that is what wears them out.
+  loadCycles: number | null
+  loadCyclesRated: number | null
+  hddLifePct: number | null
   reallocated: number | null
   pending: number | null
   uncorrectable: number | null
@@ -46,12 +53,20 @@ export interface SmartSnapshot {
   summary: { total: number; failed: number; minWearLeftPct: number | null; uncorrectable: number; reallocated: number; crc: number }
 }
 
+// SSD life left: the normalised value; if it sits at 100 while raw is a plausible percentage below it — raw
+function wearLeft(value: number | undefined, raw: number | undefined): number | null {
+  if (value === undefined) return null
+  // (raw 0 is skipped: on other drives raw of this attribute can be "used", and 0 used = 100 left)
+  if (value === 100 && raw !== undefined && raw >= 1 && raw < 100) return raw
+  return value
+}
+
 const ATTR = (names: string, vtype = 'raw') =>
   `max by (device) (smartctl_device_attribute{attribute_name=~"${names}",attribute_value_type="${vtype}"})`
 
 export async function collectSmart(): Promise<SmartSnapshot> {
-  const [info, status, temp, poh, wear, realloc, pending, uncorr, crc, cap, exit] = await Promise.all([
-    query('smartctl_device{disk_role!=""}'),
+  const [info, status, temp, poh, wear, wearRaw, realloc, pending, uncorr, crc, cap, exit, cycles, rpm] = await Promise.all([
+    query('smartctl_device'),
     query('smartctl_device_smart_status'),
     query('smartctl_device_temperature{temperature_type="current"}'),
     query('smartctl_device_power_on_seconds'),
@@ -59,32 +74,49 @@ export async function collectSmart(): Promise<SmartSnapshot> {
     // smartctl does not know it ("Unknown_SSD_Attribute"), so we also match by number: 231 SSD Life Left, 177 Wear Leveling,
     // 202 Percent Lifetime Remaining, 169 Remaining Life. Hard drives have no such counter.
     query(`min by (device) (smartctl_device_attribute{attribute_value_type="value",attribute_name=~"SSD_Life_Left|Wear_Leveling_Count|Percent_Lifetime_Remain|Remaining_Lifetime_Perc|Media_Wearout_Indicator"} or smartctl_device_attribute{attribute_value_type="value",attribute_id=~"231|177|202|169"})`),
+    // the same attribute, raw: Phison-based SSDs (e.g. Goodram SSDPR) keep the normalised value at 100
+    // and put the real percentage left into raw (231 = 73 → 73% left)
+    query(`min by (device) (smartctl_device_attribute{attribute_value_type="raw",attribute_name=~"SSD_Life_Left"} or smartctl_device_attribute{attribute_value_type="raw",attribute_id="231"})`),
     query(ATTR('Reallocated_Sector_Ct')),
     query(ATTR('Current_Pending_Sector')),
     query(ATTR('Reported_Uncorrect|Uncorrectable_Error_Cnt|Offline_Uncorrectable')),
     query(ATTR('UDMA_CRC_Error_Count|CRC_Error_Count')),
     query('smartctl_device_capacity_bytes'),
     query('smartctl_device_smartctl_exit_status'),
+    query(ATTR('Load_Cycle_Count')),
+    query('max by (device) (smartctl_device_rotation_rate)'),
   ])
-  if (info.length === 0) throw new Error('smartctl_exporter: no smartctl_device with disk_role in Prometheus')
+  if (info.length === 0) throw new Error('smartctl_exporter: no smartctl_device in Prometheus')
+  // role: a disk_role label (set by hand in prometheus.yml) wins; otherwise from the Proxmox storage layout by serial;
+  // disks behind a hardware RAID controller (smartctl device megaraid/cciss/areca…) are not visible to Proxmox — "system"
+  const layout = get<StorageLayout | null>('normal.storageLayout')?.data
+  const roles = layout ? diskRoles(layout) : new Map<string, string>()
+  const roleOf = (m: Record<string, string>) => m.disk_role || roles.get(m.serial_number ?? '')
+    || (/megaraid|cciss|areca|aacraid|3ware/.test(m.device ?? '') ? 'system' : '')
   const m = {
-    status: byDevice(status), temp: byDevice(temp), poh: byDevice(poh), wear: byDevice(wear),
+    status: byDevice(status), temp: byDevice(temp), poh: byDevice(poh), wear: byDevice(wear), wearRaw: byDevice(wearRaw),
     realloc: byDevice(realloc), pending: byDevice(pending), uncorr: byDevice(uncorr), crc: byDevice(crc),
-    cap: byDevice(cap), exit: byDevice(exit),
+    cap: byDevice(cap), exit: byDevice(exit), cycles: byDevice(cycles), rpm: byDevice(rpm),
   }
   const disks: SmartDisk[] = info.map((r) => {
     const d = r.metric.device
     const poSec = m.poh.get(d)
+    const spinning = (m.rpm.get(d) ?? 0) > 0
+    const lc = spinning ? m.cycles.get(d) ?? null : null
+    const rated = lc === null ? null : /3\.5/.test(r.metric.form_factor ?? '') ? 300_000 : 600_000
     return {
       device: d,
-      role: r.metric.disk_role ?? '',
+      role: roleOf(r.metric),
       model: r.metric.model_name ?? '?',
       serial: r.metric.serial_number ?? '',
       protocol: [r.metric.protocol, r.metric.sata_version].filter(Boolean).join(' · '),
       smartOk: (m.status.get(d) ?? 1) === 1,
       tempC: m.temp.get(d) ?? null,
       powerOnHours: poSec !== undefined ? Math.round(poSec / 3600) : null,
-      wearLeftPct: m.wear.get(d) ?? null,
+      wearLeftPct: wearLeft(m.wear.get(d), m.wearRaw.get(d)),
+      loadCycles: lc,
+      loadCyclesRated: rated,
+      hddLifePct: lc !== null && rated ? Math.max(0, Math.round(100 - (lc / rated) * 100)) : null,
       reallocated: m.realloc.get(d) ?? null,
       pending: m.pending.get(d) ?? null,
       uncorrectable: m.uncorr.get(d) ?? null,

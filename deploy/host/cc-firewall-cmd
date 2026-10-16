@@ -9,17 +9,29 @@
 #
 # Subcommands:
 #   list                    — dump of all iptables chains + NAT
-#   scripts                 — reads rc.firewall + rc.vlan* + banlist.txt (concatenated with delimiters)
+#   scripts                 — reads the firewall scripts listed in SCRIPTS (concatenated with delimiters)
 #   banlist-get             — cat banlist.txt
 #   banlist-add <ip|cidr>   — add an IP (validates, adds to the file + iptables -I INPUT DROP)
 #   banlist-remove <ip|cidr>— remove an IP (from the file + iptables -D INPUT, all matches)
 #
 # Log: /var/log/cc-firewall-cmd.log — timestamp + subcommand + args + rc.
+#
+# Settings: /etc/default/cc-firewall-cmd (KEY=value, not overwritten on reinstall):
+#   SCRIPTS="…"        files (globs allowed) shown on the CMD Firewall page: your own firewall scripts,
+#                      e.g. "/etc/iptables/rules.v4" or "/etc/nftables.conf"; default — these two
+#   BANLIST=…          the ban list file, one IPv4/CIDR per line (default /var/lib/cc-firewall/banlist.txt);
+#                      your boot-time firewall should load it so bans survive a reboot
+#   BAN_LOG_PREFIX=…   iptables LOG prefix of dropped banned packets for "events" (default "DROP-BAN:")
 # =============================================================
 
 set -euo pipefail
 
-BANLIST="/etc/rc.d/banlist.txt"
+SCRIPTS="/etc/iptables/rules.v4 /etc/nftables.conf"
+BANLIST="/var/lib/cc-firewall/banlist.txt"
+BAN_LOG_PREFIX="DROP-BAN:"
+[[ -r /etc/default/cc-firewall-cmd ]] && . /etc/default/cc-firewall-cmd
+mkdir -p "$(dirname "$BANLIST")" && touch "$BANLIST"
+
 LOG="/var/log/cc-firewall-cmd.log"
 
 log() { echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) $*" >> "$LOG"; }
@@ -56,7 +68,8 @@ case "$SUB" in
   scripts)
     if [ -n "$ARG1" ]; then log "err=scripts-extra-args"; echo "scripts takes no args" >&2; exit 2; fi
     log "scripts"
-    for f in /etc/rc.d/rc.firewall /etc/rc.d/rc.banlist /etc/rc.d/rc.vlan10 /etc/rc.d/rc.vlan20 /etc/rc.d/rc.vlan30 /etc/rc.d/rc.vlan40 /etc/rc.d/rc.vlan99; do
+    # shellcheck disable=SC2086  # SCRIPTS is a list of paths and globs on purpose
+    for f in $SCRIPTS; do
       if [ -f "$f" ]; then
         echo "===FILE=== $f"
         cat "$f"
@@ -72,8 +85,8 @@ case "$SUB" in
     ;;
 
   events)
-    # dmesg | grep DROP-BAN — the last N iptables LOG events (rate-limited).
-    # Rate limit in rc.banlist 10/min burst 20 — dmesg does not overflow.
+    # dmesg | grep BAN_LOG_PREFIX — the last N iptables LOG events of banned addresses.
+    # The LOG rule should be rate-limited (e.g. 10/min burst 20), so dmesg does not overflow.
     # ARG1 — optional limit, 1..500. Default 100.
     LIMIT="${ARG1:-100}"
     if ! [[ "$LIMIT" =~ ^[0-9]+$ ]] || [ "$LIMIT" -lt 1 ] || [ "$LIMIT" -gt 500 ]; then
@@ -86,7 +99,7 @@ case "$SUB" in
     # dmesg -T — with a human timestamp. An error (permission) → empty.
     # pipefail: grep without matches exits 1 → the pipeline fails → SSH exit=1.
     # Wrapped in { ... || true; } — empty output counts as success.
-    { dmesg -T 2>/dev/null | grep "DROP-BAN:" || true; } | tail -n "$LIMIT"
+    { dmesg -T 2>/dev/null | grep -F "$BAN_LOG_PREFIX" || true; } | tail -n "$LIMIT"
     ;;
 
   banlist-add)

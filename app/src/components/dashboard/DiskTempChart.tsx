@@ -7,16 +7,16 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts'
 import { Thermometer } from 'lucide-react'
-import { CHART_COLORS } from '@/lib/chartColors'
-import { useDashRange, fmtRangeTick, rangeLabel, RANGE_POLL_MS } from './RangeContext'
+import { DISTINCT_COLORS } from '@/lib/chartColors'
+import { useChartRange, ChartRangePicker, fmtRangeTick, RANGE_POLL_MS } from './RangeContext'
 
-const COLORS = CHART_COLORS
+const COLORS = DISTINCT_COLORS
 interface Resp { series: string[]; data: Record<string, number>[] }
 
 export default function DiskTempChart() {
   const tuH = useTranslations('ui')
   const tu = useTranslations('ui')
-  const { range } = useDashRange()
+  const { range, setRange } = useChartRange()
   const [d, setD] = useState<Resp | null>(null)
   const [err, setErr] = useState(false)
 
@@ -38,7 +38,7 @@ export default function DiskTempChart() {
         <Thermometer size={16} className="ic-thermal" />
         <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{tu('dash.diskTemp')}</span>
         <InfoHint text={tuH('hint.diskTemp')} />
-        <span className="ml-auto text-xs font-mono text-text-muted">{rangeLabel(range)}</span>
+        <span className="ml-auto"><ChartRangePicker range={range} setRange={setRange} /></span>
       </div>
       {!d ? <div className="text-xs text-text-muted py-8 text-center">{err ? tu('dash.noData') : tu('loading')}</div> : (
         <>
@@ -55,11 +55,11 @@ export default function DiskTempChart() {
               </LineChart>
             </ResponsiveContainer>
           </div>
-          <div className="mt-2 grid grid-cols-1 gap-x-3 gap-y-0.5 sm:grid-cols-2 text-xs">
+          <div className="mt-2 grid grid-cols-1 gap-x-3 gap-y-0.5 sm:grid-cols-2 text-body">
             {d.series.map((s, i) => (
               <div key={s} className="flex items-center gap-1.5 min-w-0">
                 <span className="h-2 w-2 rounded-full shrink-0" style={{ backgroundColor: COLORS[i % COLORS.length] }} />
-                <span className="truncate text-text-muted">{s}</span>
+                <span className="truncate text-text-muted text-xs">{s}</span>
                 <span className="ml-auto font-mono text-text-primary">{last?.[s] ?? '—'}°</span>
               </div>
             ))}

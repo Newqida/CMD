@@ -17,7 +17,7 @@ interface BackupList {
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} kB`
   return `${(bytes / 1024 / 1024).toFixed(2)} MB`
 }
 
@@ -82,11 +82,11 @@ export default function BackupSection() {
   return (
     <div className="bg-surface border border-border rounded divide-y divide-border">
       <div className="px-4 py-3 flex items-center justify-between">
-        <span className="text-text-muted text-xs uppercase tracking-wider">{tu('set.bkTitle')}</span>
+        <span className="text-text-muted text-xs">{tu('set.bkTitle')}</span>
         <button
           onClick={runBackup}
           disabled={running}
-          className="text-xs px-3 py-1 rounded border border-accent/40 text-accent hover:bg-accent/10 disabled:opacity-50 disabled:cursor-not-allowed transition"
+          className="text-body px-3 py-1 rounded border border-accent/40 text-accent hover:bg-accent/10 disabled:opacity-50 disabled:cursor-not-allowed transition"
         >
           {running ? tu('set.bkRunning') : tu('set.bkNow')}
         </button>
@@ -107,18 +107,18 @@ export default function BackupSection() {
       </div>
 
       <div className="px-4 py-3 space-y-2">
-        <p className="text-text-muted text-xs uppercase tracking-wider">{tu('set.bkList')}</p>
+        <p className="text-text-muted text-xs">{tu('set.bkList')}</p>
         {list === null && <p className="text-text-muted text-xs">{tu('loading')}</p>}
-        {list?.error && <p className="text-red-400 text-xs">{list.error}</p>}
+        {list?.error && <p className="text-red-400 text-body">{list.error}</p>}
         {list && list.backups.length === 0 && !list.error && (
           <p className="text-text-muted text-xs italic">{tu('set.bkNone')}</p>
         )}
         {list && list.backups.length > 0 && (
           <ul className="space-y-1">
             {list.backups.map((b) => (
-              <li key={b.name} className="flex items-center justify-between text-xs font-mono">
+              <li key={b.name} className="flex items-center justify-between text-body font-mono">
                 <span className="text-text-primary">{b.name}</span>
-                <span className="text-text-muted">
+                <span className="text-text-muted text-xs">
                   {formatSize(b.sizeBytes)} · {formatDate(b.mtime)}
                 </span>
               </li>
@@ -129,10 +129,10 @@ export default function BackupSection() {
 
       {output && (
         <div className="px-4 py-3">
-          <p className="text-text-muted text-xs uppercase tracking-wider mb-2">{tu('set.bkLog')}</p>
+          <p className="text-text-muted text-xs mb-2">{tu('set.bkLog')}</p>
           <pre
             ref={outputRef}
-            className="bg-background border border-border rounded px-3 py-2 text-xs font-mono text-text-primary overflow-auto max-h-64 whitespace-pre-wrap"
+            className="bg-background border border-border rounded px-3 py-2 text-body font-mono text-text-primary overflow-auto max-h-64 whitespace-pre-wrap"
           >
             {output}
           </pre>

@@ -23,6 +23,7 @@ NOT touched (curated by hand and merged on top):
 Dependencies: stdlib only. Secrets are read from the environment (audit.sh exports .env).
 """
 
+import base64
 import json
 import os
 import re
@@ -118,16 +119,26 @@ def enrich_instances(nodes, prom_url):
     url = os.environ.get("PROMETHEUS_URL") or prom_url or ""
     if not url:
         return nodes
+    headers = {}
+    user, password = os.environ.get("PROMETHEUS_USER"), os.environ.get("PROMETHEUS_PASSWORD")
+    if user and password:
+        headers["Authorization"] = "Basic " + base64.b64encode(f"{user}:{password}".encode()).decode()
     try:
-        q = urllib.parse.quote("count by (instance) (node_uname_info)")
-        res = http_get_json(f"{url}/api/v1/query?query={q}", {})
-        insts = [r["metric"]["instance"] for r in res["data"]["result"]]
+        q = urllib.parse.quote("node_uname_info")
+        res = http_get_json(f"{url}/api/v1/query?query={q}", headers)
+        uname = {r["metric"]["instance"]: r["metric"].get("nodename", "") for r in res["data"]["result"]}
+        targets = http_get_json(f"{url}/api/v1/targets?state=active", headers)["data"]["activeTargets"]
+        addr = {t["labels"].get("instance"): t.get("scrapeUrl", "").split("//")[-1].split("/")[0].rsplit(":", 1)[0]
+                for t in targets if t["labels"].get("instance") in uname}
     except Exception as e:  # noqa: BLE001
         print(f"[audit] warn: Prometheus unavailable ({url}): {e} — skipping instances", file=sys.stderr)
         return
+    # a node_exporter instance of a CT/VM: by its scrape address (the CT/VM IP), else by the host name
+    # inside it, else by the "ct<vmid>-" naming convention
     for n in nodes:
-        pref = f"ct{n['vmid']}-"
-        match = next((i for i in insts if i.startswith(pref)), None)
+        match = next((i for i, a in addr.items() if n.get("ip") and a == n["ip"]), None) \
+            or next((i for i, h in uname.items() if h and h == n["name"]), None) \
+            or next((i for i in uname if i.startswith(f"ct{n['vmid']}-")), None)
         if match:
             n["instance"] = match
 

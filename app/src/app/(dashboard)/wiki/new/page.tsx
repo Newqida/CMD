@@ -40,7 +40,7 @@ export default function NewArticlePage() {
               <input
                 value={form.title}
                 onChange={e => setForm({...form, title: e.target.value})}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
                 required
               />
             </div>
@@ -50,7 +50,7 @@ export default function NewArticlePage() {
               <select
                 value={form.category}
                 onChange={e => setForm({...form, category: e.target.value})}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
               >
                 <option>Linux</option>
                 <option>Docker</option>
@@ -67,7 +67,7 @@ export default function NewArticlePage() {
                 value={form.tags}
                 onChange={e => setForm({...form, tags: e.target.value})}
                 placeholder="vlan, iptables, firewall"
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
               />
             </div>
 
@@ -77,7 +77,7 @@ export default function NewArticlePage() {
                 value={form.content}
                 onChange={e => setForm({...form, content: e.target.value})}
                 rows={20}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary font-mono focus:outline-none focus:border-accent resize-none"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary font-mono focus:outline-none focus:border-accent resize-none"
                 placeholder={tu('form.contentPh')}
                 required
               />
@@ -89,14 +89,14 @@ export default function NewArticlePage() {
           <button
             type="submit"
             disabled={loading}
-            className="px-4 py-2 bg-accent/10 border border-accent/30 text-accent text-sm rounded hover:bg-accent/20 transition-colors disabled:opacity-50"
+            className="px-4 py-2 bg-accent/10 border border-accent/30 text-accent text-body rounded hover:bg-accent/20 transition-colors disabled:opacity-50"
           >
             {loading ? tu('saving') : tu('form.saveArticle')}
           </button>
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-4 py-2 border border-border text-text-muted text-sm rounded hover:text-text-primary transition-colors"
+            className="px-4 py-2 border border-border text-text-muted text-xs rounded hover:text-text-primary transition-colors"
           >
             {tu('cancel')}
           </button>

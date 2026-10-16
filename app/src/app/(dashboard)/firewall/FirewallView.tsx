@@ -15,7 +15,7 @@ export default function FirewallView() {
   return (
     <div className="space-y-4">
       {err && (
-        <div className="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200 flex gap-2 items-start">
+        <div className="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-body text-amber-200 flex gap-2 items-start">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" />
           <span>{err}</span>
         </div>
@@ -40,7 +40,7 @@ function TabButton({ active, onClick, icon, children }: { active: boolean; onCli
   return (
     <button
       onClick={onClick}
-      className={`px-3 py-2 text-sm flex items-center gap-2 border-b-2 -mb-px transition-colors ${
+      className={`px-3 py-2 text-body flex items-center gap-2 border-b-2 -mb-px transition-colors ${
         active
           ? 'border-emerald-400 text-emerald-300'
           : 'border-transparent text-neutral-400 hover:text-neutral-200'
@@ -94,13 +94,13 @@ function LivePanel({ onError }: { onError: (e: string | null) => void }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-3 text-sm text-neutral-400">
+      <div className="flex items-center gap-3 text-body text-neutral-400">
         <Shield size={16} className="text-emerald-400" />
         <span>{tu('fw.liveNote')}</span>
         <button
           onClick={load}
           disabled={refreshing}
-          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-xs disabled:opacity-50"
+          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-body disabled:opacity-50"
         >
           <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
           Refresh
@@ -108,16 +108,16 @@ function LivePanel({ onError }: { onError: (e: string | null) => void }) {
       </div>
 
       {loading ? (
-        <div className="text-neutral-500 text-sm">{tu('loading')}</div>
+        <div className="text-neutral-500 text-body">{tu('loading')}</div>
       ) : sections.length === 0 ? (
-        <div className="text-neutral-500 text-sm">{tu('fw.liveEmpty')}</div>
+        <div className="text-neutral-500 text-body">{tu('fw.liveEmpty')}</div>
       ) : (
         sections.map((s) => (
           <details key={s.title} className="rounded border border-white/10 bg-white/[0.02]" open>
-            <summary className="cursor-pointer px-3 py-2 text-sm font-mono text-emerald-300 select-none">
-              {s.title} <span className="text-neutral-500 text-xs">({s.body.split('\n').length} lines)</span>
+            <summary className="cursor-pointer px-3 py-2 text-body font-mono text-emerald-300 select-none">
+              {s.title} <span className="text-neutral-500 text-body">({s.body.split('\n').length} lines)</span>
             </summary>
-            <pre className="px-3 pb-3 pt-1 overflow-x-auto text-[0.75rem] leading-relaxed text-neutral-300 font-mono whitespace-pre">
+            <pre className="px-3 pb-3 pt-1 overflow-x-auto text-body leading-relaxed text-neutral-300 font-mono whitespace-pre">
 {s.body}
             </pre>
           </details>
@@ -158,13 +158,13 @@ function ScriptsPanel({ onError }: { onError: (e: string | null) => void }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-3 text-sm text-neutral-400">
+      <div className="flex items-center gap-3 text-body text-neutral-400">
         <FileText size={16} className="text-sky-400" />
         <span>{tu('fw.scriptsNote')}</span>
         <button
           onClick={load}
           disabled={refreshing}
-          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-xs disabled:opacity-50"
+          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-body disabled:opacity-50"
         >
           <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
           Refresh
@@ -172,16 +172,16 @@ function ScriptsPanel({ onError }: { onError: (e: string | null) => void }) {
       </div>
 
       {loading ? (
-        <div className="text-neutral-500 text-sm">{tu('loading')}</div>
+        <div className="text-neutral-500 text-body">{tu('loading')}</div>
       ) : paths.length === 0 ? (
-        <div className="text-neutral-500 text-sm">{tu('empty')}</div>
+        <div className="text-neutral-500 text-body">{tu('empty')}</div>
       ) : (
         paths.map((p) => (
           <details key={p} className="rounded border border-white/10 bg-white/[0.02]">
-            <summary className="cursor-pointer px-3 py-2 text-sm font-mono text-sky-300 select-none flex items-center gap-2">
-              {p} <span className="text-neutral-500 text-xs">({files[p].split('\n').length} lines)</span>
+            <summary className="cursor-pointer px-3 py-2 text-body font-mono text-sky-300 select-none flex items-center gap-2">
+              {p} <span className="text-neutral-500 text-body">({files[p].split('\n').length} lines)</span>
             </summary>
-            <pre className="px-3 pb-3 pt-1 overflow-x-auto text-[0.75rem] leading-relaxed text-neutral-300 font-mono whitespace-pre">
+            <pre className="px-3 pb-3 pt-1 overflow-x-auto text-body leading-relaxed text-neutral-300 font-mono whitespace-pre">
 {files[p]}
             </pre>
           </details>
@@ -268,13 +268,13 @@ function BanlistPanel({ onError }: { onError: (e: string | null) => void }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-3 text-sm text-neutral-400">
+      <div className="flex items-center gap-3 text-body text-neutral-400">
         <ShieldAlert size={16} className="text-rose-400" />
         <span>{tu('fw.banNote')}</span>
         <button
           onClick={load}
           disabled={refreshing}
-          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-xs disabled:opacity-50"
+          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded bg-white/5 hover:bg-white/10 text-body disabled:opacity-50"
         >
           <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
           Refresh
@@ -286,13 +286,13 @@ function BanlistPanel({ onError }: { onError: (e: string | null) => void }) {
           value={newIp}
           onChange={(e) => setNewIp(e.target.value.trim())}
           placeholder={tu('fw.ipPh')}
-          className="flex-1 min-w-[200px] px-2 py-1 rounded bg-black/40 border border-white/10 text-sm font-mono focus:outline-none focus:border-emerald-500/50"
+          className="flex-1 min-w-[200px] px-2 py-1 rounded bg-black/40 border border-white/10 text-body font-mono focus:outline-none focus:border-emerald-500/50"
           onKeyDown={(e) => { if (e.key === 'Enter') add() }}
         />
         <button
           onClick={add}
           disabled={busy || !newIp}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-sm hover:bg-emerald-500/30 disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-body hover:bg-emerald-500/30 disabled:opacity-40"
         >
           <Plus size={14} />
           Ban
@@ -300,17 +300,17 @@ function BanlistPanel({ onError }: { onError: (e: string | null) => void }) {
       </div>
 
       {loading ? (
-        <div className="text-neutral-500 text-sm">{tu('loading')}</div>
+        <div className="text-neutral-500 text-body">{tu('loading')}</div>
       ) : ips.length === 0 ? (
-        <div className="text-neutral-500 text-sm">{tu('fw.banEmpty')}</div>
+        <div className="text-neutral-500 text-body">{tu('fw.banEmpty')}</div>
       ) : (
         <div className="rounded border border-white/10 overflow-hidden">
-          <div className="px-3 py-2 text-xs text-neutral-500 bg-white/[0.02] flex justify-between">
+          <div className="px-3 py-2 text-body text-neutral-500 bg-white/[0.02] flex justify-between">
             <span>{ips.length} entries</span>
           </div>
           <ul className="divide-y divide-white/5">
             {ips.map((ip) => (
-              <li key={ip} className="px-3 py-2 flex items-center gap-3 text-sm font-mono hover:bg-white/[0.02]">
+              <li key={ip} className="px-3 py-2 flex items-center gap-3 text-body font-mono hover:bg-white/[0.02]">
                 <span className="flex-1">{ip}</span>
                 <button
                   onClick={() => remove(ip)}

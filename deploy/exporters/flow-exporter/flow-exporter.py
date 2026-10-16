@@ -4,11 +4,11 @@
 Source: deploy/exporters/flow-exporter/flow-exporter.py -> /usr/local/bin/flow-exporter.py on the gateway,
 service flow-exporter.service. Every 15 s it reads `conntrack -L -o extended`, computes the byte increment of every
 connection (needs net.netfilter.nf_conntrack_acct=1) and folds them into flows (src, dst, dport, proto).
-Writes a textfile for node_exporter: /var/lib/node_exporter/textfile/homelab_flows.prom
+Writes a textfile for node_exporter: /var/lib/node_exporter/textfile/cmd_flow.prom
 
-  homelab_flow_bytes_total{src,dst,dport,proto,dir}   dir="out": src→dst, dir="in": reply dst→src
-  homelab_flow_connections{src,dst,dport,proto}       current number of connections
-  homelab_flow_exporter_up / _conntrack_entries / _flows
+  cmd_flow_bytes_total{src,dst,dport,proto,dir}   dir="out": src→dst, dir="in": reply dst→src
+  cmd_flow_connections{src,dst,dport,proto}       current number of connections
+  cmd_flow_exporter_up / _conntrack_entries / _flows
 
 To keep Prometheus small:
   * external addresses (not RFC1918) are folded into "internet" — who exactly is visible in Loki (gw_nginx);
@@ -23,7 +23,7 @@ import subprocess
 import tempfile
 import time
 
-OUT = "/var/lib/node_exporter/textfile/homelab_flows.prom"
+OUT = "/var/lib/node_exporter/textfile/cmd_flow.prom"
 INTERVAL = 15
 MAX_FLOWS = 400
 IDLE_SEC = 3600
@@ -89,17 +89,17 @@ def read_conntrack():
 
 def write(flows, counts, entries, ok):
     lines = [
-        "# HELP homelab_flow_bytes_total Bytes through the gateway per flow (dir=out src->dst, dir=in reply)",
-        "# TYPE homelab_flow_bytes_total counter",
+        "# HELP cmd_flow_bytes_total Bytes through the gateway per flow (dir=out src->dst, dir=in reply)",
+        "# TYPE cmd_flow_bytes_total counter",
     ]
     for (s, d, p, pr), st in flows.items():
         lab = f'src="{s}",dst="{d}",dport="{p}",proto="{pr}"'
-        lines.append(f'homelab_flow_bytes_total{{{lab},dir="out"}} {st["out"]}')
-        lines.append(f'homelab_flow_bytes_total{{{lab},dir="in"}} {st["in"]}')
-    lines += ["# TYPE homelab_flow_connections gauge"]
+        lines.append(f'cmd_flow_bytes_total{{{lab},dir="out"}} {st["out"]}')
+        lines.append(f'cmd_flow_bytes_total{{{lab},dir="in"}} {st["in"]}')
+    lines += ["# TYPE cmd_flow_connections gauge"]
     for (s, d, p, pr), n in counts.items():
-        lines.append(f'homelab_flow_connections{{src="{s}",dst="{d}",dport="{p}",proto="{pr}"}} {n}')
-    lines += [f"homelab_flow_exporter_up {1 if ok else 0}", f"homelab_flow_conntrack_entries {entries}", f"homelab_flow_flows {len(flows)}"]
+        lines.append(f'cmd_flow_connections{{src="{s}",dst="{d}",dport="{p}",proto="{pr}"}} {n}')
+    lines += [f"cmd_flow_exporter_up {1 if ok else 0}", f"cmd_flow_conntrack_entries {entries}", f"cmd_flow_flows {len(flows)}"]
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(OUT), suffix=".tmp")
     with os.fdopen(fd, "w") as f:

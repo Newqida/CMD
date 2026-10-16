@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { fetchKpiHistory, isKpiRange } from '@/lib/collect/kpiHistory'
 
-// /api/agg/kpi-history?range=30s|1m|5m|15m|1h|1d|7d — CPU, memory and root disk over time for the KPI tiles.
+// /api/agg/kpi-history?range=30s|1m|5m|15m|1h|1d|7d — host CPU and memory over time for the KPI tiles.
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {

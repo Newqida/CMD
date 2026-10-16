@@ -83,12 +83,12 @@ export default function EditForm({ article }: { article: Article }) {
       <div className="flex items-center gap-3">
         <a
           href={`/wiki/${article.id}`}
-          className="flex items-center gap-1.5 text-text-muted text-sm hover:text-text-primary transition-colors"
+          className="flex items-center gap-1.5 text-text-muted text-xs hover:text-text-primary transition-colors"
         >
           <ArrowLeft size={14} /> {article.title}
         </a>
         <span className="text-border">/</span>
-        <span className="text-text-primary text-sm">{tu('wiki.editCrumb')}</span>
+        <span className="text-text-primary text-body">{tu('wiki.editCrumb')}</span>
       </div>
 
       <form onSubmit={save} className="space-y-4">
@@ -100,7 +100,7 @@ export default function EditForm({ article }: { article: Article }) {
                 value={form.title}
                 onChange={e => setForm({ ...form, title: e.target.value })}
                 required
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
               />
             </div>
 
@@ -109,7 +109,7 @@ export default function EditForm({ article }: { article: Article }) {
               <select
                 value={form.category}
                 onChange={e => setForm({ ...form, category: e.target.value })}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
               >
                 {CATEGORIES.map(c => <option key={c}>{c}</option>)}
               </select>
@@ -120,7 +120,7 @@ export default function EditForm({ article }: { article: Article }) {
               <input
                 value={form.tags}
                 onChange={e => setForm({ ...form, tags: e.target.value })}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
               />
             </div>
 
@@ -130,7 +130,7 @@ export default function EditForm({ article }: { article: Article }) {
                 <button
                   type="button"
                   onClick={() => setPreview(v => !v)}
-                  className="text-[0.75rem] text-text-muted hover:text-accent flex items-center gap-1"
+                  className="text-xs text-text-muted hover:text-accent flex items-center gap-1"
                 >
                   <Eye size={11} /> {preview ? tu('form.editor') : tu('form.preview')}
                 </button>
@@ -145,7 +145,7 @@ export default function EditForm({ article }: { article: Article }) {
                   onChange={e => setForm({ ...form, content: e.target.value })}
                   rows={22}
                   required
-                  className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary font-mono focus:outline-none focus:border-accent resize-none"
+                  className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary font-mono focus:outline-none focus:border-accent resize-none"
                 />
               )}
             </div>
@@ -153,7 +153,7 @@ export default function EditForm({ article }: { article: Article }) {
         </div>
 
         {error && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded px-4 py-2">
+          <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-body rounded px-4 py-2">
             {error}
           </div>
         )}
@@ -162,14 +162,14 @@ export default function EditForm({ article }: { article: Article }) {
           <button
             type="submit"
             disabled={saving || !dirty}
-            className="px-4 py-2 bg-accent/10 border border-accent/30 text-accent text-sm rounded hover:bg-accent/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-4 py-2 bg-accent/10 border border-accent/30 text-accent text-body rounded hover:bg-accent/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
           >
             <Save size={13} /> {saving ? tu('saving') : tu('save')}
           </button>
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-4 py-2 border border-border text-text-muted text-sm rounded hover:text-text-primary transition-colors"
+            className="px-4 py-2 border border-border text-text-muted text-xs rounded hover:text-text-primary transition-colors"
           >
             {tu('cancel')}
           </button>
@@ -178,7 +178,7 @@ export default function EditForm({ article }: { article: Article }) {
             type="button"
             onClick={del}
             disabled={deleting}
-            className="px-4 py-2 border border-red-500/30 text-red-400 text-sm rounded hover:bg-red-500/10 transition-colors disabled:opacity-40 flex items-center gap-2"
+            className="px-4 py-2 border border-red-500/30 text-red-400 text-body rounded hover:bg-red-500/10 transition-colors disabled:opacity-40 flex items-center gap-2"
           >
             <Trash2 size={13} /> {deleting ? tu('deleting') : tu('delete')}
           </button>

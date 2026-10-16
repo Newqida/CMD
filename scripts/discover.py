@@ -121,7 +121,7 @@ else:
                        if re.match(r'^(eno|enp|ens|eth|em)[0-9a-z]+$', r['metric'].get('device', '')) and '.' not in r['metric']['device']},
                       key=lambda d: [int(x) if x.isdigit() else x for x in re.split(r'(\d+)', d)])
         encs = {}
-        for r in q(f'count by (enclosure) (homelab_enclosure_bay{{instance="{inst}"}})'): encs[r['metric']['enclosure']] = int(float(r['value'][1]))
+        for r in q(f'count by (enclosure) (cmd_hw_enclosure_bay{{instance="{inst}"}})'): encs[r['metric']['enclosure']] = int(float(r['value'][1]))
         srv_enc = next((k for k, v in encs.items() if v < 12), None)
         ipmi = q('ipmi_up')
         entry = {'device': 'server', 'template': tpl, 'title': (f"{vendor} {model}".strip() or node),
@@ -142,7 +142,7 @@ else:
     else:
         missing.append("the server's node_exporter was not found in Prometheus — the hardware diagram will be empty")
 
-    for r in q('count by (switch) (homelab_switch_port_up)'):
+    for r in q('count by (switch) (cmd_switch_port_up)'):
         name, n = r['metric'].get('switch', 'switch'), int(float(r['value'][1]))
         st = next((t['id'] for t in templates.values() if t['kind'] == 'switch' and t['ports']['count'] + len([p for p in t['uplinks']['ports'] if p > t['ports']['count']]) == n), None) \
             or ('generic-switch-48' if n > 26 else 'generic-switch-24')

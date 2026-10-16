@@ -29,13 +29,13 @@ export default async function ArticlePage({ params }: { params: { id: string } }
       <div className="flex items-center gap-3">
         <a
           href="/wiki"
-          className="flex items-center gap-1.5 text-text-muted text-sm hover:text-text-primary transition-colors"
+          className="flex items-center gap-1.5 text-text-muted text-xs hover:text-text-primary transition-colors"
         >
           <ArrowLeft size={14} />
           Wiki
         </a>
         <span className="text-border">/</span>
-        <span className="text-text-muted text-sm truncate">{article.title}</span>
+        <span className="text-text-muted text-xs truncate">{article.title}</span>
       </div>
 
       <div className="bg-surface border border-border rounded overflow-hidden">
@@ -49,7 +49,7 @@ export default async function ArticlePage({ params }: { params: { id: string } }
               >
                 <Edit3 size={11} /> {tu('edit')}
               </a>
-              <span className={`text-xs px-2 py-0.5 rounded border ${categoryColors[article.category] ?? 'text-text-muted border-border'}`}>
+              <span className={`text-body px-2 py-0.5 rounded border ${categoryColors[article.category] ?? 'text-text-muted border-border'}`}>
                 {article.category}
               </span>
             </div>

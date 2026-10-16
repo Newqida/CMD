@@ -40,7 +40,7 @@ export default function SettingsTabs({ current, isAdmin }: Props) {
             <Link
               key={id}
               href={HREF_BY_TAB[id]}
-              className={`flex items-center gap-2 px-4 py-2 text-sm border-b-2 transition-colors ${
+              className={`flex items-center gap-2 px-4 py-2 text-body border-b-2 transition-colors ${
                 active
                   ? 'border-accent text-accent'
                   : 'border-transparent text-text-muted hover:text-text-primary hover:border-border'

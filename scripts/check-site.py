@@ -120,7 +120,7 @@ else:
             me = r.get('metrics') or {}
             if templates.get(r.get('template')) == 'server' and not me.get('instance'): err(f"rack {r.get('device')}: metrics.instance is not set — the instance label of the server's node_exporter (see up{{job=~\".*node.*\"}} in Prometheus)")
             if me.get('instance') and not q(f'node_uname_info{{instance="{me["instance"]}"}}'): err(f"rack {r.get('device')}: no node_exporter with instance=\"{me['instance']}\"")
-            if me.get('enclosure') and mods.get('enclosure', True) and not q(f'homelab_enclosure_bay{{enclosure="{me["enclosure"]}"}}'): err(f"rack {r.get('device')}: no bays with enclosure=\"{me['enclosure']}\"")
+            if me.get('enclosure') and mods.get('enclosure', True) and not q(f'cmd_hw_enclosure_bay{{enclosure="{me["enclosure"]}"}}'): err(f"rack {r.get('device')}: no bays with enclosure=\"{me['enclosure']}\"")
             if r.get('pool') and not q(f'node_zfs_zpool_state{{zpool="{r["pool"]}"}}'): warn(f"rack {r.get('device')}: pool \"{r['pool']}\" not found in the metrics")
     except Exception as e: err(f"Prometheus unavailable ({prom}): {str(e)[:120]}")
 for name, key in (('Loki', 'loki'), ('Alertmanager', 'alertmanager')):

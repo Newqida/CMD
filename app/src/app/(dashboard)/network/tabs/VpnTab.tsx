@@ -44,15 +44,15 @@ export default function VpnTab({ zerotier }: { zerotier: Zerotier }) {
           <h2 className="lg-heading text-2xl md:text-3xl text-neutral-100 mb-1">
             <span className="text-page-accent">ZeroTier</span>
           </h2>
-          <p className="text-sm text-text-muted">
+          <p className="text-xs text-text-muted">
             Managed mesh · {zerotier.role ?? 'VPN overlay'} · {zerotier.network}
           </p>
         </div>
         <div className="glass-card px-4 py-2 rounded-xl flex items-center gap-3">
           <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: 'var(--lg-tertiary)', boxShadow: '0 0 6px var(--lg-tertiary-glow)' }} />
-          <span className="lg-mono text-[0.75rem]" style={{ color: 'var(--lg-tertiary)' }}>{t('active')}</span>
+          <span className="lg-mono text-body" style={{ color: 'var(--lg-tertiary)' }}>{t('active')}</span>
           <span className="w-px h-4 bg-white/10" />
-          <span className="lg-mono text-[0.75rem] text-text-muted">
+          <span className="lg-mono text-xs text-text-muted">
             Peers: <span className="text-page-accent">{authorized}</span>/{total}
           </span>
         </div>
@@ -81,7 +81,7 @@ export default function VpnTab({ zerotier }: { zerotier: Zerotier }) {
 
           {/* Peers grid */}
           <div className="relative z-10 mt-6 space-y-2">
-            <div className="lg-mono text-[0.6875rem] mb-1">Peer Nodes · {authorized} authorized</div>
+            <div className="lg-mono text-body mb-1">Peer Nodes · {authorized} authorized</div>
             {KNOWN_MEMBERS.map(m => (
               <div key={m.addr} className="glass-row rounded-lg px-3 py-2.5 flex items-center gap-3">
                 <span
@@ -90,17 +90,17 @@ export default function VpnTab({ zerotier }: { zerotier: Zerotier }) {
                   }`}
                 />
                 <div className="min-w-0 flex-1">
-                  <div className="text-sm text-neutral-100 truncate flex items-center gap-2">
+                  <div className="text-body text-neutral-100 truncate flex items-center gap-2">
                     {m.name}
-                    <span className="lg-mono text-[0.6875rem] text-text-muted" style={{ textTransform: 'none' }}>
+                    <span className="lg-mono text-xs text-text-muted" style={{ textTransform: 'none' }}>
                       {m.addr}
                     </span>
                   </div>
-                  <div className="lg-mono text-[0.6875rem] text-text-muted mt-0.5" style={{ textTransform: 'none' }}>
+                  <div className="lg-mono text-xs text-text-muted mt-0.5" style={{ textTransform: 'none' }}>
                     {m.role} · {m.os} {m.arch !== '?' ? m.arch : ''}
                   </div>
                 </div>
-                <div className="lg-mono text-[0.75rem] text-page-accent tabular-nums shrink-0" style={{ textTransform: 'none' }}>
+                <div className="lg-mono text-body text-page-accent tabular-nums shrink-0" style={{ textTransform: 'none' }}>
                   {m.ip}
                 </div>
               </div>
@@ -149,7 +149,7 @@ export default function VpnTab({ zerotier }: { zerotier: Zerotier }) {
             <h3 className="lg-heading text-base text-neutral-100 mb-3 flex items-center gap-2">
               <ShieldCheck size={14} className="text-page-accent" /> Reachability
             </h3>
-            <div className="space-y-2 text-sm">
+            <div className="space-y-2 text-body">
               <ReachRow label={tu('vpn.ztIface')} ok />
               <ReachRow label={tu('vpn.route')} ok />
               <ReachRow label={tu('vpn.liveApi')} ok={false} note={tu('vpn.noToken')} />
@@ -171,8 +171,8 @@ function StatChip({ label, value, mono, onCopy, copied }: {
   const t = useTranslations('network.vpn')
   return (
     <div className="px-3 py-1.5 rounded-full bg-black/30 border border-white/10 flex items-center gap-2">
-      <span className="lg-mono text-[0.6875rem]">{label}</span>
-      <span className={`text-xs text-neutral-200 ${mono ? 'lg-mono' : ''}`} style={mono ? { textTransform: 'none' } : {}}>
+      <span className="lg-mono text-body">{label}</span>
+      <span className={`text-body text-neutral-200 ${mono ? 'lg-mono' : ''}`} style={mono ? { textTransform: 'none' } : {}}>
         {value}
       </span>
       {onCopy && (
@@ -189,8 +189,8 @@ function SecurityRow({ icon, title, sub }: { icon: React.ReactNode; title: strin
     <div className="flex items-start gap-3">
       <div className="mt-0.5 shrink-0">{icon}</div>
       <div className="min-w-0">
-        <p className="text-sm text-neutral-100">{title}</p>
-        <p className="text-[0.75rem] text-text-muted mt-0.5">{sub}</p>
+        <p className="text-body text-neutral-100">{title}</p>
+        <p className="text-xs text-text-muted mt-0.5">{sub}</p>
       </div>
     </div>
   )
@@ -198,14 +198,14 @@ function SecurityRow({ icon, title, sub }: { icon: React.ReactNode; title: strin
 
 function ReachRow({ label, ok, note }: { label: string; ok: boolean; note?: string }) {
   return (
-    <div className="flex items-center gap-2 text-xs">
+    <div className="flex items-center gap-2 text-body">
       <span
         className={`w-1.5 h-1.5 rounded-full shrink-0 ${ok ? 'status-dot-up' : 'status-dot-idle'}`}
       />
-      <span className="text-text-muted flex-1 truncate">{label}</span>
+      <span className="text-text-muted flex-1 truncate text-xs">{label}</span>
       {ok
-        ? <span className="lg-mono text-[0.6875rem] text-page-accent">OK</span>
-        : <span className="lg-mono text-[0.6875rem] text-text-muted">{note ?? 'n/a'}</span>}
+        ? <span className="lg-mono text-body text-page-accent">OK</span>
+        : <span className="lg-mono text-xs text-text-muted">{note ?? 'n/a'}</span>}
     </div>
   )
 }

@@ -92,11 +92,11 @@ export default function AnsiblePlaybooks() {
     setRunning(null)
   }
 
-  if (loading) return <div className="text-text-muted text-sm">{tu('scr.loadingPb')}</div>
+  if (loading) return <div className="text-text-muted text-xs">{tu('scr.loadingPb')}</div>
 
   if (err) {
     return (
-      <div className="bg-surface border border-yellow-400/40 rounded-xl p-4 flex items-center gap-2 text-xs text-yellow-400">
+      <div className="bg-surface border border-yellow-400/40 rounded-xl p-4 flex items-center gap-2 text-body text-yellow-400">
         <AlertTriangle size={14} /> {err}
       </div>
     )
@@ -106,7 +106,7 @@ export default function AnsiblePlaybooks() {
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <Workflow size={14} className="text-accent" />
-        <span className="text-text-primary font-semibold text-sm">{tu('scr.playbooks')}</span>
+        <span className="text-text-primary text-sm font-medium uppercase tracking-wide">{tu('scr.playbooks')}</span>
         <span className="text-text-muted text-xs">{playbooks.length}</span>
         <button
           type="button"
@@ -121,9 +121,9 @@ export default function AnsiblePlaybooks() {
         {playbooks.map(p => (
           <div key={p.name} className="bg-surface border border-border rounded p-4 space-y-2">
             <div className="flex items-center gap-2">
-              <Workflow size={12} className="text-text-muted shrink-0" />
-              <span className="text-text-primary text-sm font-medium flex-1 truncate" title={p.title}>{p.title}</span>
-              <span className="text-text-muted text-[0.6875rem] font-mono">{p.name}.yml</span>
+              <Workflow size={12} className="text-text-muted shrink-0 text-xs" />
+              <span className="text-text-primary text-body flex-1 truncate" title={p.title}>{p.title}</span>
+              <span className="text-text-muted text-xs font-mono">{p.name}.yml</span>
             </div>
             {p.description && (
               <p className="text-text-muted text-xs">{p.description}</p>
@@ -133,7 +133,7 @@ export default function AnsiblePlaybooks() {
                 <button
                   type="button"
                   onClick={cancel}
-                  className="text-xs px-3 py-1.5 rounded border border-red-400/40 bg-red-400/10 text-red-400 hover:bg-red-400/20 transition-colors flex items-center gap-1"
+                  className="text-body px-3 py-1.5 rounded border border-red-400/40 bg-red-400/10 text-red-400 hover:bg-red-400/20 transition-colors flex items-center gap-1"
                 >
                   <StopCircle size={11} /> {tu('scr.cancel')}
                 </button>
@@ -142,7 +142,7 @@ export default function AnsiblePlaybooks() {
                   type="button"
                   onClick={() => run(p.name)}
                   disabled={running !== null}
-                  className="text-xs px-3 py-1.5 rounded border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-30 transition-colors flex items-center gap-1"
+                  className="text-body px-3 py-1.5 rounded border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-30 transition-colors flex items-center gap-1"
                 >
                   <PlayCircle size={11} /> {tu('scr.runLc')}
                 </button>
@@ -155,12 +155,12 @@ export default function AnsiblePlaybooks() {
       {lines.length > 0 && (
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="text-text-primary text-sm font-medium">{tu('output')}</span>
+            <span className="text-text-primary text-body">{tu('output')}</span>
             {running && <Loader2 size={11} className="text-accent animate-spin" />}
           </div>
           <div
             ref={logRef}
-            className="bg-black/50 border border-border rounded p-3 text-[0.75rem] font-mono whitespace-pre-wrap overflow-auto max-h-[500px]"
+            className="bg-black/50 border border-border rounded p-3 text-body font-mono whitespace-pre-wrap overflow-auto max-h-[500px]"
           >
             {lines.map((l, i) => (
               <div

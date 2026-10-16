@@ -24,7 +24,7 @@ cd command-center
 ```
 
 The wizard asks for the Proxmox address and token and the Prometheus address (optional), detects the server, shelf, switches and available modules,
-writes the configuration and starts the containers. Details — [INSTALL.md](INSTALL.md).
+writes the configuration and starts the containers. Details — [INSTALL.md](INSTALL.md); naming and configuration rules — [CONVENTIONS.md](CONVENTIONS.md).
 
 Three levels — useful from the first minute, the rest is added following the hints on the **Site** page:
 

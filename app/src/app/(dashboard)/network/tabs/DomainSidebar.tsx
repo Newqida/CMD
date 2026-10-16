@@ -103,7 +103,7 @@ export default function DomainSidebar({ totalRecords }: Props) {
 
   if (err) {
     return (
-      <div className="glass-card rounded-xl p-4 flex gap-2 text-xs text-amber-200/80">
+      <div className="glass-card rounded-xl p-4 flex gap-2 text-body text-amber-200/80">
         <AlertTriangle size={14} className="mt-0.5 shrink-0" /> {err}
       </div>
     )
@@ -121,7 +121,7 @@ export default function DomainSidebar({ totalRecords }: Props) {
       <div className="glass-card rounded-xl p-5">
         <div className="flex items-center gap-2 mb-3">
           <HeartPulse size={14} className="text-page-accent" />
-          <span className="lg-mono text-[0.6875rem]">{t('healthStatus')}</span>
+          <span className="lg-mono text-sm font-medium uppercase tracking-wide">{t('healthStatus')}</span>
         </div>
         <div className="text-3xl lg-heading text-page-accent font-medium tabular-nums">
           {totals ? `${(totals.cacheHitRatio * 100).toFixed(2)}%` : '—'}
@@ -141,7 +141,7 @@ export default function DomainSidebar({ totalRecords }: Props) {
             />
           ))}
         </div>
-        <div className="text-[0.6875rem] text-text-muted mt-2 flex justify-between">
+        <div className="text-xs text-text-muted mt-2 flex justify-between">
           <span>cache hit · 7d</span>
           <span className="tabular-nums text-page-accent">{fmtNumber(totals?.cachedRequests ?? 0)}</span>
         </div>
@@ -151,12 +151,12 @@ export default function DomainSidebar({ totalRecords }: Props) {
       <div className="glass-card rounded-xl p-5">
         <div className="flex items-center gap-2 mb-3">
           <ListChecks size={14} className="text-page-accent" />
-          <span className="lg-mono text-[0.6875rem]">{t('totalRecords')}</span>
+          <span className="lg-mono text-sm font-medium uppercase tracking-wide">{t('totalRecords')}</span>
         </div>
         <div className="text-3xl lg-heading text-neutral-100 font-medium tabular-nums">
           {totalRecords.toLocaleString('en-US')}
         </div>
-        <div className="text-[0.6875rem] text-text-muted mt-2 flex items-center gap-1">
+        <div className="text-xs text-text-muted mt-2 flex items-center gap-1">
           <TrendingUp size={11} className="text-page-accent" />
           <span>{t('dnsRecordsInZone')}</span>
         </div>
@@ -166,7 +166,7 @@ export default function DomainSidebar({ totalRecords }: Props) {
       <div className="glass-card rounded-xl p-5">
         <div className="flex items-center gap-2 mb-3">
           <TrendingUp size={14} className="text-page-accent" />
-          <span className="lg-mono text-[0.6875rem]">{t('traffic7d')}</span>
+          <span className="lg-mono text-sm font-medium uppercase tracking-wide">{t('traffic7d')}</span>
         </div>
         <div className="flex items-end gap-1 h-20">
           {days.map(d => (
@@ -180,11 +180,11 @@ export default function DomainSidebar({ totalRecords }: Props) {
                 }}
                 title={`${d.date}: ${fmtNumber(d.requests)} req · ${fmtBytes(d.bytes)}`}
               />
-              <span className="text-[0.6875rem] text-text-muted lg-mono">{d.date.slice(-2)}</span>
+              <span className="text-xs text-text-muted lg-mono">{d.date.slice(-2)}</span>
             </div>
           ))}
         </div>
-        <div className="text-[0.6875rem] text-text-muted mt-2 flex justify-between">
+        <div className="text-xs text-text-muted mt-2 flex justify-between">
           <span>{fmtNumber(totals?.requests ?? 0)} req</span>
           <span className="text-page-accent">{fmtBytes(totals?.bytes ?? 0)}</span>
         </div>
@@ -195,13 +195,13 @@ export default function DomainSidebar({ totalRecords }: Props) {
         <div className="glass-card rounded-xl p-5">
           <div className="flex items-center gap-2 mb-3">
             <Globe size={14} className="text-page-accent" />
-            <span className="lg-mono text-[0.6875rem]">{t('topCountries23h')}</span>
+            <span className="lg-mono text-sm font-medium uppercase tracking-wide">{t('topCountries23h')}</span>
           </div>
           <div className="space-y-1.5">
             {topCountries.map(cc => (
-              <div key={cc.country} className="flex items-center gap-2 text-xs">
+              <div key={cc.country} className="flex items-center gap-2 text-body">
                 <span className="text-base leading-none w-5 text-center" aria-hidden>{countryFlag(cc.country)}</span>
-                <span className="text-neutral-300 flex-1 truncate lg-mono text-[0.6875rem]">
+                <span className="text-neutral-300 flex-1 truncate lg-mono text-body">
                   {COUNTRY_NAMES[cc.country] ?? cc.country}
                 </span>
                 <div className="w-16 h-1 bg-white/5 rounded-full overflow-hidden">
@@ -213,7 +213,7 @@ export default function DomainSidebar({ totalRecords }: Props) {
                     }}
                   />
                 </div>
-                <span className="lg-mono text-[0.6875rem] text-neutral-400 tabular-nums w-10 text-right">
+                <span className="lg-mono text-body text-neutral-400 tabular-nums w-10 text-right">
                   {fmtNumber(cc.requests)}
                 </span>
               </div>

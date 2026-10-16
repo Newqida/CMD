@@ -21,6 +21,9 @@ import type { NetLinksSnapshot } from '@/lib/collect/collectors/network'
 const MONO = { fontFamily: 'JetBrains Mono, monospace' }
 const VLAN_COLOR: Record<string, string> = { '10': 'var(--chart-2)', '20': 'var(--chart-4)', '30': 'var(--chart-3)', '40': 'rgb(var(--c-ok))', '99': 'rgb(var(--c-bad))' }
 // zone colour: LAN — accent, VLANs — chart colours by number
+// load colour of a network's rate: up to 1 MB/s — green, up to 50 MB/s — yellow, above — red
+// (the zone colour itself only marks which network it is — the square next to the name)
+const loadColor = (bps: number) => `rgb(var(${bps < 1000 * 1024 ? '--c-ok' : bps < 50_000 * 1024 ? '--c-warn' : '--c-bad'}))`
 const zoneColor = (zone: string) => zone === 'lan' ? 'rgb(var(--accent))' : /^vlan(\d+)$/.test(zone) ? `var(--chart-${(Number(zone.slice(4)) % 8) + 1})` : 'rgb(var(--text-muted))'
 
 export function fmtRate(bps: number): string {
@@ -72,7 +75,7 @@ function FlowDiagram({ data, t }: { data: FlowsSnapshot; t: T }) {
     return { srcIds, dstIds, H, y, max }
   }, [flows])
 
-  if (flows.length === 0) return <div className="text-xs text-neutral-500 py-10 text-center">{t('noFlows')}</div>
+  if (flows.length === 0) return <div className="text-body text-neutral-500 py-10 text-center">{t('noFlows')}</div>
   const { srcIds, dstIds, H, y, max } = layout
   const X1 = 30, X2 = 70 // % of width: left and right edge of the ribbons
 
@@ -107,10 +110,10 @@ function FlowDiagram({ data, t }: { data: FlowsSnapshot; t: T }) {
           <div key={id} className="absolute flex items-center justify-end gap-2 pr-2 transition-opacity duration-200"
             style={{ left: 0, width: `${X1}%`, top: y(i, srcIds.length), transform: 'translateY(-50%)', opacity: lit ? 1 : 0.3 }}>
             <div className="text-right min-w-0">
-              <div className="text-xs text-neutral-100 truncate">
+              <div className="text-body text-neutral-100 truncate">
                 {e?.vmid ? <a href={`/infrastructure/${e.vmid}`} className="hover:underline">{nameOf(e, id, t)}</a> : nameOf(e, id, t)}
               </div>
-              <div className="text-[0.6875rem] text-neutral-500 tabular-nums" style={MONO}>{e?.kind === 'internet' ? '' : `${id} · `}{fmtRate(total)}</div>
+              <div className="text-body text-neutral-500 tabular-nums" style={MONO}>{e?.kind === 'internet' ? '' : `${id} · `}{fmtRate(total)}</div>
             </div>
             <span className="h-3 w-3 rounded-full shrink-0" style={{ background: colorOf(e), boxShadow: `0 0 8px ${colorOf(e)}` }} />
           </div>
@@ -126,17 +129,17 @@ function FlowDiagram({ data, t }: { data: FlowsSnapshot; t: T }) {
             style={{ left: `${X2}%`, width: `${100 - X2}%`, top: y(i, dstIds.length), transform: 'translateY(-50%)', opacity: lit ? 1 : 0.3 }}>
             <span className="h-3 w-3 rounded-sm shrink-0" style={{ background: colorOf(e), boxShadow: `0 0 8px ${colorOf(e)}` }} />
             <div className="min-w-0">
-              <div className="text-xs text-neutral-100 truncate">
+              <div className="text-body text-neutral-100 truncate">
                 {e?.vmid ? <a href={`/infrastructure/${e.vmid}`} className="hover:underline">{nameOf(e, id, t)}</a> : nameOf(e, id, t)}
               </div>
-              <div className="text-[0.6875rem] tabular-nums truncate" style={{ ...MONO, color: 'var(--lg-primary-dim)' }}>{portText({ dport, proto })}</div>
+              <div className="text-body tabular-nums truncate" style={{ ...MONO, color: 'var(--lg-primary-dim)' }}>{portText({ dport, proto })}</div>
             </div>
           </div>
         )
       })}
 
       {hot !== null && flows[hot] && (
-        <div className="absolute left-1/2 -translate-x-1/2 top-1 glass-card rounded-lg px-3 py-1.5 text-[0.75rem] pointer-events-none whitespace-nowrap" style={MONO}>
+        <div className="absolute left-1/2 -translate-x-1/2 top-1 glass-card rounded-lg px-3 py-1.5 text-body pointer-events-none whitespace-nowrap" style={MONO}>
           <span className="text-neutral-100">{nameOf(data.endpoints[flows[hot].src], flows[hot].src, t)}</span>
           <span className="text-neutral-500"> → </span>
           <span className="text-neutral-100">{nameOf(data.endpoints[flows[hot].dst], flows[hot].dst, t)}</span>
@@ -157,7 +160,7 @@ function FlowDiagram({ data, t }: { data: FlowsSnapshot; t: T }) {
 function Kpi({ label, value, tone }: { label: string; value: string; tone?: string }) {
   return (
     <div className="rounded-xl px-4 py-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
-      <div className="lg-mono text-[0.6875rem]">{label}</div>
+      <div className="lg-mono text-body">{label}</div>
       <div className="text-2xl mt-1 tabular-nums" style={{ ...MONO, color: tone ?? 'var(--lg-primary-dim)' }}>{value}</div>
     </div>
   )
@@ -196,10 +199,10 @@ export default function FlowsTab() {
       {mod('flows') && <section className="glass-card rounded-2xl p-5">
         <div className="flex items-center gap-3 mb-2">
           <Waypoints size={15} style={{ color: 'var(--lg-primary-dim)' }} />
-          <h3 className="text-sm font-medium text-neutral-100">{t('diagramTitle')}</h3>
+          <h3 className="text-neutral-100 text-sm font-medium uppercase tracking-wide">{t('diagramTitle')}</h3>
           <span className="ml-auto"><DataStatus status={status} compact /></span>
         </div>
-        {!data ? <div className="text-xs text-neutral-500 py-10 text-center">{t('loading')}</div> : <ScaleToFit width={980} minScale={0.55}><FlowDiagram data={data} t={t} /></ScaleToFit>}
+        {!data ? <div className="text-body text-neutral-500 py-10 text-center">{t('loading')}</div> : <ScaleToFit width={980} minScale={0.55}><FlowDiagram data={data} t={t} /></ScaleToFit>}
       </section>}
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
@@ -207,13 +210,13 @@ export default function FlowsTab() {
         {mod('flows') && <section className="glass-card rounded-2xl p-5 xl:col-span-2">
           <div className="flex items-center gap-3 mb-3">
             <Activity size={15} style={{ color: 'var(--lg-primary-dim)' }} />
-            <h3 className="text-sm font-medium text-neutral-100">{t('tableTitle')}</h3>
+            <h3 className="text-neutral-100 text-sm font-medium uppercase tracking-wide">{t('tableTitle')}</h3>
           </div>
-          {!data ? <div className="text-xs text-neutral-500 py-6 text-center">{t('loading')}</div> : (
+          {!data ? <div className="text-body text-neutral-500 py-6 text-center">{t('loading')}</div> : (
             <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
               <table className="w-full text-xs">
                 <thead className="sticky top-0" style={{ background: 'rgba(22,27,34,0.95)' }}>
-                  <tr className="lg-mono text-[0.6875rem] text-left">
+                  <tr className="lg-mono text-xs text-left">
                     <th className="font-normal pb-2 pr-2">{t('from')}</th>
                     <th className="font-normal pb-2 px-1" />
                     <th className="font-normal pb-2 px-2">{t('to')}</th>
@@ -252,26 +255,28 @@ export default function FlowsTab() {
 
         {/* 3. per gateway network */}
         {mod('gateway') && <section className="glass-card rounded-2xl p-5">
-          <h3 className="text-sm font-medium text-neutral-100 mb-3">{t('zonesTitle')}</h3>
-          {zones.length === 0 ? <div className="text-xs text-neutral-500">{t('loading')}</div> : (
+          <h3 className="text-neutral-100 mb-3 text-sm font-medium uppercase tracking-wide">{t('zonesTitle')}</h3>
+          {zones.length === 0 ? <div className="text-body text-neutral-500">{t('loading')}</div> : (
             <div className="space-y-3">
               {zones.map(z => {
                 const c = zoneColor(z.zone)
                 const w = (v: number) => `${Math.min(100, (v / zoneMax) * 100)}%`
                 return (
                   <div key={z.zone}>
-                    <div className="flex items-baseline gap-2 text-xs">
+                    <div className="flex items-baseline gap-2 text-body">
                       <span className="h-2 w-2 rounded-sm" style={{ background: c }} />
                       <span className="text-neutral-100">{zoneLabel(z.zone)}</span>
                       <span className="text-neutral-600" style={MONO}>{z.device}</span>
-                      <span className="ml-auto tabular-nums" style={{ ...MONO, color: c }}>↓{fmtRate(z.rxBps)} ↑{fmtRate(z.txBps)}</span>
+                      <span className="ml-auto tabular-nums" style={MONO}>
+                        <span style={{ color: loadColor(z.rxBps) }}>↓{fmtRate(z.rxBps)}</span> <span style={{ color: loadColor(z.txBps) }}>↑{fmtRate(z.txBps)}</span>
+                      </span>
                     </div>
                     <div className="mt-1 space-y-[3px]">
                       <div className="h-[4px] rounded-full overflow-hidden" style={{ background: 'rgb(var(--hover) / 0.05)' }}>
-                        <div className="h-full rounded-full transition-all duration-1000 ease-out" style={{ width: w(z.rxBps), backgroundColor: c }} />
+                        <div className="h-full rounded-full transition-all duration-1000 ease-out" style={{ width: w(z.rxBps), backgroundColor: loadColor(z.rxBps) }} />
                       </div>
                       <div className="h-[4px] rounded-full overflow-hidden" style={{ background: 'rgb(var(--hover) / 0.05)' }}>
-                        <div className="h-full rounded-full transition-all duration-1000 ease-out" style={{ width: w(z.txBps), backgroundColor: c, opacity: 0.55 }} />
+                        <div className="h-full rounded-full transition-all duration-1000 ease-out" style={{ width: w(z.txBps), backgroundColor: loadColor(z.txBps), opacity: 0.55 }} />
                       </div>
                     </div>
                   </div>

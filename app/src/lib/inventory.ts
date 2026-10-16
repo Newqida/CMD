@@ -44,7 +44,6 @@ export interface AlertmanagerInventory {
 export interface ExternalInventory {
   cloudflare: { domain: string; role?: string }
   zerotier:   { network: string; role?: string; members?: { addr: string; name: string; ip: string; os?: string; arch?: string; role?: string; auth?: boolean }[] }
-  idrac:      { ip: string; role?: string }
 }
 
 export interface PowerInventory {
@@ -131,6 +130,8 @@ export interface Inventory {
   /** devices on the hardware diagram and their templates (lib/devices.ts) */
   rack:         RackEntry[]
   loki:         { url: string }
+  /** electricity price for the power cost estimate; no price — only kWh are shown */
+  electricity?: { price?: number; currency?: string }
   /** custom Dashboard tiles: PromQL query → number (edited in the site editor) */
   customTiles?: CustomTile[]
   /** Grafana: the address for "details" links; empty — no links */
@@ -161,7 +162,6 @@ const DEFAULT_INVENTORY: Inventory = {
   external: {
     cloudflare: { domain: '' },
     zerotier:   { network: '' },
-    idrac:      { ip: '' },
   },
   power: { blockedVmids: [] },
   nodes: [],
@@ -256,15 +256,20 @@ export function hostInstance(inv: Inventory = loadInventory()): string {
   return process.env.HOST_TEMPS_HOST || inv.host.prometheusInstance || inv.rack.find((r) => r.metrics?.instance)?.metrics?.instance || ''
 }
 
-/** node_exporter instance label of the gateway CT/VM (from inventory.json → nodes[].instance). */
-export function gatewayInstance(inv: Inventory = loadInventory()): string {
-  return inv.nodes.find((n) => n.vmid === inv.gateway.vmid)?.instance ?? ''
+/** Scrape address host → node_exporter instance label; filled by the targets collector from Prometheus. */
+const IP_G = globalThis as unknown as { __cmdNodeInstanceByIp?: Map<string, string> }
+export function setNodeInstances(byIp: Map<string, string>): void { IP_G.__cmdNodeInstanceByIp = byIp }
+
+/** node_exporter instance label of a CT/VM: nodes[].instance from inventory.json (scripts/audit.sh),
+ *  otherwise — the Prometheus target scraped at the machine's IP (works before audit.sh is re-run). */
+export function nodeInstance(vmid: number, inv: Inventory = loadInventory()): string {
+  const n = inv.nodes.find((x) => x.vmid === vmid)
+  return n?.instance || (n?.ip ? IP_G.__cmdNodeInstanceByIp?.get(n.ip) : undefined) || ''
 }
 
-/** Selector of the main ZFS pool for PromQL: the one set in rack[].pool or "any except the system pool". */
-export function poolSelector(inv: Inventory = loadInventory()): string {
-  const pool = inv.rack.find((r) => r.pool)?.pool
-  return pool ? `zpool="${pool}"` : 'zpool!="rpool"'
+/** node_exporter instance label of the gateway CT/VM. */
+export function gatewayInstance(inv: Inventory = loadInventory()): string {
+  return nodeInstance(inv.gateway.vmid, inv)
 }
 
 /** the ip belongs to the cidr network (IPv4). */
@@ -303,7 +308,6 @@ export function loadInventory(): Inventory {
         external: {
           cloudflare: { ...DEFAULT_INVENTORY.external.cloudflare, ...(parsed.external?.cloudflare ?? {}) },
           zerotier:   { ...DEFAULT_INVENTORY.external.zerotier,   ...(parsed.external?.zerotier   ?? {}) },
-          idrac:      { ...DEFAULT_INVENTORY.external.idrac,      ...(parsed.external?.idrac      ?? {}) },
         },
         power: { ...DEFAULT_INVENTORY.power, ...(parsed.power ?? {}) },
         nodes: parsed.nodes ?? DEFAULT_INVENTORY.nodes,

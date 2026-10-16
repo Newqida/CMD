@@ -101,12 +101,12 @@ export default function InventoryView() {
   }, [selected])
 
   if (loading) {
-    return <div className="text-text-muted text-sm">{tu('inv.loadingList')}</div>
+    return <div className="text-text-muted text-xs">{tu('inv.loadingList')}</div>
   }
 
   if (err || !hosts) {
     return (
-      <div className="bg-surface border border-yellow-400/40 rounded-xl p-4 flex items-center gap-2 text-xs text-yellow-400">
+      <div className="bg-surface border border-yellow-400/40 rounded-xl p-4 flex items-center gap-2 text-body text-yellow-400">
         <AlertTriangle size={14} /> {err ?? 'API unreachable'}
       </div>
     )
@@ -119,10 +119,10 @@ export default function InventoryView() {
           <Camera size={16} />
           <span className="font-medium">{tu('inv.none')}</span>
         </div>
-        <div className="text-text-muted text-sm space-y-2">
+        <div className="text-text-muted text-xs space-y-2">
           <p>{tu('inv.fromA')} <span className="font-mono">sync-to-cmd.sh</span> {tu('inv.fromB')}</p>
           <p>{tu('inv.check')}</p>
-          <pre className="bg-background rounded p-3 text-xs overflow-x-auto">{`ssh gateway 'ssh proxmox systemctl status cmd-sync.timer'
+          <pre className="bg-background rounded p-3 text-body overflow-x-auto">{`ssh gateway 'ssh proxmox systemctl status cmd-sync.timer'
 ssh gateway 'ssh proxmox /usr/local/bin/sync-to-cmd.sh --dry-run'`}</pre>
         </div>
       </div>
@@ -133,7 +133,7 @@ ssh gateway 'ssh proxmox /usr/local/bin/sync-to-cmd.sh --dry-run'`}</pre>
     <div className="space-y-4">
       {/* Host selector + refresh */}
       <div className="bg-surface border border-border rounded-xl px-4 py-3 flex items-center gap-3 flex-wrap">
-        <span className="text-text-muted text-xs uppercase tracking-wider">{tu('inv.hosts')}</span>
+        <span className="text-text-muted text-xs">{tu('inv.hosts')}</span>
         <div className="flex flex-wrap gap-2 flex-1">
           {hosts.map(h => {
             const active = selected === h.hostname
@@ -143,14 +143,14 @@ ssh gateway 'ssh proxmox /usr/local/bin/sync-to-cmd.sh --dry-run'`}</pre>
                 key={h.hostname}
                 type="button"
                 onClick={() => setSelected(h.hostname)}
-                className={`text-xs px-3 py-1 rounded border transition-colors ${
+                className={`text-body px-3 py-1 rounded border transition-colors ${
                   active
                     ? 'bg-accent/10 text-accent border-accent/40'
                     : 'text-text-muted border-border hover:text-text-primary'
                 }`}
               >
                 <span className="font-mono">{h.hostname}</span>
-                <span className={`ml-2 text-[0.6875rem] ${stale ? 'text-yellow-400' : 'text-text-muted/60'}`}>
+                <span className={`ml-2 text-body ${stale ? 'text-yellow-400' : 'text-text-muted/60'}`}>
                   {formatAge(h.ageSec)}
                 </span>
               </button>
@@ -176,7 +176,7 @@ ssh gateway 'ssh proxmox /usr/local/bin/sync-to-cmd.sh --dry-run'`}</pre>
       {snap ? (
         <SnapshotDetail snap={snap} />
       ) : (
-        <div className="text-text-muted text-sm">{tu('inv.loadingOne')}</div>
+        <div className="text-text-muted text-xs">{tu('inv.loadingOne')}</div>
       )}
     </div>
   )
@@ -258,7 +258,7 @@ function DiffPanel({ host }: { host: string }) {
 
   if (err) {
     return (
-      <div className="bg-surface border border-yellow-400/40 rounded-xl p-3 flex items-center gap-2 text-xs text-yellow-400">
+      <div className="bg-surface border border-yellow-400/40 rounded-xl p-3 flex items-center gap-2 text-body text-yellow-400">
         <AlertTriangle size={13} /> {tu('inv.diffErr', { e: err })}
       </div>
     )
@@ -286,22 +286,22 @@ function DiffPanel({ host }: { host: string }) {
           {tu('inv.diff')}
         </span>
 
-        <div className="flex items-center gap-1 text-xs">
+        <div className="flex items-center gap-1 text-body">
           <select
             value={fromKey}
             onChange={e => setFromKey(e.target.value)}
-            className="bg-background border border-border rounded px-2 py-1 text-xs text-text-primary focus:outline-none focus:border-accent/50"
+            className="bg-background border border-border rounded px-2 py-1 text-body text-text-primary focus:outline-none focus:border-accent/50"
             title={tu('inv.cmpFrom')}
           >
             {fromOptions.map(o => (
               <option key={o.v} value={o.v}>{o.l}</option>
             ))}
           </select>
-          <ArrowRight size={11} className="text-text-muted/60" />
+          <ArrowRight size={11} className="text-text-muted/60 text-xs" />
           <select
             value={toKey}
             onChange={e => setToKey(e.target.value)}
-            className="bg-background border border-border rounded px-2 py-1 text-xs text-text-primary focus:outline-none focus:border-accent/50"
+            className="bg-background border border-border rounded px-2 py-1 text-body text-text-primary focus:outline-none focus:border-accent/50"
             title={tu('inv.cmpTo')}
           >
             {toOptions.map(o => (
@@ -315,11 +315,11 @@ function DiffPanel({ host }: { host: string }) {
             {new Date(diff.from.capturedAt).toLocaleTimeString()} → {new Date(diff.to.capturedAt).toLocaleTimeString()}
           </span>
         )}
-        <div className="ml-auto flex items-center gap-3 text-xs">
+        <div className="ml-auto flex items-center gap-3 text-body">
           {!diff ? (
-            <span className="text-text-muted">{tu('inv.loadingLc')}</span>
+            <span className="text-text-muted text-xs">{tu('inv.loadingLc')}</span>
           ) : nothing ? (
-            <span className="text-text-muted">{tu('inv.noChanges')}</span>
+            <span className="text-text-muted text-xs">{tu('inv.noChanges')}</span>
           ) : (
             <span className="text-accent font-medium">
               {diff.totalChanges} change{diff.totalChanges === 1 ? '' : 's'}
@@ -329,7 +329,7 @@ function DiffPanel({ host }: { host: string }) {
             <button
               type="button"
               onClick={() => setExpanded(v => !v)}
-              className="text-text-muted/70 hover:text-text-primary transition-colors flex items-center gap-1"
+              className="text-text-muted/70 hover:text-text-primary transition-colors flex items-center gap-1 text-xs"
               aria-expanded={expanded}
             >
               <span>{expanded ? tu('inv.hide') : tu('inv.show')}</span>
@@ -360,13 +360,13 @@ function DiffPanel({ host }: { host: string }) {
             <DiffRow icon="-" label={tu('inv.vmDel')} tone="remove" items={diff.vms.removed.map(v => `${v.vmid} ${v.name}`)} />
           )}
           {diff.vms.changed.length > 0 && (
-            <div className="px-4 py-2 text-xs">
-              <div className="text-text-muted mb-1">{tu('inv.vmStatus')}</div>
+            <div className="px-4 py-2 text-body">
+              <div className="text-text-muted mb-1 text-xs">{tu('inv.vmStatus')}</div>
               {diff.vms.changed.map(c => (
                 <div key={c.key} className="font-mono flex items-center gap-2 py-0.5">
                   <span className="text-text-primary w-32 truncate">{c.item.vmid} {c.item.name}</span>
-                  <span className="text-text-muted">{c.from}</span>
-                  <ArrowRight size={10} className="text-text-muted/60" />
+                  <span className="text-text-muted text-xs">{c.from}</span>
+                  <ArrowRight size={10} className="text-text-muted/60 text-xs" />
                   <span className={c.to === 'running' ? 'text-accent' : 'text-yellow-400'}>{c.to}</span>
                 </div>
               ))}
@@ -379,26 +379,26 @@ function DiffPanel({ host }: { host: string }) {
             <DiffRow icon="-" label={tu('inv.ifDown')} tone="remove" items={diff.network.removed.map(i => i.name)} />
           )}
           {diff.zfsPools.healthChanged.length > 0 && (
-            <div className="px-4 py-2 text-xs">
-              <div className="text-text-muted mb-1">{tu('inv.zfsChanged')}</div>
+            <div className="px-4 py-2 text-body">
+              <div className="text-text-muted mb-1 text-xs">{tu('inv.zfsChanged')}</div>
               {diff.zfsPools.healthChanged.map(c => (
                 <div key={c.key} className="font-mono flex items-center gap-2 py-0.5">
                   <span className="text-text-primary w-24">{c.key}</span>
-                  <span className="text-text-muted">{c.from}</span>
-                  <ArrowRight size={10} className="text-text-muted/60" />
+                  <span className="text-text-muted text-xs">{c.from}</span>
+                  <ArrowRight size={10} className="text-text-muted/60 text-xs" />
                   <span className={c.to === 'ONLINE' ? 'text-accent' : 'text-red-400'}>{c.to}</span>
                 </div>
               ))}
             </div>
           )}
           {diff.host_.changed.length > 0 && (
-            <div className="px-4 py-2 text-xs">
-              <div className="text-text-muted mb-1">{tu('inv.hostChanged')}</div>
+            <div className="px-4 py-2 text-body">
+              <div className="text-text-muted mb-1 text-xs">{tu('inv.hostChanged')}</div>
               {diff.host_.changed.map(c => (
                 <div key={c.field} className="font-mono flex items-baseline gap-2 py-0.5">
-                  <span className="text-text-muted w-24">{c.field}</span>
-                  <span className="text-text-muted/70 truncate max-w-[200px]">{c.from}</span>
-                  <ArrowRight size={10} className="text-text-muted/60 shrink-0" />
+                  <span className="text-text-muted w-24 text-xs">{c.field}</span>
+                  <span className="text-text-muted/70 truncate max-w-[200px] text-xs">{c.from}</span>
+                  <ArrowRight size={10} className="text-text-muted/60 shrink-0 text-xs" />
                   <span className="text-accent truncate">{c.to}</span>
                 </div>
               ))}
@@ -419,11 +419,11 @@ function DiffRow({ icon, label, tone, items }: {
   const Icon = icon === '+' ? Plus : Minus
   const color = tone === 'add' ? 'text-accent' : 'text-red-400'
   return (
-    <div className="px-4 py-2 text-xs">
+    <div className="px-4 py-2 text-body">
       <div className={`flex items-center gap-1 mb-1 ${color}`}>
         <Icon size={11} />
-        <span className="text-text-muted">{label}</span>
-        <span className="text-text-muted/60">({items.length})</span>
+        <span className="text-text-muted text-xs">{label}</span>
+        <span className="text-text-muted/60 text-xs">({items.length})</span>
       </div>
       <div className="pl-4 space-y-0.5 font-mono">
         {items.map((v, i) => (
@@ -472,8 +472,8 @@ function SnapshotDetail({ snap }: { snap: Snapshot }) {
                 {disks.map(d => (
                   <tr key={d.name} className="border-t border-border/30">
                     <td className="py-1 pr-3 text-text-primary">{d.name}</td>
-                    <td className="py-1 pr-3 text-text-muted whitespace-nowrap">{d.size ?? '—'}</td>
-                    <td className="py-1 pr-3 text-text-muted">{d.model ?? '—'}</td>
+                    <td className="py-1 pr-3 text-text-muted whitespace-nowrap text-xs">{d.size ?? '—'}</td>
+                    <td className="py-1 pr-3 text-text-muted text-xs">{d.model ?? '—'}</td>
                     <td className="py-1 text-text-primary select-all">{d.serial ?? '—'}</td>
                   </tr>
                 ))}
@@ -493,9 +493,9 @@ function SnapshotDetail({ snap }: { snap: Snapshot }) {
                 {snap.network.interfaces.map(i => (
                   <tr key={i.name} className="border-t border-border/30">
                     <td className="py-1 pr-3 text-text-primary">{i.name}</td>
-                    <td className="py-1 pr-3 text-text-muted select-all">{i.mac}</td>
-                    <td className="py-1 pr-3 text-text-muted">{i.mtu}</td>
-                    <td className="py-1 text-text-muted/70">{i.type}</td>
+                    <td className="py-1 pr-3 text-text-muted select-all text-xs">{i.mac}</td>
+                    <td className="py-1 pr-3 text-text-muted text-xs">{i.mtu}</td>
+                    <td className="py-1 text-text-muted/70 text-xs">{i.type}</td>
                   </tr>
                 ))}
               </tbody>
@@ -507,7 +507,7 @@ function SnapshotDetail({ snap }: { snap: Snapshot }) {
       {/* installed software */}
       <Section title={tu('inv.svcN', { n: snap.services.systemdEnabled.length })} icon={<Package size={13} />}>
         <input value={q} onChange={e => setQ(e.target.value)} placeholder={tu('inv.search')}
-          className="mb-3 w-full max-w-xs rounded-md border border-border bg-background px-2.5 py-1.5 text-xs text-text-primary placeholder:text-text-muted/50 focus:border-accent/60 focus:outline-none" />
+          className="mb-3 w-full max-w-xs rounded-md border border-border bg-background px-2.5 py-1.5 text-body text-text-primary placeholder:text-text-muted/50 focus:border-accent/60 focus:outline-none" />
         <div className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-x-4 gap-y-0.5">
           {services.map(x => <div key={x} className="text-xs font-mono text-text-muted truncate">{x}</div>)}
         </div>
@@ -518,9 +518,9 @@ function SnapshotDetail({ snap }: { snap: Snapshot }) {
         <Section title={tu('inv.dockerN', { n: snap.docker.containers.length })} icon={<Box size={13} />}>
           <div className="space-y-1">
             {snap.docker.containers.map(c => (
-              <div key={c.name} className="text-xs font-mono flex items-center gap-3">
+              <div key={c.name} className="text-body font-mono flex items-center gap-3">
                 <span className="text-text-primary w-40 truncate">{c.name}</span>
-                <span className="text-text-muted truncate flex-1">{c.image}</span>
+                <span className="text-text-muted truncate flex-1 text-xs">{c.image}</span>
               </div>
             ))}
           </div>
@@ -540,7 +540,7 @@ function Section({ title, icon, children, collapsible }: {
     return (
       <details className="bg-surface border border-border rounded-xl overflow-hidden group">
         <summary className="px-4 py-3 cursor-pointer list-none flex items-center gap-2 hover:bg-hover/5 transition-colors">
-          <span className="text-text-muted">{icon}</span>
+          <span className="text-text-muted text-xs">{icon}</span>
           <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{title}</span>
           <span className="ml-auto text-text-muted/60 text-xs group-open:rotate-180 transition-transform">▾</span>
         </summary>
@@ -551,7 +551,7 @@ function Section({ title, icon, children, collapsible }: {
   return (
     <div className="bg-surface border border-border rounded-xl overflow-hidden">
       <div className="px-4 py-3 flex items-center gap-2">
-        <span className="text-text-muted">{icon}</span>
+        <span className="text-text-muted text-xs">{icon}</span>
         <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{title}</span>
       </div>
       <div className="px-4 py-3 border-t border-border">{children}</div>
@@ -565,8 +565,8 @@ function Grid({ children }: { children: React.ReactNode }) {
 
 function Kv({ k, v }: { k: string; v: string }) {
   return (
-    <div className="text-xs flex items-baseline gap-2 border-b border-border/30 py-1">
-      <span className="text-text-muted/70 w-24">{k}</span>
+    <div className="text-body flex items-baseline gap-2 border-b border-border/30 py-1">
+      <span className="text-text-muted/70 w-24 text-xs">{k}</span>
       <span className="text-text-primary font-mono truncate flex-1">{v}</span>
     </div>
   )

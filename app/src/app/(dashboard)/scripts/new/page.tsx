@@ -41,7 +41,7 @@ export default function NewScriptPage() {
               <input
                 value={form.title}
                 onChange={e => setForm({...form, title: e.target.value})}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
                 required
               />
             </div>
@@ -51,7 +51,7 @@ export default function NewScriptPage() {
               <select
                 value={form.language}
                 onChange={e => setForm({...form, language: e.target.value})}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
               >
                 <option value="bash">bash</option>
                 <option value="python">python</option>
@@ -65,7 +65,7 @@ export default function NewScriptPage() {
                 value={form.tags}
                 onChange={e => setForm({...form, tags: e.target.value})}
                 placeholder="backup, monitoring, docker"
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
               />
             </div>
 
@@ -74,7 +74,7 @@ export default function NewScriptPage() {
               <input
                 value={form.description}
                 onChange={e => setForm({...form, description: e.target.value})}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
               />
             </div>
 
@@ -84,7 +84,7 @@ export default function NewScriptPage() {
                 value={form.content}
                 onChange={e => setForm({...form, content: e.target.value})}
                 rows={16}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-sm text-text-primary font-mono focus:outline-none focus:border-accent resize-none"
+                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary font-mono focus:outline-none focus:border-accent resize-none"
                 required
               />
             </div>
@@ -95,14 +95,14 @@ export default function NewScriptPage() {
           <button
             type="submit"
             disabled={loading}
-            className="px-4 py-2 bg-accent/10 border border-accent/30 text-accent text-sm rounded hover:bg-accent/20 transition-colors disabled:opacity-50"
+            className="px-4 py-2 bg-accent/10 border border-accent/30 text-accent text-body rounded hover:bg-accent/20 transition-colors disabled:opacity-50"
           >
             {loading ? tu('saving') : tu('form.saveScript')}
           </button>
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-4 py-2 border border-border text-text-muted text-sm rounded hover:text-text-primary transition-colors"
+            className="px-4 py-2 border border-border text-text-muted text-xs rounded hover:text-text-primary transition-colors"
           >
             {tu('cancel')}
           </button>

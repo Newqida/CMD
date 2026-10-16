@@ -92,7 +92,7 @@ export default function WorldMap({ className }: Props) {
       <div className={`glass-card rounded-2xl p-6 ${className ?? ''}`}>
         <div className="flex items-center gap-2 mb-4">
           <Globe size={14} className="text-page-accent" />
-          <span className="lg-mono text-[0.6875rem]">World Traffic · loading map…</span>
+          <span className="lg-mono text-sm font-medium uppercase tracking-wide">World Traffic · loading map…</span>
         </div>
         <div className="w-full h-64 rounded-lg bg-white/[0.02] flex items-center justify-center">
           <span className="text-text-muted text-xs">{tu('dns.topology')}</span>
@@ -106,9 +106,9 @@ export default function WorldMap({ className }: Props) {
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <Globe size={14} className="text-page-accent" />
-          <span className="lg-mono text-[0.6875rem]">Web Traffic by Country · 23h</span>
+          <span className="lg-mono text-sm font-medium uppercase tracking-wide">Web Traffic by Country · 23h</span>
         </div>
-        <span className="lg-mono text-[0.6875rem]" style={{ textTransform: 'none' }}>
+        <span className="lg-mono text-body" style={{ textTransform: 'none' }}>
           {countries.length} countries · {countries.reduce((s, c) => s + c.requests, 0).toLocaleString('en-US')} requests
         </span>
       </div>
@@ -154,7 +154,7 @@ export default function WorldMap({ className }: Props) {
 
         {hover && (
           <div
-            className="absolute pointer-events-none glass-card rounded-md px-2.5 py-1.5 text-xs whitespace-nowrap"
+            className="absolute pointer-events-none glass-card rounded-md px-2.5 py-1.5 text-body whitespace-nowrap"
             style={{
               left: `${hover.x + 12}px`,
               top:  `${hover.y - 8}px`,
@@ -162,7 +162,7 @@ export default function WorldMap({ className }: Props) {
             }}
           >
             <div className="text-neutral-100">{hover.name}</div>
-            <div className="lg-mono text-[0.6875rem] text-page-accent" style={{ textTransform: 'none' }}>
+            <div className="lg-mono text-body text-page-accent" style={{ textTransform: 'none' }}>
               {hover.requests > 0 ? `${hover.requests.toLocaleString('en-US')} req` : 'no traffic'}
             </div>
           </div>

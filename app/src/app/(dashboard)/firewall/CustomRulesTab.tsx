@@ -149,16 +149,16 @@ export default function CustomRulesTab() {
       {/* Status bar */}
       <div className="bg-surface border border-border rounded p-4 flex flex-wrap items-center gap-4">
         <div>
-          <p className="text-text-muted text-xs uppercase tracking-wider">{tu('fw.chain')}</p>
-          <p className="text-text-primary text-sm">
+          <p className="text-text-muted text-xs">{tu('fw.chain')}</p>
+          <p className="text-text-primary text-body">
             {status?.chainPresent
               ? tu('fw.rulesActive', { n: status.ruleCount })
               : tu('fw.notApplied')}
           </p>
         </div>
         <div>
-          <p className="text-text-muted text-xs uppercase tracking-wider">{tu('fw.rollbackBackup')}</p>
-          <p className="text-text-primary text-sm">
+          <p className="text-text-muted text-xs">{tu('fw.rollbackBackup')}</p>
+          <p className="text-text-primary text-body">
             {status?.backupPresent
               ? tu('fw.secAgo', { n: status.backupAgeSeconds ?? 0 })
               : tu('fw.none')}
@@ -168,14 +168,14 @@ export default function CustomRulesTab() {
           <button
             onClick={() => void apply()}
             disabled={applying || rules.filter((r) => r.enabled).length === 0}
-            className="bg-accent text-background px-3 py-1.5 rounded text-sm hover:opacity-90 disabled:opacity-50"
+            className="bg-accent text-background px-3 py-1.5 rounded text-body hover:opacity-90 disabled:opacity-50"
           >
             {tu('fw.applyN', { n: rules.filter((r) => r.enabled).length })}
           </button>
           <button
             onClick={() => void rollback()}
             disabled={applying || !status?.backupPresent}
-            className="bg-surface border border-border px-3 py-1.5 rounded text-sm hover:border-red-500 hover:text-red-500 disabled:opacity-50"
+            className="bg-surface border border-border px-3 py-1.5 rounded text-body hover:border-red-500 hover:text-red-500 disabled:opacity-50"
           >
             {tu('fw.rollback')}
           </button>
@@ -183,27 +183,27 @@ export default function CustomRulesTab() {
       </div>
 
       {msg && (
-        <div className="bg-accent/10 border border-accent/30 rounded p-3 text-sm text-accent">
+        <div className="bg-accent/10 border border-accent/30 rounded p-3 text-body text-accent">
           {msg}
         </div>
       )}
       {err && (
-        <div className="bg-red-500/10 border border-red-500/30 rounded p-3 text-sm text-red-500">
+        <div className="bg-red-500/10 border border-red-500/30 rounded p-3 text-body text-red-500">
           {err}
         </div>
       )}
 
       {/* Rules table */}
       <div className="bg-surface border border-border rounded overflow-x-auto">
-        {loading && <div className="px-4 py-3 text-text-muted text-sm">{tu('loading')}</div>}
+        {loading && <div className="px-4 py-3 text-text-muted text-xs">{tu('loading')}</div>}
         {!loading && rules.length === 0 && (
-          <div className="px-4 py-3 text-text-muted text-sm">
+          <div className="px-4 py-3 text-text-muted text-xs">
             {tu('fw.noRules')}
           </div>
         )}
         {!loading && rules.length > 0 && (
-          <table className="w-full text-sm">
-            <thead className="text-text-muted text-xs uppercase tracking-wider">
+          <table className="w-full text-xs">
+            <thead className="text-text-muted text-xs">
               <tr>
                 <th className="text-left py-2 px-3">On</th>
                 <th className="text-left py-2 px-3">Src</th>
@@ -246,7 +246,7 @@ export default function CustomRulesTab() {
                   <td className="py-2 px-3 text-right">
                     <button
                       onClick={() => void del(r.id)}
-                      className="text-xs text-red-500 hover:text-red-400"
+                      className="text-body text-red-500 hover:text-red-400"
                     >
                       Delete
                     </button>
@@ -263,7 +263,7 @@ export default function CustomRulesTab() {
         onSubmit={create}
         className="bg-surface border border-border rounded p-4 space-y-3"
       >
-        <p className="text-text-primary text-sm">{tu('fw.addRule')}</p>
+        <p className="text-text-primary text-body">{tu('fw.addRule')}</p>
         <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
           <div>
             <label className="text-text-muted text-xs">Src IP</label>
@@ -271,7 +271,7 @@ export default function CustomRulesTab() {
               value={nSrc}
               onChange={(e) => setNSrc(e.target.value)}
               placeholder="10.0.10.0/24"
-              className="w-full bg-background border border-border rounded px-2 py-1 text-xs font-mono mt-1"
+              className="w-full bg-background border border-border rounded px-2 py-1 text-body font-mono mt-1"
             />
           </div>
           <div>
@@ -280,7 +280,7 @@ export default function CustomRulesTab() {
               value={nDst}
               onChange={(e) => setNDst(e.target.value)}
               placeholder="10.0.40.3"
-              className="w-full bg-background border border-border rounded px-2 py-1 text-xs font-mono mt-1"
+              className="w-full bg-background border border-border rounded px-2 py-1 text-body font-mono mt-1"
             />
           </div>
           <div>
@@ -288,7 +288,7 @@ export default function CustomRulesTab() {
             <select
               value={nProto}
               onChange={(e) => setNProto(e.target.value as Proto)}
-              className="w-full bg-background border border-border rounded px-2 py-1 text-xs mt-1"
+              className="w-full bg-background border border-border rounded px-2 py-1 text-body mt-1"
             >
               {PROTOS.map((p) => (
                 <option key={p} value={p}>{p}</option>
@@ -302,7 +302,7 @@ export default function CustomRulesTab() {
               onChange={(e) => setNDport(e.target.value)}
               placeholder="80 or 1000:2000"
               disabled={nProto !== 'tcp' && nProto !== 'udp'}
-              className="w-full bg-background border border-border rounded px-2 py-1 text-xs font-mono mt-1 disabled:opacity-40"
+              className="w-full bg-background border border-border rounded px-2 py-1 text-body font-mono mt-1 disabled:opacity-40"
             />
           </div>
           <div>
@@ -310,7 +310,7 @@ export default function CustomRulesTab() {
             <select
               value={nAction}
               onChange={(e) => setNAction(e.target.value as Action)}
-              className="w-full bg-background border border-border rounded px-2 py-1 text-xs mt-1"
+              className="w-full bg-background border border-border rounded px-2 py-1 text-body mt-1"
             >
               {ACTIONS.map((a) => (
                 <option key={a} value={a}>{a}</option>
@@ -324,14 +324,14 @@ export default function CustomRulesTab() {
               onChange={(e) => setNComment(e.target.value)}
               placeholder={tu('optional')}
               maxLength={200}
-              className="w-full bg-background border border-border rounded px-2 py-1 text-xs mt-1"
+              className="w-full bg-background border border-border rounded px-2 py-1 text-body mt-1"
             />
           </div>
         </div>
         <div className="flex justify-end">
           <button
             type="submit"
-            className="bg-accent text-background px-3 py-1.5 rounded text-sm hover:opacity-90"
+            className="bg-accent text-background px-3 py-1.5 rounded text-body hover:opacity-90"
           >
             Add rule
           </button>

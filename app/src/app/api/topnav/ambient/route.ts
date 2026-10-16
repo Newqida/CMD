@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
+import { hostServerDevice } from '@/lib/servers'
+import { KPI_CPU } from '@/lib/collect/collectors/normal'
 import { readdirSync, statSync } from 'fs'
 import { join } from 'path'
-import { queryInstant, PROM_QUERIES } from '@/lib/prometheus'
+import { queryInstant } from '@/lib/prometheus'
 import { unstable_cache } from 'next/cache'
 import { get } from '@/lib/collect/store'
 
@@ -44,14 +46,14 @@ async function readHostAmbientC(): Promise<number | null> {
   // From the ipmi.thermal collector (Prometheus ipmi_exporter).
   // (It used to call /api/hardware internally and look up the wrong field,
   // so the ambient pill was never shown.)
-  const d = get<{ temperatures?: { name: string; celsius: number }[] }>('ipmi.thermal')?.data
+  const d = get<{ servers?: Record<string, { temperatures?: { name: string; celsius: number }[] }> }>('ipmi.thermal')?.data?.servers?.[hostServerDevice()]
   const ambient = d?.temperatures?.find(t => t.name.toLowerCase().includes('ambient'))
   return typeof ambient?.celsius === 'number' ? Math.round(ambient.celsius) : null
 }
 
 async function readHostCpuAvg(): Promise<number | null> {
   try {
-    const series = await queryInstant(PROM_QUERIES.cpuAvgAll)
+    const series = await queryInstant(KPI_CPU())
     const v = series[0]?.samples[0]?.value
     return typeof v === 'number' ? Math.round(v * 10) / 10 : null
   } catch { return null }

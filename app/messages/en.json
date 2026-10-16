@@ -16,7 +16,8 @@
     "main": "Main",
     "site": "Site",
     "events": "Events",
-    "knowledge": "Knowledge"
+    "knowledge": "Knowledge",
+    "metrics": "Metrics"
   },
   "pages": {
     "dashboard": "Dashboard",
@@ -41,8 +42,10 @@
       "wiki": "Your own articles and notes about the site — edited right here (editor role).",
       "docs": "Documentation files from the mounted folders. Read-only folders are marked — edit those at the source.",
       "scripts": "Saved scripts and Ansible playbooks. Running them is admin-only.",
-      "site": "What CMD found on this install, which data is missing and how to add it; below — the site description editor (admin)."
-    }
+      "site": "What CMD found on this install, which data is missing and how to add it; below — the site description editor (admin).",
+      "metrics": "What Prometheus collects, plus your own metrics. A \"down\" target means the exporter did not answer the last scrape: check that it runs and its port is open. Grey targets are machines switched off on purpose."
+    },
+    "metrics": "Metrics"
   },
   "login": {
     "brand": "CMD CENTER",
@@ -177,11 +180,7 @@
     "kpi": {
       "ctVm": "CT / VM",
       "running": "Running",
-      "stopped": "Stopped",
-      "cpuAvg": "CPU avg (cluster)",
-      "ramUsed": "RAM used",
-      "storage": "Storage (pve root)",
-      "lastWeek": "LW"
+      "stopped": "Stopped"
     },
     "node": {
       "title": "Node",
@@ -200,45 +199,31 @@
       "coreTip": "Thread {n}: {v}%",
       "networkNic": "Network · {nic}"
     },
-    "zfs": {
-      "arcTitle": "ARC · RAM cache",
-      "l2arcTitle": "L2ARC · SSD cache",
-      "poolTitle": "ZFS",
-      "loadingName": "Loading {name}…",
-      "hit5m": "Hit · 5m",
-      "life": "Life {value}%",
-      "data": "Data",
-      "metadata": "Metadata",
-      "read": "Read",
-      "write": "Write",
-      "compression": "Compression {pct}% ({saved} saved)",
-      "iops": "IOPS",
-      "alloc": "Alloc"
-    },
     "power": {
       "title": "Power",
       "loading": "Loading power…",
-      "notConfigured": "No power data — check ipmi_exporter on the host (Prometheus job=\"ipmi\").",
+      "notConfigured": "No power data — check this server's ipmi_exporter",
       "currentDraw": "Current draw",
       "estimatedCost": "Estimated cost",
-      "perKWh": "@ €{eur}/{pln}zł per kWh",
+      "perKWh": "{price} per kWh",
       "hour": "Hour",
       "day": "Day",
       "month": "Month",
       "year": "Year",
       "error": "Error",
       "psuBalance": "PSU balance",
-      "psuBalanceHint": "Smaller PSU vs larger. Near 0% — one PSU is not working."
+      "psuBalanceHint": "Smaller PSU vs larger. Near 0% — one PSU is not working.",
+      "energy": "Energy use",
+      "noPrice": "No price set — Site → Electricity",
+      "unit": "kWh"
     },
     "fans": {
       "title": "Fans",
       "loading": "Loading fans…",
       "noData": "No fan data.",
-      "sectionAFront": "Section A · front rotors",
-      "sectionBRear": "Section B · rear rotors",
       "fanSpeed": "Fan speed",
       "auto": "Auto",
-      "autoTitle": "Restore Dell BMC automatic control",
+      "autoTitle": "Restore automatic fan control by the BMC",
       "lockAt": "Lock at {p}%",
       "lockAtRisk": "Lock at {p}% (risk of overheating)",
       "confirmSlow": "Set fan speed to {p}%?\n\nLow RPM under load = overheating risk. Only when server is idle."
@@ -256,12 +241,12 @@
       "storage": "Storage",
       "health": "Disks & availability",
       "gateway": "Gateway",
-      "guests": "CTs and VMs",
+      "guests": "CT and VM",
       "grafana": "Details in Grafana"
     },
     "now": {
       "targetsDown": "Targets down",
-      "guestsRunning": "CTs and VMs running",
+      "guestsRunning": "CT and VM running",
       "zfs": "ZFS",
       "ambient": "Ambient",
       "power": "Power draw",
@@ -290,21 +275,27 @@
       "loading": "Loading SMART…",
       "problems": "{count, plural, =0 {no issues} one {# disk needs attention} other {# disks need attention}}",
       "legend": "A row is highlighted when the disk needs attention: SMART failed, SSD life below 20 %, or there are reallocated, pending or uncorrectable sectors. The highlight clears by itself once the values are back to normal — for example after the disk is replaced. Click a column header to sort.",
-      "years": "{v} y",
-      "noLife": "This disk has no life counter — true for hard drives and some SSDs"
+      "noLife": "The disk does not report a life counter",
+      "hoursV": "{v} h",
+      "hddLife": "Hard drive: {n} head parks of the typical {rated}. Laptop drives in a server park their heads all the time — that is what wears them out."
     },
     "availability": {
       "title": "Availability · blackbox",
       "loading": "Loading probes…",
-      "target": "Target",
+      "target": "Address",
       "time": "Time",
       "ssl": "SSL",
       "day": "24h",
       "summary": "{ok} of {total} OK",
-      "sslDays": "{d} d"
+      "sslDays": "{d} d",
+      "what": "Service",
+      "check": "Check",
+      "kindLocal": "HTTPS (local)",
+      "gateway": "Gateway",
+      "server": "Server"
     },
     "gateway": {
-      "title": "Gateway · nginx / firewall",
+      "title": "nginx and gateway logs · 24 h",
       "loading": "Loading gateway data…",
       "reqps": "Req/s",
       "conns": "Connections",
@@ -320,6 +311,118 @@
       "noErrors": "No errors",
       "byVhost": "By domain (24h)",
       "note": "Watch 5xx — those are errors of the services themselves; 4xx is mostly scanners and bad links. A connection table above 70 % means the gateway is near its limit. An unfamiliar country or address at the top of the clients list is a reason to open Network → Flows."
+    },
+    "tasks": {
+      "title": "Task history",
+      "empty": "No tasks yet",
+      "running": "Running",
+      "types": {
+        "vzdump": "Backup",
+        "vzstart": "Start",
+        "vzstop": "Stop",
+        "vzshutdown": "Shutdown",
+        "vzreboot": "Reboot",
+        "vzcreate": "Create",
+        "vzdestroy": "Destroy",
+        "vzmigrate": "Migrate",
+        "vzsnapshot": "Snapshot",
+        "vzrollback": "Rollback",
+        "qmstart": "Start",
+        "qmstop": "Stop",
+        "qmshutdown": "Shutdown",
+        "qmreboot": "Reboot",
+        "qmcreate": "Create",
+        "qmdestroy": "Destroy",
+        "qmigrate": "Migrate",
+        "qmsnapshot": "Snapshot",
+        "qmrollback": "Rollback",
+        "startall": "Start all",
+        "stopall": "Stop all",
+        "aptupdate": "Package update",
+        "srvreload": "Service reload",
+        "srvrestart": "Service restart",
+        "imgcopy": "Image copy",
+        "download": "Download",
+        "zfscreate": "ZFS create",
+        "zfsscrub": "ZFS scrub",
+        "imgdel": "Image delete"
+      }
+    },
+    "status": {
+      "metrics": "Metric collection",
+      "alerts": "Alerts",
+      "allUp": "All targets answer",
+      "upStopped": "The rest answer · switched off on purpose: {n}",
+      "down": "Not answering: {list}",
+      "noPrometheus": "Prometheus is unavailable",
+      "firing": "Firing: {n}",
+      "pending": "Pending: {n}",
+      "quiet": "Quiet",
+      "rules": "Rules: {n}"
+    },
+    "guests": {
+      "title": "Node machines",
+      "hint": "Every container and VM of this node, data straight from Proxmox. CPU is the share of the cores given to the machine; the line next to it is the last hour. Network and disk are the average rate over the last minute. Click a name to open the machine; click a column header to sort.",
+      "count": "{running} of {total} running",
+      "name": "Service",
+      "disk": "Disk",
+      "net": "Network",
+      "io": "Disk I/O",
+      "cores": "Cores",
+      "stopped": "Stopped"
+    },
+    "storage": {
+      "loading": "Loading the storage layout…",
+      "root": "System root",
+      "otherStorages": "Other storages",
+      "frag": "Fragmentation",
+      "dedup": "Deduplication",
+      "check": "Check",
+      "scrub": "Scrub",
+      "resilver": "Resilver",
+      "scrubRunning": "Scrub running · {p}%",
+      "resilverRunning": "Resilver running · {p}%",
+      "scrubNever": "No scrub yet",
+      "errorsN": "errors: {n}",
+      "today": "today",
+      "daysAgo": "{n} d ago",
+      "read": "Read",
+      "write": "Write",
+      "vdevProblem": "Not every disk of the pool is ONLINE or there are read/write errors — see zpool status",
+      "content": {
+        "images": "VM disks",
+        "rootdir": "CT disks",
+        "backup": "backups",
+        "iso": "ISO",
+        "vztmpl": "CT templates",
+        "snippets": "snippets",
+        "import": "import"
+      },
+      "io": "Disk load",
+      "ioHint": "Host disk reads and writes over the chosen range. \"Pools\" — the system root and every pool as a whole, \"vdev\" — every group inside the pools (raidz, special, log, cache). The scale is in the chosen unit (k — kilobytes, M — megabytes).",
+      "viewPools": "Pools",
+      "viewVdevs": "vdev",
+      "noIo": "No disk data in Prometheus (host node_exporter)"
+    },
+    "gwBase": {
+      "none": "The gateway is not in Prometheus: set gateway.vmid on the Site page and install node_exporter on the gateway",
+      "hint": "What any Linux gateway with node_exporter has: load, the connection table and traffic per interface (network names from site.json → gateway.zones). Below — which tools were found on the gateway; their blocks are shown only when they exist.",
+      "load": "Load 1m",
+      "conntrack": "Connections",
+      "uptime": "Uptime",
+      "found": {
+        "proxy": "Proxy",
+        "protection": "Protection",
+        "firewall": "Firewall",
+        "vpn": "VPN"
+      },
+      "notFound": "not found",
+      "iface": "Interface",
+      "zone": "Network",
+      "in": "In",
+      "out": "Out",
+      "coresLabel": "Cores",
+      "conntrackN": "Table entries"
     }
   },
   "infrastructure": {
@@ -373,7 +476,12 @@
         "special": "Special / log",
         "l2arc": "L2ARC",
         "system": "System RAID",
-        "unknown": "Unknown role"
+        "unknown": "Unknown role",
+        "mirror": "Mirror",
+        "stripe": "Stripe",
+        "log": "Log (SLOG)",
+        "spare": "Spare",
+        "dedup": "Dedup"
       },
       "model": "Model",
       "serial": "Serial",
@@ -393,7 +501,7 @@
       "write": "Write",
       "iops": "{v} ops/s",
       "idle": "Idle",
-      "sharedIo": "I/O shared by both SSDs (PERC RAID, /dev/sda)",
+      "sharedIo": "I/O of the system RAID volume (shared by its disks)",
       "power": "Power",
       "on": "On",
       "off": "Off",
@@ -414,11 +522,11 @@
       "pool": "Pool",
       "ioModule": "I/O module {m}",
       "ioModuleDetail": "Shelf SAS expander, port {m}",
-      "shelfPsu": "Shelf PSU {n}",
+      "shelfPsu": "PSU {n}",
       "shelfFan": "Shelf fan {n}",
       "maxTemp": "Max temperature",
       "temps": "Shelf sensors",
-      "guestsTitle": "Containers & VMs",
+      "guestsTitle": "CT and VM",
       "open": "Open",
       "uptime": "Uptime {v}",
       "noVlan": "Main",
@@ -448,17 +556,13 @@
       "dvd": "Optical drive",
       "inside": "Inside · fans",
       "shelfHealth": "Shelf health",
-      "idrac": "{name} · remote management",
-      "idracUp": "Reachable over the network — remote management works.",
-      "idracDown": "Not reachable over the network. Sensor readings are taken locally on the host.",
-      "serialVga": "Serial, VGA, 2×USB — nothing connected",
       "slotEmpty": "PCIe slot {n} — empty",
       "hbaPort": "{name} · port {port}",
       "psuN": "PSU {n}",
       "usbShelfSub": "Shelf service port (FTDI USB-UART)",
       "usbN": "USB {n} of {total}",
       "linkLost": "Link lost {v} ago",
-      "notConnected": "Not connected",
+      "notConnected": "Nothing connected",
       "noAnswer": "No answer — cable unplugged or module off",
       "raidRebuild": "Rebuilding {p}%",
       "raidPd": {
@@ -477,7 +581,12 @@
       },
       "raidLabel": "RAID {level}",
       "randomMac": "Random MAC (phone or virtual network)",
-      "unknownDevice": "Unknown device"
+      "unknownDevice": "Unknown device",
+      "bmc": "{name} · remote management",
+      "bmcUp": "Reachable over the network — remote management works.",
+      "bmcDown": "Not reachable over the network. Sensor readings are taken locally on the host.",
+      "portCom": "Serial port (COM)",
+      "portVga": "VGA — video output"
     },
     "guest": {
       "loading": "Loading…",
@@ -488,8 +597,8 @@
       "stopped": "Stopped",
       "disk": "Disk",
       "uptime": "Uptime",
-      "outTitle": "Where it connects to",
-      "inTitle": "Who connects to it",
+      "outTitle": "Outgoing connections",
+      "inTitle": "Incoming connections",
       "day": "24 h",
       "noFlows": "No connections through the gateway in 24 h",
       "idle": "Idle",
@@ -572,7 +681,7 @@
       "expired": "Expired"
     },
     "rules": {
-      "title": "Configured rules",
+      "title": "Prometheus rules",
       "count": "{rules} rules across {groups} groups"
     },
     "modal": {
@@ -584,6 +693,50 @@
       "cancel": "Cancel",
       "submit": "Silence",
       "submitting": "Silencing…"
+    },
+    "cmd": {
+      "title": "CMD rules",
+      "hint": "Your own rules: a PromQL query and a threshold. CMD checks them itself every 15 seconds; Prometheus files are not changed. The condition holds longer than \"Duration\" — the alert fires; shorter — it is pending.",
+      "count": "{n} rules",
+      "add": "Rule",
+      "empty": "No own rules yet",
+      "emptyEdit": "No own rules yet — press \"Rule\" and pick a ready template",
+      "state": {
+        "firing": "Firing",
+        "pending": "Pending",
+        "inactive": "OK",
+        "error": "Query error",
+        "disabled": "Disabled"
+      },
+      "forShort": "for {v}",
+      "edit": "Edit",
+      "delete": "Delete",
+      "confirmDelete": "Delete the rule \"{name}\"?",
+      "newTitle": "New rule",
+      "editTitle": "Rule",
+      "templates": "Templates",
+      "tpl": {
+        "targetDown": "Target down",
+        "cpu": "CPU above 90%",
+        "ram": "RAM above 90%",
+        "disk": "Disk 85% full"
+      },
+      "name": "Name",
+      "query": "PromQL query",
+      "queryHint": "Every result series is compared with the threshold separately — e.g. one per machine. Press \"Check\" to see what the query returns.",
+      "check": "Check",
+      "series": "Series returned: {n}",
+      "condition": "Condition",
+      "threshold": "Threshold",
+      "for": "Duration",
+      "forHint": "How long the condition must hold without a break before the alert fires. Protects from single spikes.",
+      "immediately": "At once",
+      "severity": "Severity",
+      "summary": "Description (optional)",
+      "enabled": "Enabled",
+      "cancel": "Cancel",
+      "save": "Save",
+      "saving": "Saving…"
     }
   },
   "network": {
@@ -753,9 +906,6 @@
     "dash": {
       "noSnapshot": "No host snapshot yet",
       "noSnapshotHint": "— sync has not run yet",
-      "expectedDown": "Targets are down but their CT/VM is stopped (expected)",
-      "sum": "Sum",
-      "allClear": "All clear",
       "protocol": "Protocol",
       "gwTraffic": "Traffic",
       "gwErrors": "Errors, 24 h",
@@ -770,34 +920,14 @@
       "gwProblems": "Errors and drops",
       "total": "Total: {n}",
       "details": "Details",
-      "rulesArmed": "Rules armed: {n}",
-      "firing": "Firing: {n}",
-      "pending": "Pending: {n}",
-      "silenced": "Silenced: {n}",
-      "ofRules": "Of {n} rules",
-      "hide": "Hide",
-      "top": "Top {n}",
       "hosts": "Hosts: {n}",
       "snapshot": "Snapshot",
       "ago": "{v} ago",
-      "amDown": "Alertmanager unreachable",
       "backupDown": "Backup list unreachable",
       "snapDown": "Snapshot data unreachable",
-      "targetsDown": "Prometheus targets unreachable",
-      "metricsHealth": "Metrics health",
-      "targetsUp": "Targets up",
-      "down": "Down",
-      "stoppedN": "Stopped",
-      "allTargetsOk": "All scrape targets are responding.",
-      "expectedDownTitle": "Expected down · CT/VM stopped",
-      "resUsage": "Resource usage",
       "resCpu": "CPU %, by CT/VM",
       "resMem": "Memory used, by CT/VM",
-      "memShort": "Memory",
-      "promNoData": "No data from Prometheus",
       "diskIo": "Disk I/O",
-      "compression": "Compression",
-      "saved": "Saved",
       "secCustom": "Custom metrics"
     },
     "ct": {
@@ -1046,8 +1176,8 @@
       "svcOff": "Services removed",
       "ctAdd": "Containers added",
       "ctDel": "Containers removed",
-      "vmAdd": "VMs added",
-      "vmDel": "VMs removed",
+      "vmAdd": "VM added",
+      "vmDel": "VM removed",
       "vmStatus": "VM status changed",
       "ifUp": "Interfaces up",
       "ifDown": "Interfaces down",
@@ -1067,7 +1197,7 @@
       "zfsPools": "ZFS pools",
       "blockDev": "Block devices",
       "netN": "Network · {n} interfaces up",
-      "vmsN": "Proxmox CTs and VMs · {n}",
+      "vmsN": "Proxmox CT and VM · {n}",
       "dockerN": "Docker · {n} containers",
       "svcN": "Enabled systemd services · {n}",
       "passport": "Host passport",
@@ -1088,8 +1218,6 @@
       "temp": "Ambient is the air at the server inlet: up to 27 °C is fine, above 32 °C the room is too warm. Cores: up to 65 °C is calm, 65–80 °C means heavy load or poor airflow, above 80 °C needs attention. If one core is much hotter than its neighbours, check which CT/VM is loading the CPU.",
       "fans": "Speeds should be close within each section. A fan that lags noticeably or reads zero needs replacing. Rising speed without rising load means the inlet temperature is going up.",
       "power": "Draw follows load — an unexplained jump is worth checking. PSU balance near 100 % means both supplies share the load evenly; if one takes nearly everything, the other is off or faulty.",
-      "usage": "Each band is one CT/VM. Look at who causes the peaks and whether they repeat on a schedule. A flat high plateau for one CT/VM means a stuck process or too few resources.",
-      "cpuTop": "Who is using the CPU right now. The arrow is the change against the same hour a week ago: red up means it uses more than before.",
       "diskTemp": "Disks last longest at 25–40 °C. Above 45 °C is a warning, above 55 °C is dangerous. A disk that stays hotter than its neighbours sits in poor airflow or is wearing out.",
       "avail": "Probes run from inside the network every 30 seconds. Watch for red rows and 24-hour availability below 99 %. “SSL” is the days left on the certificate: under 21 means renew.",
       "node": "Load average is how many tasks are waiting for the CPU: a value above the thread count means overload. Compare 1, 5 and 15 minutes: rising left to right means load is falling, the opposite means it is building."
@@ -1235,9 +1363,10 @@
         "devices": "Network devices",
         "rack": "Devices on the diagram",
         "gateway": "Gateway",
-        "stack": "Service CTs and VMs",
+        "stack": "Service CT and VM",
         "portNames": "Port names",
-        "customTiles": "Custom tiles"
+        "customTiles": "Custom tiles",
+        "electricity": "Electricity"
       },
       "about": {
         "modules": "Which data sources exist on this site. A disabled module is not polled and its blocks are hidden.",
@@ -1247,7 +1376,8 @@
         "gateway": "The gateway CT/VM: its id, addresses, SSH target and interface-to-network mapping.",
         "stack": "CT/VM ids of Prometheus, Grafana and CMD itself — for links and the diagram.",
         "portNames": "Your own port labels in the flow tables: port number → service name.",
-        "customTiles": "Your own Dashboard tiles without code: a title, a PromQL query and a unit. The first series value is shown; thresholds set where the tile turns yellow and red."
+        "customTiles": "Your own Dashboard tiles without code: a title, a PromQL query and a unit. The first series value is shown; thresholds set where the tile turns yellow and red.",
+        "electricity": "Price per kilowatt-hour for the cost estimate on the Power card. Without a price the card shows only the energy in kWh per hour, day, month and year."
       },
       "save": "Save",
       "saving": "Saving…",
@@ -1283,7 +1413,11 @@
         "unit": "Unit",
         "warn": "Yellow from",
         "bad": "Red from",
-        "query": "PromQL query"
+        "query": "PromQL query",
+        "price": "Price per kWh",
+        "currency": "Currency",
+        "fanControl": "Fan control from CMD",
+        "fanControlHint": "Only for the Proxmox host server: cc-host-cmd is installed on it and the host-shutdown key is in authorized_keys (see INSTALL.md). Then the Dashboard shows the speed buttons."
       },
       "m": {
         "instance": "Instance label (node_exporter)",
@@ -1313,5 +1447,24 @@
         "switch": "Switch"
       }
     }
+  },
+  "metricsPage": {
+    "targets": "Prometheus targets",
+    "targetsHint": "Exporters Prometheus scrapes, grouped by job. Groups with problems are open and come first.",
+    "targetsUp": "{up} of {total} answer",
+    "downN": "Down: {n}",
+    "instance": "Target",
+    "state": "State",
+    "lastScrape": "Scraped",
+    "duration": "Response time",
+    "error": "Error",
+    "stopped": "Off",
+    "own": "My metrics",
+    "ownHint": "Any number from Prometheus by a PromQL query. Thresholds colour the value yellow and red. The same metrics are shown as tiles on the Dashboard.",
+    "ownEmpty": "No own metrics yet",
+    "ownEmptyEdit": "No own metrics yet — press \"Edit\" to add some",
+    "edit": "Edit",
+    "cancel": "Cancel",
+    "save": "Save"
   }
 }

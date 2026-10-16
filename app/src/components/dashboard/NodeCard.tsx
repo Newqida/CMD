@@ -25,7 +25,7 @@ interface NetResp { rx: PromSample[]; tx: PromSample[]; rxNow: number; txNow: nu
 function formatBps(b: number): string {
   if (!b || b < 1) return '0 B/s'
   if (b < 1024) return `${b.toFixed(0)} B/s`
-  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} KB/s`
+  if (b < 1024 * 1024) return `${(b / 1024).toFixed(1)} kB/s`
   if (b < 1024 * 1024 * 1024) return `${(b / 1024 / 1024).toFixed(2)} MB/s`
   return `${(b / 1024 / 1024 / 1024).toFixed(2)} GB/s`
 }
@@ -51,7 +51,7 @@ function loadColor(load: number, threads: number): string {
 
 function Sparkline({ data, color }: { data: PromSample[]; color: string }) {
   if (data.length === 0) {
-    return <div className="w-full h-full flex items-center justify-end text-text-muted text-[0.6875rem]">—</div>
+    return <div className="w-full h-full flex items-center justify-end text-text-muted text-xs">—</div>
   }
   return (
     <ResponsiveContainer width="100%" height="100%">
@@ -136,15 +136,15 @@ export default function NodeCard() {
         {/* Load average */}
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1.5">
-            <Activity size={12} className="text-text-muted" />
-            <span className="text-text-muted text-xs uppercase tracking-wide">{t('loadAverage')}</span>
-            <span className="text-text-muted text-[0.6875rem] ml-auto truncate">{t('relativeToThreads', { threads: host.cpu.threads })}</span>
+            <Activity size={12} className="text-text-muted text-xs" />
+            <span className="text-text-muted text-xs">{t('loadAverage')}</span>
+            <span className="text-text-muted text-xs ml-auto truncate">{t('relativeToThreads', { threads: host.cpu.threads })}</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
             {[{ label: '1m', val: l1 }, { label: '5m', val: l5 }, { label: '15m', val: l15 }].map(({ label, val }) => (
-              <div key={label} className="bg-background rounded px-2 py-1.5 flex items-baseline justify-between">
-                <span className="text-text-muted text-[0.6875rem] uppercase">{label}</span>
-                <span className={`font-mono text-sm ${loadColor(val, host.cpu.threads)}`}>{val.toFixed(2)}</span>
+              <div key={label} className="rounded-lg border border-border/60 bg-background/30 px-3 py-1.5 flex items-baseline justify-between">
+                <span className="text-text-muted text-xs">{label}</span>
+                <span className={`font-mono text-body ${loadColor(val, host.cpu.threads)}`}>{val.toFixed(2)}</span>
               </div>
             ))}
           </div>
@@ -153,9 +153,9 @@ export default function NodeCard() {
         {/* per-thread load — bars, like in btop */}
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1.5">
-            <Cpu size={12} className="text-text-muted" />
-            <span className="text-text-muted text-xs uppercase tracking-wide">{t('cores')}</span>
-            {coresList.length > 0 && <span className="text-text-muted text-[0.6875rem] ml-auto font-mono">{t('coresAvg', { v: coreAvg.toFixed(0) })}</span>}
+            <Cpu size={12} className="text-text-muted text-xs" />
+            <span className="text-text-muted text-xs">{t('cores')}</span>
+            {coresList.length > 0 && <span className="text-text-muted text-xs ml-auto font-mono">{t('coresAvg', { v: coreAvg.toFixed(0) })}</span>}
           </div>
           {coresList.length === 0 ? <div className="h-9 flex items-center text-xs text-text-muted">—</div> : (
             <div className="flex items-end gap-[3px] h-9">
@@ -171,19 +171,19 @@ export default function NodeCard() {
         {/* network: receive and transmit on the main interface */}
         <div className="min-w-0">
           <div className="flex items-center gap-2 mb-1.5">
-            <Network size={12} className="text-text-muted" />
-            <span className="text-text-muted text-xs uppercase tracking-wide">{t('networkNic', { nic })}</span>
-            <span className="text-text-muted text-[0.6875rem] ml-auto">{t('oneHourRate')}</span>
+            <Network size={12} className="text-text-muted text-xs" />
+            <span className="text-text-muted text-xs">{t('networkNic', { nic })}</span>
+            <span className="text-text-muted text-xs ml-auto">{t('oneHourRate')}</span>
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-accent flex items-center gap-1 text-xs w-10 shrink-0"><ArrowDown size={11} /> RX</span>
-              <span className="font-mono text-xs w-20 shrink-0 text-text-primary">{formatBps(net?.rxNow ?? 0)}</span>
+              <span className="text-accent flex items-center gap-1 text-body w-10 shrink-0"><ArrowDown size={11} /> RX</span>
+              <span className="font-mono text-body w-20 shrink-0 text-text-primary">{formatBps(net?.rxNow ?? 0)}</span>
               <div className="flex-1 h-4 min-w-0"><Sparkline data={net?.rx ?? []} color="rgb(var(--accent))" /></div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-secondary flex items-center gap-1 text-xs w-10 shrink-0"><ArrowUp size={11} /> TX</span>
-              <span className="font-mono text-xs w-20 shrink-0 text-text-primary">{formatBps(net?.txNow ?? 0)}</span>
+              <span className="text-secondary flex items-center gap-1 text-body w-10 shrink-0"><ArrowUp size={11} /> TX</span>
+              <span className="font-mono text-body w-20 shrink-0 text-text-primary">{formatBps(net?.txNow ?? 0)}</span>
               <div className="flex-1 h-4 min-w-0"><Sparkline data={net?.tx ?? []} color="rgb(var(--secondary))" /></div>
             </div>
           </div>

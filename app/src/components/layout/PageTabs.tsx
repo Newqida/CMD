@@ -12,7 +12,7 @@ export default function PageTabs({ tabs }: { tabs: { href: string; label: string
         const active = path === t.href || path.startsWith(`${t.href}/`)
         return (
           <Link key={t.href} href={t.href}
-            className={`px-4 py-2 text-sm -mb-px border-b-2 transition-colors ${active ? 'border-accent text-accent' : 'border-transparent text-text-muted hover:text-text-primary'}`}>
+            className={`px-4 py-2 text-body -mb-px border-b-2 transition-colors ${active ? 'border-accent text-accent' : 'border-transparent text-text-muted hover:text-text-primary'}`}>
             {t.label}
           </Link>
         )

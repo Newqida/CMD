@@ -31,19 +31,19 @@ function ago(ts: number): string {
 function Kpi({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: string; tone: string }) {
   return (
     <div className="rounded-xl px-4 py-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
-      <div className="lg-mono text-[0.6875rem] flex items-center gap-1.5">{icon}{label}</div>
+      <div className="lg-mono text-body flex items-center gap-1.5">{icon}{label}</div>
       <div className="text-2xl mt-1 tabular-nums transition-colors duration-500" style={{ ...MONO, color: tone }}>{value}</div>
     </div>
   )
 }
 
 function OffenderList({ rows, empty }: { rows: Offender[]; empty: string }) {
-  if (rows.length === 0) return <div className="text-xs text-neutral-500">{empty}</div>
+  if (rows.length === 0) return <div className="text-body text-neutral-500">{empty}</div>
   const max = Math.max(1, ...rows.map(r => r.count))
   return (
     <div className="space-y-1.5">
       {rows.map(r => (
-        <div key={r.ip} className="text-xs">
+        <div key={r.ip} className="text-body">
           <div className="flex items-baseline gap-2">
             <span className="text-neutral-100 truncate" style={MONO} title={r.ip}>{r.ip}</span>
             <span className="text-neutral-400">{r.country}</span>
@@ -79,7 +79,7 @@ export default function SecurityPanel() {
         {calm
           ? <ShieldCheck size={16} style={{ color: 'var(--lg-tertiary)' }} />
           : <ShieldAlert size={16} className="text-rose-400 animate-pulse" />}
-        <h3 className="text-sm font-medium text-neutral-100">{t('title')}</h3>
+        <h3 className="text-neutral-100 text-sm font-medium uppercase tracking-wide">{t('title')}</h3>
         <span className="ml-auto flex items-center gap-3">
           <DataStatus status={status} compact />
           <GrafanaLink dashboard="gateway" />
@@ -87,10 +87,10 @@ export default function SecurityPanel() {
       </div>
 
       {!s ? (
-        <div className="text-xs text-neutral-500 py-8 text-center">{status.error ?? t('loading')}</div>
+        <div className="text-body text-neutral-500 py-8 text-center">{status.error ?? t('loading')}</div>
       ) : (
         <div className="space-y-5">
-          {!s.fail2ban.up && <div className="text-xs text-rose-300">{t('exporterDown')}</div>}
+          {!s.fail2ban.up && <div className="text-body text-rose-300">{t('exporterDown')}</div>}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <Kpi icon={<Ban size={11} />} label={t('bannedNow')} value={String(bannedNow)} tone={bannedNow > 0 ? 'rgb(var(--c-bad))' : 'var(--lg-tertiary)'} />
@@ -102,22 +102,22 @@ export default function SecurityPanel() {
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
             {/* Jails */}
             <div className="xl:col-span-1">
-              <div className="lg-mono text-[0.6875rem] mb-2">{t('jails')}</div>
+              <div className="lg-mono text-body mb-2">{t('jails')}</div>
               <div className="space-y-2">
                 {s.fail2ban.jails.map(j => (
                   <div key={j.jail} className="rounded-lg px-3 py-2" style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${j.bannedNow > 0 ? 'rgba(251,113,133,0.4)' : 'rgba(255,255,255,0.07)'}` }}>
                     <div className="flex items-center gap-2">
                       <span className={`h-2 w-2 rounded-full ${j.bannedNow > 0 ? 'bg-rose-400 animate-pulse' : ''}`} style={j.bannedNow > 0 ? undefined : { background: 'var(--lg-tertiary)' }} />
-                      <span className="text-sm text-neutral-100" style={MONO}>{j.jail}</span>
+                      <span className="text-body text-neutral-100" style={MONO}>{j.jail}</span>
                     </div>
-                    <div className="mt-1.5 grid grid-cols-2 gap-x-3 text-[0.75rem]">
+                    <div className="mt-1.5 grid grid-cols-2 gap-x-3 text-body">
                       <span className="text-neutral-500">{t('banned')}</span>
                       <span className="text-right tabular-nums text-neutral-200" style={MONO}>{j.bannedNow} / {j.bannedTotal}</span>
                       <span className="text-neutral-500">{t('failed')}</span>
                       <span className="text-right tabular-nums text-neutral-200" style={MONO}>{j.failedNow} / {j.failedTotal}</span>
                     </div>
                     {j.maxRetries !== null && (
-                      <div className="mt-1 text-[0.6875rem] text-neutral-500">
+                      <div className="mt-1 text-body text-neutral-500">
                         {t('policyValue', { retries: j.maxRetries, find: dur(j.findTimeSec), ban: dur(j.banTimeSec) })}
                       </div>
                     )}
@@ -126,7 +126,7 @@ export default function SecurityPanel() {
                 {s.firewall.last24h.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {s.firewall.last24h.map(f => (
-                      <span key={f.event} className="text-[0.6875rem] rounded px-1.5 py-0.5" style={{ ...MONO, background: 'rgba(0,219,231,0.08)', color: 'var(--lg-primary-dim)' }}>
+                      <span key={f.event} className="text-body rounded px-1.5 py-0.5" style={{ ...MONO, background: 'rgba(0,219,231,0.08)', color: 'var(--lg-primary-dim)' }}>
                         {t.has(`fw_${f.event}`) ? t(`fw_${f.event}`) : f.event} {f.count}
                       </span>
                     ))}
@@ -137,13 +137,13 @@ export default function SecurityPanel() {
 
             {/* Latest events */}
             <div>
-              <div className="lg-mono text-[0.6875rem] mb-2">{t('events')}</div>
+              <div className="lg-mono text-body mb-2">{t('events')}</div>
               {s.fail2ban.events.length === 0 ? (
-                <div className="text-xs text-neutral-500">{t('noEvents')}</div>
+                <div className="text-body text-neutral-500">{t('noEvents')}</div>
               ) : (
                 <div className="space-y-1">
                   {s.fail2ban.events.map((e, i) => (
-                    <div key={`${e.ts}-${i}`} className="flex items-baseline gap-2 text-xs">
+                    <div key={`${e.ts}-${i}`} className="flex items-baseline gap-2 text-body">
                       <span className="w-8 text-right tabular-nums text-neutral-500" style={MONO}>{ago(e.ts)}</span>
                       <span className="w-[86px] truncate" style={{ ...MONO, color: ACTION_TONE[e.action] ?? 'rgb(var(--text-muted))' }}>
                         {t.has(`act_${e.action}`) ? t(`act_${e.action}`) : e.action}
@@ -160,12 +160,12 @@ export default function SecurityPanel() {
             {/* Offenders */}
             <div className="space-y-4">
               <div>
-                <div className="lg-mono text-[0.6875rem] mb-2">{t('offenders')}</div>
+                <div className="lg-mono text-body mb-2">{t('offenders')}</div>
                 <OffenderList rows={s.fail2ban.offenders7d} empty={t('noOffenders')} />
               </div>
               {s.firewall.topBanned7d.length > 0 && (
                 <div>
-                  <div className="lg-mono text-[0.6875rem] mb-2">{t('fwBanned')}</div>
+                  <div className="lg-mono text-body mb-2">{t('fwBanned')}</div>
                   <OffenderList rows={s.firewall.topBanned7d} empty={t('noOffenders')} />
                 </div>
               )}

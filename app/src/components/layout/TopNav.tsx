@@ -69,10 +69,10 @@ export default function TopNav() {
         href="/"
         className="flex items-center gap-2 pr-2 border-r border-white/10 mr-1"
       >
-        <span className="w-7 h-7 rounded-full bg-accent text-background flex items-center justify-center font-bold text-xs shrink-0">
+        <span className="w-7 h-7 rounded-full bg-accent text-background flex items-center justify-center text-body shrink-0">
           N
         </span>
-        <span className="text-text-primary font-bold text-xs tracking-[0.15em]">CMD</span>
+        <span className="text-text-primary text-body">CMD</span>
       </Link>
 
       <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto">
@@ -83,7 +83,7 @@ export default function TopNav() {
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs transition-colors whitespace-nowrap ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-body transition-colors whitespace-nowrap ${
                 isActive
                   ? 'bg-page-accent-15 text-page-accent border border-page-accent-30'
                   : 'text-text-muted hover:text-text-primary hover:bg-hover/5 border border-transparent'
@@ -103,7 +103,7 @@ export default function TopNav() {
         <button
           onClick={() => signOut({ callbackUrl: '/login' })}
           title={tCommon('signOut')}
-          className="p-2 rounded-full text-text-muted hover:text-red-400 hover:bg-red-400/10 transition-colors"
+          className="p-2 rounded-full text-text-muted hover:text-red-400 hover:bg-red-400/10 transition-colors text-xs"
         >
           <LogOut size={13} />
         </button>

@@ -173,7 +173,7 @@ export default function TerminalPane({ hosts }: Props) {
   const stateIcon = state === 'open'       ? <Wifi     size={12} className="text-accent" />
                   : state === 'connecting' ? <Loader2  size={12} className="animate-spin text-secondary" />
                   : state === 'error'      ? <WifiOff  size={12} className="text-red-400" />
-                                           : <WifiOff  size={12} className="text-text-muted" />
+                                           : <WifiOff  size={12} className="text-text-muted text-xs" />
 
   return (
     <div className="flex flex-col gap-3 flex-1 min-h-0">
@@ -183,7 +183,7 @@ export default function TerminalPane({ hosts }: Props) {
           value={host}
           onChange={e => setHost(e.target.value)}
           disabled={state === 'open' || state === 'connecting'}
-          className="bg-background border border-border rounded px-2 py-1.5 text-sm text-text-primary disabled:opacity-50"
+          className="bg-background border border-border rounded px-2 py-1.5 text-body text-text-primary disabled:opacity-50"
         >
           {hosts.map(h => (
             <option key={h.alias} value={h.alias}>{h.label}</option>
@@ -194,7 +194,7 @@ export default function TerminalPane({ hosts }: Props) {
           <button
             type="button"
             onClick={disconnect}
-            className="px-3 py-1.5 text-sm rounded border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors flex items-center gap-1.5"
+            className="px-3 py-1.5 text-body rounded border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors flex items-center gap-1.5"
           >
             <WifiOff size={13} /> Disconnect
           </button>
@@ -202,7 +202,7 @@ export default function TerminalPane({ hosts }: Props) {
           <button
             type="button"
             onClick={connect}
-            className="px-3 py-1.5 text-sm rounded border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1.5 font-medium"
+            className="px-3 py-1.5 text-body rounded border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1.5"
           >
             <Play size={13} /> Connect
           </button>
@@ -214,7 +214,7 @@ export default function TerminalPane({ hosts }: Props) {
         </span>
 
         {error && (
-          <span className="text-xs text-red-400 ml-auto">{error}</span>
+          <span className="text-body text-red-400 ml-auto">{error}</span>
         )}
       </div>
 

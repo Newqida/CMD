@@ -31,10 +31,10 @@ export default async function ScriptsPage() {
       <AnsiblePlaybooks />
 
       <div className="flex items-center justify-between border-t border-border pt-4">
-        <span className="text-text-primary font-semibold text-sm">{tu('scr.custom')} <span className="text-text-muted font-normal">· {scripts.length}</span></span>
+        <span className="text-text-primary text-body">{tu('scr.custom')} <span className="text-text-muted font-normal text-xs">· {scripts.length}</span></span>
         <a
           href="/scripts/new"
-          className="px-3 py-1.5 bg-accent/10 border border-accent/30 text-accent text-sm rounded hover:bg-accent/20 transition-colors"
+          className="px-3 py-1.5 bg-accent/10 border border-accent/30 text-accent text-body rounded hover:bg-accent/20 transition-colors"
         >
           + New Script
         </a>
@@ -42,9 +42,9 @@ export default async function ScriptsPage() {
 
       {scripts.length === 0 && (
         <div className="bg-surface border border-border rounded p-12 text-center">
-          <Terminal size={32} className="text-text-muted mx-auto mb-3" />
-          <p className="text-text-muted text-sm">{tu('scr.none')}</p>
-          <a href="/scripts/new" className="text-accent text-sm hover:underline mt-2 inline-block">
+          <Terminal size={32} className="text-text-muted mx-auto mb-3 text-xs" />
+          <p className="text-text-muted text-xs">{tu('scr.none')}</p>
+          <a href="/scripts/new" className="text-accent text-body hover:underline mt-2 inline-block">
             {tu('scr.addFirst')}
           </a>
         </div>
@@ -54,14 +54,14 @@ export default async function ScriptsPage() {
         {scripts.map(script => (
           <div key={script.id} className="bg-surface border border-border rounded overflow-hidden">
             <div className="px-4 py-3 flex items-center gap-3 border-b border-border">
-              <Terminal size={14} className="text-text-muted" />
-              <span className="text-text-primary text-sm font-medium flex-1">{script.title}</span>
-              <span className={`text-xs px-2 py-0.5 rounded border ${langColors[script.language] ?? 'text-text-muted border-border'}`}>
+              <Terminal size={14} className="text-text-muted text-xs" />
+              <span className="text-text-primary text-body flex-1">{script.title}</span>
+              <span className={`text-body px-2 py-0.5 rounded border ${langColors[script.language] ?? 'text-text-muted border-border'}`}>
                 {script.language}
               </span>
               <a
                 href={`/scripts/${script.id}/edit`}
-                className="text-text-muted hover:text-accent transition-colors shrink-0"
+                className="text-text-muted hover:text-accent transition-colors shrink-0 text-xs"
                 aria-label={`Edit ${script.title}`}
                 title={tu('edit')}
               >
@@ -86,7 +86,7 @@ export default async function ScriptsPage() {
 
             {script.tags.length > 0 && (
               <div className="px-4 py-2 border-t border-border flex items-center gap-2 flex-wrap">
-                <Tag size={10} className="text-text-muted" />
+                <Tag size={10} className="text-text-muted text-xs" />
                 {script.tags.map(tag => (
                   <span key={tag} className="text-xs text-text-muted bg-hover/5 px-2 py-0.5 rounded">
                     {tag}

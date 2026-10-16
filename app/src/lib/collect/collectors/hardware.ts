@@ -3,12 +3,12 @@
 // a disabled module (ipmi / enclosure / switch / probes / smart) is not polled and its part of the snapshot is empty.
 //
 // Sources (all Prometheus):
-//   homelab_enclosure_* / homelab_sas_*  — hw-textfile.py on the host (shelf SES + sysfs enclosure/sas_phy)   [enclosure]
+//   cmd_hw_enclosure_* / cmd_hw_sas_*  — hw-textfile.py on the host (shelf SES + sysfs enclosure/sas_phy)   [enclosure]
 //   smartctl_*                           — through normal.smart, joined by smart_device                      [smart]
 //   node_disk_* / node_network_*         — the server's node_exporter (disk I/O, rear panel ports)
 //   ipmi_*                               — fans, PSUs, inlet temperature, power                               [ipmi]
 //   probe_success{job="blackbox-icmp"}   — router / access point / switch                                    [probes]
-//   homelab_switch_*                     — sw-textfile.py (SNMP): ports, traffic, FDB                        [switch]
+//   cmd_switch_*                     — sw-textfile.py (SNMP): ports, traffic, FDB                        [switch]
 // No human-readable strings here — only ids; translation happens in the UI (infrastructure.hw.*).
 // There may be several devices of each kind: one element of servers[] / shelves[] / switches[] per rack entry.
 
@@ -69,7 +69,7 @@ export interface HwServer {
   memPct: number | null
   sda: { readBps: number; writeBps: number; iops: number }
   nics: HwNic[]                   // interfaces in rear-panel port order
-  idrac: { ip: string; reachable: boolean; nicMode: string } | null
+  bmc: { ip: string; reachable: boolean; nicMode: string } | null
   sas: HwSas
   /** RAID controller volumes: level and state (optimal / degraded / offline) */
   raid: { vd: string; level: string; state: string }[]
@@ -123,8 +123,8 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
   const links = await openLinkMemory()
   // first run: fill the memory from a week of Prometheus history so things already unplugged do not look like "never existed"
   const seedRows = links.needsSeed && moduleOn('enclosure', site) ? await Promise.all([
-    query('max_over_time((timestamp(homelab_sas_host_phy_gbit) and homelab_sas_host_phy_gbit > 0)[7d:5m])').catch(() => []),
-    query('max_over_time(timestamp(homelab_enclosure_iomodule_ok)[7d:5m])').catch(() => []),
+    query('max_over_time((timestamp(cmd_hw_sas_host_phy_gbit) and cmd_hw_sas_host_phy_gbit > 0)[7d:5m])').catch(() => []),
+    query('max_over_time(timestamp(cmd_hw_enclosure_iomodule_ok)[7d:5m])').catch(() => []),
   ]) : null
   const shelfE = rack.filter((x) => x.tpl.kind === 'shelf')
   const swE = rack.filter((x) => x.tpl.kind === 'switch')
@@ -148,19 +148,19 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
 
   const [bays, bayOk, psuOk, fanOk, fanRpm, temps, iom, phys, raidPd, raidRb, raidVd, exps,
     rd, wr, rio, wio, ipmiFan, ipmiFanSt, ipmiA, ipmiV, ipmiT, ipmiW, chassis, cpu, mem, pool, probes, rtt,
-    nicUp, nicSpeed, nicRx, nicTx, nicInfo, idrac, swUp, swUptime, swPortUp, swSpeed, swBytes, swErr, swMacs, swFdb] = await Promise.all([
-    q(on.enc, 'homelab_enclosure_bay'),
-    q(on.enc, 'homelab_enclosure_bay_ok'),
-    q(on.enc, 'homelab_enclosure_psu_ok'),
-    q(on.enc, 'homelab_enclosure_fan_ok'),
-    q(on.enc, 'homelab_enclosure_fan_rpm'),
-    q(on.enc, 'homelab_enclosure_temp_celsius'),
-    q(on.enc, 'homelab_enclosure_iomodule_ok'),
-    q(on.enc, 'homelab_sas_host_phy_gbit'),
-    q(on.enc, 'homelab_raid_pd_state'),
-    q(on.enc, 'homelab_raid_rebuild_percent'),
-    q(on.enc, 'homelab_raid_vd_state'),
-    q(on.enc, 'count by (instance) (homelab_sas_expander_info)'),
+    nicUp, nicSpeed, nicRx, nicTx, nicInfo, bmcLan, swUp, swUptime, swPortUp, swSpeed, swBytes, swErr, swMacs, swFdb] = await Promise.all([
+    q(on.enc, 'cmd_hw_enclosure_bay'),
+    q(on.enc, 'cmd_hw_enclosure_bay_ok'),
+    q(on.enc, 'cmd_hw_enclosure_psu_ok'),
+    q(on.enc, 'cmd_hw_enclosure_fan_ok'),
+    q(on.enc, 'cmd_hw_enclosure_fan_rpm'),
+    q(on.enc, 'cmd_hw_enclosure_temp_celsius'),
+    q(on.enc, 'cmd_hw_enclosure_iomodule_ok'),
+    q(on.enc, 'cmd_hw_sas_host_phy_gbit'),
+    q(on.enc, 'cmd_hw_raid_pd_state'),
+    q(on.enc, 'cmd_hw_raid_rebuild_percent'),
+    q(on.enc, 'cmd_hw_raid_vd_state'),
+    q(on.enc, 'count by (instance) (cmd_hw_sas_expander_info)'),
     query(`rate(node_disk_read_bytes_total{${HOST},device=~"sd[a-z]+"}[1m])`),
     query(`rate(node_disk_written_bytes_total{${HOST},device=~"sd[a-z]+"}[1m])`),
     query(`rate(node_disk_reads_completed_total{${HOST},device=~"sd[a-z]+"}[1m])`),
@@ -182,18 +182,18 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
     query(`rate(node_network_receive_bytes_total{${HOST},device=~"${nicRe}"}[1m])`),
     query(`rate(node_network_transmit_bytes_total{${HOST},device=~"${nicRe}"}[1m])`),
     query(`node_network_info{${HOST},device=~"${nicRe}"}`),
-    q(on.ipmi, 'homelab_idrac_lan_reachable'),
-    q(on.sw, 'homelab_switch_up'),
-    q(on.sw, 'homelab_switch_uptime_seconds'),
-    q(on.sw, 'homelab_switch_port_up'),
-    q(on.sw, 'homelab_switch_port_speed_mbps'),
-    q(on.sw, 'rate(homelab_switch_port_bytes_total[3m])'),
-    q(on.sw, 'sum by (switch, port) (increase(homelab_switch_port_errors_total[1h]))'),
-    q(on.sw, 'homelab_switch_port_macs'),
-    q(on.sw, 'homelab_switch_fdb'),
+    q(on.ipmi, 'cmd_hw_bmc_lan_reachable'),
+    q(on.sw, 'cmd_switch_up'),
+    q(on.sw, 'cmd_switch_uptime_seconds'),
+    q(on.sw, 'cmd_switch_port_up'),
+    q(on.sw, 'cmd_switch_port_speed_mbps'),
+    q(on.sw, 'rate(cmd_switch_port_bytes_total[3m])'),
+    q(on.sw, 'sum by (switch, port) (increase(cmd_switch_port_errors_total[1h]))'),
+    q(on.sw, 'cmd_switch_port_macs'),
+    q(on.sw, 'cmd_switch_fdb'),
   ])
   const wantsEnc = srvE.some((x) => x.entry.metrics?.enclosure) || shelfE.some((x) => x.entry.metrics?.enclosure)
-  if (on.enc && wantsEnc && bays.length === 0) throw new Error('homelab_enclosure_bay: no data (is hw-textfile.timer running on the host?)')
+  if (on.enc && wantsEnc && bays.length === 0) throw new Error('cmd_hw_enclosure_bay: no data (is hw-textfile.timer running on the host?)')
 
   // row selection: by instance (if the row has that label) and by an arbitrary label
   const ofInst = (rows: PromInstantResult[], inst: string | undefined) => rows.filter((r) => !inst || !r.metric.instance || r.metric.instance === inst)
@@ -213,7 +213,7 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
         const dev = r.metric.device
         const base: SmartDisk = s ?? {
           device: r.metric.smart_device, role: '', model: '?', serial: '', smartOk: true, tempC: null, powerOnHours: null,
-          wearLeftPct: null, reallocated: null, pending: null, uncorrectable: null, crc: null, capacityBytes: null, exitStatus: null, protocol: '',
+          wearLeftPct: null, loadCycles: null, loadCyclesRated: null, hddLifePct: null, reallocated: null, pending: null, uncorrectable: null, crc: null, capacityBytes: null, exitStatus: null, protocol: '',
         }
         const okRow = ofInst(bayOk, inst).find((x) => x.metric.enclosure === enclosure && x.metric.bay === r.metric.bay)
         const sameBay = (x: PromInstantResult) => x.metric.enclosure === enclosure && x.metric.bay === r.metric.bay
@@ -246,7 +246,7 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
     })
     const c = n(firstOf(cpu, inst))
     const m = n(firstOf(mem, inst))
-    const id = ofInst(idrac, inst)[0]
+    const id = ofInst(bmcLan, inst)[0]
     const prefix = tpl.kind === 'server' ? tpl.back.nics.prefix : 'eth'
     return {
       key: entry.device,
@@ -281,7 +281,7 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
           mac: by(nicInfo)?.metric.address ?? null,
         }
       }),
-      idrac: id ? { ip: id.metric.ip, reachable: id.value[1] === '1', nicMode: id.metric.nic_mode ?? '' } : null,
+      bmc: id ? { ip: id.metric.ip, reachable: id.value[1] === '1', nicMode: id.metric.nic_mode ?? '' } : null,
       raid: entry.metrics?.enclosure ? ofInst(raidVd, inst).filter((r) => r.metric.enclosure === entry.metrics?.enclosure).map((r) => ({ vd: r.metric.vd, level: r.metric.level, state: r.metric.state })) : [],
       sas: {
         hba: (entry.cards ?? []).find((x) => (x.sasPorts ?? 0) > 0)?.name ?? 'SAS HBA',

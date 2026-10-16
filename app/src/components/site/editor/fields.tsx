@@ -13,7 +13,7 @@ export function Text({ value, onChange, placeholder, mono }: { value: string; on
 }
 
 export function Num({ value, onChange }: { value: number | ''; onChange: (v: number | '') => void }) {
-  return <input className="input-field font-mono" type="number" min={0} value={value} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
+  return <input className="input-field font-mono" type="number" min={0} step="any" value={value} onChange={e => onChange(e.target.value === '' ? '' : Number(e.target.value))} />
 }
 
 export function Pick({ value, onChange, options }: { value: string; onChange: (v: string) => void; options: { value: string; label: string }[] }) {
@@ -37,7 +37,7 @@ export function Rows<T>({ rows, onChange, make, addLabel, removeLabel, emptyLabe
           <button type="button" title={removeLabel} onClick={() => onChange(rows.filter((_, j) => j !== i))} className="mt-6 p-1.5 text-text-muted hover:text-red-400 shrink-0"><Trash2 size={14} /></button>
         </div>
       ))}
-      <button type="button" onClick={() => onChange([...rows, make()])} className="flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-xs text-text-muted hover:text-accent hover:border-accent/40 transition-colors">
+      <button type="button" onClick={() => onChange([...rows, make()])} className="flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-body text-text-muted hover:text-accent hover:border-accent/40 transition-colors">
         <Plus size={12} /> {addLabel}
       </button>
     </div>

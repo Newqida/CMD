@@ -101,7 +101,7 @@ function Pill({
   return (
     <div
       title={title}
-      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border text-[0.6875rem] font-mono tabular-nums ${toneClass}`}
+      className={`inline-flex items-center gap-1 px-2 py-1 rounded-full border text-body font-mono tabular-nums ${toneClass}`}
     >
       {icon}
       {value}

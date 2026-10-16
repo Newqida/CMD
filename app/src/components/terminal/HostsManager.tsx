@@ -50,7 +50,7 @@ export default function HostsManager() {
           <Monitor size={16} className="ic-compute" />
           <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('hosts')}</span>
           <InfoHint text={t('hostsHint')} />
-          {!form && <button type="button" onClick={() => { setErr(null); setForm({ ...EMPTY }) }} className="ml-auto flex items-center gap-1 rounded border border-accent/30 bg-accent/10 px-2.5 py-1 text-xs text-accent hover:bg-accent/20"><Plus size={12} /> {t('add')}</button>}
+          {!form && <button type="button" onClick={() => { setErr(null); setForm({ ...EMPTY }) }} className="ml-auto flex items-center gap-1 rounded border border-accent/30 bg-accent/10 px-2.5 py-1 text-body text-accent hover:bg-accent/20"><Plus size={12} /> {t('add')}</button>}
         </div>
         {form && (
           <form onSubmit={add} className="mb-3 rounded-lg border border-border/60 bg-background/30 p-3">
@@ -62,25 +62,25 @@ export default function HostsManager() {
               <label className="block col-span-2 sm:col-span-4"><span className="input-label">{t('note')}</span><input className="input-field" value={form.note} onChange={set('note')} maxLength={200} /></label>
             </div>
             <div className="mt-3 flex items-center gap-2">
-              <button type="submit" disabled={busy} className="rounded border border-accent/30 bg-accent/10 px-3 py-1.5 text-xs text-accent hover:bg-accent/20 disabled:opacity-50">{busy ? tu('saving') : tu('save')}</button>
-              <button type="button" onClick={() => setForm(null)} className="rounded border border-border px-3 py-1.5 text-xs text-text-muted hover:text-text-primary">{tu('cancel')}</button>
+              <button type="submit" disabled={busy} className="rounded border border-accent/30 bg-accent/10 px-3 py-1.5 text-body text-accent hover:bg-accent/20 disabled:opacity-50">{busy ? tu('saving') : tu('save')}</button>
+              <button type="button" onClick={() => setForm(null)} className="rounded border border-border px-3 py-1.5 text-body text-text-muted hover:text-text-primary">{tu('cancel')}</button>
             </div>
           </form>
         )}
-        {err && <div className="mb-2 text-xs text-red-400">{err}</div>}
+        {err && <div className="mb-2 text-body text-red-400">{err}</div>}
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
-            <thead><tr className="text-text-muted text-[0.6875rem] uppercase tracking-wide border-b border-border/60">
+            <thead><tr className="text-text-muted text-xs border-b border-border/60">
               {(['alias', 'address', 'user', 'source', 'note'] as const).map(k => <th key={k} className="text-left font-medium py-1.5 pr-3">{t(k)}</th>)}<th />
             </tr></thead>
             <tbody>
               {hosts.map(h => (
                 <tr key={h.alias} className="border-b border-border/30">
                   <td className="py-1.5 pr-3 font-mono text-text-primary">{h.alias}</td>
-                  <td className="py-1.5 pr-3 font-mono text-text-muted">{h.host}:{h.port}</td>
-                  <td className="py-1.5 pr-3 font-mono text-text-muted">{h.user}</td>
-                  <td className="py-1.5 pr-3 text-text-muted">{t(h.source === 'env' ? 'fromEnv' : 'fromSite')}</td>
-                  <td className="py-1.5 pr-3 text-text-muted">{h.note || '—'}</td>
+                  <td className="py-1.5 pr-3 font-mono text-text-muted text-xs">{h.host}:{h.port}</td>
+                  <td className="py-1.5 pr-3 font-mono text-text-muted text-xs">{h.user}</td>
+                  <td className="py-1.5 pr-3 text-text-muted text-xs">{t(h.source === 'env' ? 'fromEnv' : 'fromSite')}</td>
+                  <td className="py-1.5 pr-3 text-text-muted text-xs">{h.note || '—'}</td>
                   <td className="py-1.5 text-right">{h.id !== null && <button type="button" disabled={busy} title={tu('delete')} onClick={() => { if (confirm(t('confirmDelete', { name: h.alias }))) void call(`/api/terminal/hosts/${h.id}`, { method: 'DELETE' }) }} className="p-1 text-text-muted hover:text-red-400"><Trash2 size={13} /></button>}</td>
                 </tr>
               ))}
@@ -97,16 +97,16 @@ export default function HostsManager() {
         {sessions.length === 0 ? <div className="py-4 text-center text-xs text-text-muted">{t('noSessions')}</div> : (
           <div className="overflow-x-auto max-h-72 overflow-y-auto">
             <table className="w-full text-xs">
-              <thead><tr className="text-text-muted text-[0.6875rem] uppercase tracking-wide border-b border-border/60">
+              <thead><tr className="text-text-muted text-xs border-b border-border/60">
                 {(['when', 'who', 'where', 'duration'] as const).map(k => <th key={k} className="text-left font-medium py-1.5 pr-3">{t(k)}</th>)}
               </tr></thead>
               <tbody>
                 {sessions.map(s => (
                   <tr key={s.id} className="border-b border-border/30">
-                    <td className="py-1.5 pr-3 font-mono text-text-muted whitespace-nowrap">{time(s.startedAt)}</td>
+                    <td className="py-1.5 pr-3 font-mono text-text-muted whitespace-nowrap text-xs">{time(s.startedAt)}</td>
                     <td className="py-1.5 pr-3 text-text-primary">{s.username}</td>
-                    <td className="py-1.5 pr-3 font-mono text-text-muted">{s.alias} · {s.target}</td>
-                    <td className="py-1.5 pr-3 font-mono text-text-muted">{mins(s.startedAt, s.endedAt)}</td>
+                    <td className="py-1.5 pr-3 font-mono text-text-muted text-xs">{s.alias} · {s.target}</td>
+                    <td className="py-1.5 pr-3 font-mono text-text-muted text-xs">{mins(s.startedAt, s.endedAt)}</td>
                   </tr>
                 ))}
               </tbody>

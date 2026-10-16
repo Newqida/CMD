@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { useAggEntry } from '@/lib/useAggEntry'
+import { useServer, useServerEntry } from './ServerContext'
 import InfoHint from '@/components/InfoHint'
 import { Wind, Gauge, AlertTriangle, Loader2, Zap } from 'lucide-react'
 
@@ -41,10 +41,10 @@ function rpmColor(rpm: number): string {
   return 'text-text-primary'
 }
 
-function FanBlades({ stopped }: { stopped?: boolean }) {
-  const c = stopped ? '#8b949e' : 'currentColor'
+function FanBlades({ stopped, size = 12 }: { stopped?: boolean; size?: number }) {
+  const c = stopped ? 'rgb(var(--text-muted))' : 'currentColor'
   return (
-    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="1.5" fill={c} />
       <path d="M12 10.5C12 6 10 3 7 3c-1.5 0-2.5 1-2.5 2.5C4.5 8 7.5 10.5 12 10.5z" />
       <path d="M13.5 12c4.5 0 7.5-2 7.5-5 0-1.5-1-2.5-2.5-2.5C16 4.5 13.5 7.5 13.5 12z" />
@@ -54,28 +54,29 @@ function FanBlades({ stopped }: { stopped?: boolean }) {
   )
 }
 
-function FanIcon({ rpm }: { rpm: number }) {
-  if (!rpm || rpm < 100) return <FanBlades stopped />
+function FanIcon({ rpm, size }: { rpm: number; size?: number }) {
+  if (!rpm || rpm < 100) return <FanBlades stopped size={size} />
   const duration = Math.max(0.4, 6000 / rpm)
   return (
     <span
       className="inline-block"
       style={{ animation: `spin ${duration}s linear infinite`, transformOrigin: 'center' }}
     >
-      <FanBlades />
+      <FanBlades size={size} />
     </span>
   )
 }
 
-function FanCell({ f }: { f: FanReading }) {
+// large — the card has no speed control below, the readings take its place
+function FanCell({ f, large }: { f: FanReading; large?: boolean }) {
   return (
-    <div className="flex items-center justify-between text-xs py-1 border-b border-border/40 last:border-b-0">
+    <div className={`flex items-center justify-between border-b border-border/40 last:border-b-0 ${large ? 'text-body py-2' : 'text-body py-1'}`}>
       <span className={`flex items-center gap-1.5 ${rpmColor(f.rpm)}`}>
-        <FanIcon rpm={f.rpm} />
-        <span className="text-text-muted font-mono">{shortName(f.name)}</span>
+        <FanIcon rpm={f.rpm} size={large ? 15 : 12} />
+        <span className="text-text-muted font-mono text-xs">{shortName(f.name)}</span>
       </span>
       <span className={`font-mono ${rpmColor(f.rpm)}`}>
-        {f.rpm.toLocaleString()}
+        {f.rpm.toLocaleString()} <span className="text-text-muted text-xs">rpm</span>
       </span>
     </div>
   )
@@ -131,15 +132,15 @@ function FanSpeedControl() {
   return (
     <div className="mt-3 pt-3 border-t border-border">
       <div className="flex items-center gap-2 mb-2">
-        <Gauge size={11} className="text-text-muted" />
-        <span className="text-text-muted text-xs font-medium uppercase tracking-wide">{t('fanSpeed')}</span>
+        <Gauge size={11} className="text-text-muted text-xs" />
+        <span className="text-text-muted text-xs">{t('fanSpeed')}</span>
         {lastSet && (
-          <span className="text-xs text-accent">
+          <span className="text-body text-accent">
             · {lastSet.mode === 'auto' ? t('auto').toLowerCase() : `${lastSet.percent}%`}
           </span>
         )}
         {error && (
-          <span className="text-xs text-red-400 flex items-center gap-1 ml-auto">
+          <span className="text-body text-red-400 flex items-center gap-1 ml-auto">
             <AlertTriangle size={10} /> {error}
           </span>
         )}
@@ -150,7 +151,7 @@ function FanSpeedControl() {
           type="button"
           onClick={setAuto}
           disabled={busy !== null}
-          className="px-2 py-1 text-xs rounded border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-50 transition-colors flex items-center gap-1 font-medium"
+          className="px-2 py-1 text-body rounded border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-50 transition-colors flex items-center gap-1"
           title={t('autoTitle')}
         >
           {busy === 'auto' ? <Loader2 size={10} className="animate-spin" /> : <Zap size={10} />}
@@ -167,7 +168,7 @@ function FanSpeedControl() {
                 type="button"
                 onClick={() => setPercent(p)}
                 disabled={busy !== null}
-                className={`px-2 py-1 text-xs font-mono transition-colors disabled:opacity-50 flex items-center gap-0.5 ${
+                className={`px-2 py-1 text-body font-mono transition-colors disabled:opacity-50 flex items-center gap-0.5 ${
                   active
                     ? 'bg-secondary/15 text-secondary'
                     : dangerous
@@ -191,12 +192,15 @@ function FanSpeedControl() {
 export default function FansCard() {
   const tuH = useTranslations('ui')
   const t = useTranslations('dashboard.fans')
-  const status = useAggEntry<{
+  const { status, data } = useServerEntry<{
     temperatures: { name: string; celsius: number; status: string }[]
     fans: FanReading[]
   }>('ipmi.thermal')
+  // speed control only for the Proxmox host server with fan control set up on the Site page (rack → fanControl)
+  const { current } = useServer()
+  const control = !!current?.isHost && !!current?.fanControl
 
-  const fans = status.data?.fans ?? null
+  const fans = data?.fans ?? null
   const loading = status.loading
 
   if (loading) {
@@ -221,38 +225,32 @@ export default function FansCard() {
     )
   }
 
-  const { a, b } = splitFans(fans)
+  const split = splitFans(fans)
+  const ab = split.b.length > 0
+  const half = Math.ceil(fans.length / 2)
+  // two columns: Dell-style A/B rotors (front / rear) side by side, any other naming — the list split in two
+  const columns = ab ? [split.a, split.b] : [fans.slice(0, half), fans.slice(half)]
 
   return (
-    <div className="bg-surface border border-border rounded-xl p-4">
+    <div className="bg-surface border border-border rounded-xl p-4 h-full flex flex-col">
       <div className="flex items-center gap-2 mb-3">
         <Wind size={16} className="ic-air" />
         <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
         <InfoHint text={tuH('hint.fans')} />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <div className="text-text-muted text-xs mb-1.5 flex items-center gap-1">
-            <span className="w-1 h-1 rounded-full bg-accent"></span>
-            {t('sectionAFront')}
+      {/* the content is centred vertically in the card */}
+      <div className="flex-1 flex flex-col justify-center">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+        {columns.map((list, i) => (
+          <div key={i}>
+            {list.map(f => <FanCell key={f.name} f={f} large={!control} />)}
           </div>
-          <div>
-            {a.map(f => <FanCell key={f.name} f={f} />)}
-          </div>
-        </div>
-        <div>
-          <div className="text-text-muted text-xs mb-1.5 flex items-center gap-1">
-            <span className="w-1 h-1 rounded-full bg-secondary"></span>
-            {t('sectionBRear')}
-          </div>
-          <div>
-            {b.map(f => <FanCell key={f.name} f={f} />)}
-          </div>
-        </div>
+        ))}
       </div>
 
-      <FanSpeedControl />
+      {control && <FanSpeedControl />}
+      </div>
     </div>
   )
 }

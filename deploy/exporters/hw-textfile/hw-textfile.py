@@ -2,9 +2,9 @@
 """hw-textfile.py — hardware metrics for the node_exporter textfile collector (server + disk shelf; names — /etc/default/hw-textfile).
 
 Source: deploy/exporters/hw-textfile/hw-textfile.py -> /usr/local/bin/hw-textfile.py on the host,
-run by hw-textfile.timer (every minute), writes /var/lib/node_exporter/textfile/homelab_hw.prom.
+run by hw-textfile.timer (every minute), writes /var/lib/node_exporter/textfile/cmd_hw.prom.
 
-What it exports (prefix homelab_):
+What it exports (prefix cmd_hw_):
   enclosure_bay{enclosure,bay,device,smart_device}  1 = disk installed, 0 = empty
       smart_device — the same name as the device label of smartctl_exporter (join with SMART/disk_role)
   enclosure_bay_ok{enclosure,bay}                   1 = SES status OK (occupied bays only)
@@ -14,7 +14,7 @@ What it exports (prefix homelab_):
   enclosure_iomodule_ok{enclosure,module,hba_port}  module = A/B (two SAS paths to the shelf); hba_port — the HBA port it is seen through
   sas_host_phy_gbit{host,phy,port}                  link speed of every HBA phy (0 = no link); port — by HW_HBA_PORTS
   sas_expander_info{expander,vendor,product,rev}    expanders the HBA sees (2 = both cables)
-  idrac_lan_reachable{ip,nic_mode}                  1 = the BMC answers ping from the host
+  bmc_lan_reachable{ip,nic_mode}                  1 = the BMC answers ping from the host
 """
 import glob
 import json
@@ -25,7 +25,7 @@ import subprocess
 import sys
 import tempfile
 
-OUT = "/var/lib/node_exporter/textfile/homelab_hw.prom"
+OUT = "/var/lib/node_exporter/textfile/cmd_hw.prom"
 
 # Site settings — /etc/default/hw-textfile (KEY=value):
 #   HW_SHELF_MODEL   a substring of the disk shelf model in /sys/class/enclosure/*/device/model;
@@ -88,7 +88,7 @@ lines = []
 
 def emit(name, labels, value):
     lab = ",".join(f'{k}="{str(v).replace(chr(92), "").replace(chr(34), "")}"' for k, v in labels.items())
-    lines.append(f"homelab_{name}{{{lab}}} {value}")
+    lines.append(f"cmd_hw_{name}{{{lab}}} {value}")
 
 
 def read(path, default=""):
@@ -337,7 +337,7 @@ try:
     mode = subprocess.run(["ipmitool", "delloem", "lan", "get"], capture_output=True, text=True, timeout=15).stdout.strip().split("\n")[0]
     if m:
         ok = subprocess.run(["ping", "-c", "1", "-W", "1", m.group(1)], capture_output=True, timeout=5).returncode == 0
-        emit("idrac_lan_reachable", {"ip": m.group(1), "nic_mode": mode or "unknown"}, 1 if ok else 0)
+        emit("bmc_lan_reachable", {"ip": m.group(1), "nic_mode": mode or "unknown"}, 1 if ok else 0)
 except Exception:  # noqa: BLE001
     pass
 

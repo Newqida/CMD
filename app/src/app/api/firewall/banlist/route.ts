@@ -8,7 +8,7 @@ import { logger } from '@/lib/logger'
 // POST /api/firewall/banlist — body {op: 'add'|'remove', ip: string}. Admin-only.
 //
 // The IP is validated here (IPv4 or CIDR /8-/32) and again in the wrapper on the gateway.
-// The wrapper writes /etc/rc.d/banlist.txt + iptables -I/-D INPUT DROP.
+// The wrapper writes its ban list file (BANLIST in /etc/default/cc-firewall-cmd) + iptables -I/-D INPUT DROP.
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 

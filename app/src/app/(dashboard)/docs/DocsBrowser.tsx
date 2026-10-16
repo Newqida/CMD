@@ -184,12 +184,12 @@ export default function DocsBrowser() {
             <div className="group flex items-center gap-1">
               <button
                 onClick={() => toggle(n.path)}
-                className="flex-1 flex items-center gap-1.5 px-1.5 py-1 rounded text-sm text-text-secondary hover:text-text-primary hover:bg-hover/5 min-w-0"
+                className="flex-1 flex items-center gap-1.5 px-1.5 py-1 rounded text-body text-text-secondary hover:text-text-primary hover:bg-hover/5 min-w-0"
               >
                 {expanded[n.path] ? <ChevronDown size={13} className="shrink-0" /> : <ChevronRight size={13} className="shrink-0" />}
                 {expanded[n.path] ? <FolderOpen size={14} className="text-accent shrink-0" /> : <Folder size={14} className="text-accent shrink-0" />}
                 <span className="truncate">{n.name}</span>
-                {!n.writable && <Lock size={10} className="text-text-muted shrink-0" />}
+                {!n.writable && <Lock size={10} className="text-text-muted shrink-0 text-xs" />}
               </button>
               {n.writable && (
                 <span className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 pr-1 shrink-0">
@@ -202,7 +202,7 @@ export default function DocsBrowser() {
           ) : (
             <button
               onClick={() => openFile(n.path)}
-              className={`w-full flex items-center gap-1.5 pl-6 pr-1.5 py-1 rounded text-sm min-w-0 ${
+              className={`w-full flex items-center gap-1.5 pl-6 pr-1.5 py-1 rounded text-body min-w-0 ${
                 selected === n.path
                   ? 'bg-page-accent-10 text-page-accent'
                   : 'text-text-muted hover:text-text-primary hover:bg-hover/5'
@@ -221,21 +221,21 @@ export default function DocsBrowser() {
   return (
     <div className="flex flex-col">
       <div className="flex items-center justify-end mb-2">
-        <button onClick={loadTree} className="flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary">
+        <button onClick={loadTree} className="flex items-center gap-1.5 text-body text-text-muted hover:text-text-primary">
           <RefreshCw size={13} className={loadingTree ? 'animate-spin' : ''} /> {tu('refresh')}
         </button>
       </div>
 
       {err && (
-        <div className="mb-3 px-3 py-2 rounded bg-red-500/10 border border-red-500/30 text-red-400 text-xs">{err}</div>
+        <div className="mb-3 px-3 py-2 rounded bg-red-500/10 border border-red-500/30 text-red-400 text-body">{err}</div>
       )}
 
       <div className="flex gap-4 h-[calc(100vh-13rem)]">
         <aside className="w-64 shrink-0 overflow-y-auto rounded-lg border border-border bg-surface p-2">
           {loadingTree ? (
-            <div className="flex items-center gap-2 text-text-muted text-sm p-2"><Loader2 size={14} className="animate-spin" /> {tu('loading')}</div>
+            <div className="flex items-center gap-2 text-text-muted text-xs p-2"><Loader2 size={14} className="animate-spin" /> {tu('loading')}</div>
           ) : tree.length === 0 ? (
-            <div className="text-text-muted text-sm p-2">{tu('emptyShort')}</div>
+            <div className="text-text-muted text-xs p-2">{tu('emptyShort')}</div>
           ) : (
             renderNodes(tree, 0)
           )}
@@ -243,25 +243,25 @@ export default function DocsBrowser() {
 
         <section className="flex-1 min-w-0 overflow-y-auto rounded-lg border border-border bg-surface p-5">
           {!selected ? (
-            <div className="text-text-muted text-sm">{tu('docs.pick')}</div>
+            <div className="text-text-muted text-xs">{tu('docs.pick')}</div>
           ) : loadingFile ? (
-            <div className="flex items-center gap-2 text-text-muted text-sm"><Loader2 size={14} className="animate-spin" /> {tu('loading')}</div>
+            <div className="flex items-center gap-2 text-text-muted text-xs"><Loader2 size={14} className="animate-spin" /> {tu('loading')}</div>
           ) : !file ? null : (
             <>
               <div className="flex items-center justify-between mb-4 gap-2">
                 <code className="text-xs text-text-muted truncate">{file.path}</code>
                 <div className="flex items-center gap-1 shrink-0">
                   {file.writable && !editing && !file.binary && (
-                    <button onClick={() => setEditing(true)} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-text-secondary hover:text-accent hover:bg-hover/5"><Pencil size={12} /> {tu('docs.editBtn')}</button>
+                    <button onClick={() => setEditing(true)} className="flex items-center gap-1 px-2 py-1 rounded text-body text-text-secondary hover:text-accent hover:bg-hover/5"><Pencil size={12} /> {tu('docs.editBtn')}</button>
                   )}
                   {file.writable && editing && (
                     <>
-                      <button onClick={save} disabled={saving} className="flex items-center gap-1 px-2 py-1 rounded text-xs bg-accent text-background hover:bg-accent/90 disabled:opacity-60">{saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />} {tu('save')}</button>
-                      <button onClick={() => { setEditing(false); setDraft(file.content || '') }} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-text-muted hover:text-text-primary"><X size={12} /> {tu('cancel')}</button>
+                      <button onClick={save} disabled={saving} className="flex items-center gap-1 px-2 py-1 rounded text-body bg-accent text-background hover:bg-accent/90 disabled:opacity-60">{saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />} {tu('save')}</button>
+                      <button onClick={() => { setEditing(false); setDraft(file.content || '') }} className="flex items-center gap-1 px-2 py-1 rounded text-body text-text-muted hover:text-text-primary"><X size={12} /> {tu('cancel')}</button>
                     </>
                   )}
                   {file.writable && !editing && (
-                    <button onClick={del} className="flex items-center gap-1 px-2 py-1 rounded text-xs text-text-muted hover:text-red-400"><Trash2 size={12} /> {tu('delete')}</button>
+                    <button onClick={del} className="flex items-center gap-1 px-2 py-1 rounded text-body text-text-muted hover:text-red-400"><Trash2 size={12} /> {tu('delete')}</button>
                   )}
                   {!file.writable && (
                     <span className="flex items-center gap-1 text-xs text-text-muted"><Lock size={11} /> {tu('docs.readOnly')}</span>
@@ -270,18 +270,18 @@ export default function DocsBrowser() {
               </div>
 
               {file.binary ? (
-                <div className="text-text-muted text-sm">{tu('docs.binary', { n: file.size })}</div>
+                <div className="text-text-muted text-xs">{tu('docs.binary', { n: file.size })}</div>
               ) : editing ? (
                 <textarea
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   spellCheck={false}
-                  className="w-full h-[calc(100vh-20rem)] font-mono text-xs bg-background border border-border rounded p-3 text-text-secondary focus:outline-none focus:border-accent resize-none"
+                  className="w-full h-[calc(100vh-20rem)] font-mono text-body bg-background border border-border rounded p-3 text-text-secondary focus:outline-none focus:border-accent resize-none"
                 />
               ) : isMarkdown(file.path) ? (
                 <MarkdownView content={file.content || ''} />
               ) : (
-                <pre className="text-xs text-text-secondary whitespace-pre-wrap break-words font-mono">{file.content}</pre>
+                <pre className="text-body text-text-secondary whitespace-pre-wrap break-words font-mono">{file.content}</pre>
               )}
             </>
           )}

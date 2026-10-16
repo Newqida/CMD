@@ -1,9 +1,9 @@
 [
   { "id": "ipmi",       "check": "ipmi_up",                    "install": "ipmi_exporter",                            "env": [] },
   { "id": "smart",      "check": "smartctl_device",            "install": "smartctl_exporter",                        "env": [] },
-  { "id": "enclosure",  "check": "homelab_enclosure_bay",      "install": "deploy/install-exporter.sh hw-textfile",   "env": [] },
-  { "id": "switch",     "check": "homelab_switch_up",          "install": "deploy/install-exporter.sh sw-textfile",   "env": [] },
-  { "id": "flows",      "check": "homelab_flow_exporter_up",   "install": "deploy/install-exporter.sh flow-exporter", "env": [] },
+  { "id": "enclosure",  "check": "cmd_hw_enclosure_bay",      "install": "deploy/install-exporter.sh hw-textfile",   "env": [] },
+  { "id": "switch",     "check": "cmd_switch_up",          "install": "deploy/install-exporter.sh sw-textfile",   "env": [] },
+  { "id": "flows",      "check": "cmd_flow_exporter_up",   "install": "deploy/install-exporter.sh flow-exporter", "env": [] },
   { "id": "gateway",    "check": "nginx_up",                   "install": "nginx-prometheus-exporter",                "env": [] },
   { "id": "security",   "check": "{__name__=~\"f2b_up|fail2ban_up|f2b_jail_count\"}", "install": "fail2ban_exporter", "env": [] },
   { "id": "probes",     "check": "probe_success",              "install": "blackbox_exporter",                        "env": [] },

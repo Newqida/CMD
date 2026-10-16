@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { loadInventory } from '@/lib/inventory'
+import { loadInventory, nodeInstance } from '@/lib/inventory'
 import { get } from '@/lib/collect/store'
 import { query, queryRange, type PromInstantResult } from '@/lib/collect/prom'
 import { getGuestConfig, type ProxmoxGuest } from '@/lib/collect/clients/proxmox'
@@ -96,7 +96,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ vmi
   const safe = async <T,>(p: Promise<T>, fb: T): Promise<T> => p.catch(() => fb)
 
   const flowQ = (sel: string, win: string, fn: 'rate' | 'increase') =>
-    `sum by (src, dst, dport, proto, dir) (${fn}(homelab_flow_bytes_total{${sel}}[${win}])) > 0`
+    `sum by (src, dst, dport, proto, dir) (${fn}(cmd_flow_bytes_total{${sel}}[${win}])) > 0`
   const [cfg, cpuH, memH, rxH, txH, outNow, outDay, inNow, inDay] = await Promise.all([
     safe(getGuestConfig(type, vmid), null),
     safe(queryRange(`pve_cpu_usage_ratio{id="${id}"}`, start, end, 600), []),
@@ -124,9 +124,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ vmi
   const mine = Array.isArray(backups) ? backups.filter((b) => b.kind === 'vzdump' && b.vmid === vmid).sort((a, b) => b.ctime - a.ctime) : []
 
   const af = get<{ alerts?: { labels: Record<string, string>; annotations: Record<string, string>; startsAt: string }[] }>('normal.alertsFull')?.data
-  const inst = node?.instance ?? `ct${vmid}-`
+  // alerts of this machine: by its node_exporter instance (inventory or found by IP) or by the pve-exporter id
+  const inst = nodeInstance(vmid)
   const alerts = (af?.alerts ?? [])
-    .filter((a) => (a.labels.instance ?? '').startsWith(inst) || a.labels.id === id)
+    .filter((a) => (inst && a.labels.instance === inst) || a.labels.id === id)
     .map((a) => ({ name: a.labels.alertname ?? '?', severity: a.labels.severity ?? '', summary: a.annotations.summary ?? '', since: a.startsAt }))
 
   const probes = get<ProbesSnapshot>('normal.probes')?.data

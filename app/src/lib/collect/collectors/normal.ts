@@ -1,8 +1,9 @@
 // Normal-tier collectors (15 s): Proxmox API + Prometheus.
 import axios from 'axios';
-import { listGuests, listStorages, hasCredentials as hasProxmox, type ProxmoxGuest, type ProxmoxStorage } from '../clients/proxmox';
+import { listGuests, listStorages, listTasks, getGuestRrd, type GuestRrdPoint, hasCredentials as hasProxmox, type ProxmoxGuest, type ProxmoxStorage, type ProxmoxTask } from '../clients/proxmox';
 import { query, queryRange } from '../prom';
-import { loadInventory, hostInstance, poolSelector, prometheusAuth } from '@/lib/inventory';
+import { loadInventory, hostInstance, prometheusAuth, setNodeInstances } from '@/lib/inventory';
+import { serverTargets } from '@/lib/servers';
 import { getNodeStatus, hasCredentials as hasProxmoxAlt } from '../clients/proxmox';
 import {
   getActiveAlerts,
@@ -18,6 +19,25 @@ const ALERTMANAGER_URL = process.env.ALERTMANAGER_URL ?? loadInventory().alertma
 export async function collectGuests(): Promise<ProxmoxGuest[]> {
   if (!hasProxmox()) return [];
   return await listGuests();
+}
+
+// Last hour of every running CT/VM from the Proxmox RRD — sparklines and rates of the Dashboard table.
+// One request per running machine; a machine whose RRD failed is just left out.
+export async function collectGuestRrd(): Promise<Record<string, GuestRrdPoint[]>> {
+  if (!hasProxmox()) return {};
+  const running = (await listGuests()).filter((g) => g.status === 'running');
+  const out: Record<string, GuestRrdPoint[]> = {};
+  await Promise.all(running.map(async (g) => {
+    try { out[g.vmid] = await getGuestRrd(g.type, g.vmid); } catch { /* skip this machine */ }
+  }));
+  return out;
+}
+
+// Proxmox task history for the Dashboard: console sessions (vnc/term/spice proxies) are noise and are dropped.
+const NOISY_TASKS = new Set(['vncshell', 'vncproxy', 'termproxy', 'spiceproxy', 'spiceshell'])
+export async function collectTasks(): Promise<ProxmoxTask[]> {
+  if (!hasProxmox()) return [];
+  return (await listTasks(60)).filter((t) => !NOISY_TASKS.has(t.type)).slice(0, 25);
 }
 
 // Proxmox storages — usage + type + total/used/avail. Updated in the normal
@@ -43,10 +63,10 @@ function sensorStatus(state: string | undefined): string {
   return state === undefined || state === '0' ? 'ok' : state === '1' ? 'nc' : 'cr';
 }
 
-async function ipmiSensors(valueMetric: string, stateMetric: string) {
+async function ipmiSensors(sel: string, valueMetric: string, stateMetric: string) {
   const [vals, states] = await Promise.all([
-    query(`${valueMetric}{job="ipmi"}`),
-    query(`${stateMetric}{job="ipmi"}`),
+    query(`${valueMetric}{${sel}}`),
+    query(`${stateMetric}{${sel}}`),
   ]);
   const st = new Map(states.map((r) => [r.metric.id, r.value[1]]));
   return vals
@@ -58,25 +78,38 @@ async function ipmiSensors(valueMetric: string, stateMetric: string) {
 export interface ThermalSnapshot {
   temperatures: TemperatureReading[];
   fans: FanReading[];
+  error: string | null;
 }
 
-export async function collectThermal(): Promise<ThermalSnapshot> {
-  const [temps, fans] = await Promise.all([
-    ipmiSensors('ipmi_temperature_celsius', 'ipmi_temperature_state'),
-    ipmiSensors('ipmi_fan_speed_rpm', 'ipmi_fan_speed_state'),
-  ]);
-  if (temps.length === 0 && fans.length === 0) throw new Error('ipmi_exporter: no data in Prometheus (job="ipmi")');
-  return {
-    temperatures: temps.map((t) => ({ name: t.name, celsius: t.v, status: t.status })),
-    fans: fans.map((f) => ({ name: f.name, rpm: f.v, status: f.status })),
-  };
+// Every server of the site separately (lib/servers.ts) — the Dashboard switches between them.
+export interface PerServer<T> { servers: Record<string, T> }
+
+export async function collectThermal(): Promise<PerServer<ThermalSnapshot>> {
+  const servers: Record<string, ThermalSnapshot> = {};
+  await Promise.all(serverTargets().map(async (srv) => {
+    if (!srv.ipmi) { servers[srv.device] = { temperatures: [], fans: [], error: 'no ipmi_exporter rows of its own (set rack[].metrics.ipmiInstance)' }; return; }
+    try {
+      const [temps, fans] = await Promise.all([
+        ipmiSensors(srv.ipmi, 'ipmi_temperature_celsius', 'ipmi_temperature_state'),
+        ipmiSensors(srv.ipmi, 'ipmi_fan_speed_rpm', 'ipmi_fan_speed_state'),
+      ]);
+      servers[srv.device] = {
+        temperatures: temps.map((t) => ({ name: t.name, celsius: t.v, status: t.status })),
+        fans: fans.map((f) => ({ name: f.name, rpm: f.v, status: f.status })),
+        error: temps.length === 0 && fans.length === 0 ? `ipmi_exporter: no data in Prometheus (${srv.ipmi})` : null,
+      };
+    } catch (e) {
+      servers[srv.device] = { temperatures: [], fans: [], error: e instanceof Error ? e.message : String(e) };
+    }
+  }));
+  return { servers };
 }
 
-async function readPower(): Promise<PowerReading> {
+async function readPower(sel: string): Promise<PowerReading> {
   const [w, amps, volts] = await Promise.all([
-    query('ipmi_power_watts{job="ipmi",name="System Level"}'),
-    ipmiSensors('ipmi_current_amperes', 'ipmi_current_state'),
-    ipmiSensors('ipmi_voltage_volts', 'ipmi_voltage_state'),
+    query(`ipmi_power_watts{${sel},name="System Level"}`),
+    ipmiSensors(sel, 'ipmi_current_amperes', 'ipmi_current_state'),
+    ipmiSensors(sel, 'ipmi_voltage_volts', 'ipmi_voltage_state'),
   ]);
   const watts = Number(w[0]?.value[1]);
   if (!Number.isFinite(watts)) throw new Error('ipmi_exporter: no ipmi_power_watts (System Level)');
@@ -85,88 +118,36 @@ async function readPower(): Promise<PowerReading> {
   return { watts, psu, status: 'ok' };
 }
 
-// Default electricity prices (override through env):
-// - EU average retail ~0.30 EUR/kWh
-// - PL G12 average retail ~0.85 PLN/kWh
-const PRICE_EUR_KWH = Number(process.env.ELECTRICITY_PRICE_EUR_PER_KWH ?? 0.30);
-const PRICE_PLN_KWH = Number(process.env.ELECTRICITY_PRICE_PLN_PER_KWH ?? 0.85);
-
+// Draw in watts + what is needed to estimate the cost on the page: the electricity price from the site description
+// (site.json → electricity; empty — only kWh are shown) and the PSU rating from the server template (colour thresholds).
 export interface PowerSnapshot extends PowerReading {
-  configured: boolean;
-  costPerHour: { EUR: number; PLN: number };
-  costPerDay: { EUR: number; PLN: number };
-  costPerMonth: { EUR: number; PLN: number };
-  costPerYear: { EUR: number; PLN: number };
-  price: { EUR_kWh: number; PLN_kWh: number };
+  price: number | null;
+  currency: string;
+  psuWatts: number;
+  psuCount: number;
   error: string | null;
 }
 
-export async function collectPower(): Promise<PowerSnapshot> {
-  try {
-    const p = await readPower();
-    const kW = p.watts / 1000;
-    const eurH = kW * PRICE_EUR_KWH;
-    const plnH = kW * PRICE_PLN_KWH;
-    return {
-      configured: true,
-      ...p,
-      costPerHour:  { EUR: +eurH.toFixed(4),          PLN: +plnH.toFixed(4) },
-      costPerDay:   { EUR: +(eurH * 24).toFixed(2),   PLN: +(plnH * 24).toFixed(2) },
-      costPerMonth: { EUR: +(eurH * 24 * 30).toFixed(2), PLN: +(plnH * 24 * 30).toFixed(2) },
-      costPerYear:  { EUR: +(eurH * 24 * 365).toFixed(2), PLN: +(plnH * 24 * 365).toFixed(2) },
-      price: { EUR_kWh: PRICE_EUR_KWH, PLN_kWh: PRICE_PLN_KWH },
-      error: null,
-    };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return {
-      configured: true,
-      watts: 0, psu: [], status: 'error',
-      costPerHour: { EUR: 0, PLN: 0 },
-      costPerDay: { EUR: 0, PLN: 0 },
-      costPerMonth: { EUR: 0, PLN: 0 },
-      costPerYear: { EUR: 0, PLN: 0 },
-      price: { EUR_kWh: PRICE_EUR_KWH, PLN_kWh: PRICE_PLN_KWH },
-      error: msg,
-    };
-  }
+export async function collectPower(): Promise<PerServer<PowerSnapshot>> {
+  const el = loadInventory().electricity;
+  const price = el?.price && el.price > 0 ? el.price : null;
+  const currency = el?.currency ?? '';
+  const servers: Record<string, PowerSnapshot> = {};
+  await Promise.all(serverTargets().map(async (srv) => {
+    const base = { price, currency, psuWatts: srv.psuWatts, psuCount: srv.psuCount };
+    try {
+      if (!srv.ipmi) throw new Error('no ipmi_exporter rows of its own (set rack[].metrics.ipmiInstance)');
+      servers[srv.device] = { ...(await readPower(srv.ipmi)), ...base, error: null };
+    } catch (err) {
+      servers[srv.device] = { watts: 0, psu: [], status: 'error', ...base, error: err instanceof Error ? err.message : String(err) };
+    }
+  }));
+  return { servers };
 }
 
-export interface ZfsPoolSample {
-  pool: string;
-  usedBytes: number;
-  totalBytes: number;
-  usedRatio: number;
-}
-
-export async function collectZfs(): Promise<ZfsPoolSample[]> {
-  const [sizeRows, usageRows] = await Promise.all([
-    query('pve_disk_size_bytes{id=~"storage/.+"}'),
-    query('pve_disk_usage_bytes{id=~"storage/.+"}'),
-  ]);
-  const byPool = new Map<string, { used: number; total: number }>();
-  for (const r of sizeRows) {
-    const id = r.metric.id ?? '';
-    const pool = id.replace(/^storage\//, '') || '?';
-    const cur = byPool.get(pool) ?? { used: 0, total: 0 };
-    cur.total = Number(r.value[1]) || 0;
-    byPool.set(pool, cur);
-  }
-  for (const r of usageRows) {
-    const id = r.metric.id ?? '';
-    const pool = id.replace(/^storage\//, '') || '?';
-    const cur = byPool.get(pool) ?? { used: 0, total: 0 };
-    cur.used = Number(r.value[1]) || 0;
-    byPool.set(pool, cur);
-  }
-  return Array.from(byPool.entries())
-    .filter(([p]) => p !== '?' && byPool.get(p)!.total > 0)
-    .map(([pool, v]) => ({
-      pool,
-      usedBytes: v.used,
-      totalBytes: v.total,
-      usedRatio: v.total > 0 ? v.used / v.total : 0,
-    }));
+// The server list for the page (no secrets): the selector in the "Server" section and its options.
+export async function collectServers() {
+  return serverTargets().map(({ device, title, isHost, fanControl }) => ({ device, title, isHost, fanControl }));
 }
 
 export interface AlertSummary {
@@ -176,86 +157,26 @@ export interface AlertSummary {
   startsAt: string;
 }
 
-// ARC / L2ARC / pool aggregate — the full shape for ZFSMonitorRow.
-const HOST_OF = () => hostInstance();
-
-export interface ZfsMonitorSnapshot {
-  arc: {
-    size: number;
-    cMax: number;
-    metadataSize: number;
-    dataSize: number;
-    hitRate5m: number;
-    hitRateLife: number;
-  };
-  l2arc: {
-    size: number;
-    asize: number;
-    hitRate5m: number;
-    hitRateLife: number;
-    readBytesRate: number;
-    writeBytesRate: number;
-  };
-  pool: {
-    state: number;
-    readBytesRate: number;
-    writeBytesRate: number;
-    readIOPS: number;
-    writeIOPS: number;
-  };
-}
-
-async function scalar(promql: string): Promise<number> {
-  const rows = await query(promql);
-  if (rows.length === 0) return 0;
-  const v = Number(rows[0].value[1]);
-  return Number.isFinite(v) ? v : 0;
-}
-
-// node_zfs_zpool_state — one series per state (online/degraded/…), the active one = 1.
-// The UI (ZFSMonitorRow POOL_STATE) expects a code: 0 ONLINE, 1 DEGRADED, 2 FAULTED, 3 OFFLINE,
-// 4 REMOVED, 5 UNAVAIL, 6 SUSPENDED. Taking the value of the first series would be wrong (degraded=0 →
-// "ONLINE" by accident, a FAULTED pool would look ONLINE too).
-const POOL_STATE_CODE: Record<string, number> = {
-  online: 0, degraded: 1, faulted: 2, offline: 3, removed: 4, unavail: 5, suspended: 6,
-};
-
-async function poolStateCode(): Promise<number> {
-  const rows = await query(`node_zfs_zpool_state{instance="${HOST_OF()}",${poolSelector()}} == 1`);
-  const state = rows[0]?.metric.state;
-  if (!state) throw new Error('node_zfs_zpool_state: no active pool state');
-  return POOL_STATE_CODE[state] ?? 5;
-}
-
-export async function collectZfsMonitor(): Promise<ZfsMonitorSnapshot> {
-  const [
-    arcSize, arcCMax, arcMeta, arcData, arcHit5m, arcHitLife,
-    l2Size, l2Asize, l2Hit5m, l2HitLife, l2Read, l2Write,
-    poolState, poolRead, poolWrite, poolRIOPS, poolWIOPS,
-  ] = await Promise.all([
-    scalar(`node_zfs_arc_size{instance="${HOST_OF()}"}`),
-    scalar(`node_zfs_arc_c_max{instance="${HOST_OF()}"}`),
-    scalar(`node_zfs_arc_metadata_size{instance="${HOST_OF()}"}`),
-    scalar(`node_zfs_arc_data_size{instance="${HOST_OF()}"}`),
-    scalar(`(rate(node_zfs_arc_hits{instance="${HOST_OF()}"}[5m]) / (rate(node_zfs_arc_hits{instance="${HOST_OF()}"}[5m]) + rate(node_zfs_arc_misses{instance="${HOST_OF()}"}[5m])) * 100) or on() vector(100)`),
-    scalar(`node_zfs_arc_hits / (node_zfs_arc_hits + node_zfs_arc_misses) * 100`),
-    scalar(`node_zfs_arc_l2_size{instance="${HOST_OF()}"}`),
-    scalar(`node_zfs_arc_l2_asize{instance="${HOST_OF()}"}`),
-    scalar(`(rate(node_zfs_arc_l2_hits{instance="${HOST_OF()}"}[5m]) / (rate(node_zfs_arc_l2_hits{instance="${HOST_OF()}"}[5m]) + rate(node_zfs_arc_l2_misses{instance="${HOST_OF()}"}[5m])) * 100) or on() vector(0)`),
-    scalar(`node_zfs_arc_l2_hits / (node_zfs_arc_l2_hits + node_zfs_arc_l2_misses) * 100`),
-    scalar(`rate(node_zfs_arc_l2_read_bytes{instance="${HOST_OF()}"}[5m])`),
-    scalar(`rate(node_zfs_arc_l2_write_bytes{instance="${HOST_OF()}"}[5m])`),
-    poolStateCode(),
-    scalar(`sum(rate(node_zfs_zpool_dataset_nread{${poolSelector()}}[5m]))`),
-    scalar(`sum(rate(node_zfs_zpool_dataset_nwritten{${poolSelector()}}[5m]))`),
-    scalar(`sum(rate(node_zfs_zpool_dataset_reads{${poolSelector()}}[5m]))`),
-    scalar(`sum(rate(node_zfs_zpool_dataset_writes{${poolSelector()}}[5m]))`),
+// Live I/O of every ZFS pool of the host (node_exporter zpool kstats): bytes and operations per second.
+export interface PoolIo { readBps: number; writeBps: number; readIops: number; writeIops: number }
+export async function collectPoolIo(): Promise<Record<string, PoolIo>> {
+  const sel = `instance="${hostInstance()}"`;
+  const [r, w, ri, wi] = await Promise.all([
+    query(`sum by (zpool) (rate(node_zfs_zpool_dataset_nread{${sel}}[2m]))`),
+    query(`sum by (zpool) (rate(node_zfs_zpool_dataset_nwritten{${sel}}[2m]))`),
+    query(`sum by (zpool) (rate(node_zfs_zpool_dataset_reads{${sel}}[2m]))`),
+    query(`sum by (zpool) (rate(node_zfs_zpool_dataset_writes{${sel}}[2m]))`),
   ]);
-  return {
-    arc: { size: arcSize, cMax: arcCMax, metadataSize: arcMeta, dataSize: arcData, hitRate5m: arcHit5m, hitRateLife: arcHitLife },
-    l2arc: { size: l2Size, asize: l2Asize, hitRate5m: l2Hit5m, hitRateLife: l2HitLife, readBytesRate: l2Read, writeBytesRate: l2Write },
-    pool: { state: poolState, readBytesRate: poolRead, writeBytesRate: poolWrite, readIOPS: poolRIOPS, writeIOPS: poolWIOPS },
+  const out: Record<string, PoolIo> = {};
+  const put = (rows: typeof r, k: keyof PoolIo) => {
+    for (const x of rows) {
+      const pool = x.metric.zpool ?? '?';
+      out[pool] ??= { readBps: 0, writeBps: 0, readIops: 0, writeIops: 0 };
+      out[pool][k] = Number(x.value[1]) || 0;
+    }
   };
+  put(r, 'readBps'); put(w, 'writeBps'); put(ri, 'readIops'); put(wi, 'writeIops');
+  return out;
 }
 
 // Prometheus /api/v1/targets — full snapshot + summary counts.
@@ -265,6 +186,10 @@ export interface Target {
   job: string;
   up: 0 | 1;
   expected?: boolean;
+  scrapeUrl: string;
+  lastScrape: string;
+  durationSec: number;
+  lastError: string;
 }
 
 export interface TargetsSnapshot {
@@ -285,6 +210,10 @@ export interface TargetsSnapshot {
 interface PromTarget {
   labels: Record<string, string>;
   health: 'up' | 'down' | 'unknown';
+  scrapeUrl?: string;
+  lastScrape?: string;
+  lastScrapeDuration?: number;
+  lastError?: string;
 }
 
 // Instances Prometheus scrapes although their CT/VM is stopped on purpose.
@@ -293,6 +222,10 @@ const expectedDownSet = () => new Set(loadInventory().expectedDown);
 export async function collectTargets(): Promise<TargetsSnapshot> {
   const res = await axios.get(`${process.env.PROMETHEUS_URL || loadInventory().prometheus.url}/api/v1/targets`, { timeout: 5000, auth: prometheusAuth() });
   const active = (res.data?.data?.activeTargets ?? []) as PromTarget[];
+  // node_exporter targets by their scrape address — lets CMD find a CT/VM instance by IP (lib/inventory nodeInstance)
+  setNodeInstances(new Map(active
+    .filter((t) => /node/.test(t.labels.job ?? '') && t.scrapeUrl)
+    .map((t) => [new URL(t.scrapeUrl!).hostname, t.labels.instance ?? ''])));
 
   const targets: Target[] = active.map((t) => {
     const instance = t.labels.instance ?? '?';
@@ -302,6 +235,10 @@ export async function collectTargets(): Promise<TargetsSnapshot> {
       job: t.labels.job ?? '?',
       up: (t.health === 'up' ? 1 : 0) as 0 | 1,
       expected,
+      scrapeUrl: t.scrapeUrl ?? '',
+      lastScrape: t.lastScrape ?? '',
+      durationSec: Number(t.lastScrapeDuration) || 0,
+      lastError: t.lastError ?? '',
     };
   });
   const up = targets.filter((t) => t.up === 1).length;
@@ -321,39 +258,6 @@ export async function collectTargets(): Promise<TargetsSnapshot> {
     unexpectedDown,
     expectedDown,
   };
-}
-
-// CPU% per instance + 7 days ago for the trend (CpuDonutCard). Separate from fast.cpu
-// because the 7d offset is a heavy query, no point ticking every few seconds.
-export interface InstanceCpu {
-  instance: string;
-  cpu: number;
-  cpuWeekAgo: number;
-}
-
-export async function collectCpuInstances(): Promise<{ items: InstanceCpu[]; error: string | null }> {
-  try {
-    const cpuNow = '100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100)';
-    const cpuWeek = '100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m] offset 7d)) * 100)';
-    const [nowRows, weekRows] = await Promise.all([
-      query(cpuNow),
-      query(cpuWeek),
-    ]);
-    const weekMap = new Map<string, number>();
-    for (const r of weekRows) {
-      weekMap.set(r.metric.instance ?? '?', Number(r.value[1]) || 0);
-    }
-    const items = nowRows
-      .map((r) => ({
-        instance: r.metric.instance ?? '?',
-        cpu: Math.round((Number(r.value[1]) || 0) * 10) / 10,
-        cpuWeekAgo: Math.round((weekMap.get(r.metric.instance ?? '') ?? 0) * 10) / 10,
-      }))
-      .sort((a, b) => b.cpu - a.cpu);
-    return { items, error: null };
-  } catch (err) {
-    return { items: [], error: err instanceof Error ? err.message : String(err) };
-  }
 }
 
 // Backups list — vzdump (Proxmox storage) + pg-dumps (bind mount /backups).
@@ -487,22 +391,19 @@ export async function collectAlerts(): Promise<AlertSummary[]> {
   }));
 }
 
-// KPI summary: CPU/Mem/Rootfs now + 7 days ago + 24h history for the top Dashboard row.
-export interface KpiHistoryPoint { ts: number; cpu: number; mem: number; rootfs: number }
-export interface KpiPair { now: number; weekAgo: number }
+// KPI tiles of the Dashboard: CPU and RAM of the Proxmox host (its node_exporter) + 24 h history for the sparklines.
+// Only the host instance: an average over all node_exporters mixes in containers, and a sum counts RAM twice.
+export interface KpiHistoryPoint { ts: number; cpu: number; mem: number }
 export interface KpiData {
-  cpu: KpiPair;
-  memUsed: KpiPair;
-  rootfs: KpiPair;
+  cpu: number;
+  memUsed: number;
+  memTotal: number;
   history: KpiHistoryPoint[];
 }
 
-const KPI_CPU_NOW = `avg(100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100))`;
-const KPI_CPU_WEEK = `avg(100 - (avg by (instance) (rate(node_cpu_seconds_total{mode="idle"}[5m] offset 7d)) * 100))`;
-const KPI_MEM_NOW = `sum(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)`;
-const KPI_MEM_WEEK = `sum(node_memory_MemTotal_bytes offset 7d - node_memory_MemAvailable_bytes offset 7d)`;
-const KPI_ROOTFS_NOW = () => `node_filesystem_size_bytes{mountpoint="/",instance="${hostInstance()}"} - node_filesystem_avail_bytes{mountpoint="/",instance="${hostInstance()}"}`;
-const KPI_ROOTFS_WEEK = () => `node_filesystem_size_bytes{mountpoint="/",instance="${hostInstance()}"} offset 7d - node_filesystem_avail_bytes{mountpoint="/",instance="${hostInstance()}"} offset 7d`;
+export const KPI_CPU = (win = '5m') => `100 - avg(rate(node_cpu_seconds_total{mode="idle",instance="${hostInstance()}"}[${win}])) * 100`;
+export const KPI_MEM_USED = () => `node_memory_MemTotal_bytes{instance="${hostInstance()}"} - node_memory_MemAvailable_bytes{instance="${hostInstance()}"}`;
+const KPI_MEM_TOTAL = () => `node_memory_MemTotal_bytes{instance="${hostInstance()}"}`;
 
 async function scalarSafe(promql: string): Promise<number> {
   try {
@@ -517,41 +418,27 @@ export async function collectKpi(): Promise<KpiData> {
   const end = Math.floor(Date.now() / 1000);
   const start = end - 24 * 60 * 60;
   const step = 15 * 60;
-  const [
-    cpuNow, cpuWeek, memNow, memWeek, rootNow, rootWeek,
-    cpuRange, memRange, rootRange,
-  ] = await Promise.all([
-    scalarSafe(KPI_CPU_NOW),
-    scalarSafe(KPI_CPU_WEEK),
-    scalarSafe(KPI_MEM_NOW),
-    scalarSafe(KPI_MEM_WEEK),
-    scalarSafe(KPI_ROOTFS_NOW()),
-    scalarSafe(KPI_ROOTFS_WEEK()),
-    queryRange(KPI_CPU_NOW, start, end, step),
-    queryRange(KPI_MEM_NOW, start, end, step),
-    queryRange(KPI_ROOTFS_NOW(), start, end, step),
+  const [cpu, memUsed, memTotal, cpuRange, memRange] = await Promise.all([
+    scalarSafe(KPI_CPU()),
+    scalarSafe(KPI_MEM_USED()),
+    scalarSafe(KPI_MEM_TOTAL()),
+    queryRange(KPI_CPU(), start, end, step),
+    queryRange(KPI_MEM_USED(), start, end, step),
   ]);
   const byTs = new Map<number, KpiHistoryPoint>();
-  const merge = (rows: Awaited<ReturnType<typeof queryRange>>, key: keyof KpiHistoryPoint) => {
+  const merge = (rows: Awaited<ReturnType<typeof queryRange>>, key: 'cpu' | 'mem') => {
     for (const [ts, v] of rows[0]?.values ?? []) {
-      const cur = byTs.get(ts) ?? { ts, cpu: 0, mem: 0, rootfs: 0 };
-      (cur[key] as number) = Number(v) || 0;
+      const cur = byTs.get(ts) ?? { ts, cpu: 0, mem: 0 };
+      cur[key] = Number(v) || 0;
       byTs.set(ts, cur);
     }
   };
   merge(cpuRange, 'cpu');
   merge(memRange, 'mem');
-  merge(rootRange, 'rootfs');
-  const history = Array.from(byTs.values()).sort((a, b) => a.ts - b.ts);
-  return {
-    cpu: { now: cpuNow, weekAgo: cpuWeek },
-    memUsed: { now: memNow, weekAgo: memWeek },
-    rootfs: { now: rootNow, weekAgo: rootWeek },
-    history,
-  };
+  return { cpu, memUsed, memTotal, history: Array.from(byTs.values()).sort((a, b) => a.ts - b.ts) };
 }
 
-// Full AlertsResp — {alerts, groups, silences} — for AlertsView/AlertsSummaryPill.
+// Full AlertsResp — {alerts, groups, silences} — for AlertsView and the Dashboard alerts card.
 export interface AlertsFull {
   alerts: AmAlert[];
   groups: PromRuleGroup[];

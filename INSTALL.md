@@ -91,7 +91,14 @@ The other modules use ready-made exporters: `ipmi_exporter`, `smartctl_exporter`
 | `host-shutdown-key` | root on the Proxmox server | host shutdown, fan speed | `command="/usr/local/bin/cc-host-cmd"` — script in `deploy/host/` |
 | `firewall-key` | root on the gateway | the Firewall tab | `command="/usr/local/bin/cc-firewall-cmd"` — script in `deploy/host/` |
 
-`cc-host-cmd` and `cc-firewall-cmd` are examples for a Dell server and an iptables gateway; read and adapt them before use.
+Both scripts read their settings from `/etc/default/<script name>` (`KEY=value`, see the header of each script) and refuse
+what is not configured:
+
+- `cc-host-cmd` — `FAN_DRIVER=dell` enables fan control (Dell PowerEdge iDRAC, through the local BMC; other vendors: add a
+  driver function in the script), `SHUTDOWN_CMD=/path/to/your/script` enables "Shut down the host". Fan buttons appear on the
+  Dashboard only when the server has "Fan control from CMD" ticked on the Site page.
+- `cc-firewall-cmd` — `SCRIPTS="…"` lists your firewall files shown on the Firewall tab (default `/etc/iptables/rules.v4
+  /etc/nftables.conf`), `BANLIST=` is the ban list file your boot-time firewall should load.
 
 ## Access
 

@@ -40,7 +40,7 @@ export default function DeleteRowButton({
   }
 
   if (err) {
-    return <span className="text-red-400 text-[0.6875rem]" title={err}>err</span>
+    return <span className="text-red-400 text-body" title={err}>err</span>
   }
 
   return (
@@ -48,7 +48,7 @@ export default function DeleteRowButton({
       type="button"
       onClick={onClick}
       disabled={busy}
-      className="text-text-muted hover:text-red-400 transition-colors disabled:opacity-50 shrink-0"
+      className="text-text-muted hover:text-red-400 transition-colors disabled:opacity-50 shrink-0 text-xs"
       aria-label={`Delete ${label}`}
       title={`Delete "${label}"`}
     >

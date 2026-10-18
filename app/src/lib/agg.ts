@@ -5,18 +5,15 @@
 export type Level = 'fast' | 'normal' | 'ipmi' | 'slow' | 'all'
 
 export interface AggEntry<T = unknown> {
-  ts: string
-  stale: boolean
+  ts: string          // when `data` was collected
+  stale: boolean      // the last run failed; `data` is the last good result
   data: T
+  error?: string      // why the last run failed (only while stale)
+  failedAt?: string
 }
 
 export interface AggSnapshot {
   ts: string
   level: Level
   entries: Record<string, AggEntry | undefined>
-}
-
-// Convenience: typed access to a specific storeKey.
-export function pick<T>(snap: AggSnapshot, key: string): AggEntry<T> | undefined {
-  return snap.entries[key] as AggEntry<T> | undefined
 }

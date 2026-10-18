@@ -52,7 +52,7 @@ export default function NetworkTabs({ initialTab, zerotier }: { initialTab: Netw
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-1 border-b border-white/10">
+      <div className="flex gap-1 border-b border-hover/10">
         {visible.map(x => {
           const Icon = x.icon
           const active = tab === x.id
@@ -63,7 +63,7 @@ export default function NetworkTabs({ initialTab, zerotier }: { initialTab: Netw
               className={`px-4 py-2 text-body flex items-center gap-2 border-b-2 -mb-px transition-colors ${
                 active
                   ? 'border-emerald-400 text-emerald-300'
-                  : 'border-transparent text-neutral-400 hover:text-neutral-200'
+                  : 'border-transparent text-text-muted hover:text-text-primary'
               }`}
             >
               <Icon size={14} />

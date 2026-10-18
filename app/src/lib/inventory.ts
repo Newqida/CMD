@@ -1,6 +1,7 @@
 import fs from 'fs'
 import path from 'path'
 import type { RackEntry } from '@/lib/devices'
+import { logger } from '@/lib/logger'
 
 // Site inventory — the single source of truth for non-secret configuration.
 // The file is mounted into the container as a volume (`/inventory.json` inside cc-app,
@@ -193,6 +194,32 @@ function candidatePaths(): string[] {
   return paths
 }
 
+// A broken site.json / inventory.json (a typo while editing) must not silently turn the site back to defaults:
+// the error is logged once per file version and the last good content of that file stays in use.
+const PARSE_G = globalThis as unknown as { __cmdConfigGood?: Map<string, unknown>; __cmdConfigBad?: Map<string, number> }
+function readJsonFile(p: string): unknown {
+  const good = (PARSE_G.__cmdConfigGood ??= new Map())
+  const bad = (PARSE_G.__cmdConfigBad ??= new Map())
+  const raw = fs.readFileSync(p, 'utf-8')
+  try {
+    const parsed = JSON.parse(raw) as unknown
+    good.set(p, parsed)
+    if (bad.delete(p)) logger.info({ audit: 'config', path: p }, 'config file readable again')
+    return parsed
+  } catch (e) {
+    const mtime = fs.statSync(p).mtimeMs
+    if (bad.get(p) !== mtime) {
+      bad.set(p, mtime)
+      logger.error({ audit: 'config', path: p, err: e instanceof Error ? e.message : String(e), usingLastGood: good.has(p) }, 'config file is not valid JSON')
+    }
+    if (good.has(p)) return good.get(p)
+    throw e
+  }
+}
+
+/** Config files that currently fail to parse (path list) — for the Site page status. */
+export const brokenConfigFiles = (): string[] => Array.from((PARSE_G.__cmdConfigBad ?? new Map()).keys())
+
 // site.json — the manual site description, applied on top of inventory.json (which scripts/audit.sh regenerates).
 // Search: $SITE_PATH → /site.json (docker volume) → /opt/command-center/site.json → ./site.json
 function applySite(inv: Inventory): Inventory {
@@ -201,7 +228,7 @@ function applySite(inv: Inventory): Inventory {
     if (!p) continue
     try {
       if (!fs.existsSync(p)) continue
-      const site = JSON.parse(fs.readFileSync(p, 'utf-8')) as Record<string, unknown>
+      const site = readJsonFile(p) as Record<string, unknown>
       const out = { ...inv } as unknown as Record<string, unknown>
       for (const [k, v] of Object.entries(site)) {
         if (k.startsWith('_')) continue                       // _comment etc.
@@ -217,7 +244,7 @@ function applySite(inv: Inventory): Inventory {
 }
 
 // Edits made in the site editor (lib/site/store.ts keeps them in process memory): a section is replaced as a whole.
-const SITE_G = globalThis as unknown as { __cmdSiteOverrides?: Record<string, unknown>; __cmdSiteVersion?: number }
+const SITE_G = globalThis as unknown as { __cmdSiteOverrides?: Record<string, unknown>; __cmdSiteVersion?: number; __cmdRegistrySite?: { rack: RackEntry[]; devices: DeviceInventory[] } | null }
 function applyOverrides(inv: Inventory): Inventory {
   const ov = SITE_G.__cmdSiteOverrides
   return ov && Object.keys(ov).length ? ({ ...inv, ...ov } as Inventory) : inv
@@ -298,8 +325,7 @@ export function loadInventory(): Inventory {
   for (const p of candidatePaths()) {
     try {
       if (!fs.existsSync(p)) continue
-      const raw = fs.readFileSync(p, 'utf-8')
-      const parsed = JSON.parse(raw) as Partial<Inventory>
+      const parsed = readJsonFile(p) as Partial<Inventory>
       // Deep merge with the defaults so missing fields do not break the code.
       cached = {
         host:         { ...DEFAULT_INVENTORY.host,         ...(parsed.host ?? {}) },
@@ -324,12 +350,25 @@ export function loadInventory(): Inventory {
         grafana:   parsed.grafana ?? DEFAULT_INVENTORY.grafana,
         expectedDown: parsed.expectedDown ?? [],
       }
-      cached = applySite(cached)
+      cached = fromRegistry(applySite(cached))
       cachedAt = now
       return cached
     } catch { /* try next */ }
   }
-  cached = applySite(DEFAULT_INVENTORY)
+  cached = fromRegistry(applySite(DEFAULT_INVENTORY))
   cachedAt = now
   return cached
+}
+
+// The equipment registry, once it has monitored devices, is the source of the rack diagram, and its devices with
+// MACs label the switch ports (lib/registry/siteView.ts). Until then site.json → rack / devices is used.
+function fromRegistry(inv: Inventory): Inventory {
+  const reg = SITE_G.__cmdRegistrySite
+  if (!reg) return inv
+  // devices: the registry wins — by id (any case) or by a MAC it already has; site.json entries it does not
+  // have (CT/VM gateways, which are not physical) keep labelling their ports
+  const ids = new Set(reg.devices.map((d) => d.id.toLowerCase()))
+  const macs = new Set(reg.devices.flatMap((d) => d.macs ?? []).map((m) => m.toLowerCase()))
+  const extra = inv.devices.filter((d) => !ids.has(d.id.toLowerCase()) && !(d.macs ?? []).some((m) => macs.has(m.toLowerCase())))
+  return { ...inv, rack: reg.rack.length ? reg.rack : inv.rack, devices: [...reg.devices, ...extra] }
 }

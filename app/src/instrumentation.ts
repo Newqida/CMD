@@ -7,6 +7,16 @@
 
 export async function register() {
   if (process.env.NEXT_RUNTIME === 'nodejs') {
+    // A forgotten await somewhere must not kill the process (with it every collector): log it with a stack.
+    // An uncaught exception leaves the process in an unknown state — log it and exit; Docker restarts the app.
+    const { logger } = await import('./lib/logger')
+    process.on('unhandledRejection', (reason) => {
+      logger.error({ audit: 'process', err: reason instanceof Error ? reason.stack ?? reason.message : String(reason) }, 'unhandled promise rejection')
+    })
+    process.on('uncaughtException', (err) => {
+      logger.fatal({ audit: 'process', err: err.stack ?? err.message }, 'uncaught exception, exiting')
+      setTimeout(() => process.exit(1), 200).unref()
+    })
     // site edits from the database — before the first collector poll, so modules and devices already include them
     const site = await import('./lib/site/store')
     await site.loadSiteOverrides()

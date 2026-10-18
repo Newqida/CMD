@@ -13,7 +13,7 @@ Metrics produced by CMD's own collectors start with `cmd_<collector>_`:
 | `deploy/exporters/hw-textfile` — disk shelf, SAS links, hardware RAID, BMC reachability | `cmd_hw_` (`cmd_hw_enclosure_*`, `cmd_hw_sas_*`, `cmd_hw_raid_*`, `cmd_hw_bmc_*`) | `cmd_hw.prom` |
 | `deploy/exporters/sw-textfile` — managed switch over SNMP | `cmd_switch_` | `cmd_switch.prom` |
 | `deploy/exporters/flow-exporter` — "who talks to whom" through the gateway | `cmd_flow_` | `cmd_flow.prom` |
-| CMD itself (`/api/metrics`) | `cmd_` (`cmd_collector_*`, `cmd_http_*`…) | — |
+| CMD itself (`/api/metrics`) | `cmd_` + the component: `cmd_collector_*` (in-process collectors), `cmd_agg_*` (live data store and its SSE stream), `cmd_http_*`, `cmd_proxmox_*`, `cmd_prometheus_*`, `cmd_hardware_*` | — |
 
 Units go into the name as Prometheus recommends (`_bytes`, `_seconds`, `_celsius`, counters end with `_total`).
 Vendor names are not part of metric or field names: `bmc`, not `idrac`; `raid`, not `perc`.

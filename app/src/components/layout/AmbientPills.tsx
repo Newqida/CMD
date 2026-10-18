@@ -57,7 +57,7 @@ export default function AmbientPills() {
   const cpuHot    = (data?.hostCpuAvgPct ?? 0) >= 70
 
   return (
-    <div className="hidden md:flex items-center gap-1.5 pr-2 border-r border-white/10">
+    <div className="hidden md:flex items-center gap-1.5 pr-2 border-r border-hover/10">
       {data?.backupAgeSec != null && (
         <Pill
           icon={<Database size={11} />}
@@ -97,7 +97,7 @@ function Pill({
   const toneClass =
     tone === 'accent' ? 'text-accent bg-accent/10 border-accent/25'
     : tone === 'warn' ? 'text-yellow-300 bg-yellow-300/10 border-yellow-300/30'
-    :                   'text-text-muted bg-white/5 border-white/10'
+    :                   'text-text-muted bg-hover/5 border-hover/10'
   return (
     <div
       title={title}

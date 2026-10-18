@@ -11,7 +11,8 @@ export const dynamic = 'force-dynamic'
 
 const TABS: NetworkTab[] = ['flows', 'domain', 'firewall', 'vpn']
 
-export default async function NetworkPage({ searchParams }: { searchParams: { tab?: string } }) {
+export default async function NetworkPage(props: { searchParams: Promise<{ tab?: string }> }) {
+  const searchParams = await props.searchParams
   const t = await getTranslations('pages')
   const inv = loadInventory()
   // old deep links ?tab=overview|map lead to Flows

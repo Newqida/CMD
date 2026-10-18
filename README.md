@@ -38,9 +38,9 @@ Three levels — useful from the first minute, the rest is added following the h
 
 | Folder | Contents |
 |---|---|
-| `app/` | the application (Next.js 14, TypeScript, Tailwind, Prisma + PostgreSQL) |
+| `app/` | the application (Next.js 16, React 19, TypeScript, Tailwind, Prisma + PostgreSQL; Node 24) |
 | `app/src/devices/templates/` | device templates: what a server, shelf or switch model looks like |
-| `app/src/modules/` | modules: description (`modules.json`) and collectors (`server/<module>.ts`) |
+| `app/src/modules/` | modules: one folder each — description (`module.json`) and collectors (`collect.ts`) |
 | `terminal/` | web terminal (WebSocket → SSH) |
 | `deploy/` | metric collectors for the server and the gateway, example settings |
 | `scripts/` | `discover.py` (auto-discovery), `check-site.py` (site check), `audit.sh` (containers and VMs from Proxmox) |
@@ -54,8 +54,13 @@ and `inventory.json` (containers and VMs from Proxmox).
 ```bash
 cd app && npm ci && npx prisma generate
 npm run typecheck && npm run lint
+npm test                                   # unit tests (Vitest): route guards, middleware, site schema, collectors
+npm run deadcode                           # knip: unused files, exports, dependencies
 python3 scripts/check-i18n.py --strict     # every UI string exists in all three languages
 ```
+
+Database schema: edit `prisma/schema.prisma`, then `npm run db:migrate -- --name what_changed` against a development
+database creates a migration in `prisma/migrations/`. The app applies pending migrations at start (`scripts/db-migrate.sh`).
 
 Rules: no addresses, names or IDs of a particular site in the code — only in `site.json`; every UI text is a key in `app/messages/{en,ru,pl}.json`;
 new API routes check the role themselves (`requireRole`).
@@ -64,8 +69,8 @@ CI (`.github/workflows/ci.yml`) runs the same checks. On a `vX.Y.Z` tag (`releas
 
 ## Adding a module
 
-Modules are described in `app/src/modules/modules.json`, their collectors live in `app/src/modules/server/<module>.ts`;
-the steps are listed at the top of `app/src/modules/server/index.ts`. If you only need one number from Prometheus,
+Each module is a folder `app/src/modules/<id>/` with `module.json` (description) and `collect.ts` (collectors);
+the steps are listed at the top of `app/src/modules/index.ts` and in `docs/MODULES.md`. If you only need one number from Prometheus,
 you do not need a module: **Site → Editor → Custom tiles**.
 
 ## Adding a device

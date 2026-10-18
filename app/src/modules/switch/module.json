@@ -1,0 +1,8 @@
+{
+  "id": "switch",
+  "check": "cmd_switch_up",
+  "install": "deploy/install-exporter.sh sw-textfile",
+  "hint": "deploy/install-exporter.sh sw-textfile (needs SNMP on the switch)",
+  "env": [],
+  "needsPrometheus": true
+}

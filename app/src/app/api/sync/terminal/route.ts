@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(req: Request) {
   if (!isInternal(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
-  return NextResponse.json({ hosts: (await listHosts()).map(({ alias, host, port, user }) => ({ alias, host, port, user })) })
+  return NextResponse.json({ hosts: (await listHosts()).map(({ alias, host, port, user, keyFile }) => ({ alias, host, port, user, keyFile })) })
 }
 
 export async function POST(req: Request) {

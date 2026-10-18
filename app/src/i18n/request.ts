@@ -14,7 +14,7 @@ function isLocale(v: string | undefined): v is AppLocale {
 // or by a server action). Fallback → en. The URL has no prefix —
 // this is a single-tenant dashboard where the locale is a user preference, not a route.
 export default getRequestConfig(async () => {
-  const cookieLocale = cookies().get(LOCALE_COOKIE)?.value
+  const cookieLocale = (await cookies()).get(LOCALE_COOKIE)?.value
   const locale: AppLocale = isLocale(cookieLocale) ? cookieLocale : DEFAULT_LOCALE
 
   const messages = (await import(`../../messages/${locale}.json`)).default

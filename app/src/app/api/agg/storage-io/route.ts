@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { fetchStorageIo, isIoMetric, isIoRange, isIoView } from '@/lib/collect/storageIoHistory'
+import { withMetrics } from '@/lib/metrics'
 
 // /api/agg/storage-io?range=30s…7d&metric=bytes|iops&view=pools|vdevs — disk I/O history grouped
 // by the storage layout (root and pools, or vdevs). See lib/collect/storageIoHistory.ts.
 export const dynamic = 'force-dynamic'
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const { error } = await requireRole('viewer')
   if (error) return error
   const sp = req.nextUrl.searchParams
@@ -15,3 +16,6 @@ export async function GET(req: NextRequest) {
   try { return NextResponse.json(await fetchStorageIo(range, metric, view)) }
   catch (e) { return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 }) }
 }
+
+// request count and duration per route: cmd_http_* (lib/metrics.ts)
+export const GET = withMetrics('/api/agg/storage-io', handleGet)

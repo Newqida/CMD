@@ -1,6 +1,6 @@
 import { renderMetrics } from '@/lib/metrics'
 
-// Prometheus scrape endpoint. Public (whitelisted in middleware.ts),
+// Prometheus scrape endpoint. Public (whitelisted in proxy.ts),
 // no auth — Prometheus cannot do NextAuth cookies.
 //
 // Format: text/plain (Prometheus exposition format), not JSON.

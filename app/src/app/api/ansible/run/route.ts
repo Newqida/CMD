@@ -1,23 +1,22 @@
 import { NextRequest } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { runPlaybook, isValidPlaybookName } from '@/lib/ansible'
+import { isValidPlaybookName } from '@/lib/ansible'
+import { runnerJob } from '@/lib/runner'
 
 // POST /api/ansible/run?name=<playbook> — admin-only. SSE stream stdout/stderr.
 // The body is not read — the playbook name comes from the query string.
 // Response: text/event-stream, every line is `data: {json}\n\n`.
 //
-// The client cancels through `AbortSignal` when closing the EventSource — the reader
-// sees `req.signal.aborted` and calls cancel() → SIGTERM for ansible-playbook.
+// The client cancels by closing the request: req.signal aborts the call to cc-runner, which stops ansible-playbook.
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
-  if (session?.user?.name !== ADMIN_USERNAME) {
+  if (session?.user?.role !== 'admin') {
     return new Response(JSON.stringify({ error: 'admin only' }), {
       status: 403,
       headers: { 'content-type': 'application/json' },
@@ -32,43 +31,46 @@ export async function POST(req: NextRequest) {
     })
   }
 
+  // the playbook runs in cc-runner (no app secrets there); its text output is turned into SSE lines here
+  const upstream = await runnerJob({ kind: 'ansible', name }, req.signal)
+  if (!upstream.ok || !upstream.body) {
+    return new Response(JSON.stringify({ error: await upstream.text() }), { status: 502, headers: { 'content-type': 'application/json' } })
+  }
+
   const encoder = new TextEncoder()
+  const reader = upstream.body.getReader()
   const stream = new ReadableStream({
-    start(controller) {
-      const handle = runPlaybook(name)
+    async start(controller) {
       const send = (kind: 'stdout' | 'stderr' | 'meta', line: string) => {
         try {
           controller.enqueue(encoder.encode(`data: ${JSON.stringify({ kind, line })}\n\n`))
         } catch { /* stream closed */ }
       }
+      const emit = (line: string) => {
+        const exit = /^\[exit: (.+)\]$/.exec(line)
+        if (exit) send('meta', `✓ exited code=${exit[1]} signal=null`)
+        else if (/^\[(error|timeout)/.test(line)) send('stderr', line)
+        else if (line.length) send('stdout', line)
+      }
 
       send('meta', `▶ ansible-playbook ${name}.yml`)
-
       const decoder = new TextDecoder()
-      const forward = (data: Buffer, kind: 'stdout' | 'stderr') => {
-        const text = decoder.decode(data, { stream: true })
-        for (const line of text.split('\n')) {
-          if (line.length) send(kind, line)
+      let rest = ''
+      try {
+        for (;;) {
+          const { done, value } = await reader.read()
+          if (done) break
+          const lines = (rest + decoder.decode(value, { stream: true })).split('\n')
+          rest = lines.pop() ?? ''
+          lines.forEach(emit)
         }
-      }
-      handle.proc.stdout?.on('data', d => forward(d, 'stdout'))
-      handle.proc.stderr?.on('data', d => forward(d, 'stderr'))
-
-      handle.proc.on('exit', (code, signal) => {
-        send('meta', `✓ exited code=${code ?? 'null'} signal=${signal ?? 'null'}`)
-        try { controller.close() } catch { /* already closed */ }
-      })
-      handle.proc.on('error', (e) => {
-        send('stderr', `spawn error: ${e.message}`)
-        try { controller.close() } catch { /* already closed */ }
-      })
-
-      // Client abort → SIGTERM ansible.
-      req.signal.addEventListener('abort', () => {
+        emit(rest)
+      } catch {
         send('meta', '× cancelled by client')
-        handle.cancel()
-      })
+      }
+      try { controller.close() } catch { /* already closed */ }
     },
+    cancel() { reader.cancel().catch(() => {}) },
   })
 
   return new Response(stream, {

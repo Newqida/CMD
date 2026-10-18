@@ -6,13 +6,12 @@ import { getHourly, isConfigured } from '@/lib/cloudflare'
 // GET /api/cloudflare/hourly?hours=24 — hourly rows (like CF Overview 24h).
 // Admin-only. hours 1..168 (7d).
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
   const s = await getServerSession(authOptions)
-  if (s?.user?.name !== ADMIN_USERNAME) {
+  if (s?.user?.role !== 'admin') {
     return NextResponse.json({ error: 'admin only' }, { status: 403 })
   }
   if (!isConfigured()) {

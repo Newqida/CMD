@@ -29,6 +29,9 @@ interface MetricsBundle {
   sseTotal:                Counter<'level' | 'outcome'>
   sseRateLimit:            Counter<'level'>
   collectorRun:            Histogram<'collector' | 'status'>
+  collectorLastSuccess:    Gauge<'collector'>
+  collectorFailures:       Gauge<'collector'>
+  collectorSkipped:        Counter<'collector'>
   hardwareItems:           Gauge<'kind' | 'device' | 'item'>
 }
 
@@ -93,6 +96,26 @@ function createMetrics(): MetricsBundle {
     registers: [registry],
   })
 
+  // Is a collector alive: alert on time() - last_success > 3 × its interval, or failures > 0 for long.
+  const collectorLastSuccess = new Gauge({
+    name: 'cmd_collector_last_success_timestamp_seconds',
+    help: 'Unix time of the last successful run of an in-process collector',
+    labelNames: ['collector'],
+    registers: [registry],
+  })
+  const collectorFailures = new Gauge({
+    name: 'cmd_collector_consecutive_failures',
+    help: 'Failed runs in a row of an in-process collector (0 after a success)',
+    labelNames: ['collector'],
+    registers: [registry],
+  })
+  const collectorSkipped = new Counter({
+    name: 'cmd_collector_skipped_total',
+    help: 'Runs skipped because the previous run of the collector was still in progress',
+    labelNames: ['collector'],
+    registers: [registry],
+  })
+
   // What the normal.hardware collector found for every rack device — shows when a rack entry did not match the metrics.
   const hardwareItems = new Gauge({
     name: 'cmd_hardware_items',
@@ -104,7 +127,7 @@ function createMetrics(): MetricsBundle {
   return {
     registry, httpDuration, httpTotal,
     proxmoxDuration, prometheusQueryDuration,
-    sseActive, sseTotal, sseRateLimit, collectorRun, hardwareItems,
+    sseActive, sseTotal, sseRateLimit, collectorRun, collectorLastSuccess, collectorFailures, collectorSkipped, hardwareItems,
   }
 }
 
@@ -163,8 +186,14 @@ export function observeSseRateLimit(level: string): void {
   metrics.sseRateLimit.inc({ level })
 }
 
-export function observeCollector(collector: string, status: 'ok' | 'error', seconds: number): void {
+export function observeCollector(collector: string, status: 'ok' | 'error', seconds: number, consecutiveFailures: number): void {
   metrics.collectorRun.observe({ collector, status }, seconds)
+  metrics.collectorFailures.set({ collector }, consecutiveFailures)
+  if (status === 'ok') metrics.collectorLastSuccess.set({ collector }, Date.now() / 1000)
+}
+
+export function observeCollectorSkipped(collector: string): void {
+  metrics.collectorSkipped.inc({ collector })
 }
 
 // ---- Render helper ---------------------------------------------------------

@@ -4,6 +4,7 @@ name: Release
 # No secrets needed — the built-in GITHUB_TOKEN is used. Images:
 #   ghcr.io/<owner>/<repository>-app:<tag>, :latest
 #   ghcr.io/<owner>/<repository>-terminal:<tag>, :latest
+#   ghcr.io/<owner>/<repository>-runner:<tag>, :latest
 # On the server: docker compose -f docker-compose.yml -f docker-compose.ghcr.yml pull && ... up -d  (see INSTALL.md)
 on:
   push:
@@ -22,6 +23,7 @@ jobs:
         include:
           - { name: app, context: ./app, target: production }
           - { name: terminal, context: ./terminal, target: '' }
+          - { name: runner, context: ./runner, target: '' }
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3

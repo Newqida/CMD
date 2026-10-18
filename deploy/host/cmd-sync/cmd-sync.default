@@ -1,0 +1,7 @@
+# /etc/default/cmd-sync — read by /usr/local/bin/cmd-sync
+# CMD address of the snapshot endpoint, e.g. https://cmd.example.com/api/sync/snapshot
+CMD_SYNC_URL=
+# CMD_SYNC_TOKEN from CMD's .env
+CMD_SYNC_TOKEN=
+# Id (slug) of this server in the CMD equipment registry; empty — CMD matches by host name
+CMD_DEVICE=

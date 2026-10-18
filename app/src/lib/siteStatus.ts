@@ -1,11 +1,11 @@
 // Site state for the Site page: what is connected, which modules have data, what is on the diagram
 // and what is left to fill in by hand. Read-only: edits go into site.json or the site editor (see INSTALL.md).
-import { moduleDef } from '@/modules/registry'
+import { moduleDef } from '@/modules/defs'
 import { loadInventory, moduleOn, prometheusConfigured, prometheusAuth, MODULES, type ModuleName } from '@/lib/inventory'
 import { TEMPLATES } from '@/lib/devices'
 import { query } from '@/lib/collect/prom'
 import { get } from '@/lib/collect/store'
-import { hasCredentials } from '@/lib/collect/clients/proxmox'
+import { hasCredentials } from '@/lib/proxmox'
 import type { HardwareSnapshot } from '@/lib/collect/collectors/hardware'
 
 // module → an expression that must return at least one series (the same as in scripts/check-site.py)

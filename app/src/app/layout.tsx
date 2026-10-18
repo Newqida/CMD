@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import './fonts'
 import Providers from '@/components/Providers'
 import AggProvider from '@/components/AggProvider'
 import { NextIntlClientProvider } from 'next-intl'

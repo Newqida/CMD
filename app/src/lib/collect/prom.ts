@@ -15,16 +15,15 @@ export interface PromRangeResult {
   values: Array<[number, string]>
 }
 
-let promHttp: AxiosInstance | null = null
+// The address comes from the site settings, which the Site editor can change at runtime: the client is
+// rebuilt when the address or login changes, so an edit applies without a restart.
+let promHttp: { key: string; http: AxiosInstance } | null = null
 function prom(): AxiosInstance {
-  if (!promHttp) {
-    promHttp = axios.create({
-      baseURL: process.env.PROMETHEUS_URL ?? loadInventory().prometheus.url,
-      timeout: 8000,
-      auth: prometheusAuth(),
-    })
-  }
-  return promHttp
+  const baseURL = process.env.PROMETHEUS_URL ?? loadInventory().prometheus.url
+  const auth = prometheusAuth()
+  const key = `${baseURL}|${auth?.username ?? ''}|${auth?.password ?? ''}`
+  if (promHttp?.key !== key) promHttp = { key, http: axios.create({ baseURL, timeout: 8000, auth }) }
+  return promHttp.http
 }
 
 export async function query(promql: string): Promise<PromInstantResult[]> {
@@ -66,15 +65,13 @@ export async function scalar(promql: string): Promise<number> {
 
 // ---- Loki — gateway logs (gw_nginx / gw_firewall / gw_fail2ban) ----
 
-let lokiHttp: AxiosInstance | null = null
+let lokiHttp: { key: string; http: AxiosInstance } | null = null
 function loki(): AxiosInstance {
-  if (!lokiHttp) {
-    lokiHttp = axios.create({ baseURL: process.env.LOKI_URL || loadInventory().loki.url, timeout: 15000 })
-  }
-  return lokiHttp
+  const baseURL = process.env.LOKI_URL || loadInventory().loki.url
+  if (lokiHttp?.key !== baseURL) lokiHttp = { key: baseURL, http: axios.create({ baseURL, timeout: 15000 }) }
+  return lokiHttp.http
 }
 
-// LogQL instant query (a metric one: sum by (...) (count_over_time(...))).
 export async function lokiQuery(logql: string): Promise<PromInstantResult[]> {
   const res = await loki().get('/loki/api/v1/query', { params: { query: logql } })
   if (res.data?.status !== 'success') {

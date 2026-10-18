@@ -8,6 +8,7 @@
 import { useTranslations } from 'next-intl'
 import type { AggEntryStatus } from '@/lib/useAggEntry'
 import { AlertTriangle, CircleDashed, Clock, Ban } from 'lucide-react'
+import { useNow } from '@/lib/useNow'
 
 function fmtAge(sec: number | null): string {
   if (sec == null) return '—'
@@ -28,8 +29,12 @@ interface Props {
  * Returns null when the data is fresh and error-free — otherwise
  * renders a coloured chip (top-right corner of the card).
  */
-export default function DataStatus({ status, compact, staleAfterSec }: Props) {
+export default function DataStatus({ status: raw, compact, staleAfterSec }: Props) {
   const tu = useTranslations('ui')
+  // the only place that ticks every second: the age of the data shown on the chip
+  const now = useNow()
+  const ageSec = raw.ts && now ? Math.max(0, Math.floor((now - Date.parse(raw.ts)) / 1000)) : raw.ageSec
+  const status = { ...raw, ageSec }
   if (status.loading) {
     return (
       <span className="lg-mono text-body px-1.5 py-0.5 rounded flex items-center gap-1"
@@ -79,7 +84,7 @@ export default function DataStatus({ status, compact, staleAfterSec }: Props) {
     return (
       <span className="lg-mono text-body px-1.5 py-0.5 rounded flex items-center gap-1"
             style={{ background: 'rgb(var(--c-warn) / 0.15)', color: 'rgb(var(--c-warn))' }}
-            title={status.stale ? tu('ds.failedTick') : tu('ds.staleTip', { age: fmtAge(status.ageSec) })}>
+            title={status.stale ? `${tu('ds.failedTick')}${status.staleReason ? ` — ${status.staleReason}` : ''}` : tu('ds.staleTip', { age: fmtAge(status.ageSec) })}>
         <Clock size={9} />
         {tu('ds.stale')} · {fmtAge(status.ageSec)}
       </span>

@@ -7,13 +7,12 @@ import { getAnalytics, isConfigured } from '@/lib/cloudflare'
 // Response: {configured, since, until, days[], totals}.
 // Admin-only (analytics — sensitive data).
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: NextRequest) {
   const s = await getServerSession(authOptions)
-  if (s?.user?.name !== ADMIN_USERNAME) {
+  if (s?.user?.role !== 'admin') {
     return NextResponse.json({ error: 'admin only' }, { status: 403 })
   }
   if (!isConfigured()) {

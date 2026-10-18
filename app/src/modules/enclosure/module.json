@@ -1,0 +1,8 @@
+{
+  "id": "enclosure",
+  "check": "cmd_hw_enclosure_bay",
+  "install": "deploy/install-exporter.sh hw-textfile",
+  "hint": "deploy/install-exporter.sh hw-textfile (the server with the shelf)",
+  "env": [],
+  "needsPrometheus": true
+}

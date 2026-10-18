@@ -10,11 +10,10 @@ import { logger } from '@/lib/logger'
 // The IP is validated here (IPv4 or CIDR /8-/32) and again in the wrapper on the gateway.
 // The wrapper writes its ban list file (BANLIST in /etc/default/cc-firewall-cmd) + iptables -I/-D INPUT DROP.
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 
 async function requireAdmin(): Promise<boolean> {
   const s = await getServerSession(authOptions)
-  return s?.user?.name === ADMIN_USERNAME
+  return s?.user?.role === 'admin'
 }
 
 // IPv4 (a.b.c.d) with an optional /N mask. Octets 0-255 are not checked here (the wrapper does).
@@ -36,7 +35,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   const session = await getServerSession(authOptions)
   const user = session?.user?.name
-  if (user !== ADMIN_USERNAME) {
+  if (session?.user?.role !== 'admin') {
     return NextResponse.json({ error: 'admin only' }, { status: 403 })
   }
   let body: unknown

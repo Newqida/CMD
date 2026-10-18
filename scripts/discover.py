@@ -86,16 +86,21 @@ else:
     missing.append("Proxmox: no address or token in .env")
 
 # ── Prometheus ──
-MODULE_METRIC = {m['id']: m['check'] for m in json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'app/src/modules/modules.json'))) if m.get('check')}
-HINT = {'ipmi': 'ipmi_exporter on the server', 'smart': 'smartctl_exporter on the server', 'enclosure': 'deploy/install-exporter.sh hw-textfile (the server with the shelf)',
-                'switch': 'deploy/install-exporter.sh sw-textfile (needs SNMP on the switch)', 'flows': 'deploy/install-exporter.sh flow-exporter (on the gateway)',
-                'gateway': 'nginx-prometheus-exporter on the gateway', 'security': 'fail2ban_exporter on the gateway', 'probes': 'blackbox_exporter'}
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+def module_defs():
+    """Module descriptions: app/src/modules/<id>/module.json (the same files the app reads)."""
+    base = os.path.join(ROOT_DIR, 'app', 'src', 'modules')
+    return [json.load(open(os.path.join(base, d, 'module.json'))) for d in sorted(os.listdir(base)) if os.path.isfile(os.path.join(base, d, 'module.json'))]
+DEFS = module_defs()
+MODULE_METRIC = {m['id']: m['check'] for m in DEFS if m.get('check')}
+HINT = {m['id']: m['hint'] for m in DEFS}
+NO_CHECK = [m['id'] for m in DEFS if not m.get('check')]   # .env modules (cloudflare, zerotier)
 if not PROM:
     missing.append("Prometheus is not set — only Proxmox data will work (containers and VMs, power, backups)")
-    site['modules'] = {m: False for m in list(MODULE_METRIC) + ['cloudflare', 'zerotier']}
+    site['modules'] = {m: False for m in list(MODULE_METRIC) + NO_CHECK}
 elif not q('up'):
     missing.append(f"Prometheus does not answer ({PROM})")
-    site['modules'] = {m: False for m in list(MODULE_METRIC) + ['cloudflare', 'zerotier']}
+    site['modules'] = {m: False for m in list(MODULE_METRIC) + NO_CHECK}
 else:
     found.append(f"Prometheus: {len(q('up'))} targets")
     for m, expr in MODULE_METRIC.items():
@@ -103,7 +108,7 @@ else:
         site['modules'][m] = on
         (found if on else missing).append(f"module {m}: " + ("metrics present — enabled" if on else f"no metrics — disabled; to enable: {HINT[m]}"))
     site['modules']['cloudflare'] = bool(env.get('CLOUDFLARE_API_TOKEN'))
-    site['modules']['zerotier'] = bool(env.get('ZEROTIER_API_TOKEN'))
+    site['modules']['zerotier'] = bool(env.get('ZEROTIER_NETWORK_ID'))
 
     # server: node_exporter instance — by the node name, otherwise the only/first one
     unames = q('node_uname_info')

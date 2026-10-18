@@ -38,7 +38,12 @@ export async function PUT(req: NextRequest) {
   if (!isSection(body.section)) return NextResponse.json({ error: 'unknown section' }, { status: 400 })
   const res = validateSection(body.section, body.value, ctx())
   if ('error' in res) return NextResponse.json({ error: res.error }, { status: 400 })
-  await saveSection(body.section, res.value, session.user?.name ?? '?')
+  try {
+    await saveSection(body.section, res.value, session.user?.name ?? '?')
+  } catch {
+    // the stored edits could not be read — saving now would drop the other sections
+    return NextResponse.json({ error: 'site edits are unavailable (database), nothing saved' }, { status: 503 })
+  }
   return NextResponse.json(await snapshot())
 }
 
@@ -47,6 +52,10 @@ export async function DELETE(req: NextRequest) {
   if (error) return error
   const section = req.nextUrl.searchParams.get('section')
   if (!isSection(section)) return NextResponse.json({ error: 'unknown section' }, { status: 400 })
-  await resetSection(section, session.user?.name ?? '?')
+  try {
+    await resetSection(section, session.user?.name ?? '?')
+  } catch {
+    return NextResponse.json({ error: 'site edits are unavailable (database), nothing changed' }, { status: 503 })
+  }
   return NextResponse.json(await snapshot())
 }

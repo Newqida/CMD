@@ -9,9 +9,9 @@ import { prisma } from '@/lib/prisma'
 import { logger } from '@/lib/logger'
 import { query } from '@/lib/collect/prom'
 
-export const OPS = ['>', '>=', '<', '<=', '==', '!='] as const
+const OPS = ['>', '>=', '<', '<=', '==', '!='] as const
 export type Op = (typeof OPS)[number]
-export const SEVERITIES = ['warning', 'critical'] as const
+const SEVERITIES = ['warning', 'critical'] as const
 export type Severity = (typeof SEVERITIES)[number]
 
 export interface AlertRule {

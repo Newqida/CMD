@@ -49,13 +49,13 @@ export default function CustomRulesTab() {
 
   async function refresh() {
     setLoading(true)
-    setErr(null)
     try {
       const [rr, sr] = await Promise.all([
         fetch('/api/firewall/rules', { cache: 'no-store' }),
         fetch('/api/firewall/rules/status', { cache: 'no-store' }),
       ])
       if (rr.ok) setRules((await rr.json()).rules ?? [])
+      else setErr(`HTTP ${rr.status}`)
       if (sr.ok) setStatus(await sr.json())
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e))
@@ -93,19 +93,29 @@ export default function CustomRulesTab() {
     await refresh()
   }
 
+  // a failed change (no role, validation, server) is shown instead of silently keeping the old state
+  async function mutate(url: string, init: RequestInit) {
+    setErr(null)
+    try {
+      const r = await fetch(url, init)
+      if (!r.ok) setErr(((await r.json().catch(() => ({}))) as { error?: string }).error ?? `HTTP ${r.status}`)
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e))
+    }
+    await refresh()
+  }
+
   async function toggle(id: number, enabled: boolean) {
-    await fetch(`/api/firewall/rules/${id}`, {
+    await mutate(`/api/firewall/rules/${id}`, {
       method: 'PATCH',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ enabled }),
     })
-    await refresh()
   }
 
   async function del(id: number) {
-    if (!confirm('Delete rule?')) return
-    await fetch(`/api/firewall/rules/${id}`, { method: 'DELETE' })
-    await refresh()
+    if (!confirm(tu('msg.deleteRule'))) return
+    await mutate(`/api/firewall/rules/${id}`, { method: 'DELETE' })
   }
 
   async function apply() {
@@ -119,7 +129,7 @@ export default function CustomRulesTab() {
         setErr(j.error ?? j.stderr ?? `HTTP ${r.status}`)
         return
       }
-      setMsg(`Applied ${j.count} rules. ${j.output ?? ''}`)
+      setMsg(tu('msg.fwApplied', { n: j.count, out: j.output ?? '' }))
       await refresh()
     } finally {
       setApplying(false)
@@ -137,7 +147,7 @@ export default function CustomRulesTab() {
         setErr(j.error ?? j.stderr ?? `HTTP ${r.status}`)
         return
       }
-      setMsg(`Rolled back: ${j.output ?? ''}`)
+      setMsg(tu('msg.fwRolledBack', { out: j.output ?? '' }))
       await refresh()
     } finally {
       setApplying(false)
@@ -208,8 +218,8 @@ export default function CustomRulesTab() {
                 <th className="text-left py-2 px-3">On</th>
                 <th className="text-left py-2 px-3">Src</th>
                 <th className="text-left py-2 px-3">Dst</th>
-                <th className="text-left py-2 px-3">Proto</th>
-                <th className="text-left py-2 px-3">Port</th>
+                <th className="text-left py-2 px-3">{tu('msg.proto')}</th>
+                <th className="text-left py-2 px-3">{tu('msg.port')}</th>
                 <th className="text-left py-2 px-3">{tu('action')}</th>
                 <th className="text-left py-2 px-3">{tu('comment')}</th>
                 <th className="py-2 px-3"></th>
@@ -266,7 +276,7 @@ export default function CustomRulesTab() {
         <p className="text-text-primary text-body">{tu('fw.addRule')}</p>
         <div className="grid grid-cols-2 md:grid-cols-6 gap-2">
           <div>
-            <label className="text-text-muted text-xs">Src IP</label>
+            <label className="text-text-muted text-xs">{tu('msg.srcIp')}</label>
             <input
               value={nSrc}
               onChange={(e) => setNSrc(e.target.value)}
@@ -275,7 +285,7 @@ export default function CustomRulesTab() {
             />
           </div>
           <div>
-            <label className="text-text-muted text-xs">Dst IP</label>
+            <label className="text-text-muted text-xs">{tu('msg.dstIp')}</label>
             <input
               value={nDst}
               onChange={(e) => setNDst(e.target.value)}
@@ -284,7 +294,7 @@ export default function CustomRulesTab() {
             />
           </div>
           <div>
-            <label className="text-text-muted text-xs">Proto</label>
+            <label className="text-text-muted text-xs">{tu('msg.proto')}</label>
             <select
               value={nProto}
               onChange={(e) => setNProto(e.target.value as Proto)}
@@ -296,7 +306,7 @@ export default function CustomRulesTab() {
             </select>
           </div>
           <div>
-            <label className="text-text-muted text-xs">Dport</label>
+            <label className="text-text-muted text-xs">{tu('msg.port')}</label>
             <input
               value={nDport}
               onChange={(e) => setNDport(e.target.value)}

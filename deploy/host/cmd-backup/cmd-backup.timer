@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily CMD database backup
+
+[Timer]
+OnCalendar=*-*-* 22:00:00
+# A run missed while the host was off happens at the next boot; the script waits for cc-app.
+Persistent=true
+Unit=cmd-backup.service
+
+[Install]
+WantedBy=timers.target

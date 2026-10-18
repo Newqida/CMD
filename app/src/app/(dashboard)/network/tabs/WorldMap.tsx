@@ -1,12 +1,14 @@
 'use client'
 
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
+import { countryName } from '@/lib/countryName'
 import { useEffect, useMemo, useState } from 'react'
 import { geoPath, geoNaturalEarth1 } from 'd3-geo'
 import { feature } from 'topojson-client'
 import type { GeometryObject, Topology } from 'topojson-specification'
 import type { Feature, FeatureCollection, Geometry, GeoJsonProperties } from 'geojson'
 import { Globe } from 'lucide-react'
+import { usePolling } from '@/lib/usePolling'
 
 // World map — country outlines only. Countries with traffic are highlighted with a
 // page-accent gradient (opacity ∝ requests). Hover — tooltip with the count.
@@ -34,6 +36,9 @@ const ISO2_TO_NAME: Record<string, string> = {
   BG: 'Bulgaria', GR: 'Greece', PT: 'Portugal',
 }
 
+// the map file names countries in English; the tooltip shows them in the UI language
+const NAME_TO_ISO2 = new Map(Object.entries(ISO2_TO_NAME).map(([code, name]) => [name.toLowerCase(), code]))
+
 interface CountryStat { country: string; requests: number }
 interface CountriesResp { configured: boolean; countries?: CountryStat[] }
 
@@ -41,6 +46,8 @@ interface Props { className?: string }
 
 export default function WorldMap({ className }: Props) {
   const tu = useTranslations('ui')
+  const locale = useLocale()
+  const localName = (mapName: string) => { const code = NAME_TO_ISO2.get(mapName.toLowerCase()); return code ? countryName(code, locale) : mapName }
   const [geo, setGeo] = useState<FeatureCollection | null>(null)
   const [countries, setCountries] = useState<CountryStat[]>([])
   const [hover, setHover] = useState<{ name: string; requests: number; x: number; y: number } | null>(null)
@@ -54,18 +61,12 @@ export default function WorldMap({ className }: Props) {
     })
   }, [])
 
-  useEffect(() => {
-    let alive = true
-    const load = async () => {
-      const r = await fetch('/api/cloudflare/countries')
-      if (!r.ok) return
-      const j = (await r.json()) as CountriesResp
-      if (alive) setCountries(j.countries ?? [])
-    }
-    load()
-    const id = setInterval(load, 30_000)
-    return () => { alive = false; clearInterval(id) }
-  }, [])
+  usePolling(async (alive) => {
+    const r = await fetch('/api/cloudflare/countries')
+    if (!r.ok) return
+    const j = (await r.json()) as CountriesResp
+    if (alive()) setCountries(j.countries ?? [])
+  }, 30_000, [])
 
   // Build name → requests map
   const trafficByName = useMemo(() => {
@@ -87,14 +88,37 @@ export default function WorldMap({ className }: Props) {
 
   const pathGen = useMemo(() => projection ? geoPath(projection) : null, [projection])
 
+  // Country outlines are computed once (geoPath over ~180 shapes is the expensive part) and the <path> list is
+  // rebuilt only when traffic changes — hovering a country updates the tooltip, not the whole map.
+  const shapes = useMemo(() => (geo && pathGen ? geo.features.map((f: Feature<Geometry, GeoJsonProperties>) => ({
+    name: String((f.properties as { name?: string } | null)?.name ?? '?'),
+    d: pathGen(f) ?? '',
+  })) : []), [geo, pathGen])
+  const countryPaths = useMemo(() => shapes.map((c, i) => {
+    const req = trafficByName.get(c.name.toLowerCase()) ?? 0
+    // log-scale fill opacity
+    const t = req > 0 ? 0.15 + (Math.log10(req + 1) / Math.log10(maxReq + 1)) * 0.65 : 0
+    return (
+      <path
+        key={i}
+        d={c.d}
+        fill={req > 0 ? `rgba(var(--page-accent-r), var(--page-accent-g), var(--page-accent-b), ${t.toFixed(2)})` : 'transparent'}
+        stroke={req > 0 ? 'rgba(var(--page-accent-r), var(--page-accent-g), var(--page-accent-b), 0.75)' : 'rgb(var(--hover) / 0.12)'}
+        strokeWidth={req > 0 ? 0.5 : 0.35}
+        onMouseEnter={(e) => setHover({ name: c.name, requests: req, x: e.nativeEvent.offsetX, y: e.nativeEvent.offsetY })}
+        className="wm-country cursor-pointer"
+      />
+    )
+  }), [shapes, trafficByName, maxReq])
+
   if (!geo || !pathGen) {
     return (
       <div className={`glass-card rounded-2xl p-6 ${className ?? ''}`}>
         <div className="flex items-center gap-2 mb-4">
           <Globe size={14} className="text-page-accent" />
-          <span className="lg-mono text-sm font-medium uppercase tracking-wide">World Traffic · loading map…</span>
+          <span className="lg-mono text-sm font-medium uppercase tracking-wide">{tu('msg.worldLoading')}</span>
         </div>
-        <div className="w-full h-64 rounded-lg bg-white/[0.02] flex items-center justify-center">
+        <div className="w-full h-64 rounded-lg bg-hover/[0.02] flex items-center justify-center">
           <span className="text-text-muted text-xs">{tu('dns.topology')}</span>
         </div>
       </div>
@@ -106,10 +130,10 @@ export default function WorldMap({ className }: Props) {
       <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
         <div className="flex items-center gap-2">
           <Globe size={14} className="text-page-accent" />
-          <span className="lg-mono text-sm font-medium uppercase tracking-wide">Web Traffic by Country · 23h</span>
+          <span className="lg-mono text-sm font-medium uppercase tracking-wide">{tu('msg.worldTitle', { hours: 23 })}</span>
         </div>
         <span className="lg-mono text-body" style={{ textTransform: 'none' }}>
-          {countries.length} countries · {countries.reduce((s, c) => s + c.requests, 0).toLocaleString('en-US')} requests
+          {tu('msg.countriesTotal', { c: countries.length, r: countries.reduce((s, c) => s + c.requests, 0).toLocaleString(locale) })}
         </span>
       </div>
 
@@ -125,45 +149,21 @@ export default function WorldMap({ className }: Props) {
               <stop offset="1" stopColor="rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b))" stopOpacity="0.5" />
             </linearGradient>
           </defs>
-          {geo.features.map((f: Feature<Geometry, GeoJsonProperties>, i) => {
-            const name = String((f.properties as { name?: string } | null)?.name ?? '').toLowerCase()
-            const req = trafficByName.get(name) ?? 0
-            // log-scale fill opacity
-            const t = req > 0 ? 0.15 + (Math.log10(req + 1) / Math.log10(maxReq + 1)) * 0.65 : 0
-            const d = pathGen(f) ?? ''
-            return (
-              <path
-                key={i}
-                d={d}
-                fill={req > 0 ? `rgba(var(--page-accent-r), var(--page-accent-g), var(--page-accent-b), ${t.toFixed(2)})` : 'transparent'}
-                stroke={req > 0
-                  ? 'rgba(var(--page-accent-r), var(--page-accent-g), var(--page-accent-b), 0.75)'
-                  : 'rgba(255,255,255,0.12)'}
-                strokeWidth={req > 0 ? 0.5 : 0.35}
-                onMouseEnter={(e) => setHover({
-                  name: (f.properties as { name?: string } | null)?.name ?? '?',
-                  requests: req,
-                  x: e.nativeEvent.offsetX,
-                  y: e.nativeEvent.offsetY,
-                })}
-                className="transition-colors cursor-pointer hover:brightness-125"
-              />
-            )
-          })}
+          {countryPaths}
         </svg>
 
         {hover && (
           <div
-            className="absolute pointer-events-none glass-card rounded-md px-2.5 py-1.5 text-body whitespace-nowrap"
+            className="absolute pointer-events-none rounded-md border border-border px-2.5 py-1.5 text-body whitespace-nowrap"
             style={{
               left: `${hover.x + 12}px`,
               top:  `${hover.y - 8}px`,
               background: 'rgba(20, 24, 32, 0.95)',
             }}
           >
-            <div className="text-neutral-100">{hover.name}</div>
+            <div className="text-text-primary">{localName(hover.name)}</div>
             <div className="lg-mono text-body text-page-accent" style={{ textTransform: 'none' }}>
-              {hover.requests > 0 ? `${hover.requests.toLocaleString('en-US')} req` : 'no traffic'}
+              {hover.requests > 0 ? tu('msg.req', { n: hover.requests.toLocaleString(locale) }) : tu('msg.noTraffic')}
             </div>
           </div>
         )}

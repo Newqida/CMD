@@ -74,9 +74,13 @@ PROXMOX_TOKEN_ID=${PROXMOX_TOKEN_ID}
 PROXMOX_TOKEN_SECRET=${PROXMOX_TOKEN_SECRET}
 PROXMOX_POWER_TOKEN_ID=${PROXMOX_POWER_TOKEN_ID:-}
 PROXMOX_POWER_TOKEN_SECRET=${PROXMOX_POWER_TOKEN_SECRET:-}
+# Proxmox cluster CA: copy /etc/pve/pve-root-ca.pem to data/pve/ and set /pve/pve-root-ca.pem (INSTALL.md)
+PROXMOX_CA_FILE=
 ADMIN_USERNAME=${ADMIN_USERNAME}
 ADMIN_PASSWORD=${ADMIN_PASSWORD}
 CMD_SYNC_TOKEN=$(openssl rand -hex 24)
+# app → cc-runner (admin scripts, Ansible)
+RUNNER_TOKEN=$(openssl rand -hex 24)
 CMD_PORT=${CMD_PORT}
 CMD_BACKUP_DIR=./data/backups
 CMD_DOCS_DIR=./data/docs
@@ -86,23 +90,29 @@ TERMINAL_ALLOWED_HOSTS=
 # Optional: Cloudflare (Domain tab) and ZeroTier (VPN tab)
 CLOUDFLARE_API_TOKEN=
 CLOUDFLARE_ZONE_ID=
-ZEROTIER_API_TOKEN=
 ZEROTIER_NETWORK_ID=
+# ZeroTier Central API token (my.zerotier.com → Account → API Access Tokens): live members on the VPN tab
+ZEROTIER_API_TOKEN=
 EOF
   umask 022
   chmod 600 .env
   note ".env created (mode 600)"
   [[ -n "$GEN_ADMIN" ]] && note "the admin password was generated — it is in .env, line ADMIN_PASSWORD"
+  note "after the first sign-in delete the ADMIN_PASSWORD line from .env (it is only needed to create the first admin)"
 fi
 
 say "3. Folders and SSH keys"
-mkdir -p data/backups data/docs/notes
+mkdir -p data/backups data/docs/notes data/pve data/ssh
+# known_hosts is written by the containers (uid 1001)
+chown 1001:1001 data/ssh && chmod 700 data/ssh
 for k in terminal-keys host-shutdown-key firewall-key; do
   mkdir -p "$k"; chmod 700 "$k"
   if [[ ! -e "$k/id_ed25519" ]]; then
     ssh-keygen -q -t ed25519 -N '' -C "cmd-$k" -f "$k/id_ed25519"
     note "created key $k/id_ed25519"
   fi
+  # cc-app and cc-terminal run as uid 1001 and read the keys (mode 600)
+  chown -R 1001:1001 "$k"
 done
 note "where to put the public keys — see INSTALL.md, section \"SSH keys\""
 

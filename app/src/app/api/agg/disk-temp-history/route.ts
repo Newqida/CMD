@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { fetchDiskTempHistory, isTempRange } from '@/lib/collect/diskTempHistory'
+import { withMetrics } from '@/lib/metrics'
 
 // /api/agg/disk-temp-history?range=30s|1m|5m|15m|1h|1d|7d — temperature of every disk over time (smartctl_exporter).
 export const dynamic = 'force-dynamic'
 
-export async function GET(req: NextRequest) {
+async function handleGet(req: NextRequest) {
   const { error } = await requireRole('viewer')
   if (error) return error
   const range = req.nextUrl.searchParams.get('range') ?? '1d'
@@ -13,3 +14,6 @@ export async function GET(req: NextRequest) {
   try { return NextResponse.json(await fetchDiskTempHistory(range)) }
   catch (e) { return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 }) }
 }
+
+// request count and duration per route: cmd_http_* (lib/metrics.ts)
+export const GET = withMetrics('/api/agg/disk-temp-history', handleGet)

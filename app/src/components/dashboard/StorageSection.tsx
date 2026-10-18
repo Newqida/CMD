@@ -13,6 +13,7 @@ import InfoHint from '@/components/InfoHint'
 import { useAggEntry } from '@/lib/useAggEntry'
 import { useChartRange, ChartRangePicker, Segmented, fmtRangeTick, RANGE_POLL_MS } from './RangeContext'
 import type { StorageLayout, LayoutPool } from '@/lib/collect/storageLayout'
+import { usePolling } from '@/lib/usePolling'
 
 interface PoolIo { readBps: number; writeBps: number; readIops: number; writeIops: number }
 type View = 'pools' | 'vdevs'
@@ -39,7 +40,7 @@ function Bar({ used, total }: { used: number; total: number }) {
   const f = total > 0 ? used / total : 0
   return (
     <div className="h-1.5 w-full bg-background rounded-full overflow-hidden">
-      <div className={`h-full rounded-full ${barTone(f)} transition-all`} style={{ width: `${Math.min(100, f * 100)}%` }} />
+      <div className={`h-full rounded-full ${barTone(f)} w-full origin-left transition-transform duration-300 `} style={{ transform: `scaleX(${Math.min(1, (Math.min(100, f * 100)) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }} />
     </div>
   )
 }
@@ -158,14 +159,10 @@ function IoChart() {
   useEffect(() => {
     try { const v = localStorage.getItem('dash.storage.view'); if (v === 'pools' || v === 'vdevs') setView(v) } catch { /* default */ }
   }, [])
-  useEffect(() => {
-    let dead = false
-    const load = () => fetch(`/api/agg/storage-io?range=${range}&metric=${metric}&view=${view}`)
-      .then(r => (r.ok ? r.json() : Promise.reject())).then(j => { if (!dead) setD(j) }).catch(() => {})
-    void load()
-    const id = setInterval(load, RANGE_POLL_MS[range])
-    return () => { dead = true; clearInterval(id) }
-  }, [range, metric, view])
+  usePolling(async (alive) => {
+    const r = await fetch(`/api/agg/storage-io?range=${range}&metric=${metric}&view=${view}`)
+    if (r.ok) { const j = await r.json(); if (alive()) setD(j) }
+  }, RANGE_POLL_MS[range], [range, metric, view])
   const pick = (v: View) => { setView(v); setD(null); try { localStorage.setItem('dash.storage.view', v) } catch { /* ignore */ } }
   const last = d?.data[d.data.length - 1] ?? {}
 

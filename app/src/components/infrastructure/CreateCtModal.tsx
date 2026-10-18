@@ -4,11 +4,11 @@ import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, X, AlertTriangle, Loader2, Info, Server } from 'lucide-react'
+import Modal from '@/components/Modal'
+import { useInventory } from '@/hooks/useInventory'
 
 interface Template { volid: string; size: number; ctime: number }
-interface TemplatesResp { templates: Template[]; nextVmid: number | null }
-
-const VLANS = [1, 10, 20, 30, 40, 99] as const
+interface TemplatesResp { templates: Template[]; storages?: string[]; nextVmid: number | null }
 
 // LXC creation modal. Admin-only on the backend; the UI shows it anyway
 // (a non-admin sees the form, but submit returns 403 — simple semantics).
@@ -19,11 +19,14 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
   const [vmid, setVmid]         = useState<number>(200)
   const [hostname, setHostname] = useState('')
   const [template, setTemplate] = useState('')
-  const [storage,  setStorage]  = useState('Data')
+  const [storage,  setStorage]  = useState('')
+  const [storages, setStorages] = useState<string[]>([])
   const [cores,    setCores]    = useState(1)
   const [memoryMb, setMemoryMb] = useState(512)
   const [diskGb,   setDiskGb]   = useState(4)
-  const [vlan,     setVlan]     = useState<number>(40)
+  // networks of the site (inventory.json → vlans); 0 — untagged
+  const vlans = useInventory()?.vlans ?? []
+  const [vlan,     setVlan]     = useState<number>(0)
   const [ipCidr,   setIpCidr]   = useState('dhcp')
   const [gateway,  setGateway]  = useState('')
   const [password, setPassword] = useState('')
@@ -43,10 +46,12 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
         const j: TemplatesResp = await res.json()
         if (cancelled) return
         setTemplates(j.templates)
+        setStorages(j.storages ?? [])
+        if (j.storages?.length) setStorage((cur) => cur || j.storages![0])
         if (j.templates.length > 0) setTemplate(j.templates[0].volid)
         if (j.nextVmid) setVmid(j.nextVmid)
       } catch (e) {
-        if (!cancelled) setErr(`templates fetch: ${(e as Error).message}`)
+        if (!cancelled) setErr(tu('msg.loadTemplatesErr', { e: (e as Error).message }))
       }
     })()
     return () => { cancelled = true }
@@ -89,16 +94,12 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4" onClick={onClose}>
-      <div
-        className="bg-surface border border-border rounded-xl p-6 max-w-lg w-full space-y-4 max-h-[90vh] overflow-y-auto"
-        onClick={e => e.stopPropagation()}
-      >
+    <Modal onClose={onClose} label={tu('msg.newCt')} backdrop="bg-black/50" className="bg-surface border border-border rounded-xl p-6 max-w-lg w-full space-y-4 max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h2 className="text-text-primary font-semibold flex items-center gap-2 text-lg">
-            <Plus size={18} className="text-page-accent" /> New LXC container
+            <Plus size={18} className="text-page-accent" /> {tu('msg.newCt')}
           </h2>
-          <button type="button" onClick={onClose} className="text-text-muted hover:text-text-primary">
+          <button aria-label={tu('close')} type="button" onClick={onClose} className="text-text-muted hover:text-text-primary">
             <X size={16} />
           </button>
         </div>
@@ -122,7 +123,7 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
               <span className="text-xs text-text-muted mt-1 block">{tu('ct.vmidHint')}</span>
             </label>
             <label className="block">
-              <span className="input-label">Hostname</span>
+              <span className="input-label">{tu('msg.hostname')}</span>
               <input type="text" required value={hostname}
                 onChange={e => setHostname(e.target.value)}
                 placeholder="test-ct"
@@ -132,10 +133,10 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
           </div>
 
           <label className="block">
-            <span className="input-label">Template ({templates.length} available)</span>
+            <span className="input-label">{tu('msg.ctTemplate', { n: templates.length })}</span>
             <select value={template} onChange={e => setTemplate(e.target.value)} required
               className="input-field">
-              {templates.length === 0 && <option value="">no templates on Data storage</option>}
+              {templates.length === 0 && <option value="">{tu('msg.ctNoTemplates')}</option>}
               {templates.map(t => (
                 <option key={t.volid} value={t.volid}>
                   {t.volid.replace(/^[^/]+\//, '')} ({(t.size / 1024 / 1024).toFixed(0)} MB)
@@ -147,6 +148,14 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
             </span>
           </label>
 
+          <label className="block">
+            <span className="input-label">{tu('msg.ctStorage')}</span>
+            <select value={storage} onChange={e => setStorage(e.target.value)} required className="input-field font-mono">
+              {storages.length === 0 && <option value="">{tu('msg.ctNoStorages')}</option>}
+              {storages.map(st => <option key={st} value={st}>{st}</option>)}
+            </select>
+          </label>
+
           <div>
             <div className="input-label mb-1">{tu('ct.resources')}</div>
             <div className="grid grid-cols-3 gap-3">
@@ -154,19 +163,19 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
                 <input type="number" min={1} max={32} required value={cores}
                   onChange={e => setCores(parseInt(e.target.value) || 1)}
                   className="input-field font-mono" />
-                <span className="text-xs text-text-muted mt-1 block">Cores · 1-32</span>
+                <span className="text-xs text-text-muted mt-1 block">{tu('msg.cores')}</span>
               </label>
               <label className="block">
                 <input type="number" min={128} max={65536} step={128} required value={memoryMb}
                   onChange={e => setMemoryMb(parseInt(e.target.value) || 128)}
                   className="input-field font-mono" />
-                <span className="text-xs text-text-muted mt-1 block">RAM MB · 128-65536</span>
+                <span className="text-xs text-text-muted mt-1 block">{tu('msg.ramMb')}</span>
               </label>
               <label className="block">
                 <input type="number" min={2} max={500} required value={diskGb}
                   onChange={e => setDiskGb(parseInt(e.target.value) || 2)}
                   className="input-field font-mono" />
-                <span className="text-xs text-text-muted mt-1 block">Disk GB · 2-500</span>
+                <span className="text-xs text-text-muted mt-1 block">{tu('msg.diskGb')}</span>
               </label>
             </div>
           </div>
@@ -177,9 +186,10 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
               <label className="block">
                 <select value={vlan} onChange={e => setVlan(parseInt(e.target.value))}
                   className="input-field font-mono">
-                  {VLANS.map(v => <option key={v} value={v}>VLAN {v}</option>)}
+                  <option value={0}>{tu('msg.untagged')}</option>
+                  {vlans.map(v => <option key={v.id} value={v.id}>VLAN {v.id} · {v.name}</option>)}
                 </select>
-                <span className="text-xs text-text-muted mt-1 block">Bridge vmbr0.{vlan}</span>
+                <span className="text-xs text-text-muted mt-1 block">{tu('msg.bridgeTag', { v: vlan || '—' })}</span>
               </label>
               <label className="block col-span-2">
                 <input type="text" value={ipCidr}
@@ -198,7 +208,7 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
               <span className="input-label">{tu('ct.gateway')}</span>
               <input type="text" value={gateway}
                 onChange={e => setGateway(e.target.value)}
-                placeholder={`10.0.${vlan}.1`}
+                placeholder={(vlans.find(v => v.id === vlan)?.subnet ?? '192.0.2.0/24').replace(/\.\d+\/\d+$/, '.1')}
                 className="input-field font-mono" />
               <span className="text-xs text-text-muted mt-1 block">
                 gateway
@@ -222,12 +232,12 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
           </label>
 
           {/* Summary */}
-          <div className="rounded-md bg-black/30 border border-white/10 p-3 space-y-1.5 text-body">
+          <div className="rounded-md bg-background/60 border border-hover/10 p-3 space-y-1.5 text-body">
             <div className="flex items-center gap-2 text-text-muted text-xs">
               <Server size={11} /> Summary
             </div>
             <div className="font-mono text-text-primary">
-              CT <span className="text-page-accent">{vmid}</span> · {hostname || <span className="text-text-muted italic text-xs">hostname?</span>} · VLAN {vlan}
+              CT <span className="text-page-accent">{vmid}</span> · {hostname || <span className="text-text-muted italic text-xs">{tu('msg.hostname')}?</span>} · {vlan ? `VLAN ${vlan}` : tu('msg.untagged')}
             </div>
             <div className="font-mono text-text-muted text-xs">
               {cores}c / {memoryMb}MB / {diskGb}GB · {ipCidr === 'dhcp' ? 'dhcp' : ipCidr || '?'}
@@ -252,13 +262,12 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
               cancel
             </button>
             <button type="submit" disabled={busy || !hostname || !template || !password}
-              className="text-body px-4 py-2 rounded border border-page-accent-40 bg-page-accent-15 text-page-accent hover:bg-page-accent-15 disabled:opacity-50 transition-all flex items-center gap-1.5">
+              className="text-body px-4 py-2 rounded border border-page-accent-40 bg-page-accent-15 text-page-accent hover:bg-page-accent-15 disabled:opacity-50 transition-colors flex items-center gap-1.5">
               {busy && <Loader2 size={11} className="animate-spin" />}
               {busy ? 'creating…' : 'Create container'}
             </button>
           </div>
         </form>
-      </div>
-    </div>
+      </Modal>
   )
 }

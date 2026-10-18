@@ -1,19 +1,19 @@
 import PageHeading from '@/components/layout/PageHeading'
 import { getTranslations } from 'next-intl/server'
-import InventoryView from './InventoryView'
+import { getServerSession } from 'next-auth'
+import { authOptions } from '@/lib/auth'
+import RegistryView from './RegistryView'
 
 export const dynamic = 'force-dynamic'
 
-// /inventory — host snapshot viewer (see
-// the script on the host, /api/sync/snapshot). Client-side fetch
-// because the data changes once an hour — SSR brings nothing.
-
+// /inventory — the equipment registry (docs/INVENTORY-PLAN.md): locations, racks, devices, cables, discovery.
 export default async function InventoryPage() {
   const t = await getTranslations('pages')
+  const role = (await getServerSession(authOptions))?.user?.role ?? 'viewer'
   return (
     <>
       <PageHeading english={t('inventory')} hint={t('hint.inventory')} kanji="設備" />
-      <InventoryView />
+      <RegistryView role={role} />
     </>
   )
 }

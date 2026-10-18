@@ -4,6 +4,7 @@ import { authOptions, requireRole } from '@/lib/auth'
 import { loadInventory } from '@/lib/inventory'
 import { spawn } from 'child_process'
 import { logger } from '@/lib/logger'
+import { sshArgs, sshDestination, sshRun } from '@/lib/ssh'
 
 // POST /api/host/shutdown — triggers /usr/local/bin/zfs-off on the Proxmox host
 // with the SSH key /host-shutdown-key/id_ed25519 (bind mount). The key is authorised
@@ -20,16 +21,7 @@ import { logger } from '@/lib/logger'
 //
 // GET /api/host/shutdown — dry ping (cc-ping) to check the link is alive.
 
-const hostSsh = () => `root@${loadInventory().host.ip}`
 const phrase = () => `SHUTDOWN ${loadInventory().host.name}`
-const KEY_PATH  = '/host-shutdown-key/id_ed25519'
-const SSH_OPTS  = [
-  '-i', KEY_PATH,
-  '-o', 'StrictHostKeyChecking=accept-new',
-  '-o', 'UserKnownHostsFile=/dev/null',
-  '-o', 'ConnectTimeout=5',
-  '-o', 'BatchMode=yes',
-]
 
 async function requireSession() {
   // host shutdown — admin only
@@ -42,24 +34,8 @@ async function requireSession() {
 export async function GET() {
   const auth = await requireSession()
   if ('error' in auth) return auth.error
-  return new Promise<NextResponse>((resolve) => {
-    const ssh = spawn('ssh', [...SSH_OPTS, hostSsh(), 'cc-ping'])
-    let out = ''
-    let err = ''
-    ssh.stdout.on('data', d => { out += d.toString() })
-    ssh.stderr.on('data', d => { err += d.toString() })
-    ssh.on('close', code => {
-      resolve(NextResponse.json({
-        ok: code === 0,
-        code,
-        stdout: out.trim(),
-        stderr: err.trim(),
-      }, { status: code === 0 ? 200 : 502 }))
-    })
-    ssh.on('error', e => {
-      resolve(NextResponse.json({ ok: false, error: e.message }, { status: 502 }))
-    })
-  })
+  const r = await sshRun('host', 'cc-ping')
+  return NextResponse.json({ ok: r.ok, code: r.code, stdout: r.stdout.trim(), stderr: r.stderr.trim() }, { status: r.ok ? 200 : 502 })
 }
 
 // POST → cc-shutdown (real zfs-off, irreversible). Logs are streamed as SSE.
@@ -90,15 +66,14 @@ export async function POST(req: NextRequest) {
   const encoder = new TextEncoder()
   const stream = new ReadableStream<Uint8Array>({
     start(controller) {
+      // the browser may be gone (the host is going down) — a write to a closed stream must not throw
       const emit = (event: string, data: object) => {
-        controller.enqueue(encoder.encode(
-          `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`,
-        ))
+        try { controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)) } catch { /* client gone */ }
       }
 
-      emit('log', { stream: 'sys', line: `[cc-app] SSH → ${hostSsh()} cc-shutdown` })
+      emit('log', { stream: 'sys', line: `[cc-app] SSH → ${sshDestination('host')} cc-shutdown` })
 
-      const ssh = spawn('ssh', [...SSH_OPTS, hostSsh(), 'cc-shutdown'])
+      const ssh = spawn('ssh', sshArgs('host', 'cc-shutdown'))
 
       // Split chunks into lines so the client shows them line by line.
       const linebuf = { out: '', err: '' }
@@ -127,11 +102,11 @@ export async function POST(req: NextRequest) {
             ? 'Proxmox host is shutting down. Web UI will become unreachable shortly.'
             : 'cc-shutdown exited non-zero. Check stderr above.',
         })
-        controller.close()
+        try { controller.close() } catch { /* client gone */ }
       })
       ssh.on('error', e => {
         emit('done', { ok: false, code: -1, error: e.message })
-        controller.close()
+        try { controller.close() } catch { /* client gone */ }
       })
     },
   })

@@ -1,60 +1,32 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/auth'
+import { checkRule } from '@/lib/firewallRules'
 
 export const dynamic = 'force-dynamic'
 
-const PROTOS = ['tcp', 'udp', 'icmp', 'any'] as const
-const ACTIONS = ['ACCEPT', 'DROP', 'REJECT'] as const
-const IP_RE = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/
-const PORT_RE = /^\d{1,5}(:\d{1,5})?$/
-
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const { error } = await requireRole('editor')
   if (error) return error
   const id = Number(params.id)
   if (!Number.isFinite(id)) return NextResponse.json({ error: 'bad id' }, { status: 400 })
   const body = await req.json().catch(() => ({}))
-  const update: Record<string, unknown> = {}
+  const v = checkRule(body, true)
+  if (v.error !== undefined) return NextResponse.json({ error: v.error }, { status: 400 })
+  if (Object.keys(v.data).length === 0) return NextResponse.json({ error: 'No changes' }, { status: 400 })
 
-  if ('srcIp' in body) {
-    if (body.srcIp !== null && !IP_RE.test(body.srcIp))
-      return NextResponse.json({ error: 'bad srcIp' }, { status: 400 })
-    update.srcIp = body.srcIp
-  }
-  if ('dstIp' in body) {
-    if (body.dstIp !== null && !IP_RE.test(body.dstIp))
-      return NextResponse.json({ error: 'bad dstIp' }, { status: 400 })
-    update.dstIp = body.dstIp
-  }
-  if ('proto' in body) {
-    if (!PROTOS.includes(body.proto))
-      return NextResponse.json({ error: 'bad proto' }, { status: 400 })
-    update.proto = body.proto
-  }
-  if ('dport' in body) {
-    if (body.dport !== null && !PORT_RE.test(body.dport))
-      return NextResponse.json({ error: 'bad dport' }, { status: 400 })
-    update.dport = body.dport
-  }
-  if ('action' in body) {
-    if (!ACTIONS.includes(body.action))
-      return NextResponse.json({ error: 'bad action' }, { status: 400 })
-    update.action = body.action
-  }
-  if ('comment' in body) update.comment = body.comment
-  if ('priority' in body && typeof body.priority === 'number') update.priority = body.priority
-  if ('enabled' in body) update.enabled = !!body.enabled
-
-  const rule = await prisma.firewallRule.update({ where: { id }, data: update })
+  const rule = await prisma.firewallRule.update({ where: { id }, data: v.data })
   return NextResponse.json({ rule })
 }
 
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const { error } = await requireRole('editor')
   if (error) return error
   const id = Number(params.id)
   if (!Number.isFinite(id)) return NextResponse.json({ error: 'bad id' }, { status: 400 })
-  await prisma.firewallRule.delete({ where: { id } }).catch(() => null)
+  const { count } = await prisma.firewallRule.deleteMany({ where: { id } })
+  if (count === 0) return NextResponse.json({ error: 'Not found' }, { status: 404 })
   return NextResponse.json({ ok: true })
 }

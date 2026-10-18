@@ -1,0 +1,11 @@
+{
+  "id": "cloudflare",
+  "check": null,
+  "install": ".env: CLOUDFLARE_API_TOKEN, CLOUDFLARE_ZONE_ID",
+  "hint": "CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID in .env",
+  "env": [
+    "CLOUDFLARE_API_TOKEN",
+    "CLOUDFLARE_ZONE_ID"
+  ],
+  "needsPrometheus": false
+}

@@ -100,13 +100,82 @@ what is not configured:
 - `cc-firewall-cmd` — `SCRIPTS="…"` lists your firewall files shown on the Firewall tab (default `/etc/iptables/rules.v4
   /etc/nftables.conf`), `BANLIST=` is the ban list file your boot-time firewall should load.
 
+### Host keys and the Proxmox certificate
+
+- **SSH host keys.** cc-app, cc-terminal and cc-runner share `data/ssh/known_hosts`. A machine's host key is remembered on
+  the first connection and checked on every later one; if it changes (reinstall, or someone else on that address), the
+  connection is refused and the logs say so. After a legitimate reinstall delete that machine's line from the file.
+- **Proxmox certificate.** Proxmox signs its API certificate with its own cluster CA. Copy it to CMD so the connection is
+  verified (otherwise it is not, and cc-app logs a warning at start):
+
+  ```bash
+  scp root@<proxmox>:/etc/pve/pve-root-ca.pem data/pve/pve-root-ca.pem
+  echo PROXMOX_CA_FILE=/pve/pve-root-ca.pem >> .env && docker compose up -d app
+  ```
+
+  Connect by an address the certificate names (the node IP or its host name — Proxmox includes both).
+
+## Admin scripts and Ansible
+
+Saved scripts (Scripts page) and Ansible playbooks run in **cc-runner**, not in the app: the job gets a clean environment
+and sees none of the app's secrets (session key, database password, Proxmox and Cloudflare tokens). It has the Ansible
+key (`terminal-keys`) and the site's `known_hosts`. Mount your own Ansible inventory over `/runner/ansible/inventory.yml`
+of the `runner` service in `docker-compose.override.yml`.
+
+## Equipment registry (Inventory)
+
+The Inventory page is the registry of physical equipment: locations (nested: company → city → building → room),
+racks in each location, devices with serial and asset tag, their interfaces (MAC, IP), components (disks by bay, PSUs,
+cards) and cables between interfaces. Every change is journaled and can be rolled back by an admin. Export: CSV.
+
+- **First fill.** On an empty registry, *Import from site.json* creates a location and a rack from `site.json → rack`
+  and `devices` (USB links become cables). From then on the registry is the source: monitored devices with a template
+  and a rack draw the diagram on Infrastructure, and their MACs label the switch ports. Until the registry has such
+  devices, `site.json` is used — the move has no downtime.
+- **Discovery.** CMD compares what it sees with what is recorded: disks in shelf and backplane bays, the Proxmox host
+  disks, switch ports with exactly one learned MAC (→ cables), and host snapshots (below). *Discovered* lists what is
+  new, missing for 3 days, or recorded differently. In the automatic mode (admin, on that tab) it is applied by itself
+  and journaled as `discovery:<source>`. Discovery never deletes, never touches a field a person edited, and never
+  changes a manual cable.
+- **Rack view** — `/inventory/rack/<id>`: front and rear by U; heights come from the device templates.
+
+### Host snapshots (module `host-snapshot`)
+
+`deploy/host/cmd-sync/` reports a server's interfaces and disks to CMD once an hour (needs `jq`, `lsblk`, `ip`, `curl`):
+
+```bash
+install -m 755 cmd-sync /usr/local/bin/cmd-sync
+install -m 600 cmd-sync.default /etc/default/cmd-sync      # CMD_SYNC_URL, CMD_SYNC_TOKEN (from .env), CMD_DEVICE
+install -m 644 cmd-sync.service cmd-sync.timer /etc/systemd/system/
+systemctl daemon-reload && systemctl enable --now cmd-sync.timer
+cmd-sync --dry-run                                          # what it would send
+```
+
+`CMD_DEVICE` is the id of the server in the registry; empty — CMD matches by host name. Disks behind a RAID controller
+are not visible to the OS — the bay data (SMART, enclosure) covers them; the controller's virtual disk is skipped.
+
+## Database backup
+
+The Backup button in Settings and a daily timer on the Proxmox host run the same script (`app/scripts/backup.sh`):
+a verified `pg_dump` into `CMD_BACKUP_DIR`, the last two kept. Install the timer on the host:
+
+```bash
+install -m 755 deploy/host/cmd-backup/cmd-backup /usr/local/bin/cmd-backup
+install -m 644 deploy/host/cmd-backup/cmd-backup.service deploy/host/cmd-backup/cmd-backup.timer /etc/systemd/system/
+[ -e /etc/default/cmd-backup ] || install -m 644 deploy/host/cmd-backup/cmd-backup.default /etc/default/cmd-backup
+# set CMD_CT= to the VMID of the container that runs CMD, then:
+systemctl daemon-reload && systemctl enable --now cmd-backup.timer
+```
+
+A run missed while the host was off happens at the next boot; the script waits until cc-app is healthy.
+
 ## Access
 
 - By default CMD listens on `http://<host>:8080` (`CMD_PORT`). Expose it only through your own HTTPS reverse proxy.
 - Login is protected against brute force: five failures from one address block that address for 15 minutes (`LOGIN_MAX_FAILS`, `LOGIN_LOCK_MINUTES` in `.env`).
 - If Prometheus requires a password (basic auth), set `PROMETHEUS_USER` and `PROMETHEUS_PASSWORD` in `.env`.
 - Without login only the login page, invitations and `/api/health` are reachable; Prometheus scrapes `/api/metrics` from the internal address.
-- Roles: `admin` — power, terminal, scripts, site editor; `editor` — docs, wiki, alert silences, manual equipment; `viewer` — read-only.
+- Roles: `admin` — power, terminal, scripts, site editor; `editor` — docs, wiki, alert silences, the equipment registry (deleting there is admin); `viewer` — read-only.
 
 ## Auto-discovery and the Site page
 

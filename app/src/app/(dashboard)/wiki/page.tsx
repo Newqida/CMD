@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import Link from 'next/link'
 import { BookOpen, Tag } from 'lucide-react'
 import PageHeading from '@/components/layout/PageHeading'
 import PageTabs from '@/components/layout/PageTabs'
@@ -36,21 +37,21 @@ export default async function WikiPage() {
       <PageTabs tabs={[{ href: '/wiki', label: tn('wiki') }, { href: '/docs', label: tn('docs') }]} />
       <div className="flex items-center justify-between">
         <span className="text-text-muted text-xs">{tu('wiki.count', { n: articles.length })}</span>
-        <a
+        <Link
           href="/wiki/new"
           className="px-3 py-1.5 bg-accent/10 border border-accent/30 text-accent text-body rounded hover:bg-accent/20 transition-colors"
         >
           + New Article
-        </a>
+        </Link>
       </div>
 
       {articles.length === 0 && (
         <div className="bg-surface border border-border rounded p-12 text-center">
           <BookOpen size={32} className="text-text-muted mx-auto mb-3 text-xs" />
           <p className="text-text-muted text-xs">{tu('wiki.none')}</p>
-          <a href="/wiki/new" className="text-accent text-body hover:underline mt-2 inline-block">
+          <Link href="/wiki/new" className="text-accent text-body hover:underline mt-2 inline-block">
             {tu('wiki.addFirst')}
-          </a>
+          </Link>
         </div>
       )}
 
@@ -69,7 +70,7 @@ export default async function WikiPage() {
                 key={article.id}
                 className="flex items-center gap-4 px-4 py-3 hover:bg-hover/2 transition-colors group"
               >
-                <a
+                <Link
                   href={`/wiki/${article.id}`}
                   className="flex items-center gap-4 flex-1 min-w-0"
                 >
@@ -88,7 +89,7 @@ export default async function WikiPage() {
                   <span className="text-text-muted text-xs shrink-0">
                     {new Date(article.updatedAt).toLocaleDateString()}
                   </span>
-                </a>
+                </Link>
                 <DeleteRowButton
                   endpoint={`/api/articles/${article.id}`}
                   label={article.title}

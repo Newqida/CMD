@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions, requireRole } from '@/lib/auth'
 import { promises as fs } from 'fs'
-import { resolveSafe, isWritable, isTextFile, cleanRel } from '@/lib/docsFs'
+import { resolveReal, isWritable, isTextFile, cleanRel } from '@/lib/docsFs'
 
 export const dynamic = 'force-dynamic'
 
@@ -10,10 +10,11 @@ const MAX_EDIT_BYTES = 2 * 1024 * 1024
 
 // GET ?path= — read a file (text is rendered, binaries are flagged).
 export async function GET(req: NextRequest) {
+  { const { error } = await requireRole('viewer'); if (error) return error }
   const rel = req.nextUrl.searchParams.get('path') || ''
   let abs: string
   try {
-    abs = resolveSafe(rel)
+    abs = await resolveReal(rel)
   } catch {
     return NextResponse.json({ error: 'bad path' }, { status: 400 })
   }
@@ -43,7 +44,7 @@ export async function PUT(req: NextRequest) {
 
   let abs: string
   try {
-    abs = resolveSafe(body.path)
+    abs = await resolveReal(body.path)
   } catch {
     return NextResponse.json({ error: 'bad path' }, { status: 400 })
   }
@@ -52,7 +53,7 @@ export async function PUT(req: NextRequest) {
     await fs.writeFile(abs, body.content, 'utf8')
     return NextResponse.json({ ok: true })
   } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 500 })
+    return NextResponse.json({ error: 'write failed', code: (e as NodeJS.ErrnoException).code ?? null }, { status: 500 })
   }
 }
 
@@ -65,7 +66,7 @@ export async function DELETE(req: NextRequest) {
 
   let abs: string
   try {
-    abs = resolveSafe(rel)
+    abs = await resolveReal(rel)
   } catch {
     return NextResponse.json({ error: 'bad path' }, { status: 400 })
   }

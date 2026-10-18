@@ -1,0 +1,8 @@
+{
+  "id": "probes",
+  "check": "probe_success",
+  "install": "blackbox_exporter",
+  "hint": "blackbox_exporter",
+  "env": [],
+  "needsPrometheus": true
+}

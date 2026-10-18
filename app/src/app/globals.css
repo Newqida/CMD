@@ -1,9 +1,16 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300..700&family=Geist:wght@100..900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Noto+Serif:wght@400;600;700&family=Noto+Serif+JP:wght@700;900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@1&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Montserrat:wght@400;500;600;700;800&family=Nunito:wght@500;600;700;800&display=swap');
+/* Fonts are self-hosted from @fontsource (src/app/fonts.ts) and used through these variables. */
+:root {
+  --font-jetbrains: 'JetBrains Mono';
+  --font-space-grotesk: 'Space Grotesk';
+  --font-hanken: 'Hanken Grotesk';
+  --font-noto-serif: 'Noto Serif';
+  --font-noto-serif-jp: 'Noto Serif JP';
+  --font-instrument-serif: 'Instrument Serif';
+  --font-inter: 'Inter';
+  --font-montserrat: 'Montserrat';
+  --font-nunito: 'Nunito';
+  --font-geist: 'Geist Sans';
+}
 
 @tailwind base;
 @tailwind components;
@@ -37,6 +44,48 @@
     --text-muted:   100 116 139;  /* slate-500 */
     --border:       226 232 240;  /* slate-200 */
     --hover:         15  23  42;  /* dark at low alpha */
+  }
+
+  /* Hardware diagram (components/infrastructure): chassis metal, ports, slots, the BMC display, SAS cables.
+     Dark steel on the dark theme, light steel on the light one (ports and the display stay dark, as on real gear). */
+  :root, .dark {
+    --hw-chassis-top: 38 44 53;
+    --hw-chassis-bottom: 21 25 30;
+    --hw-chassis-border: 69 77 88;
+    --hw-edge: 58 66 77;
+    --hw-edge-dim: 46 53 62;
+    --hw-edge-mid: 52 60 71;
+    --hw-border: 75 85 99;
+    --hw-ear-bottom: 35 41 49;
+    --hw-panel: 18 22 27;
+    --hw-deep: 14 17 20;
+    --hw-port: 11 13 16;
+    --hw-port-up: 91 100 112;
+    --hw-slot: 31 37 44;
+    --hw-slot-2: 28 33 40;
+    --hw-lcd-bg: 10 42 74;
+    --hw-lcd-border: 29 95 168;
+    --hw-lcd-text: 159 208 255;
+    --hw-lcd-warn-bg: 74 42 10;
+    --hw-lcd-warn-border: 168 101 29;
+    --hw-lcd-warn-text: 255 208 159;
+    --hw-sas: 251 191 36;
+  }
+  .light {
+    --hw-chassis-top: 226 230 235;
+    --hw-chassis-bottom: 203 209 217;
+    --hw-chassis-border: 156 165 176;
+    --hw-edge: 176 184 194;
+    --hw-edge-dim: 196 203 211;
+    --hw-edge-mid: 186 193 202;
+    --hw-border: 148 158 170;
+    --hw-ear-bottom: 190 197 206;
+    --hw-panel: 235 238 242;
+    --hw-deep: 222 226 231;
+    --hw-port: 40 44 50;
+    --hw-port-up: 110 118 130;
+    --hw-slot: 214 219 225;
+    --hw-slot-2: 208 214 220;
   }
 
   /* Palettes — well-known colour schemes with their standard values (each has a dark and a light variant).
@@ -258,9 +307,9 @@
   :root[data-preset="japan"] { background-color: rgb(var(--bg)); }
   :root[data-preset="japan"] body {
     background-color: transparent;
-    font-family: 'Hanken Grotesk', 'Geist', system-ui, sans-serif; /* Geist — same look for Cyrillic and Polish letters */
+    font-family: var(--font-hanken), var(--font-geist), system-ui, sans-serif; /* Geist — same look for Cyrillic and Polish letters */
   }
-  :root[data-preset="japan"] .font-mono { font-family: 'JetBrains Mono', monospace; }
+  :root[data-preset="japan"] .font-mono { font-family: var(--font-jetbrains), monospace; }
 
   /* Background: seigaiha waves in faint ink and a red sun disc in the top right corner */
   :root[data-preset="japan"] body::before {
@@ -311,7 +360,7 @@
 
   /* Headings in serif; card titles in normal case instead of caps */
   :root[data-preset="japan"] main h1, :root[data-preset="japan"] main h2 {
-    font-family: 'Noto Serif', 'Noto Serif JP', Georgia, serif;
+    font-family: var(--font-noto-serif), var(--font-noto-serif-jp), Georgia, serif;
     font-weight: 700;
     letter-spacing: 0;
   }
@@ -326,7 +375,7 @@
     background: rgb(var(--accent));
   }
   :root[data-preset="japan"] main .bg-surface .uppercase.tracking-wide {
-    font-family: 'Noto Serif', 'Noto Serif JP', Georgia, serif;
+    font-family: var(--font-noto-serif), var(--font-noto-serif-jp), Georgia, serif;
     text-transform: none;
     letter-spacing: 0;
     font-size: 1rem;
@@ -393,43 +442,45 @@
 /* One style for text inputs and selects in modals/forms.
    Raised above the surface (bg-black/40) — visually separated from the background,
    the inset shadow makes a "sunken" field, focus highlights the accent. */
-/* Liquid Glass tokens — used by the /network views.
-   Isolated (:root is not overridden), applied through classes. */
+/* Liquid Glass tokens — used by the /network views. Derived from the theme tokens, so the section follows the
+   light/dark theme and the palettes like every other page (they used to be fixed dark-theme colours). */
 :root {
-  --lg-glass-bg:        rgba(29, 32, 38, 0.3);
-  --lg-glass-border:    rgba(255, 255, 255, 0.1);
-  --lg-glow:            rgba(0, 219, 231, 0.2);
-  --lg-primary:         #00dbe7;   /* surface-tint / accent teal (bright cyan) */
-  --lg-primary-dim:     #00dbe7;
-  --lg-tertiary:        #36ffc4;   /* running dot glow */
-  --lg-tertiary-glow:   rgba(54, 255, 196, 0.6);
-  --lg-error:           #ff6b6b;
-  --lg-error-glow:      rgba(255, 107, 107, 0.5);
-  --lg-on-surface:      #e1e2eb;
-  --lg-on-surface-var:  #b9cacb;
+  --lg-glass-bg:        rgb(var(--surface) / 0.6);
+  --lg-glass-border:    rgb(var(--hover) / 0.1);
+  --lg-glow:            rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b) / 0.2);
+  --lg-primary:         rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b));
+  --lg-primary-dim:     rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b));
+  --lg-tertiary:        rgb(var(--c-ok));        /* running dot */
+  --lg-tertiary-glow:   rgb(var(--c-ok) / 0.6);
+  --lg-error:           rgb(var(--c-bad));
+  --lg-error-glow:      rgb(var(--c-bad) / 0.5);
+  --lg-on-surface:      rgb(var(--text-primary));
+  --lg-on-surface-var:  rgb(var(--text-muted));
 }
 
 @layer components {
   /* Liquid Glass card — the base for the Overview / Domain / VPN sections */
+  /* No backdrop-filter: a 24px blur under every card was re-run each frame while anything inside a card animated
+     (flow dashes, status dots, the map tooltip) — the Network tabs dropped frames. The pages behind are a flat
+     colour or a soft gradient, so the blur was barely visible. The hover glow is not transitioned: an animated
+     box-shadow repaints the card every frame. */
   .glass-card {
     background:     var(--lg-glass-bg);
     border:         1px solid var(--lg-glass-border);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    transition:     border-color 0.3s, box-shadow 0.3s;
+    transition:     border-color 0.2s cubic-bezier(0.23, 1, 0.32, 1);
   }
   .glass-card:hover {
-    border-color: rgba(0, 219, 231, 0.4);
+    border-color: rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b) / 0.4);
     box-shadow:   0 0 24px -4px var(--lg-glow);
   }
   .glass-row {
-    background:     rgba(255, 255, 255, 0.03);
-    border:         1px solid rgba(255, 255, 255, 0.05);
+    background:     rgb(var(--hover) / 0.03);
+    border:         1px solid rgb(var(--hover) / 0.05);
     transition:     border-color 0.2s, background 0.2s;
   }
   .glass-row:hover {
-    background:     rgba(255, 255, 255, 0.06);
-    border-color:   rgba(0, 219, 231, 0.3);
+    background:     rgb(var(--hover) / 0.06);
+    border-color:   rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b) / 0.3);
   }
   /* Running dot with a teal glow (tertiary-fixed) */
   .status-dot-up {
@@ -453,7 +504,7 @@
     background:    rgba(0, 219, 231, 0.10);
     color:         var(--lg-primary-dim);
     border:        1px solid rgba(0, 219, 231, 0.20);
-    font-family:   'JetBrains Mono', monospace;
+    font-family:   var(--font-jetbrains), monospace;
     font-size:     11px;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -465,12 +516,12 @@
     border-color:  rgba(255, 107, 107, 0.25);
   }
   .lg-heading {
-    font-family: 'Space Grotesk', 'Hanken Grotesk', 'Geist', system-ui, sans-serif;
+    font-family: var(--font-space-grotesk), var(--font-hanken), var(--font-geist), system-ui, sans-serif;
     font-weight: 500;
     letter-spacing: -0.01em;
   }
   .lg-mono {
-    font-family: 'JetBrains Mono', monospace;
+    font-family: var(--font-jetbrains), monospace;
     font-size:   11px;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -588,8 +639,8 @@ html { font-size: clamp(1rem, 0.7rem + 0.25vw, 1.1875rem); }
 /* ── Standard preset: a "business" look, clearly different from Main and Japan —
    a regular sans-serif font instead of monospace (numbers stay monospace), square corners,
    borderless cards with a shadow, a lighter surface, the top menu as a flat strip. ── */
-:root[data-preset="standard"] body { font-family: 'Geist', system-ui, -apple-system, 'Segoe UI', sans-serif; }
-:root[data-preset="standard"] .font-mono { font-family: 'JetBrains Mono', monospace; }
+:root[data-preset="standard"] body { font-family: var(--font-geist), system-ui, -apple-system, 'Segoe UI', sans-serif; }
+:root[data-preset="standard"] .font-mono { font-family: var(--font-jetbrains), monospace; }
 :root[data-preset="standard"] main .bg-surface {
   border-color: transparent;
   border-radius: 6px;
@@ -624,8 +675,8 @@ html { font-size: clamp(1rem, 0.7rem + 0.25vw, 1.1875rem); }
   --ic-storage: 147 51 234; --ic-network: 124 58 237; --ic-security: 225 29 72;
 }
 :root[data-preset="aurora"] { background-color: rgb(var(--bg)); }
-:root[data-preset="aurora"] body { background-color: transparent; font-family: 'Inter', 'Geist', system-ui, sans-serif; }
-:root[data-preset="aurora"] .font-mono { font-family: 'JetBrains Mono', monospace; }
+:root[data-preset="aurora"] body { background-color: transparent; font-family: var(--font-inter), var(--font-geist), system-ui, sans-serif; }
+:root[data-preset="aurora"] .font-mono { font-family: var(--font-jetbrains), monospace; }
 :root[data-preset="aurora"] .main-sidebar { display: none; }
 :root[data-preset="aurora"] body::before {
   content: ''; position: fixed; inset: 0; z-index: -1; pointer-events: none;
@@ -660,8 +711,8 @@ html { font-size: clamp(1rem, 0.7rem + 0.25vw, 1.1875rem); }
   --ic-compute: 70 72 78; --ic-thermal: 200 40 40; --ic-air: 70 72 78; --ic-power: 70 72 78;
   --ic-storage: 70 72 78; --ic-network: 70 72 78; --ic-security: 200 40 40;
 }
-:root[data-preset="graphite"] body { font-family: 'Montserrat', 'Geist', system-ui, sans-serif; }
-:root[data-preset="graphite"] .font-mono { font-family: 'JetBrains Mono', monospace; }
+:root[data-preset="graphite"] body { font-family: var(--font-montserrat), var(--font-geist), system-ui, sans-serif; }
+:root[data-preset="graphite"] .font-mono { font-family: var(--font-jetbrains), monospace; }
 :root[data-preset="graphite"] main .bg-surface.border {
   border-color: transparent; border-radius: 2px;
   box-shadow: 0 18px 40px -22px rgb(0 0 0 / 0.75);
@@ -693,8 +744,8 @@ html { font-size: clamp(1rem, 0.7rem + 0.25vw, 1.1875rem); }
   --slate-ridge: 30 38 50;
 }
 :root[data-preset="slate"] { background-color: rgb(var(--bg)); }
-:root[data-preset="slate"] body { background-color: transparent; font-family: 'Geist', 'Inter', system-ui, sans-serif; }
-:root[data-preset="slate"] .font-mono { font-family: 'JetBrains Mono', monospace; }
+:root[data-preset="slate"] body { background-color: transparent; font-family: var(--font-geist), var(--font-inter), system-ui, sans-serif; }
+:root[data-preset="slate"] .font-mono { font-family: var(--font-jetbrains), monospace; }
 /* a barely visible mountain ridge silhouette at the bottom of the window */
 :root[data-preset="slate"] body::before {
   content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 46vh; z-index: -1; pointer-events: none;
@@ -725,8 +776,8 @@ html { font-size: clamp(1rem, 0.7rem + 0.25vw, 1.1875rem); }
   --ic-compute: 44 46 122; --ic-thermal: 44 46 122; --ic-air: 44 46 122; --ic-power: 44 46 122;
   --ic-storage: 44 46 122; --ic-network: 44 46 122; --ic-security: 44 46 122;
 }
-:root[data-preset="blueprint"] body { font-family: 'Nunito', 'Geist', system-ui, sans-serif; font-weight: 600; }
-:root[data-preset="blueprint"] .font-mono { font-family: 'JetBrains Mono', monospace; }
+:root[data-preset="blueprint"] body { font-family: var(--font-nunito), var(--font-geist), system-ui, sans-serif; font-weight: 600; }
+:root[data-preset="blueprint"] .font-mono { font-family: var(--font-jetbrains), monospace; }
 :root[data-preset="blueprint"] .main-sidebar { display: none; }
 :root[data-preset="blueprint"] main .bg-surface.border {
   border: 2.5px solid rgb(var(--border)); border-radius: 10px;
@@ -787,4 +838,21 @@ main table th:last-child, main table td:last-child { padding-right: 0.75rem; }
 .light {
   --distinct-1: #2563eb; --distinct-2: #ea580c; --distinct-3: #16a34a; --distinct-4: #dc2626; --distinct-5: #9333ea; --distinct-6: #ca8a04;
   --distinct-7: #0891b2; --distinct-8: #db2777; --distinct-9: #65a30d; --distinct-10: #374151; --distinct-11: #92400e; --distinct-12: #4f46e5;
+}
+
+/* World map (Network → Domain): a hovered country gets a brighter outline — a plain stroke change, no filter
+   (brightness() on SVG shapes repaints the map) and no transition. */
+.wm-country:hover { stroke: rgb(var(--page-accent-r) var(--page-accent-g) var(--page-accent-b)); stroke-width: 0.9; }
+
+/* Keyboard focus is always visible (WCAG 2.4.7). :focus-visible only matches keyboard navigation, so a mouse click
+   draws no ring; !important wins over the outline-none utilities that hide the default outline on fields and buttons. */
+:where(a, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"]), [role="button"], [role="switch"], [role="tab"]):focus-visible {
+  outline: 2px solid rgb(var(--accent)) !important;
+  outline-offset: 2px !important;
+}
+
+/* Touch screens: an icon-only button gets a 44×44 px hit area (WCAG 2.5.8 / Apple HIG) without changing the
+   desktop layout. */
+@media (pointer: coarse) {
+  button:has(> svg:only-child), a:has(> svg:only-child) { min-width: 44px; min-height: 44px; }
 }

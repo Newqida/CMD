@@ -20,15 +20,9 @@ export interface GuestRow {
   status: string
   vlan: number | null
   ip: string | null
-  cpu: number | null
-  ram: number | null
-  os: string | null
-  tags: string[]
 }
 
 interface LiveGuest { vmid: number; status: string; cpu?: number; cpus?: number; mem?: number; maxmem?: number; uptime?: number }
-
-const POWER_BLOCKED_FALLBACK = [100, 140]
 
 const VLAN_TONE: Record<number, string> = {
   10: 'text-blue-400 border-blue-800/70',
@@ -53,7 +47,7 @@ function Meter({ label, ratio }: { label: string; ratio: number | null }) {
     <div className="flex items-center gap-2">
       <span className="w-7 text-xs text-text-muted">{label}</span>
       <div className="h-1 flex-1 rounded-full bg-background">
-        <div className={`h-1 rounded-full ${tone} transition-all duration-700`} style={{ width: `${pct}%` }} />
+        <div className={`h-1 rounded-full ${tone} w-full origin-left transition-transform duration-300 `} style={{ transform: `scaleX(${Math.min(1, (pct) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }} />
       </div>
       <span className="w-9 text-right font-mono text-xs text-text-muted">{ratio === null ? '—' : `${pct.toFixed(0)}%`}</span>
     </div>
@@ -65,7 +59,7 @@ export default function GuestGrid({ rows }: { rows: GuestRow[] }) {
   const th = useTranslations('infrastructure.hw')
   const router = useRouter()
   const inv = useInventory()
-  const blocked = inv?.power.blockedVmids ?? POWER_BLOCKED_FALLBACK
+  const blocked = inv?.power.blockedVmids ?? []
   const live = useAggEntry<LiveGuest[]>('normal.guests').data
   const [filter, setFilter] = useState<StatusFilter>('all')
   const [showCreate, setShowCreate] = useState(false)
@@ -126,8 +120,8 @@ export default function GuestGrid({ rows }: { rows: GuestRow[] }) {
                 tabIndex={0}
                 onClick={() => router.push(`/infrastructure/${g.vmid}`)}
                 onKeyDown={e => { if (e.key === 'Enter') router.push(`/infrastructure/${g.vmid}`) }}
-                className={`group relative rounded-lg border px-3 py-2.5 cursor-pointer transition-all duration-150
-                  hover:-translate-y-[1px] hover:border-accent/50 hover:shadow-[0_4px_18px_-8px_rgb(var(--accent)/0.5)]
+                className={`group relative rounded-lg border px-3 py-2.5 cursor-pointer transition-[transform,border-color,opacity] duration-150
+                  motion-safe:hover:-translate-y-[1px] hover:border-accent/50 hover:shadow-[0_4px_18px_-8px_rgb(var(--accent)/0.5)]
                   ${on ? 'border-border bg-background/40' : 'border-border/50 bg-background/20 opacity-70 hover:opacity-100'}`}
               >
                 <div className="flex items-center gap-2">
@@ -138,7 +132,7 @@ export default function GuestGrid({ rows }: { rows: GuestRow[] }) {
                   {g.type === 'CT' ? <Box size={13} className="text-text-muted text-xs" /> : <Monitor size={13} className="text-text-muted text-xs" />}
                   <span className="text-body text-text-primary truncate">{g.hostname}</span>
                   <span className="font-mono text-xs text-text-muted">{g.type} {g.vmid}</span>
-                  <ChevronRight size={14} className="ml-auto text-text-muted/40 group-hover:text-accent group-hover:translate-x-0.5 transition-all text-xs" />
+                  <ChevronRight size={14} className="ml-auto text-text-muted/40 group-hover:text-accent motion-safe:group-hover:translate-x-0.5 transition-[color,transform] text-xs" />
                 </div>
 
                 <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-body">

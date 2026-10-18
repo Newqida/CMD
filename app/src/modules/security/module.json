@@ -1,0 +1,8 @@
+{
+  "id": "security",
+  "check": "{__name__=~\"f2b_up|fail2ban_up|f2b_jail_count\"}",
+  "install": "fail2ban_exporter",
+  "hint": "fail2ban_exporter on the gateway",
+  "env": [],
+  "needsPrometheus": true
+}

@@ -4,13 +4,14 @@ import { getServerSession } from 'next-auth'
 import { authOptions, requireRole } from '@/lib/auth'
 
 // Per-article endpoints: GET (open), PATCH/DELETE (auth).
-// Not behind a user middleware — /api/* is already covered by the NextAuth middleware.
+// Not behind a user proxy — /api/* is already covered by the NextAuth proxy (src/proxy.ts).
 
 export const dynamic = 'force-dynamic'
 
-interface Params { params: { id: string } }
+interface Params { params: Promise<{ id: string }> }
 
-export async function GET(_req: NextRequest, { params }: Params) {
+export async function GET(_req: NextRequest, props: Params) {
+  const params = await props.params
   const id = parseInt(params.id)
   if (Number.isNaN(id)) return NextResponse.json({ error: 'bad id' }, { status: 400 })
   const article = await prisma.article.findUnique({ where: { id } })
@@ -18,7 +19,8 @@ export async function GET(_req: NextRequest, { params }: Params) {
   return NextResponse.json(article)
 }
 
-export async function PATCH(req: NextRequest, { params }: Params) {
+export async function PATCH(req: NextRequest, props: Params) {
+  const params = await props.params
   { const { error } = await requireRole('editor'); if (error) return error }
 
   const id = parseInt(params.id)
@@ -38,7 +40,8 @@ export async function PATCH(req: NextRequest, { params }: Params) {
   return NextResponse.json(article)
 }
 
-export async function DELETE(_req: NextRequest, { params }: Params) {
+export async function DELETE(_req: NextRequest, props: Params) {
+  const params = await props.params
   { const { error } = await requireRole('editor'); if (error) return error }
 
   const id = parseInt(params.id)

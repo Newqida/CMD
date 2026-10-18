@@ -39,12 +39,6 @@ export function getSnapshot(): AggState {
   return state
 }
 
-// SSR / initial paint — a stable empty state, so hydration does not complain.
-const emptyState: AggState = { entries: {}, connected: false, lastEventAt: 0, error: null }
-export function getServerSnapshot(): AggState {
-  return emptyState
-}
-
 // ---- mutators (called from AggProvider only) ----
 
 export function setEntries(entries: Entries): void {

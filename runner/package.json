@@ -1,0 +1,7 @@
+{
+  "name": "cc-runner",
+  "private": true,
+  "type": "module",
+  "description": "Runs CMD admin scripts and Ansible playbooks in a container without the app's secrets",
+  "version": "1.0.0"
+}

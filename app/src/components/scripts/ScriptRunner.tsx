@@ -85,7 +85,7 @@ export default function ScriptRunner({ scriptId, language }: Props) {
 
         {running && (
           <span className="flex items-center gap-1 text-xs text-text-muted">
-            <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse inline-block" />
+            <span className="w-1.5 h-1.5 rounded-full bg-accent motion-safe:animate-pulse inline-block" />
             {tu('scr.running')}
           </span>
         )}

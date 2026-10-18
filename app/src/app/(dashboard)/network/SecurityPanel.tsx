@@ -11,7 +11,7 @@ import DataStatus from '@/components/DataStatus'
 import { GrafanaLink } from '@/components/dashboard/SectionHeader'
 import type { SecuritySnapshot, Offender } from '@/lib/collect/collectors/network'
 
-const MONO = { fontFamily: 'JetBrains Mono, monospace' }
+const MONO = { fontFamily: 'var(--font-jetbrains), monospace' }
 
 function dur(sec: number | null): string {
   if (sec === null) return '—'
@@ -30,7 +30,7 @@ function ago(ts: number): string {
 
 function Kpi({ icon, label, value, tone }: { icon: React.ReactNode; label: string; value: string; tone: string }) {
   return (
-    <div className="rounded-xl px-4 py-3" style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}>
+    <div className="rounded-xl px-4 py-3" style={{ background: 'rgb(var(--hover) / 0.03)', border: '1px solid rgb(var(--hover) / 0.07)' }}>
       <div className="lg-mono text-body flex items-center gap-1.5">{icon}{label}</div>
       <div className="text-2xl mt-1 tabular-nums transition-colors duration-500" style={{ ...MONO, color: tone }}>{value}</div>
     </div>
@@ -38,20 +38,20 @@ function Kpi({ icon, label, value, tone }: { icon: React.ReactNode; label: strin
 }
 
 function OffenderList({ rows, empty }: { rows: Offender[]; empty: string }) {
-  if (rows.length === 0) return <div className="text-body text-neutral-500">{empty}</div>
+  if (rows.length === 0) return <div className="text-body text-text-muted">{empty}</div>
   const max = Math.max(1, ...rows.map(r => r.count))
   return (
     <div className="space-y-1.5">
       {rows.map(r => (
         <div key={r.ip} className="text-body">
           <div className="flex items-baseline gap-2">
-            <span className="text-neutral-100 truncate" style={MONO} title={r.ip}>{r.ip}</span>
-            <span className="text-neutral-400">{r.country}</span>
-            <span className="text-neutral-500 truncate flex-1" title={r.org}>{r.org}</span>
+            <span className="text-text-primary truncate" style={MONO} title={r.ip}>{r.ip}</span>
+            <span className="text-text-muted">{r.country}</span>
+            <span className="text-text-muted truncate flex-1" title={r.org}>{r.org}</span>
             <span className="tabular-nums text-rose-300" style={MONO}>{r.count}</span>
           </div>
-          <div className="h-[3px] rounded-full mt-0.5" style={{ background: 'rgba(255,255,255,0.06)' }}>
-            <div className="h-[3px] rounded-full transition-all duration-700" style={{ width: `${(r.count / max) * 100}%`, background: 'linear-gradient(90deg, rgb(var(--c-bad) / 0.7), rgb(var(--c-bad)))' }} />
+          <div className="h-[3px] rounded-full mt-0.5" style={{ background: 'rgb(var(--hover) / 0.06)' }}>
+            <div className="h-[3px] rounded-full w-full origin-left transition-transform duration-300 " style={{ transform: `scaleX(${Math.min(1, ((r.count / max) * 100) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)', background: 'linear-gradient(90deg, rgb(var(--c-bad) / 0.7), rgb(var(--c-bad)))' }} />
           </div>
         </div>
       ))}
@@ -78,8 +78,8 @@ export default function SecurityPanel() {
       <div className="flex items-center gap-3 mb-4">
         {calm
           ? <ShieldCheck size={16} style={{ color: 'var(--lg-tertiary)' }} />
-          : <ShieldAlert size={16} className="text-rose-400 animate-pulse" />}
-        <h3 className="text-neutral-100 text-sm font-medium uppercase tracking-wide">{t('title')}</h3>
+          : <ShieldAlert size={16} className="text-rose-400 motion-safe:animate-pulse" />}
+        <h3 className="text-text-primary text-sm font-medium uppercase tracking-wide">{t('title')}</h3>
         <span className="ml-auto flex items-center gap-3">
           <DataStatus status={status} compact />
           <GrafanaLink dashboard="gateway" />
@@ -87,7 +87,7 @@ export default function SecurityPanel() {
       </div>
 
       {!s ? (
-        <div className="text-body text-neutral-500 py-8 text-center">{status.error ?? t('loading')}</div>
+        <div className="text-body text-text-muted py-8 text-center">{status.error ?? t('loading')}</div>
       ) : (
         <div className="space-y-5">
           {!s.fail2ban.up && <div className="text-body text-rose-300">{t('exporterDown')}</div>}
@@ -105,19 +105,19 @@ export default function SecurityPanel() {
               <div className="lg-mono text-body mb-2">{t('jails')}</div>
               <div className="space-y-2">
                 {s.fail2ban.jails.map(j => (
-                  <div key={j.jail} className="rounded-lg px-3 py-2" style={{ background: 'rgba(255,255,255,0.03)', border: `1px solid ${j.bannedNow > 0 ? 'rgba(251,113,133,0.4)' : 'rgba(255,255,255,0.07)'}` }}>
+                  <div key={j.jail} className="rounded-lg px-3 py-2" style={{ background: 'rgb(var(--hover) / 0.03)', border: `1px solid ${j.bannedNow > 0 ? 'rgba(251,113,133,0.4)' : 'rgb(var(--hover) / 0.07)'}` }}>
                     <div className="flex items-center gap-2">
-                      <span className={`h-2 w-2 rounded-full ${j.bannedNow > 0 ? 'bg-rose-400 animate-pulse' : ''}`} style={j.bannedNow > 0 ? undefined : { background: 'var(--lg-tertiary)' }} />
-                      <span className="text-body text-neutral-100" style={MONO}>{j.jail}</span>
+                      <span className={`h-2 w-2 rounded-full ${j.bannedNow > 0 ? 'bg-rose-400 motion-safe:animate-pulse' : ''}`} style={j.bannedNow > 0 ? undefined : { background: 'var(--lg-tertiary)' }} />
+                      <span className="text-body text-text-primary" style={MONO}>{j.jail}</span>
                     </div>
                     <div className="mt-1.5 grid grid-cols-2 gap-x-3 text-body">
-                      <span className="text-neutral-500">{t('banned')}</span>
-                      <span className="text-right tabular-nums text-neutral-200" style={MONO}>{j.bannedNow} / {j.bannedTotal}</span>
-                      <span className="text-neutral-500">{t('failed')}</span>
-                      <span className="text-right tabular-nums text-neutral-200" style={MONO}>{j.failedNow} / {j.failedTotal}</span>
+                      <span className="text-text-muted">{t('banned')}</span>
+                      <span className="text-right tabular-nums text-text-primary" style={MONO}>{j.bannedNow} / {j.bannedTotal}</span>
+                      <span className="text-text-muted">{t('failed')}</span>
+                      <span className="text-right tabular-nums text-text-primary" style={MONO}>{j.failedNow} / {j.failedTotal}</span>
                     </div>
                     {j.maxRetries !== null && (
-                      <div className="mt-1 text-body text-neutral-500">
+                      <div className="mt-1 text-body text-text-muted">
                         {t('policyValue', { retries: j.maxRetries, find: dur(j.findTimeSec), ban: dur(j.banTimeSec) })}
                       </div>
                     )}
@@ -139,18 +139,18 @@ export default function SecurityPanel() {
             <div>
               <div className="lg-mono text-body mb-2">{t('events')}</div>
               {s.fail2ban.events.length === 0 ? (
-                <div className="text-body text-neutral-500">{t('noEvents')}</div>
+                <div className="text-body text-text-muted">{t('noEvents')}</div>
               ) : (
                 <div className="space-y-1">
                   {s.fail2ban.events.map((e, i) => (
                     <div key={`${e.ts}-${i}`} className="flex items-baseline gap-2 text-body">
-                      <span className="w-8 text-right tabular-nums text-neutral-500" style={MONO}>{ago(e.ts)}</span>
+                      <span className="w-8 text-right tabular-nums text-text-muted" style={MONO}>{ago(e.ts)}</span>
                       <span className="w-[86px] truncate" style={{ ...MONO, color: ACTION_TONE[e.action] ?? 'rgb(var(--text-muted))' }}>
                         {t.has(`act_${e.action}`) ? t(`act_${e.action}`) : e.action}
                       </span>
-                      <span className="text-neutral-100 truncate" style={MONO} title={e.ip}>{e.ip}</span>
-                      <span className="text-neutral-400">{e.country}</span>
-                      <span className="text-neutral-500 truncate flex-1" title={e.org}>{e.org}</span>
+                      <span className="text-text-primary truncate" style={MONO} title={e.ip}>{e.ip}</span>
+                      <span className="text-text-muted">{e.country}</span>
+                      <span className="text-text-muted truncate flex-1" title={e.org}>{e.org}</span>
                     </div>
                   ))}
                 </div>

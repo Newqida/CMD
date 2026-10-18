@@ -1,0 +1,83 @@
+// cc-runner — runs what an admin starts from CMD: saved bash scripts and Ansible playbooks.
+//
+// Why a separate container: a script is arbitrary code. In cc-app it would see every app secret
+// (session key, database password, Proxmox and Cloudflare tokens). Here the process environment holds
+// only RUNNER_TOKEN, and every job starts with a clean environment (PATH, HOME, LANG).
+//
+// API (internal docker network only, never published): POST /run with header x-runner-token and JSON
+//   { kind: 'script', content: '<bash>' }   — timeout 60 s
+//   { kind: 'ansible', name: '<playbook>' } — timeout 30 min, name = [a-z][a-z0-9-]*
+// The answer is the job's stdout+stderr as text, the last line `[exit: N]`. Closing the request kills the job.
+import { createServer } from 'node:http'
+import { spawn } from 'node:child_process'
+import { timingSafeEqual } from 'node:crypto'
+import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const PORT = Number(process.env.RUNNER_PORT ?? 3002)
+const TOKEN = process.env.RUNNER_TOKEN ?? ''
+const ANSIBLE_DIR = process.env.ANSIBLE_DIR ?? '/runner/ansible'
+const MAX_BODY = 256 * 1024
+const PLAYBOOK_RE = /^[a-z][a-z0-9-]{0,63}$/
+const LIMITS = { script: 60_000, ansible: 30 * 60_000 }
+
+if (TOKEN.length < 16) { console.error('[fatal] RUNNER_TOKEN (16+ chars) is required'); process.exit(1) }
+// the token is not needed in any child: drop it from what jobs could inherit
+delete process.env.RUNNER_TOKEN
+
+const cleanEnv = (extra = {}) => ({ PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', HOME: process.env.HOME ?? '/home/runner', LANG: 'C.UTF-8', ...extra })
+
+function authorized(req) {
+  const got = Buffer.from(String(req.headers['x-runner-token'] ?? '')), want = Buffer.from(TOKEN)
+  return got.length === want.length && timingSafeEqual(got, want)
+}
+
+function readJson(req) {
+  return new Promise((resolve) => {
+    let size = 0; const parts = []
+    req.on('data', (c) => { size += c.length; if (size > MAX_BODY) { req.destroy(); resolve(null) } else parts.push(c) })
+    req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(parts).toString('utf8'))) } catch { resolve(null) } })
+    req.on('error', () => resolve(null))
+  })
+}
+
+function prepare(job) {
+  if (job?.kind === 'script' && typeof job.content === 'string' && job.content.length > 0) {
+    const dir = mkdtempSync(join(tmpdir(), 'job-'))
+    const file = join(dir, 'script.sh')
+    writeFileSync(file, job.content, { mode: 0o700 })
+    return { cmd: 'bash', args: [file], cwd: dir, env: cleanEnv(), cleanup: () => rmSync(dir, { recursive: true, force: true }), limit: LIMITS.script }
+  }
+  if (job?.kind === 'ansible' && typeof job.name === 'string' && PLAYBOOK_RE.test(job.name)) {
+    return {
+      cmd: 'ansible-playbook', args: ['-i', join(ANSIBLE_DIR, 'inventory.yml'), join(ANSIBLE_DIR, 'playbooks', `${job.name}.yml`)],
+      cwd: ANSIBLE_DIR, env: cleanEnv({ ANSIBLE_FORCE_COLOR: 'false', ANSIBLE_STDOUT_CALLBACK: 'default', PYTHONUNBUFFERED: '1' }),
+      cleanup: () => {}, limit: LIMITS.ansible,
+    }
+  }
+  return null
+}
+
+const server = createServer(async (req, res) => {
+  if (req.method === 'GET' && req.url === '/health') { res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"ok":true}'); return }
+  if (req.method !== 'POST' || req.url !== '/run') { res.writeHead(404); res.end(); return }
+  if (!authorized(req)) { res.writeHead(403); res.end('forbidden'); return }
+  const job = prepare(await readJson(req))
+  if (!job) { res.writeHead(400); res.end('bad job'); return }
+
+  res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8', 'cache-control': 'no-cache' })
+  const proc = spawn(job.cmd, job.args, { cwd: job.cwd, env: job.env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  const killGroup = () => { if (proc.pid && proc.exitCode === null) { try { process.kill(-proc.pid, 'SIGTERM') } catch { /* gone */ } } }
+  const timer = setTimeout(() => { res.write(`\n[timeout after ${job.limit / 1000}s]`); killGroup() }, job.limit)
+  const out = (c) => { if (!res.writableEnded) res.write(c) }
+  proc.stdout.on('data', out)
+  proc.stderr.on('data', out)
+  let finished = false
+  const end = (line) => { if (finished) return; finished = true; clearTimeout(timer); job.cleanup(); if (!res.writableEnded) res.end(line) }
+  proc.on('close', (code) => end(`\n[exit: ${code ?? '?'}]`))
+  proc.on('error', (err) => end(`\n[error: ${err.message}]`))
+  // the caller went away (browser closed, cancel) — stop the whole process group
+  res.on('close', () => { if (!finished) killGroup() })
+})
+server.listen(PORT, '0.0.0.0', () => console.log(`[boot] cc-runner on :${PORT}`))

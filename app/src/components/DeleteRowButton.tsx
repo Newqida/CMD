@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 // A generic inline Delete: a hover-only button in a list.
 // Click → confirm(label) → DELETE endpoint → router.refresh().
@@ -15,6 +16,7 @@ export default function DeleteRowButton({
   endpoint: string
   label:    string
 }) {
+  const tu = useTranslations('ui')
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -22,7 +24,7 @@ export default function DeleteRowButton({
   const onClick = async (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
-    if (!confirm(`Delete "${label}"?`)) return
+    if (!confirm(tu('msg.deleteConfirm', { label }))) return
     setBusy(true); setErr(null)
     try {
       const res = await fetch(endpoint, { method: 'DELETE' })

@@ -193,9 +193,9 @@ export default function DocsBrowser() {
               </button>
               {n.writable && (
                 <span className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 pr-1 shrink-0">
-                  <button title={tu('docs.newFile')} onClick={() => newFile(n.path)} className="p-0.5 text-text-muted hover:text-accent"><Plus size={12} /></button>
-                  <button title={tu('docs.newFolder')} onClick={() => newFolder(n.path)} className="p-0.5 text-text-muted hover:text-accent"><FolderPlus size={12} /></button>
-                  <button title={tu('docs.delFolder')} onClick={() => delFolder(n.path)} className="p-0.5 text-text-muted hover:text-red-400"><Trash2 size={12} /></button>
+                  <button aria-label={tu('docs.newFile')} title={tu('docs.newFile')} onClick={() => newFile(n.path)} className="p-0.5 text-text-muted hover:text-accent"><Plus size={12} /></button>
+                  <button aria-label={tu('docs.newFolder')} title={tu('docs.newFolder')} onClick={() => newFolder(n.path)} className="p-0.5 text-text-muted hover:text-accent"><FolderPlus size={12} /></button>
+                  <button aria-label={tu('docs.delFolder')} title={tu('docs.delFolder')} onClick={() => delFolder(n.path)} className="p-0.5 text-text-muted hover:text-red-400"><Trash2 size={12} /></button>
                 </span>
               )}
             </div>

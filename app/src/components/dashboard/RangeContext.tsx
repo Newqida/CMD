@@ -7,11 +7,10 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 
 export type DashRange = '30s' | '1m' | '5m' | '15m' | '1h' | '1d' | '7d'
-export const DASH_RANGES: DashRange[] = ['30s', '1m', '5m', '15m', '1h', '1d', '7d']
-export const RANGE_HOURS: Record<DashRange, number> = { '30s': 1 / 120, '1m': 1 / 60, '5m': 1 / 12, '15m': 0.25, '1h': 1, '1d': 24, '7d': 168 }
+const DASH_RANGES: DashRange[] = ['30s', '1m', '5m', '15m', '1h', '1d', '7d']
 /** how often a chart re-reads its history; at least every 30 seconds */
 export const RANGE_POLL_MS: Record<DashRange, number> = { '30s': 5_000, '1m': 5_000, '5m': 10_000, '15m': 15_000, '1h': 30_000, '1d': 30_000, '7d': 30_000 }
-export const rangeLabel = (r: DashRange) => (r === '1d' ? '24h' : r)
+const rangeLabel = (r: DashRange) => (r === '1d' ? '24h' : r)
 
 const Ctx = createContext<{ range: DashRange; setRange: (r: DashRange) => void }>({ range: '1d', setRange: () => {} })
 
@@ -20,7 +19,7 @@ export function DashRangeProvider({ children }: { children: ReactNode }) {
   return <Ctx.Provider value={{ range, setRange }}>{children}</Ctx.Provider>
 }
 
-export const useDashRange = () => useContext(Ctx)
+const useDashRange = () => useContext(Ctx)
 
 /** Segmented choice — one style for every switch of the UI (ranges, views, units). */
 export function Segmented<T extends string>({ options, value, onChange, label }: {

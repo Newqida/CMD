@@ -5,7 +5,8 @@ import { requireRole } from '@/lib/auth'
 export const dynamic = 'force-dynamic'
 
 export async function POST() {
-  const { error } = await requireRole('editor')
+  // admin only: this changes the live firewall on the gateway (editors prepare rules)
+  const { error } = await requireRole('admin')
   if (error) return error
 
   const result = await runFirewall('rules-rollback')

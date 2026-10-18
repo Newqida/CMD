@@ -10,6 +10,7 @@ import { Plus, Pencil, Trash2, Play, X, Loader2, CircleDot, Sparkles } from 'luc
 import InfoHint from '@/components/InfoHint'
 import { useAggEntry } from '@/lib/useAggEntry'
 import type { AlertRule, CmdAlertsSnapshot, Op, RuleStatus, Severity } from '@/lib/alertRules'
+import Modal from '@/components/Modal'
 
 const OPS: Op[] = ['>', '>=', '<', '<=', '==', '!=']
 const FOR_PRESETS = [0, 60, 300, 600, 1800, 3600]
@@ -29,7 +30,7 @@ const STATE_COLOR: Record<RuleStatus['state'], string> = {
   firing: 'text-red-400', pending: 'text-amber-400', inactive: 'text-emerald-400', error: 'text-red-400', disabled: 'text-text-muted/50',
 }
 
-export function formatFor(sec: number): string {
+function formatFor(sec: number): string {
   if (sec === 0) return '0'
   if (sec % 3600 === 0) return `${sec / 3600}h`
   if (sec % 60 === 0) return `${sec / 60}m`
@@ -83,15 +84,15 @@ export default function CmdRules({ canEdit }: { canEdit: boolean }) {
           return (
             <li key={r.id} className="px-4 py-2.5 group">
               <div className="flex items-center gap-2 text-body">
-                <CircleDot size={11} className={`${STATE_COLOR[state]} shrink-0 ${state === 'firing' ? 'animate-pulse' : ''}`} />
+                <CircleDot size={11} className={`${STATE_COLOR[state]} shrink-0 ${state === 'firing' ? 'motion-safe:animate-pulse' : ''}`} />
                 <span className={`text-body ${r.enabled ? 'text-text-primary' : 'text-text-muted line-through'}`}>{r.name}</span>
                 <span className={r.severity === 'critical' ? 'text-red-400' : 'text-amber-400'}>{r.severity}</span>
                 <span className="text-text-muted text-xs">· {t(`state.${state}`)}</span>
                 <code className="hidden md:block text-text-muted truncate min-w-0 flex-1 text-xs">{r.query} {r.op} {r.threshold}{r.forSec ? ` · ${t('forShort', { v: formatFor(r.forSec) })}` : ''}</code>
                 {canEdit && (
                   <span className="ml-auto flex items-center gap-1 opacity-60 group-hover:opacity-100">
-                    <button type="button" title={t('edit')} onClick={() => setEdit({ index: i, rule: { ...r } })} className="p-1 text-text-muted hover:text-text-primary"><Pencil size={12} /></button>
-                    <button type="button" title={t('delete')} onClick={() => { if (confirm(t('confirmDelete', { name: r.name }))) void save(rules.filter((_, j) => j !== i)) }} className="p-1 text-text-muted hover:text-red-400"><Trash2 size={12} /></button>
+                    <button aria-label={t('edit')} type="button" title={t('edit')} onClick={() => setEdit({ index: i, rule: { ...r } })} className="p-1 text-text-muted hover:text-text-primary"><Pencil size={12} /></button>
+                    <button aria-label={t('delete')} type="button" title={t('delete')} onClick={() => { if (confirm(t('confirmDelete', { name: r.name }))) void save(rules.filter((_, j) => j !== i)) }} className="p-1 text-text-muted hover:text-red-400"><Trash2 size={12} /></button>
                   </span>
                 )}
               </div>
@@ -131,6 +132,7 @@ export default function CmdRules({ canEdit }: { canEdit: boolean }) {
 interface TestResult { count?: number; series?: { labels: Record<string, string>; value: number }[]; error?: string }
 
 function RuleModal({ initial, onClose, onSave }: { initial: AlertRule; onClose: () => void; onSave: (r: AlertRule) => Promise<string | null> }) {
+  const tc = useTranslations('ui')
   const t = useTranslations('alerts.cmd')
   const [r, setR] = useState<AlertRule>(initial)
   const [busy, setBusy] = useState(false)
@@ -155,11 +157,10 @@ function RuleModal({ initial, onClose, onSave }: { initial: AlertRule; onClose: 
   const input = 'w-full bg-background border border-border rounded px-2 py-1.5 text-body text-text-primary'
 
   return (
-    <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-      <div className="bg-surface border border-border rounded-lg max-w-xl w-full max-h-[90vh] overflow-y-auto">
+    <Modal onClose={onClose} label={isNew ? t('newTitle') : t('editTitle')} className="bg-surface border border-border rounded-lg max-w-xl w-full max-h-[90vh] overflow-y-auto">
         <header className="px-4 py-3 border-b border-border flex items-center justify-between">
           <h2 className="text-text-primary text-sm font-medium uppercase tracking-wide">{isNew ? t('newTitle') : t('editTitle')}</h2>
-          <button type="button" onClick={onClose} className="text-text-muted hover:text-text-primary"><X size={16} /></button>
+          <button aria-label={tc('close')} type="button" onClick={onClose} className="text-text-muted hover:text-text-primary"><X size={16} /></button>
         </header>
         <div className="p-4 space-y-3">
           {isNew && (
@@ -237,7 +238,6 @@ function RuleModal({ initial, onClose, onSave }: { initial: AlertRule; onClose: 
           <button type="button" onClick={submit} disabled={busy || !r.name.trim() || !r.query.trim()}
             className="px-3 py-1.5 text-body rounded border border-accent/40 bg-accent/20 text-accent hover:bg-accent/30 disabled:opacity-50">{busy ? t('saving') : t('save')}</button>
         </footer>
-      </div>
-    </div>
+      </Modal>
   )
 }

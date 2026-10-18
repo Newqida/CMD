@@ -2,30 +2,8 @@
 import { serverTargets } from '@/lib/servers'
 import { stat, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import {
-  getAnalytics,
-  getCountries,
-  hasCredentials as hasCloudflare,
-  type AnalyticsDaily,
-  type AnalyticsTotals,
-  type CountryEntry,
-} from '../clients/cloudflare';
 import { query as promQuery } from '../prom';
 import { listDnsRecords, isConfigured as cfDnsConfigured } from '@/lib/cloudflare';
-import {
-  getNetwork as ztGetNetwork,
-  getMembers as ztGetMembers,
-  hasCredentials as hasZerotier,
-  type NetworkInfo as ZtNetworkInfo,
-  type Member as ZtMember,
-} from '../clients/zerotier';
-
-export interface CloudflareSnapshot {
-  totals: AnalyticsTotals | null;
-  daily: AnalyticsDaily[];
-  countries: CountryEntry[];
-}
-
 /** Names in the Cloudflare DNS zone that point at sites (A / AAAA / CNAME) — the domain list for /architecture. */
 export interface DnsName { name: string; type: string; proxied: boolean }
 
@@ -36,14 +14,6 @@ export async function collectDnsNames(): Promise<DnsName[]> {
     .filter((r) => ['A', 'AAAA', 'CNAME'].includes(r.type) && !r.name.startsWith('*') && !r.name.startsWith('_'))
     .map((r) => ({ name: r.name.toLowerCase(), type: r.type, proxied: !!r.proxied }))
     .sort((a, b) => a.name.localeCompare(b.name));
-}
-
-export async function collectCloudflare(): Promise<CloudflareSnapshot> {
-  if (!hasCloudflare()) {
-    return { totals: null, daily: [], countries: [] };
-  }
-  const [analytics, countries] = await Promise.all([getAnalytics(7), getCountries(23)]);
-  return { totals: analytics.totals, daily: analytics.daily, countries };
 }
 
 export interface HostSummary {
@@ -90,8 +60,10 @@ export async function collectSnapshotAge(): Promise<SnapshotAge> {
       mtime: first ? new Date(first.mtimeMs).toISOString() : null,
       bytes: first?.size ?? null,
     };
-  } catch {
-    return { hosts: [], path: null, ageSeconds: null, mtime: null, bytes: null };
+  } catch (e) {
+    // no snapshot folder yet = no snapshots; EACCES or a broken mount must not look like "never synced"
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return { hosts: [], path: null, ageSeconds: null, mtime: null, bytes: null };
+    throw e;
   }
 }
 
@@ -146,28 +118,4 @@ export async function collectHostTemps(): Promise<{ servers: Record<string, Host
     }
   }));
   return { servers };
-}
-
-// ZeroTier network + members. Collected every 5min (slow tier) — members
-// changes rarely; the ZT Central API rate limit is generous but there is no point
-// pushing it. `hasCredentials` gate — without a token (dev / initial deploy)
-// we return an empty snapshot and cc-app falls back to static info.
-export interface ZerotierSnapshot {
-  configured: boolean;
-  network: ZtNetworkInfo | null;
-  members: ZtMember[];
-  error: string | null;
-}
-
-export async function collectZerotier(): Promise<ZerotierSnapshot> {
-  if (!hasZerotier()) {
-    return { configured: false, network: null, members: [], error: null };
-  }
-  try {
-    const [network, members] = await Promise.all([ztGetNetwork(), ztGetMembers()]);
-    return { configured: true, network, members, error: null };
-  } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return { configured: true, network: null, members: [], error: msg };
-  }
 }

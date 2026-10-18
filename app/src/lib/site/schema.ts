@@ -17,6 +17,7 @@ const int = (x: unknown) => (typeof x === 'number' ? x : typeof x === 'string' &
 const SLUG = /^[a-z0-9][a-z0-9_-]{0,39}$/i
 const HOST = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 const MAC = /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i
+const SSH_HOST = /^([a-z_][a-z0-9_-]*@)?[a-z0-9][a-z0-9._-]*$/i
 const port = (x: unknown) => { const n = int(x); return Number.isInteger(n) && n > 0 && n < 65536 ? n : null }
 const vmid = (x: unknown) => { const n = int(x); return Number.isInteger(n) && n >= 0 && n < 1_000_000 ? n : null }
 
@@ -147,7 +148,10 @@ export function validateSection(section: Section, value: unknown, ctx: Ctx): Res
       if (v === null) return { error: 'gateway.vmid: number expected' }
       if (value.ips !== undefined && (!Array.isArray(value.ips) || value.ips.some((x) => typeof x !== 'string'))) return { error: 'gateway.ips: list of addresses expected' }
       if (value.zones !== undefined && !Array.isArray(value.zones)) return { error: 'gateway.zones: list expected' }
-      return { value: { ...value, vmid: v, sshHost: str(value.sshHost) } }
+      // user@host for ssh — never starting with "-" (it would be read as an ssh option, e.g. -oProxyCommand=…)
+      const sshHost = str(value.sshHost)
+      if (sshHost && !SSH_HOST.test(sshHost)) return { error: 'gateway.sshHost: user@host expected (letters, digits, . - _)' }
+      return { value: { ...value, vmid: v, sshHost } }
     }
     case 'stack': {
       if (!isObj(value)) return { error: 'stack: object expected' }

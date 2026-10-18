@@ -65,10 +65,13 @@ function Bar({ frac }: { frac: number }) {
   )
 }
 
+// a stable empty value: `?? {}` would be a new object every render and recompute the table memo
+const NO_RRD: Record<string, RrdPoint[]> = {}
+
 export default function GuestsTable() {
   const t = useTranslations('dashboard.guests')
   const guests = useAggEntry<Guest[]>('normal.guests').data
-  const rrd = useAggEntry<Record<string, RrdPoint[]>>('slow.guestRrd').data ?? {}
+  const rrd = useAggEntry<Record<string, RrdPoint[]>>('slow.guestRrd').data ?? NO_RRD
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'cpu', desc: true })
 
   const rows = useMemo(() => (guests ?? []).map(g => {
@@ -108,15 +111,6 @@ export default function GuestsTable() {
     })
   }, [rows, sort])
 
-  const Th = ({ k, children, className = '' }: { k: SortKey; children: React.ReactNode; className?: string }) => (
-    <th className={`font-normal px-3 py-2 ${className}`}>
-      <button type="button" onClick={() => setSort(s => ({ key: k, desc: s.key === k ? !s.desc : k !== 'name' }))}
-        className={`inline-flex items-center gap-0.5 hover:text-text-primary ${sort.key === k ? 'text-text-primary' : ''}`}>
-        {children}
-        {sort.key === k && (sort.desc ? <ChevronDown size={11} /> : <ChevronUp size={11} />)}
-      </button>
-    </th>
-  )
 
   return (
     <div className="bg-surface border border-border rounded-xl">
@@ -129,13 +123,13 @@ export default function GuestsTable() {
         <table className="w-full text-xs">
           <thead className="text-text-muted text-xs">
             <tr className="border-b border-border">
-              <Th k="name" className="text-left pl-4">{t('name')}</Th>
-              <Th k="cores" className="text-center">{t('cores')}</Th>
-              <Th k="cpu" className="text-center">CPU</Th>
-              <Th k="mem" className="text-center">RAM</Th>
-              <Th k="disk" className="text-center hidden md:table-cell">{t('disk')}</Th>
-              <Th k="net" className="text-center hidden lg:table-cell">{t('net')}</Th>
-              <Th k="io" className="text-center hidden xl:table-cell pr-4">{t('io')}</Th>
+              <Th sort={sort} onSort={setSort} k="name" className="text-left pl-4">{t('name')}</Th>
+              <Th sort={sort} onSort={setSort} k="cores" className="text-center">{t('cores')}</Th>
+              <Th sort={sort} onSort={setSort} k="cpu" className="text-center">CPU</Th>
+              <Th sort={sort} onSort={setSort} k="mem" className="text-center">RAM</Th>
+              <Th sort={sort} onSort={setSort} k="disk" className="text-center hidden md:table-cell">{t('disk')}</Th>
+              <Th sort={sort} onSort={setSort} k="net" className="text-center hidden lg:table-cell">{t('net')}</Th>
+              <Th sort={sort} onSort={setSort} k="io" className="text-center hidden xl:table-cell pr-4">{t('io')}</Th>
             </tr>
           </thead>
           <tbody>
@@ -187,5 +181,21 @@ export default function GuestsTable() {
         </table>
       </div>
     </div>
+  )
+}
+
+// sortable column header: a click sorts by the column, a second click flips the direction
+function Th({ k, sort, onSort, children, className = '' }: {
+  k: SortKey; sort: { key: SortKey; desc: boolean }; onSort: (f: (s: { key: SortKey; desc: boolean }) => { key: SortKey; desc: boolean }) => void
+  children: React.ReactNode; className?: string
+}) {
+  return (
+    <th className={`font-normal px-3 py-2 ${className}`}>
+      <button type="button" onClick={() => onSort(s => ({ key: k, desc: s.key === k ? !s.desc : k !== 'name' }))}
+        className={`inline-flex items-center gap-0.5 hover:text-text-primary ${sort.key === k ? 'text-text-primary' : ''}`}>
+        {children}
+        {sort.key === k && (sort.desc ? <ChevronDown size={11} /> : <ChevronUp size={11} />)}
+      </button>
+    </th>
   )
 }

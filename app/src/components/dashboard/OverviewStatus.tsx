@@ -19,7 +19,7 @@ type Tone = 'ok' | 'warn' | 'bad' | 'none'
 const TONE: Record<Tone, { border: string; text: string; dot: string }> = {
   ok: { border: 'border-border', text: 'text-accent', dot: 'bg-accent' },
   warn: { border: 'border-amber-400/40', text: 'text-amber-400', dot: 'bg-amber-400' },
-  bad: { border: 'border-red-400/50', text: 'text-red-400', dot: 'bg-red-400 animate-pulse' },
+  bad: { border: 'border-red-400/50', text: 'text-red-400', dot: 'bg-red-400 motion-safe:animate-pulse' },
   none: { border: 'border-border', text: 'text-text-muted', dot: 'bg-text-muted/50' },
 }
 

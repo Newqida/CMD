@@ -15,7 +15,7 @@
 // Auth token — from the cookie automatically.
 
 import { createServer } from 'node:http'
-import { readFileSync } from 'node:fs'
+import { readFileSync, appendFileSync } from 'node:fs'
 import { URL } from 'node:url'
 import { WebSocketServer } from 'ws'
 import { Client as SSHClient } from 'ssh2'
@@ -46,11 +46,14 @@ const ALLOWED_CONTAINERS = new Set(
     .split(',').map(s => s.trim()).filter(Boolean),
 )
 
-// Docker socket for logs. Bind mount /var/run/docker.sock:ro in docker-compose.yml.
+// Docker API for logs. Normally the docker-socket-proxy service (DOCKER_HOST=tcp://docker-proxy:2375), which
+// allows only GET on containers — no exec, no start/stop, no images. A socket path is the fallback.
+const DOCKER_HOST = process.env.DOCKER_HOST ?? ''
 const DOCKER_SOCKET = process.env.DOCKER_SOCKET ?? '/var/run/docker.sock'
 let docker = null
 try {
-  docker = new Docker({ socketPath: DOCKER_SOCKET })
+  const tcp = /^tcp:\/\/([^:/]+):(\d+)$/.exec(DOCKER_HOST)
+  docker = tcp ? new Docker({ host: tcp[1], port: Number(tcp[2]) }) : new Docker({ socketPath: DOCKER_SOCKET })
 } catch (err) {
   console.warn('[boot] docker init failed:', err.message)
 }
@@ -120,11 +123,8 @@ async function verifySessionCookie(cookieHeader) {
 const httpServer = createServer((req, res) => {
   if (req.url === '/health') {
     res.writeHead(200, { 'content-type': 'application/json' })
-    res.end(JSON.stringify({
-      ok: true,
-      allowed: [...ALLOWED_HOSTS.keys()],
-      allowedContainers: [...ALLOWED_CONTAINERS],
-    }))
+    // liveness only: /ws/health is reachable from outside through nginx, so no machine or container names
+    res.end(JSON.stringify({ ok: true }))
     return
   }
   res.writeHead(404)
@@ -142,7 +142,7 @@ async function refreshHosts() {
     const r = await fetch(`${APP_URL}/api/sync/terminal`, { headers: INTERNAL, signal: AbortSignal.timeout(4000) })
     if (!r.ok) return
     const next = new Map()
-    for (const h of (await r.json()).hosts ?? []) if (h.alias && h.host) next.set(h.alias, { host: h.host, port: h.port || 22, user: h.user })
+    for (const h of (await r.json()).hosts ?? []) if (h.alias && h.host) next.set(h.alias, { host: h.host, port: h.port || 22, user: h.user, keyFile: h.keyFile || null })
     for (const [k, v] of ENV_HOSTS) next.set(k, { ...v, user: next.get(k)?.user })   // .env wins
     const before = [...ALLOWED_HOSTS.keys()].sort().join(','), after = [...next.keys()].sort().join(',')
     ALLOWED_HOSTS = next
@@ -166,6 +166,43 @@ async function terminalOpenForAll() {
   } catch { return false }
 }
 
+// The cookie only proves who signed in. Whether the account still exists and its current role are asked
+// from the app (the same check its own API uses, lib/auth.ts); any error = no access.
+async function currentRole(cookieHeader) {
+  try {
+    const r = await fetch(`${APP_URL}/api/auth/session`, { headers: { cookie: cookieHeader }, signal: AbortSignal.timeout(3000) })
+    return r.ok ? ((await r.json())?.user?.role ?? null) : null
+  } catch { return null }
+}
+
+// WebSocket handshakes only from CMD's own pages: browsers send Origin, and a page on another
+// (even sibling) site must not open a shell with the visitor's cookie. Clients without Origin still need the cookie.
+function sameOrigin(req) {
+  const origin = req.headers.origin
+  if (!origin) return true
+  try { return new URL(origin).hostname === String(req.headers.host ?? '').replace(/:\d+$/, '') } catch { return false }
+}
+
+// SSH host keys in the OpenSSH known_hosts format, shared with cc-app and cc-runner (./data/ssh).
+// First contact: the key is remembered. Later: a different key (another machine on that address) is refused.
+const KNOWN_HOSTS = process.env.SSH_KNOWN_HOSTS ?? '/ssh/known_hosts'
+function hostKeyOk(host, port, key) {
+  const name = port === 22 ? host : `[${host}]:${port}`
+  const type = key.subarray(4, 4 + key.readUInt32BE(0)).toString()
+  const blob = key.toString('base64')
+  let lines = []
+  try { lines = readFileSync(KNOWN_HOSTS, 'utf8').split('\n') } catch { /* no file yet */ }
+  const known = lines.map(l => l.trim().split(/\s+/)).filter(f => f.length >= 3 && f[0].split(',').includes(name) && f[1] === type)
+  if (known.length) {
+    const ok = known.some(f => f[2] === blob)
+    if (!ok) console.warn(`[ssh] host key of ${name} CHANGED — refused (remove its line from data/ssh/known_hosts if the change is expected)`)
+    return ok
+  }
+  try { appendFileSync(KNOWN_HOSTS, `${name} ${type} ${blob}\n`, { mode: 0o600 }); console.log(`[ssh] remembered host key of ${name} (${type})`) }
+  catch (err) { console.warn('[ssh] cannot save known_hosts:', err.message) }
+  return true
+}
+
 const wss     = new WebSocketServer({ noServer: true })   // /shell
 const wssLogs = new WebSocketServer({ noServer: true })   // /logs
 
@@ -175,14 +212,21 @@ httpServer.on('upgrade', async (req, socket, head) => {
     socket.write('HTTP/1.1 404 Not Found\r\n\r\n'); socket.destroy()
     return
   }
+  if (!sameOrigin(req)) {
+    console.warn('[auth] foreign origin refused:', req.headers.origin)
+    socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy()
+    return
+  }
   const session = await verifySessionCookie(req.headers.cookie)
-  if (!session) {
+  const role = session ? await currentRole(req.headers.cookie) : null
+  if (!session || !role) {
     socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); socket.destroy()
     return
   }
-  // Shell = root SSH to hosts — admin only.
-  if (url.pathname === '/shell' && session.role !== 'admin' && !(await terminalOpenForAll())) {
-    console.warn('[auth] shell denied for role', session.role)
+  session.role = role
+  // Shell = root SSH to hosts — admin only (unless the owner opened it to everyone). Logs are read-only, for every role.
+  if (url.pathname === '/shell' && role !== 'admin' && !(await terminalOpenForAll())) {
+    console.warn('[auth] shell denied for role', role)
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy()
     return
   }
@@ -240,11 +284,23 @@ wss.on('connection', (ws, req, session) => {
     if (ws.readyState === ws.OPEN) ws.close(1000, 'ssh closed')
   })
 
+  // a machine may have its own key in /keys (terminal-keys/); the name is checked again here — no paths
+  let key = privateKey
+  if (target.keyFile) {
+    if (!/^[a-z0-9][a-z0-9_.-]{0,63}$/i.test(target.keyFile) || target.keyFile.endsWith('.pub')) {
+      ws.send('\x1b[31mInvalid key file name\x1b[0m\r\n'); ws.close(4400, 'bad key'); return
+    }
+    try { key = readFileSync(`/keys/${target.keyFile}`) } catch (err) {
+      ws.send(`\x1b[31mKey ${target.keyFile} not found in terminal-keys\x1b[0m\r\n`); ws.close(4404, 'no key'); return
+    }
+  }
+
   ssh.connect({
     host: target.host,
     port: target.port,
     username: user,
-    privateKey,
+    privateKey: key,
+    hostVerifier: (key) => hostKeyOk(target.host, target.port, key),
     // Give the network a little time to reconnect in a ProxyJump chain.
     readyTimeout: 15_000,
   })

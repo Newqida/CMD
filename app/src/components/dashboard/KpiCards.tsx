@@ -4,9 +4,10 @@ import { useTranslations } from 'next-intl'
 import { useAggEntry } from '@/lib/useAggEntry'
 import { Cpu, MemoryStick, Server } from 'lucide-react'
 import { Area, AreaChart, ResponsiveContainer } from 'recharts'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useChartRange, ChartRangePicker, RANGE_POLL_MS } from './RangeContext'
 import TaskHistoryCard from './TaskHistoryCard'
+import { usePolling } from '@/lib/usePolling'
 
 interface KpiHistoryPoint { ts: number; cpu: number; mem: number }
 interface KpiData {
@@ -80,16 +81,10 @@ interface CardProps {
 function KpiCard({ label, icon: Icon, value, suffix, accentClass, iconClass, metric, fallback, sparkGradientId }: CardProps) {
   const { range, setRange } = useChartRange()
   const [hist, setHist] = useState<{ range: string; history: KpiHistoryPoint[] } | null>(null)
-  useEffect(() => {
-    let dead = false
-    const load = () => fetch(`/api/agg/kpi-history?range=${range}`)
-      .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then(j => { if (!dead) setHist(j) })
-      .catch(() => {})
-    void load()
-    const id = setInterval(load, RANGE_POLL_MS[range])
-    return () => { dead = true; clearInterval(id) }
-  }, [range])
+  usePolling(async (alive) => {
+    const r = await fetch(`/api/agg/kpi-history?range=${range}`)
+    if (r.ok) { const j = await r.json(); if (alive()) setHist(j) }
+  }, RANGE_POLL_MS[range], [range])
   // until the history of the chosen range arrives — 24 h from the collector
   const history = hist?.range === range ? hist.history : fallback
   return (

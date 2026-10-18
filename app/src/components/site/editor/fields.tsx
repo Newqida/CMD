@@ -34,7 +34,7 @@ export function Rows<T>({ rows, onChange, make, addLabel, removeLabel, emptyLabe
           <div className="grid flex-1 min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {children(row, patch => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r))), i)}
           </div>
-          <button type="button" title={removeLabel} onClick={() => onChange(rows.filter((_, j) => j !== i))} className="mt-6 p-1.5 text-text-muted hover:text-red-400 shrink-0"><Trash2 size={14} /></button>
+          <button aria-label={removeLabel} type="button" title={removeLabel} onClick={() => onChange(rows.filter((_, j) => j !== i))} className="mt-6 p-1.5 text-text-muted hover:text-red-400 shrink-0"><Trash2 size={14} /></button>
         </div>
       ))}
       <button type="button" onClick={() => onChange([...rows, make()])} className="flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-body text-text-muted hover:text-accent hover:border-accent/40 transition-colors">

@@ -1,0 +1,10 @@
+{
+  "id": "zerotier",
+  "check": null,
+  "install": ".env: ZEROTIER_NETWORK_ID and ZEROTIER_API_TOKEN (my.zerotier.com → Account → API Access Tokens); without the token — members from site.json → external.zerotier",
+  "hint": "ZEROTIER_NETWORK_ID + ZEROTIER_API_TOKEN in .env",
+  "env": [
+    "ZEROTIER_NETWORK_ID"
+  ],
+  "needsPrometheus": false
+}

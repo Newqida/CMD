@@ -1,12 +1,10 @@
-import { exec } from 'child_process'
-import { writeFileSync, unlinkSync } from 'fs'
-import { tmpdir } from 'os'
-import { join } from 'path'
 import { prisma } from '@/lib/prisma'
 import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
+import { runnerJob } from '@/lib/runner'
 
-// Runs bash on CMD — admin only.
+// Runs a saved bash script — admin only. It runs in cc-runner, not here: the script sees none of the
+// app's secrets. Output streams to the browser as text; closing the page stops the script.
 export async function POST(req: Request) {
   const { error } = await requireRole('admin')
   if (error) return error
@@ -18,43 +16,9 @@ export async function POST(req: Request) {
   const script = await prisma.script.findUnique({ where: { id: scriptId } })
   if (!script) return NextResponse.json({ error: 'Script not found' }, { status: 404 })
 
-  const tmpFile = join(tmpdir(), `cc-script-${Date.now()}-${scriptId}.sh`)
-
-  try {
-    writeFileSync(tmpFile, script.content, { mode: 0o700 })
-  } catch {
-    return NextResponse.json({ error: 'Failed to write script' }, { status: 500 })
-  }
-
-  const stream = new ReadableStream({
-    start(controller) {
-      const enc = new TextEncoder()
-      const proc = exec(`bash "${tmpFile}"`, { timeout: 60000, maxBuffer: 10 * 1024 * 1024 })
-
-      proc.stdout?.on('data', (chunk: string) => {
-        controller.enqueue(enc.encode(chunk))
-      })
-      proc.stderr?.on('data', (chunk: string) => {
-        controller.enqueue(enc.encode(chunk))
-      })
-      proc.on('close', (code: number | null) => {
-        controller.enqueue(enc.encode(`\n[exit: ${code ?? '?'}]`))
-        controller.close()
-        try { unlinkSync(tmpFile) } catch {}
-      })
-      proc.on('error', (err: Error) => {
-        controller.enqueue(enc.encode(`\n[error: ${err.message}]`))
-        controller.close()
-        try { unlinkSync(tmpFile) } catch {}
-      })
-    },
-  })
-
-  return new Response(stream, {
-    headers: {
-      'Content-Type': 'text/plain; charset=utf-8',
-      'X-Accel-Buffering': 'no',
-      'Cache-Control': 'no-cache',
-    },
+  const res = await runnerJob({ kind: 'script', content: script.content }, req.signal)
+  if (!res.ok || !res.body) return NextResponse.json({ error: await res.text() }, { status: 502 })
+  return new Response(res.body, {
+    headers: { 'Content-Type': 'text/plain; charset=utf-8', 'X-Accel-Buffering': 'no', 'Cache-Control': 'no-cache' },
   })
 }

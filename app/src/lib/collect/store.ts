@@ -10,9 +10,11 @@ import { EventEmitter } from 'node:events'
 export type Level = 'fast' | 'normal' | 'ipmi' | 'slow'
 
 export interface Entry<T = unknown> {
-  ts: string
-  stale: boolean
+  ts: string          // when `data` was collected
+  stale: boolean      // the last run failed; `data` is the last good result (or `{error}` if there never was one)
   data: T
+  error?: string      // why the last run failed (only while stale)
+  failedAt?: string   // when the last run failed
 }
 
 interface StoreState {
@@ -38,6 +40,24 @@ export function put<T>(key: string, data: T, stale = false): void {
   const entry: Entry<T> = { ts: new Date().toISOString(), stale, data }
   state.map.set(key, entry)
   state.events.emit('change', { key, entry })
+}
+
+// A failed run keeps the last good data (marked stale, with the error and the time it failed) instead of
+// replacing it with `{error}`: the UI keeps showing the last known state with a warning, not an empty card.
+// Without earlier good data the entry is `{error}` as before.
+export function putFailure(key: string, error: string): void {
+  const prev = state.map.get(key)
+  const now = new Date().toISOString()
+  const hasGood = prev !== undefined && !isErrorData(prev.data)
+  const entry: Entry = hasGood
+    ? { ts: prev!.ts, stale: true, data: prev!.data, error, failedAt: now }
+    : { ts: now, stale: true, data: { error }, error, failedAt: now }
+  state.map.set(key, entry)
+  state.events.emit('change', { key, entry })
+}
+
+function isErrorData(d: unknown): boolean {
+  return typeof d === 'object' && d !== null && Object.keys(d).length === 1 && 'error' in d
 }
 
 export function get<T = unknown>(key: string): Entry<T> | undefined {

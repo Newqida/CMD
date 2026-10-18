@@ -1,22 +1,16 @@
 import axios from 'axios'
 import { loadInventory, prometheusAuth } from './inventory'
 
-// Alertmanager v2 API.
-//
-// URL priority:
-//   1. env ALERTMANAGER_URL (dev/CI override)
-//   2. inventory.json alertmanager.url (portable)
-//   3. default in inventory.ts
+// Alertmanager v2 API (and Prometheus rules) — the one client: the normal.alertsFull collector reads through it,
+// the silence routes write through it.
+// URL: env ALERTMANAGER_URL / PROMETHEUS_URL, otherwise the site settings — read on every call, so a Site editor
+// change applies without a restart.
+// No catch in the readers: an unreachable Alertmanager must not look like "no alerts" — the collector marks
+// the entry stale and keeps the last known alerts.
 
-let _amClient: ReturnType<typeof axios.create> | null = null
-function getAmClient() {
-  if (_amClient) return _amClient
-  _amClient = axios.create({
-    baseURL: process.env.ALERTMANAGER_URL ?? loadInventory().alertmanager.url,
-    timeout: 10000,
-  })
-  return _amClient
-}
+const alertmanagerUrl = () => process.env.ALERTMANAGER_URL ?? loadInventory().alertmanager.url
+const prometheusUrl = () => process.env.PROMETHEUS_URL ?? loadInventory().prometheus.url
+const am = () => axios.create({ baseURL: alertmanagerUrl(), timeout: 8000 })
 
 // AM v2 alert object — what /api/v2/alerts returns.
 export interface AmAlert {
@@ -35,19 +29,8 @@ export interface AmAlert {
 }
 
 export async function getActiveAlerts(): Promise<AmAlert[]> {
-  try {
-    const res = await getAmClient().get('/api/v2/alerts', {
-      params: {
-        active: true,
-        silenced: true,
-        inhibited: true,
-        unprocessed: false,
-      },
-    })
-    return (res.data ?? []) as AmAlert[]
-  } catch {
-    return []
-  }
+  const res = await am().get('/api/v2/alerts', { params: { active: true, silenced: true, inhibited: true, unprocessed: false } })
+  return (res.data ?? []) as AmAlert[]
 }
 
 // Prometheus rules snapshot — together with the current state (inactive / pending / firing)
@@ -79,13 +62,8 @@ export interface PromRuleGroup {
 }
 
 export async function getRules(): Promise<PromRuleGroup[]> {
-  try {
-    const prometheusUrl = process.env.PROMETHEUS_URL ?? loadInventory().prometheus.url
-    const res = await axios.get(`${prometheusUrl}/api/v1/rules`, { timeout: 10000, auth: prometheusAuth() })
-    return (res.data?.data?.groups ?? []) as PromRuleGroup[]
-  } catch {
-    return []
-  }
+  const res = await axios.get(`${prometheusUrl()}/api/v1/rules`, { timeout: 8000, auth: prometheusAuth() })
+  return (res.data?.data?.groups ?? []) as PromRuleGroup[]
 }
 
 // --- Silences (AM v2) --------------------------------------------------------
@@ -102,12 +80,8 @@ export interface AmSilence {
 }
 
 export async function getSilences(): Promise<AmSilence[]> {
-  try {
-    const res = await getAmClient().get('/api/v2/silences')
-    return (res.data ?? []) as AmSilence[]
-  } catch {
-    return []
-  }
+  const res = await am().get('/api/v2/silences')
+  return (res.data ?? []) as AmSilence[]
 }
 
 // Create a silence. Returns { silenceID } or throws.
@@ -119,10 +93,10 @@ export async function createSilence(input: {
   createdBy: string
   comment:   string
 }): Promise<{ silenceID: string }> {
-  const res = await getAmClient().post('/api/v2/silences', input)
+  const res = await am().post('/api/v2/silences', input)
   return res.data as { silenceID: string }
 }
 
 export async function deleteSilence(id: string): Promise<void> {
-  await getAmClient().delete(`/api/v2/silence/${id}`)
+  await am().delete(`/api/v2/silence/${encodeURIComponent(id)}`)
 }

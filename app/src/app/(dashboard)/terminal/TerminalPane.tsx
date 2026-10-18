@@ -7,6 +7,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import { WebLinksAddon } from '@xterm/addon-web-links'
 import '@xterm/xterm/css/xterm.css'
 import { Loader2, Wifi, WifiOff, Play } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 interface HostOption { alias: string; label: string; ip: string }
 type ConnState = 'idle' | 'connecting' | 'open' | 'closed' | 'error'
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export default function TerminalPane({ hosts }: Props) {
+  const tu = useTranslations('ui')
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
@@ -25,12 +27,16 @@ export default function TerminalPane({ hosts }: Props) {
   const [state, setState] = useState<ConnState>('idle')
   const [error, setError] = useState<string | null>(null)
 
+  // the greeting is written once, when xterm starts
+  const introRef = useRef(tu('msg.termIntro'))
+
   // Init xterm exactly once on mount.
   useEffect(() => {
     if (!containerRef.current || termRef.current) return
     const term = new Terminal({
       cursorBlink: true,
-      fontFamily: '"JetBrains Mono", "Fira Code", monospace',
+      // xterm draws on a canvas: it needs the real family name next/font generated, not var(--font-jetbrains)
+      fontFamily: `${getComputedStyle(document.documentElement).getPropertyValue('--font-jetbrains').trim() || '"JetBrains Mono"'}, "Fira Code", monospace`,
       fontSize: 13,
       lineHeight: 1.25,
       theme: xtermTheme(),
@@ -81,7 +87,7 @@ export default function TerminalPane({ hosts }: Props) {
     termRef.current = term
     fitRef.current = fit
 
-    term.writeln('\x1b[90mcc-terminal — pick a host and press Connect.\x1b[0m')
+    term.writeln(`\x1b[90m${introRef.current}\x1b[0m`)
 
     const onResize = () => fitRef.current?.fit()
     window.addEventListener('resize', onResize)
@@ -156,7 +162,7 @@ export default function TerminalPane({ hosts }: Props) {
 
     ws.onerror = () => {
       setState('error')
-      setError('WebSocket error — check console + cc-terminal logs')
+      setError(tu('msg.wsErrorTerm'))
     }
 
     ws.onclose = ev => {
@@ -204,7 +210,7 @@ export default function TerminalPane({ hosts }: Props) {
             onClick={connect}
             className="px-3 py-1.5 text-body rounded border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1.5"
           >
-            <Play size={13} /> Connect
+            <Play size={13} /> {tu('msg.connect')}
           </button>
         )}
 

@@ -1,0 +1,13 @@
+[Unit]
+Description=CMD database backup (pg_dump in cc-app)
+After=network-online.target pve-guests.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/cmd-backup
+ExecStart=/usr/local/bin/cmd-backup
+# waits up to WAIT_SECONDS for cc-app, then pg_dump
+TimeoutStartSec=30min
+StandardOutput=journal
+StandardError=journal

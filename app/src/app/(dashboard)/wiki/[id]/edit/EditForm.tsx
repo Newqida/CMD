@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Save, Trash2, ArrowLeft, Eye } from 'lucide-react'
 import WikiContent from '../WikiContent'
+import { ARTICLE_CATEGORIES } from '@/lib/recordForms'
 
 interface Article {
   id: number
@@ -14,7 +15,6 @@ interface Article {
   tags: string[]
 }
 
-const CATEGORIES = ['Linux', 'Docker', 'Proxmox', 'Networking', 'Security', 'ZFS'] as const
 
 export default function EditForm({ article }: { article: Article }) {
   const tu = useTranslations('ui')
@@ -111,7 +111,7 @@ export default function EditForm({ article }: { article: Article }) {
                 onChange={e => setForm({ ...form, category: e.target.value })}
                 className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
               >
-                {CATEGORIES.map(c => <option key={c}>{c}</option>)}
+                {ARTICLE_CATEGORIES.map(c => <option key={c}>{c}</option>)}
               </select>
             </div>
 

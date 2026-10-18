@@ -5,7 +5,7 @@
 import { useTranslations } from 'next-intl'
 import { CalendarDays } from 'lucide-react'
 import InfoHint from '@/components/InfoHint'
-import type { UnifiedBackup } from './page'
+import type { UnifiedBackup } from '@/lib/collect/collectors/normal'
 
 const WEEKS = 12
 const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`

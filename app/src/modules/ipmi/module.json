@@ -1,0 +1,8 @@
+{
+  "id": "ipmi",
+  "check": "ipmi_up",
+  "install": "ipmi_exporter",
+  "hint": "ipmi_exporter on the server",
+  "env": [],
+  "needsPrometheus": true
+}

@@ -1,37 +1,31 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Archive, Database, Play, Loader2, Check, AlertTriangle, Lock } from 'lucide-react'
-import type { UnifiedBackup } from './page'
+import type { UnifiedBackup } from '@/lib/collect/collectors/normal'
+import { useLocale, useTranslations } from 'next-intl'
+import { formatAgo } from '@/lib/formatAgo'
+import { useAggEntry } from '@/lib/useAggEntry'
+import { useBackupRun } from '@/lib/useBackupRun'
 import BackupCalendar from './BackupCalendar'
 
 type KindFilter = 'all' | 'vzdump' | 'pg-dump'
 
 interface Props {
   initialBackups: UnifiedBackup[]
-  vzdumpStorage:  string
 }
 
-export default function BackupsView({ initialBackups, vzdumpStorage }: Props) {
-  const [backups, setBackups] = useState(initialBackups)
+export default function BackupsView({ initialBackups }: Props) {
+  const tu = useTranslations('ui')
+  const tb = useTranslations('backup')
+  // live list from the normal.backups collector (store + SSE); the server-rendered list until it arrives
+  const live = useAggEntry<UnifiedBackup[]>('normal.backups').data
+  const backups = Array.isArray(live) ? live : initialBackups
+  const storages = useMemo(() => Array.from(new Set(backups.flatMap(b => b.volid ? [b.volid.split(':')[0]] : []))), [backups])
   const [kind, setKind]       = useState<KindFilter>('all')
-  const [runPg, setRunPg]     = useState<'idle' | 'running' | 'ok' | 'err'>('idle')
-  const [runError, setRunError] = useState<string | null>(null)
-
-  // Poll every 30s so new backups appear without a reload.
-  useEffect(() => {
-    let cancelled = false
-    const tick = async () => {
-      try {
-        const r = await fetch('/api/backups', { cache: 'no-store' })
-        if (!r.ok || cancelled) return
-        const j = await r.json()
-        setBackups(j.backups ?? [])
-      } catch { /* silent */ }
-    }
-    const id = setInterval(tick, 30_000)
-    return () => { cancelled = true; clearInterval(id) }
-  }, [])
+  const { state: runPg, output: runOutput, run: triggerPgDump } = useBackupRun(5000)
+  // the last lines of the script output when the run failed
+  const runError = runPg === 'err' ? runOutput.trim().split('\n').slice(-4).join('\n') : null
 
   const filtered = useMemo(() => backups.filter(b => kind === 'all' || b.kind === kind), [backups, kind])
   const grouped  = useMemo(() => {
@@ -46,27 +40,6 @@ export default function BackupsView({ initialBackups, vzdumpStorage }: Props) {
     return Array.from(byVmid.entries())
   }, [filtered])
 
-  const triggerPgDump = async () => {
-    if (runPg === 'running') return
-    setRunPg('running'); setRunError(null)
-    try {
-      const r = await fetch('/api/backup/run', { method: 'POST' })
-      if (r.ok) {
-        setRunPg('ok')
-        // Re-fetch so the new file appears.
-        const bs = await fetch('/api/backups', { cache: 'no-store' }).then(x => x.json())
-        setBackups(bs.backups ?? [])
-      } else {
-        setRunPg('err')
-        setRunError(await r.text())
-      }
-      setTimeout(() => { setRunPg('idle'); setRunError(null) }, 5000)
-    } catch (e) {
-      setRunPg('err')
-      setRunError(String(e))
-      setTimeout(() => { setRunPg('idle'); setRunError(null) }, 5000)
-    }
-  }
 
   return (
     <div className="space-y-6">
@@ -101,10 +74,10 @@ export default function BackupsView({ initialBackups, vzdumpStorage }: Props) {
           : runPg === 'ok'    ? <Check size={12} />
           : runPg === 'err'   ? <AlertTriangle size={12} />
           : <Play size={12} />}
-          {runPg === 'running' ? 'Backing up…'
-          : runPg === 'ok'    ? 'pg_dump done'
-          : runPg === 'err'   ? 'Failed'
-          : 'pg_dump now'}
+          {runPg === 'running' ? tb('running')
+          : runPg === 'ok'    ? tb('done')
+          : runPg === 'err'   ? tb('failed')
+          : tb('runNow')}
         </button>
       </div>
 
@@ -116,15 +89,13 @@ export default function BackupsView({ initialBackups, vzdumpStorage }: Props) {
 
       {/* Retention info */}
       <div className="text-xs text-text-muted bg-surface border border-border rounded-lg px-3 py-2">
-        <span className="text-text-primary font-medium">Retention:</span>{' '}
-        vzdump keep-last-2 (schedule 21:00 daily, storage <code className="text-accent">{vzdumpStorage}</code>) ·
-        pg_dump keep-last-2 (systemd timer 22:00, mount <code className="text-accent">/backups</code>)
+        {tu('msg.retention', { storages: storages.join(', ') || '—' })}
       </div>
 
       {/* Backups list */}
       {grouped.length === 0 ? (
         <div className="p-6 text-center text-xs text-text-muted bg-surface border border-border rounded-lg">
-          No backups yet — press <em>pg_dump now</em> or wait for the 21:00 vzdump run.
+          {tu('msg.noBackups')}
         </div>
       ) : (
         <div className="space-y-4">
@@ -154,6 +125,8 @@ function Chip({ children, active, onClick }: { children: React.ReactNode; active
 }
 
 function BackupGroup({ groupKey, items }: { groupKey: string; items: UnifiedBackup[] }) {
+  const tu = useTranslations('ui')
+  const locale = useLocale()
   const first = items[0]
   const isVzdump = first.kind === 'vzdump'
   const label = isVzdump
@@ -168,7 +141,7 @@ function BackupGroup({ groupKey, items }: { groupKey: string; items: UnifiedBack
           : <Database size={13} className="text-accent" />}
         <h3 className="text-text-primary text-sm font-medium uppercase tracking-wide">{label}</h3>
         <span className="text-xs text-text-muted">
-          · {items.length} backups · newest {relativeTime(items[0].ctime)}
+          {tu('msg.groupMeta', { n: items.length, ago: formatAgo(Date.now() / 1000 - items[0].ctime, locale) })}
         </span>
       </header>
       <ul className="divide-y divide-border">
@@ -182,11 +155,11 @@ function BackupGroup({ groupKey, items }: { groupKey: string; items: UnifiedBack
             </span>
             {b.protected && (
               <span className="text-body text-amber-400 flex items-center gap-1">
-                <Lock size={10} /> protected
+                <Lock size={10} /> {tu('msg.protected')}
               </span>
             )}
             <span className="text-text-muted tabular-nums shrink-0 text-xs">
-              {new Date(b.ctime * 1000).toLocaleString()}
+              {new Date(b.ctime * 1000).toLocaleString(locale)}
             </span>
           </li>
         ))}
@@ -201,12 +174,4 @@ function formatBytes(bytes: number): string {
   const sizes = ['B', 'kB', 'MB', 'GB', 'TB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))
   return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`
-}
-
-function relativeTime(unixSec: number): string {
-  const diff = Date.now() / 1000 - unixSec
-  if (diff < 60)    return `${Math.floor(diff)}s ago`
-  if (diff < 3600)  return `${Math.floor(diff / 60)}m ago`
-  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`
-  return `${Math.floor(diff / 86400)}d ago`
 }

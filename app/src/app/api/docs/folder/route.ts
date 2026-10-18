@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions, requireRole } from '@/lib/auth'
 import { promises as fs } from 'fs'
-import { resolveSafe, isWritable, cleanRel, topSegment } from '@/lib/docsFs'
+import { resolveReal, isWritable, cleanRel, topSegment } from '@/lib/docsFs'
 
 export const dynamic = 'force-dynamic'
 
@@ -16,7 +16,7 @@ export async function POST(req: NextRequest) {
 
   let abs: string
   try {
-    abs = resolveSafe(body.path)
+    abs = await resolveReal(body.path)
   } catch {
     return NextResponse.json({ error: 'bad path' }, { status: 400 })
   }
@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     await fs.mkdir(abs, { recursive: true })
     return NextResponse.json({ ok: true })
   } catch (e) {
-    return NextResponse.json({ error: String(e) }, { status: 500 })
+    return NextResponse.json({ error: 'write failed', code: (e as NodeJS.ErrnoException).code ?? null }, { status: 500 })
   }
 }
 
@@ -38,7 +38,7 @@ export async function DELETE(req: NextRequest) {
 
   let abs: string
   try {
-    abs = resolveSafe(rel)
+    abs = await resolveReal(rel)
   } catch {
     return NextResponse.json({ error: 'bad path' }, { status: 400 })
   }

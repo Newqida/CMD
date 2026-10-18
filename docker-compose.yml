@@ -11,6 +11,10 @@ services:
     image: postgres:16-alpine
     container_name: cc-postgres
     restart: unless-stopped
+    # the entrypoint fixes data-dir ownership and drops to the postgres user
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE, FOWNER]
+    security_opt: [no-new-privileges:true]
     networks:
       - cc-network
     volumes:
@@ -35,11 +39,14 @@ services:
       target: production
     container_name: cc-app
     restart: unless-stopped
+    # no extra kernel privileges: nothing in this service needs them
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     networks:
       - cc-network
     # Allow non-root users SOCK_DGRAM ping (iputils). A network-namespaced
-    # sysctl — does not affect the CMD host. The range `0 65534` covers `nogroup`
-    # (65533) that nextjs runs as. It grants no CAP_NET_RAW and does not suid
+    # sysctl — does not affect the CMD host. The range `0 65534` covers the `nodejs`
+    # group (1001) that nextjs runs as. It grants no CAP_NET_RAW and does not suid
     # the binary — it only allows the kernel ping API for the given gid range.
     sysctls:
       - net.ipv4.ping_group_range=0 65534
@@ -56,6 +63,8 @@ services:
       PROXMOX_TOKEN_ID: ${PROXMOX_TOKEN_ID}
       PROXMOX_TOKEN_SECRET: ${PROXMOX_TOKEN_SECRET}
       PROXMOX_NODE: ${PROXMOX_NODE}
+      # Proxmox cluster CA (/etc/pve/pve-root-ca.pem) — verifies the API certificate; empty = not verified
+      PROXMOX_CA_FILE: ${PROXMOX_CA_FILE:-}
       # Power management token (CMDPower role: VM.Audit+VM.PowerMgmt)
       PROXMOX_POWER_TOKEN_ID: ${PROXMOX_POWER_TOKEN_ID:-}
       PROXMOX_POWER_TOKEN_SECRET: ${PROXMOX_POWER_TOKEN_SECRET:-}
@@ -64,12 +73,10 @@ services:
       PROMETHEUS_PASSWORD: ${PROMETHEUS_PASSWORD:-}
       LOGIN_MAX_FAILS: ${LOGIN_MAX_FAILS:-5}
       LOGIN_LOCK_MINUTES: ${LOGIN_LOCK_MINUTES:-15}
-      ADMIN_USERNAME: ${ADMIN_USERNAME}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
-      # BMC IPMI (out-of-band) — /api/hardware talks to the BMC over UDP 623
-      IDRAC_HOST: ${IDRAC_HOST:-}
-      IDRAC_USER: ${IDRAC_USER:-}
-      IDRAC_PASSWORD: ${IDRAC_PASSWORD:-}
+      # First admin, used only while the users table is empty (the first sign-in creates it).
+      # Remove ADMIN_PASSWORD from .env after that — the password then lives only as a hash in the database.
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       # Pass POSTGRES_USER/PASSWORD/DB into the app for backup.sh (pg_dump reads them from env).
       # DATABASE_URL stays for Prisma (it parses the URL).
       POSTGRES_USER: ${POSTGRES_USER}
@@ -82,12 +89,16 @@ services:
       # Without a token the endpoints return {configured:false, hint:...} — the UI shows a setup guide.
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
       CLOUDFLARE_ZONE_ID:   ${CLOUDFLARE_ZONE_ID:-}
-      # ZeroTier Central API — the slow.zerotier collector.
-      ZEROTIER_API_TOKEN: ${ZEROTIER_API_TOKEN:-}
+      # ZeroTier network id — shown on the VPN tab (members come from site.json → external.zerotier)
       ZEROTIER_NETWORK_ID: ${ZEROTIER_NETWORK_ID:-}
+      # ZeroTier Central API token (my.zerotier.com → Account → API Access Tokens) — live members on the VPN tab
+      ZEROTIER_API_TOKEN: ${ZEROTIER_API_TOKEN:-}
       # Docs/Wiki file browser: root + writable top-level folders.
       # machine list for the Terminal page (the same one cc-terminal gets)
       TERMINAL_ALLOWED_HOSTS: ${TERMINAL_ALLOWED_HOSTS:-}
+      # admin scripts and Ansible run in cc-runner (no app secrets there); RUNNER_TOKEN authorizes the app
+      RUNNER_URL: http://runner:3002
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-}
       WIKI_FS_ROOT: /data/wiki
       WIKI_FS_WRITABLE: ${WIKI_FS_WRITABLE:-notes}
     volumes:
@@ -99,19 +110,20 @@ services:
       # SSH key (host-shutdown) for /api/host/shutdown — cc-app -> Proxmox root@<host>
       # with an allowlist through /usr/local/bin/cc-host-cmd. Read-only.
       - ./host-shutdown-key:/host-shutdown-key:ro
-      # SSH key for Ansible (reuses terminal-keys — the same key is already in
-      # authorized_keys on the target hosts).
-      - ./terminal-keys:/ansible-keys:ro
       # SSH key for /firewall (cc-app -> gateway root@<host> with a forced command
       # /usr/local/bin/cc-firewall-cmd). Allowlist: list, scripts, banlist-{get,add,remove}.
       # Read-only on the banlist, an arbitrary shell is impossible.
       - ./firewall-key:/firewall-key:ro
+      # Proxmox cluster CA (install.sh copies it from the host) and the SSH known_hosts file shared by
+      # cc-app, cc-terminal and cc-runner: a machine's host key is remembered on first contact and checked after.
+      - ./data/pve:/pve:ro
+      - ./data/ssh:/ssh
       # inventory.json (topology from Proxmox, scripts/audit.sh) and site.json (site description) are mounted
       # in docker-compose.override.yml — install.sh creates it.
     healthcheck:
       # 127.0.0.1 and NOT localhost: BusyBox wget in alpine resolves localhost to IPv6 [::1],
       # while the Next.js standalone server listens on IPv4 only (HOSTNAME=0.0.0.0) -> Connection refused.
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/api/health"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 15s
       timeout: 5s
       retries: 5
@@ -124,6 +136,9 @@ services:
       dockerfile: Dockerfile
     container_name: cc-terminal
     restart: unless-stopped
+    # no extra kernel privileges: nothing in this service needs them
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
     networks:
       - cc-network
     environment:
@@ -137,29 +152,78 @@ services:
       # Whitelist of docker containers for the /ws/logs stream. Only these can
       # be tailed from the UI — protects against reading arbitrary docker logs.
       ALLOWED_CONTAINERS: ${TERMINAL_ALLOWED_CONTAINERS:-cc-app,cc-postgres,cc-nginx,cc-terminal}
+      # Docker API through docker-proxy (read-only container endpoints), not the socket itself
+      DOCKER_HOST: tcp://docker-proxy:2375
+    depends_on:
+      - docker-proxy
     volumes:
       # Read-only mount of the SSH key. The private key lives on the host in
       # /opt/command-center/terminal-keys/id_ed25519 (perms 600).
       # The public part must be in authorized_keys of every target host.
       - ./terminal-keys:/keys:ro
-      # Docker socket read-only — for GET /containers/{id}/logs?follow=1.
-      # A UNIX socket with :ro does NOT guarantee that write operations are blocked (the docker daemon
-      # decides by API method, not by the socket file permissions), so the real
-      # protection is the ALLOWED_CONTAINERS whitelist + server.js uses ONLY the
-      # logs endpoint. For defense in depth move log reading
-      # into a separate service (docker-socket-proxy).
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+      # SSH host keys, remembered on first contact (shared with cc-app and cc-runner)
+      - ./data/ssh:/ssh
     healthcheck:
-      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3001/health"]
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
       interval: 30s
       timeout: 5s
       retries: 3
       start_period: 15s
 
+  # Runs admin bash scripts and Ansible playbooks. Its environment has only RUNNER_TOKEN — none of the app's
+  # secrets — and every job starts with a clean environment. Not published; only cc-app calls it.
+  runner:
+    build:
+      context: ./runner
+    container_name: cc-runner
+    restart: unless-stopped
+    networks:
+      - cc-network
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      RUNNER_TOKEN: ${RUNNER_TOKEN:?set RUNNER_TOKEN in .env (install.sh generates it)}
+    volumes:
+      # playbooks and config from the repository; a site inventory is mounted over inventory.yml in the override
+      - ./app/ansible:/runner/ansible:ro
+      # SSH key for Ansible and scripts (the same key as the terminal: it is in authorized_keys of the targets)
+      - ./terminal-keys:/ansible-keys:ro
+      # SSH host keys, remembered on first contact (shared with cc-app and cc-terminal)
+      - ./data/ssh:/ssh
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3002/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  # Only container reads (GET /containers/…, incl. logs) reach the Docker daemon; everything else — exec,
+  # create, start/stop, images, volumes, any POST — gets 403. Reachable only on the internal network.
+  docker-proxy:
+    image: tecnativa/docker-socket-proxy:0.3.0
+    container_name: cc-docker-proxy
+    restart: unless-stopped
+    networks:
+      - cc-network
+    environment:
+      CONTAINERS: 1
+      POST: 0
+      INFO: 0
+      IMAGES: 0
+      NETWORKS: 0
+      VOLUMES: 0
+      EXEC: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    security_opt: [no-new-privileges:true]
+
   nginx:
     image: nginx:alpine
     container_name: cc-nginx
     restart: unless-stopped
+    # the nginx master starts as root and drops to the nginx user: only those capabilities stay
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, NET_BIND_SERVICE, DAC_OVERRIDE]
+    security_opt: [no-new-privileges:true]
     networks:
       - cc-network
     ports:

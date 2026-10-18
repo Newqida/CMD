@@ -1,0 +1,38 @@
+#!/bin/sh
+# CMD host snapshot, started on a server by cmd-sync.timer: the physical facts the equipment registry needs —
+# host name, network interfaces with their MACs, disks with model, serial, WWN and size — posted to
+# CMD /api/sync/snapshot. CMD uses it as a discovery source (Inventory → Discovered): new disks and NICs
+# become components and interfaces of the device whose id is CMD_DEVICE (automatically or as proposals).
+# Settings: /etc/default/cmd-sync (CMD_SYNC_URL, CMD_SYNC_TOKEN, CMD_DEVICE). Needs: jq, lsblk, ip, curl.
+#   cmd-sync --dry-run   print the JSON instead of posting it
+set -eu
+
+URL="${CMD_SYNC_URL:-}"
+TOKEN="${CMD_SYNC_TOKEN:-}"
+DEVICE="${CMD_DEVICE:-}"
+
+for tool in jq lsblk ip curl; do
+  command -v "$tool" >/dev/null 2>&1 || { echo "cmd-sync: $tool is not installed" >&2; exit 3; }
+done
+
+# physical NICs only: no loopback, bridges, bonds, VLANs, veth/tap of guests
+IFACES=$(ip -j link show | jq -c '[.[] | select(.link_type == "ether")
+  | select((.ifname | test("^(lo|vmbr|bond|veth|tap|fwbr|fwpr|fwln|docker|br-)")) | not)
+  | select(.ifname | contains(".") | not)
+  | {name: .ifname, mac: .address, state: .operstate}]')
+
+# whole disks with what identifies them
+DISKS=$(lsblk -J -b -d -o NAME,TYPE,MODEL,SERIAL,WWN,SIZE | jq -c '[.blockdevices[] | select(.type == "disk")
+  | {name, model: (.model // "" | gsub("^ +| +$"; "")), serial: (.serial // ""), wwn: (.wwn // ""), sizeBytes: (.size // 0)}]')
+
+JSON=$(jq -n --arg host "$(hostname)" --arg device "$DEVICE" --arg at "$(date -Is)" \
+  --argjson interfaces "$IFACES" --argjson disks "$DISKS" \
+  '{version: 4, capturedAt: $at, host: {hostname: $host, device: $device}, interfaces: $interfaces, disks: $disks}')
+
+if [ "${1:-}" = "--dry-run" ]; then echo "$JSON"; exit 0; fi
+[ -n "$URL" ] || { echo "cmd-sync: CMD_SYNC_URL is not set in /etc/default/cmd-sync" >&2; exit 2; }
+[ -n "$TOKEN" ] || { echo "cmd-sync: CMD_SYNC_TOKEN is not set in /etc/default/cmd-sync" >&2; exit 2; }
+
+# only the status line goes to the journal, not the answer body
+printf '%s' "$JSON" | curl -sS -f -o /dev/null -w 'cmd-sync: HTTP %{http_code}\n' -X POST "$URL" \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data-binary @-

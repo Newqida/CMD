@@ -25,7 +25,7 @@ export interface IoHistory { groups: IoGroup[]; data: Record<string, number>[] }
 
 const ROLE_LABEL: Record<string, string> = { special: 'special', logs: 'log', cache: 'cache', spares: 'spare', dedup: 'dedup' }
 
-export function ioGroups(layout: StorageLayout, view: IoView): IoGroup[] {
+function ioGroups(layout: StorageLayout, view: IoView): IoGroup[] {
   const groups: IoGroup[] = []
   const rootLabel = layout.root.kind === 'zfs' ? layout.root.name : layout.root.kind === 'lvm' ? `LVM ${layout.root.name}` : layout.root.name
   if (view === 'pools' && layout.root.devices.length && layout.root.kind !== 'zfs') groups.push({ key: 'root', label: rootLabel, kind: 'root', devices: layout.root.devices })

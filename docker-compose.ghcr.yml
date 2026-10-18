@@ -7,3 +7,5 @@ services:
     image: ${CMD_IMAGE_PREFIX:?set CMD_IMAGE_PREFIX}-app:${CMD_IMAGE_TAG:-latest}
   terminal:
     image: ${CMD_IMAGE_PREFIX:?set CMD_IMAGE_PREFIX}-terminal:${CMD_IMAGE_TAG:-latest}
+  runner:
+    image: ${CMD_IMAGE_PREFIX:?set CMD_IMAGE_PREFIX}-runner:${CMD_IMAGE_TAG:-latest}

@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server'
 import { hostServerDevice } from '@/lib/servers'
-import { KPI_CPU } from '@/lib/collect/collectors/normal'
 import { readdirSync, statSync } from 'fs'
 import { join } from 'path'
-import { queryInstant } from '@/lib/prometheus'
 import { unstable_cache } from 'next/cache'
 import { get } from '@/lib/collect/store'
+import { withMetrics } from '@/lib/metrics'
 
 // Ambient pills for the TopNav in the Japan preset. One endpoint → one poll on the client,
 // instead of three separate requests.
@@ -52,11 +51,10 @@ async function readHostAmbientC(): Promise<number | null> {
 }
 
 async function readHostCpuAvg(): Promise<number | null> {
-  try {
-    const series = await queryInstant(KPI_CPU())
-    const v = series[0]?.samples[0]?.value
-    return typeof v === 'number' ? Math.round(v * 10) / 10 : null
-  } catch { return null }
+  // From the normal.kpi collector (same 5 min host CPU query); stale data is not shown as current
+  const e = get<{ cpu?: number }>('normal.kpi')
+  const v = e && !e.stale ? e.data?.cpu : undefined
+  return typeof v === 'number' ? Math.round(v * 10) / 10 : null
 }
 
 const getCached = unstable_cache(
@@ -72,9 +70,12 @@ const getCached = unstable_cache(
   { revalidate: 15, tags: ['prometheus'] },
 )
 
-export async function GET() {
+async function handleGet() {
   const data = await getCached()
   return NextResponse.json(data, {
     headers: { 'Cache-Control': 'public, max-age=10, s-maxage=15, stale-while-revalidate=30' },
   })
 }
+
+// request count and duration per route: cmd_http_* (lib/metrics.ts)
+export const GET = withMetrics('/api/topnav/ambient', handleGet)

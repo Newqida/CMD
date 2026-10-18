@@ -5,7 +5,8 @@ import { requireRole } from '@/lib/auth'
 // Remove a web terminal machine added in the UI (admin). Machines from .env cannot be removed here.
 export const dynamic = 'force-dynamic'
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const { error } = await requireRole('admin')
   if (error) return error
   const id = Number(params.id)

@@ -152,8 +152,8 @@ export default function TemperatureCard() {
               </div>
               <div className="w-full bg-background rounded-full h-1.5">
                 <div
-                  className={`${tempBarColor(t.value)} h-1.5 rounded-full transition-all duration-500`}
-                  style={{ width: `${Math.min((t.value / 90) * 100, 100)}%` }}
+                  className={`${tempBarColor(t.value)} h-1.5 rounded-full w-full origin-left transition-transform duration-300 `}
+                  style={{ transform: `scaleX(${Math.min(1, (Math.min((t.value / 90) * 100, 100)) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }}
                 />
               </div>
             </div>
@@ -173,7 +173,7 @@ export default function TemperatureCard() {
                   <div key={`${chip}-${s.sensor}`} className="flex items-center gap-2 py-[3px] font-mono text-body">
                     <span className="w-16 shrink-0 text-text-muted truncate text-xs">{(s.label || s.sensor).replace(/^Core /, 'C')}</span>
                     <span className="h-1.5 flex-1 rounded-full bg-background overflow-hidden">
-                      <span className={`block h-1.5 rounded-full ${tempBarColor(s.value)} transition-all duration-500`} style={{ width: `${Math.min((s.value / 90) * 100, 100)}%` }} />
+                      <span className={`block h-1.5 rounded-full ${tempBarColor(s.value)} w-full origin-left transition-transform duration-300 `} style={{ transform: `scaleX(${Math.min(1, (Math.min((s.value / 90) * 100, 100)) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }} />
                     </span>
                     <span className={`w-12 text-right ${tempColor(s.value)}`}>{s.value.toFixed(0)}°C</span>
                   </div>

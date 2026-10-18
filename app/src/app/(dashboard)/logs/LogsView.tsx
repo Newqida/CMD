@@ -6,6 +6,7 @@ import { Terminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import { Loader2, Wifi, WifiOff, Play, Pause, Trash2 } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 interface Container { name: string; label: string; role: string }
 type ConnState = 'idle' | 'connecting' | 'open' | 'closed' | 'error'
@@ -13,6 +14,7 @@ type ConnState = 'idle' | 'connecting' | 'open' | 'closed' | 'error'
 interface Props { containers: Container[] }
 
 export default function LogsView({ containers }: Props) {
+  const tu = useTranslations('ui')
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef      = useRef<Terminal | null>(null)
   const fitRef       = useRef<FitAddon | null>(null)
@@ -29,7 +31,8 @@ export default function LogsView({ containers }: Props) {
     const term = new Terminal({
       cursorBlink: false,
       disableStdin: true,     // logs — read-only view
-      fontFamily: '"JetBrains Mono", "Fira Code", monospace',
+      // xterm draws on a canvas: it needs the real family name next/font generated, not var(--font-jetbrains)
+      fontFamily: `${getComputedStyle(document.documentElement).getPropertyValue('--font-jetbrains').trim() || '"JetBrains Mono"'}, "Fira Code", monospace`,
       fontSize: 12,
       lineHeight: 1.35,
       theme: xtermTheme(),
@@ -79,7 +82,7 @@ export default function LogsView({ containers }: Props) {
         ev.data.arrayBuffer().then(buf => term.write(new Uint8Array(buf)))
       }
     }
-    ws.onerror = () => { setState('error'); setError('WebSocket error') }
+    ws.onerror = () => { setState('error'); setError(tu('msg.wsError')) }
     ws.onclose = ev => {
       setState('closed')
       term.writeln(`\r\n\x1b[90m[stream closed: code=${ev.code} ${ev.reason || ''}]\x1b[0m`)

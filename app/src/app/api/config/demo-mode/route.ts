@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server'
 import { isDemoMode } from '@/lib/appSettings'
 
-// Public read-only endpoint for the middleware and the client-side banner.
-// Not behind auth (the middleware may check it before auth runs).
+// Public read-only endpoint for the proxy (src/proxy.ts) and the client-side banner.
+// Not behind auth (the proxy (src/proxy.ts) may check it before auth runs).
 // Returns a boolean only — no secrets.
 
 export const dynamic = 'force-dynamic'

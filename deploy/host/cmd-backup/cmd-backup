@@ -1,0 +1,26 @@
+#!/bin/sh
+# CMD database backup, started on the Proxmox host by cmd-backup.timer.
+# Waits until the CMD container is running and cc-app is healthy, then runs app/scripts/backup.sh
+# inside cc-app (the same script as the Backup button in Settings).
+# The wait matters at boot: Persistent=true fires the missed run before guests have started.
+# Settings: /etc/default/cmd-backup (CMD_CT — VMID of the container that runs CMD; WAIT_SECONDS).
+set -eu
+
+CMD_CT="${CMD_CT:-}"
+WAIT_SECONDS="${WAIT_SECONDS:-900}"
+
+if [ -z "$CMD_CT" ]; then
+  echo "cmd-backup: CMD_CT is not set in /etc/default/cmd-backup" >&2
+  exit 2
+fi
+
+deadline=$(( $(date +%s) + WAIT_SECONDS ))
+until [ "$(pct exec "$CMD_CT" -- docker inspect -f '{{.State.Health.Status}}' cc-app 2>/dev/null)" = healthy ]; do
+  if [ "$(date +%s)" -ge "$deadline" ]; then
+    echo "cmd-backup: cc-app in CT $CMD_CT is not healthy after ${WAIT_SECONDS}s" >&2
+    exit 1
+  fi
+  sleep 15
+done
+
+exec pct exec "$CMD_CT" -- docker exec cc-app /app/scripts/backup.sh

@@ -1,14 +1,15 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
-import { getAllVMs, vmDestroy } from '@/lib/proxmox'
-import { revalidateTag } from 'next/cache'
+import { listGuests } from '@/lib/proxmox'
+import { vmDestroy } from '@/lib/proxmoxPower'
 import { logger } from '@/lib/logger'
+import { loadInventory } from '@/lib/inventory'
 
 // POST /api/proxmox/vms/[vmid]/destroy — IRREVERSIBLY delete a CT/VM.
 //
 // Safety requirements:
-//   1. NextAuth session (not demo mode — demo bypasses the middleware, but
+//   1. NextAuth session (not demo mode — demo bypasses the proxy (src/proxy.ts), but
 //      here the session is checked explicitly again, because destroy
 //      is the most dangerous action in the system).
 //   2. Header 'x-cc-danger: yes' — prevents accidental CSRF.
@@ -22,13 +23,9 @@ import { logger } from '@/lib/logger'
 
 export const dynamic = 'force-dynamic'
 
-const BLOCKED_VMIDS = [100, 140]
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 
-export async function POST(
-  req: Request,
-  { params }: { params: { vmid: string } },
-) {
+export async function POST(req: Request, props: { params: Promise<{ vmid: string }> }) {
+  const params = await props.params
   const vmid = parseInt(params.vmid, 10)
   if (isNaN(vmid)) {
     return NextResponse.json({ error: 'invalid vmid' }, { status: 400 })
@@ -41,7 +38,7 @@ export async function POST(
   }
   // Admin-only for destroy (unlike power actions, which any logged-in
   // user may run, because they are reversible).
-  if (session.user.name !== ADMIN_USERNAME) {
+  if (session.user.role !== 'admin') {
     return NextResponse.json({ error: 'admin only' }, { status: 403 })
   }
 
@@ -62,7 +59,7 @@ export async function POST(
   }
 
   // 5. Blocklist
-  if (BLOCKED_VMIDS.includes(vmid)) {
+  if (loadInventory().power.blockedVmids.includes(vmid)) {
     return NextResponse.json({
       error: `VMID ${vmid} in blocklist — cannot destroy critical infrastructure`,
     }, { status: 403 })
@@ -70,7 +67,7 @@ export async function POST(
 
   // Load VM
   const node = process.env.PROXMOX_NODE ?? ''
-  const vms = await getAllVMs(node)
+  const vms = await listGuests()   // fresh from Proxmox: the status decides what is allowed
   const vm = vms.find(v => v.vmid === vmid)
   if (!vm) {
     return NextResponse.json({ error: `VMID ${vmid} not found` }, { status: 404 })
@@ -97,6 +94,5 @@ export async function POST(
     return NextResponse.json({ error: result.error }, { status: 500 })
   }
 
-  revalidateTag('proxmox')
   return NextResponse.json({ ok: true, upid: result.upid, hostname: vm.name, vmid })
 }

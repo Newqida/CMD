@@ -1,4 +1,5 @@
 import { prisma } from '@/lib/prisma'
+import Link from 'next/link'
 import { getLocale, getTranslations } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { ArrowLeft, Tag, Calendar, Edit3 } from 'lucide-react'
@@ -15,7 +16,8 @@ const categoryColors: Record<string, string> = {
   ZFS:        'text-yellow-400 border-yellow-800',
 }
 
-export default async function ArticlePage({ params }: { params: { id: string } }) {
+export default async function ArticlePage(props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const tu = await getTranslations('ui')
   const locale = await getLocale()
   const id = parseInt(params.id)
@@ -27,13 +29,13 @@ export default async function ArticlePage({ params }: { params: { id: string } }
   return (
     <div className="max-w-4xl space-y-6">
       <div className="flex items-center gap-3">
-        <a
+        <Link
           href="/wiki"
           className="flex items-center gap-1.5 text-text-muted text-xs hover:text-text-primary transition-colors"
         >
           <ArrowLeft size={14} />
           Wiki
-        </a>
+        </Link>
         <span className="text-border">/</span>
         <span className="text-text-muted text-xs truncate">{article.title}</span>
       </div>
@@ -43,12 +45,12 @@ export default async function ArticlePage({ params }: { params: { id: string } }
           <div className="flex items-start justify-between gap-4">
             <h1 className="text-text-primary text-xl font-medium">{article.title}</h1>
             <div className="flex items-center gap-2 shrink-0">
-              <a
+              <Link
                 href={`/wiki/${article.id}/edit`}
                 className="text-xs text-text-muted hover:text-accent flex items-center gap-1 transition-colors"
               >
                 <Edit3 size={11} /> {tu('edit')}
-              </a>
+              </Link>
               <span className={`text-body px-2 py-0.5 rounded border ${categoryColors[article.category] ?? 'text-text-muted border-border'}`}>
                 {article.category}
               </span>
@@ -79,9 +81,9 @@ export default async function ArticlePage({ params }: { params: { id: string } }
       </div>
 
       <div className="flex justify-between items-center text-xs text-text-muted">
-        <a href="/wiki" className="hover:text-text-primary transition-colors flex items-center gap-1">
+        <Link href="/wiki" className="hover:text-text-primary transition-colors flex items-center gap-1">
           <ArrowLeft size={12} /> {tu('wiki.all')}
-        </a>
+        </Link>
         <span>{tu('wiki.created', { d: new Date(article.createdAt).toLocaleDateString(locale) })}</span>
       </div>
     </div>

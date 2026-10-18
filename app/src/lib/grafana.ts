@@ -1,6 +1,6 @@
 // Links to Grafana dashboards. The Grafana address — site.json → grafana.url (empty — no links).
 // Default dashboard uids are cmd-<section>; your own uids go into site.json → grafana.dashboards { section: uid }.
-export const GRAFANA_DASHBOARDS = {
+const GRAFANA_DASHBOARDS = {
   overview: 'cmd-overview',
   ipmi: 'cmd-ipmi',
   smart: 'cmd-smart',

@@ -9,9 +9,9 @@ import { useTranslations } from 'next-intl'
 import { Monitor, Plus, Trash2, History } from 'lucide-react'
 import InfoHint from '@/components/InfoHint'
 
-interface Host { id: number | null; alias: string; host: string; port: number; user: string; note: string | null; source: 'env' | 'db' }
+interface Host { id: number | null; alias: string; host: string; port: number; user: string; keyFile: string | null; note: string | null; source: 'env' | 'db' }
 interface Sess { id: number; username: string; alias: string; target: string; startedAt: string; endedAt: string | null }
-const EMPTY = { alias: '', host: '', port: '22', user: 'root', note: '' }
+const EMPTY = { alias: '', host: '', port: '22', user: 'root', keyFile: '', note: '' }
 
 export default function HostsManager() {
   const t = useTranslations('ui.term')
@@ -59,7 +59,8 @@ export default function HostsManager() {
               <label className="block"><span className="input-label">{t('address')}</span><input className="input-field font-mono" value={form.host} onChange={set('host')} required /></label>
               <label className="block"><span className="input-label">{t('port')}</span><input className="input-field font-mono" type="number" min={1} max={65535} value={form.port} onChange={set('port')} /></label>
               <label className="block"><span className="input-label">{t('user')}</span><input className="input-field font-mono" value={form.user} onChange={set('user')} /></label>
-              <label className="block col-span-2 sm:col-span-4"><span className="input-label">{t('note')}</span><input className="input-field" value={form.note} onChange={set('note')} maxLength={200} /></label>
+              <label className="block col-span-2 sm:col-span-2"><span className="input-label">{t('key')}</span><input className="input-field font-mono" value={form.keyFile} onChange={set('keyFile')} placeholder="id_ed25519" title={t('keyHint')} /></label>
+              <label className="block col-span-2 sm:col-span-2"><span className="input-label">{t('note')}</span><input className="input-field" value={form.note} onChange={set('note')} maxLength={200} /></label>
             </div>
             <div className="mt-3 flex items-center gap-2">
               <button type="submit" disabled={busy} className="rounded border border-accent/30 bg-accent/10 px-3 py-1.5 text-body text-accent hover:bg-accent/20 disabled:opacity-50">{busy ? tu('saving') : tu('save')}</button>
@@ -71,7 +72,7 @@ export default function HostsManager() {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead><tr className="text-text-muted text-xs border-b border-border/60">
-              {(['alias', 'address', 'user', 'source', 'note'] as const).map(k => <th key={k} className="text-left font-medium py-1.5 pr-3">{t(k)}</th>)}<th />
+              {(['alias', 'address', 'user', 'key', 'source', 'note'] as const).map(k => <th key={k} className="text-left font-medium py-1.5 pr-3">{t(k)}</th>)}<th />
             </tr></thead>
             <tbody>
               {hosts.map(h => (
@@ -79,9 +80,10 @@ export default function HostsManager() {
                   <td className="py-1.5 pr-3 font-mono text-text-primary">{h.alias}</td>
                   <td className="py-1.5 pr-3 font-mono text-text-muted text-xs">{h.host}:{h.port}</td>
                   <td className="py-1.5 pr-3 font-mono text-text-muted text-xs">{h.user}</td>
+                  <td className="py-1.5 pr-3 font-mono text-text-muted text-xs">{h.keyFile ?? t('keyShared')}</td>
                   <td className="py-1.5 pr-3 text-text-muted text-xs">{t(h.source === 'env' ? 'fromEnv' : 'fromSite')}</td>
                   <td className="py-1.5 pr-3 text-text-muted text-xs">{h.note || '—'}</td>
-                  <td className="py-1.5 text-right">{h.id !== null && <button type="button" disabled={busy} title={tu('delete')} onClick={() => { if (confirm(t('confirmDelete', { name: h.alias }))) void call(`/api/terminal/hosts/${h.id}`, { method: 'DELETE' }) }} className="p-1 text-text-muted hover:text-red-400"><Trash2 size={13} /></button>}</td>
+                  <td className="py-1.5 text-right">{h.id !== null && <button aria-label={tu('delete')} type="button" disabled={busy} title={tu('delete')} onClick={() => { if (confirm(t('confirmDelete', { name: h.alias }))) void call(`/api/terminal/hosts/${h.id}`, { method: 'DELETE' }) }} className="p-1 text-text-muted hover:text-red-400"><Trash2 size={13} /></button>}</td>
                 </tr>
               ))}
             </tbody>

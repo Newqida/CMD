@@ -1,5 +1,19 @@
-import axios, { AxiosInstance } from 'axios'
+// Proxmox VE API — the one client of CMD.
+//   read  — the PROXMOX_TOKEN_ID token (PVEAuditor): collectors, guest pages, backups
+//   power — the PROXMOX_POWER_TOKEN_ID token (CMDPower): start/stop/reboot, create, destroy — lib/proxmoxPower.ts
+// Every request is timed into cmd_proxmox_request_duration_seconds{endpoint,status}.
+
+import axios, { type AxiosInstance } from 'axios'
+import { pveAgent } from '@/lib/pveTls'
 import { observeProxmox } from './metrics'
+
+const PROXMOX_HOST = process.env.PROXMOX_HOST ?? ''
+const PROXMOX_PORT = Number(process.env.PROXMOX_PORT ?? 8006)
+/** base URL of the Proxmox API, shared with the power client (lib/proxmoxPower.ts) */
+export const PVE_BASE_URL = `https://${PROXMOX_HOST}:${PROXMOX_PORT}/api2/json`
+const PROXMOX_NODE = process.env.PROXMOX_NODE ?? ''
+const TOKEN_ID = process.env.PROXMOX_TOKEN_ID ?? ''
+const TOKEN_SECRET = process.env.PROXMOX_TOKEN_SECRET ?? ''
 
 // A simple label from the axios URL: `/nodes/pve/lxc/130/status/current` → `/nodes/:node/lxc/:vmid/status/current`.
 // Otherwise Prometheus would explode from cardinality (every VMID its own series).
@@ -11,7 +25,7 @@ function normalizeEndpoint(url?: string): string {
     .replace(/\/(nodes|storage|lxc|qemu)\/[^/]+/g, (_m, seg) => `/${seg}/:name`)
 }
 
-function instrument(client: AxiosInstance): AxiosInstance {
+export function instrument(client: AxiosInstance): AxiosInstance {
   client.interceptors.request.use(config => {
     (config as { metadata?: { start: bigint } }).metadata = { start: process.hrtime.bigint() }
     return config
@@ -36,303 +50,210 @@ function instrument(client: AxiosInstance): AxiosInstance {
   return client
 }
 
-const proxmoxClient = instrument(axios.create({
-  baseURL: `https://${process.env.PROXMOX_HOST}:${process.env.PROXMOX_PORT}/api2/json`,
-  headers: {
-    Authorization: `PVEAPIToken=${process.env.PROXMOX_TOKEN_ID}=${process.env.PROXMOX_TOKEN_SECRET}`,
-  },
-  httpsAgent: new (require('https').Agent)({ rejectUnauthorized: false }),
-  timeout: 10000,
+export const http: AxiosInstance = instrument(axios.create({
+  baseURL: PVE_BASE_URL,
+  timeout: 8000,
+  httpsAgent: pveAgent(),
+  headers: TOKEN_ID && TOKEN_SECRET ? { Authorization: `PVEAPIToken=${TOKEN_ID}=${TOKEN_SECRET}` } : {},
 }))
 
-export interface ProxmoxNode {
-  node: string
-  status: string
-  cpu: number
-  mem: number
-  maxmem: number
-  uptime: number
+export function hasCredentials(): boolean {
+  return Boolean(TOKEN_ID && TOKEN_SECRET)
 }
 
-export interface ProxmoxVM {
+export interface ProxmoxGuest {
   vmid: number
   name: string
-  status: string
-  type: 'lxc' | 'qemu'
-  cpu: number
-  mem: number
-  maxmem: number
-  uptime: number
-  disk: number
-  maxdisk: number
-  diskread: number
-  diskwrite: number
-  netin: number
-  netout: number
+  type: 'qemu' | 'lxc'
+  status: 'running' | 'stopped'
+  cpu?: number
+  cpus?: number
+  mem?: number
+  maxmem?: number
+  disk?: number
+  maxdisk?: number
+  uptime?: number
+  tags?: string
+  // Cumulative I/O counters — the consumer computes the rate from the difference between ticks.
+  netin?: number
+  netout?: number
+  diskread?: number
+  diskwrite?: number
 }
 
-export async function getNodes(): Promise<ProxmoxNode[]> {
-  try {
-    const res = await proxmoxClient.get('/nodes')
-    return res.data.data
-  } catch {
-    return []
-  }
-}
-
-export async function getContainers(node: string): Promise<ProxmoxVM[]> {
-  try {
-    const res = await proxmoxClient.get(`/nodes/${node}/lxc`)
-    return res.data.data.map((ct: ProxmoxVM) => ({ ...ct, type: 'lxc' as const }))
-  } catch {
-    return []
-  }
-}
-
-export async function getVMs(node: string): Promise<ProxmoxVM[]> {
-  try {
-    const res = await proxmoxClient.get(`/nodes/${node}/qemu`)
-    return res.data.data.map((vm: ProxmoxVM) => ({ ...vm, type: 'qemu' as const }))
-  } catch {
-    return []
-  }
-}
-
-export async function getAllVMs(node: string): Promise<ProxmoxVM[]> {
-  const [containers, vms] = await Promise.all([
-    getContainers(node),
-    getVMs(node),
+export async function listGuests(): Promise<ProxmoxGuest[]> {
+  if (!hasCredentials()) throw new Error('proxmox: no token configured')
+  const [lxcRes, qemuRes] = await Promise.all([
+    http.get(`/nodes/${PROXMOX_NODE}/lxc`),
+    http.get(`/nodes/${PROXMOX_NODE}/qemu`),
   ])
-  return [...containers, ...vms].sort((a, b) => a.vmid - b.vmid)
+  const lxc = (lxcRes.data.data ?? []).map((g: Record<string, unknown>) => ({
+    ...g,
+    type: 'lxc' as const,
+  }))
+  const qemu = (qemuRes.data.data ?? []).map((g: Record<string, unknown>) => ({
+    ...g,
+    type: 'qemu' as const,
+  }))
+  return [...lxc, ...qemu] as ProxmoxGuest[]
 }
 
-export async function getVMStatusDetailed(node: string, vmid: number, type: 'lxc' | 'qemu'): Promise<ProxmoxVM | null> {
-  try {
-    const endpoint = type === 'lxc' ? 'lxc' : 'qemu'
-    const res = await proxmoxClient.get(`/nodes/${node}/${endpoint}/${vmid}/status/current`)
-    return { ...res.data.data, type, vmid }
-  } catch {
-    return null
+export interface HostStatus {
+  cpu: { model: string; sockets: number; coresPerSocket: number; threads: number; mhz: number }
+  memory: { used: number; total: number; free: number }
+  swap: { used: number; total: number; free: number }
+  rootfs: { used: number; total: number; avail: number }
+  kernel: string
+  pveVersion: string
+  bootMode: string
+  uptime: number
+  loadavg: [number, number, number]
+}
+
+export interface ProxmoxStorage {
+  storage: string;         // identifier (e.g. local)
+  type: string;            // dir, zfspool, etc.
+  content: string;         // comma-separated (images, rootdir, backup, iso, ...)
+  active: number;          // 1 = mounted, 0 = offline
+  enabled: number
+  total: number;           // bytes
+  used: number
+  avail: number
+  used_fraction: number
+}
+
+export async function listStorages(): Promise<ProxmoxStorage[]> {
+  if (!hasCredentials()) return []
+  const res = await http.get(`/nodes/${PROXMOX_NODE}/storage`)
+  const rows = (res.data?.data ?? []) as Array<Record<string, unknown>>
+  return rows.map((r) => ({
+    storage:       String(r.storage ?? ''),
+    type:          String(r.type ?? ''),
+    content:       String(r.content ?? ''),
+    active:        Number(r.active ?? 0),
+    enabled:       Number(r.enabled ?? 0),
+    total:         Number(r.total ?? 0),
+    used:          Number(r.used ?? 0),
+    avail:         Number(r.avail ?? 0),
+    used_fraction: Number(r.used_fraction ?? 0),
+  }))
+}
+
+export async function getNodeStatus(): Promise<HostStatus | null> {
+  if (!hasCredentials()) return null
+  const res = await http.get(`/nodes/${PROXMOX_NODE}/status`)
+  const d = res.data?.data
+  if (!d) return null
+  return {
+    cpu: {
+      model: String(d.cpuinfo?.model ?? 'Unknown').replace(/\s+/g, ' ').trim(),
+      sockets: d.cpuinfo?.sockets ?? 0,
+      coresPerSocket: d.cpuinfo?.cores ?? 0,
+      threads: d.cpuinfo?.cpus ?? 0,
+      mhz: Math.round(parseFloat(d.cpuinfo?.mhz ?? '0')),
+    },
+    memory: { used: d.memory?.used ?? 0, total: d.memory?.total ?? 0, free: d.memory?.free ?? 0 },
+    swap: { used: d.swap?.used ?? 0, total: d.swap?.total ?? 0, free: d.swap?.free ?? 0 },
+    rootfs: { used: d.rootfs?.used ?? 0, total: d.rootfs?.total ?? 0, avail: d.rootfs?.avail ?? 0 },
+    kernel: d['current-kernel']?.release ?? d.kversion ?? 'Unknown',
+    pveVersion: String(d.pveversion ?? '').replace(/^pve-manager\//, '').split('/')[0],
+    bootMode: d['boot-info']?.mode ?? 'unknown',
+    uptime: d.uptime ?? 0,
+    loadavg: [
+      parseFloat(d.loadavg?.[0] ?? '0'),
+      parseFloat(d.loadavg?.[1] ?? '0'),
+      parseFloat(d.loadavg?.[2] ?? '0'),
+    ],
   }
 }
 
-export async function getAllVMsDetailed(node: string): Promise<ProxmoxVM[]> {
-  const all = await getAllVMs(node)
-  const detailed = await Promise.all(
-    all.map(vm => getVMStatusDetailed(node, vm.vmid, vm.type))
-  )
-  return detailed.filter(Boolean) as ProxmoxVM[]
+// CT/VM config (cores, memory, rootfs, net0, onboot, tags, ostype…) — for the /infrastructure/{vmid} page.
+export async function getGuestConfig(type: 'lxc' | 'qemu', vmid: number): Promise<Record<string, unknown> | null> {
+  if (!hasCredentials()) return null
+  const res = await http.get(`/nodes/${PROXMOX_NODE}/${type}/${vmid}/config`)
+  return (res.data?.data ?? null) as Record<string, unknown> | null
 }
 
-// --- Power management -------------------------------------------------------
-// Separate axios client with the cc-power token (CMDPower role: VM.Audit + VM.PowerMgmt).
-// Kept distinct from proxmoxClient so a leak of one secret doesn't grant the
-// privileges of the other.
-const powerClient = instrument(axios.create({
-  baseURL: `https://${process.env.PROXMOX_HOST}:${process.env.PROXMOX_PORT}/api2/json`,
-  headers: {
-    Authorization: `PVEAPIToken=${process.env.PROXMOX_POWER_TOKEN_ID}=${process.env.PROXMOX_POWER_TOKEN_SECRET}`,
-  },
-  httpsAgent: new (require('https').Agent)({ rejectUnauthorized: false }),
-  timeout: 15000,
-}))
-
-export type PowerAction = 'start' | 'shutdown' | 'reboot'
-
-export async function vmPowerAction(
-  node: string,
-  vmid: number,
-  type: 'lxc' | 'qemu',
-  action: PowerAction,
-): Promise<{ ok: true; upid: string } | { ok: false; error: string }> {
-  try {
-    const res = await powerClient.post(`/nodes/${node}/${type}/${vmid}/status/${action}`)
-    return { ok: true, upid: res.data?.data ?? '' }
-  } catch (e: unknown) {
-    const err = e as { response?: { data?: { errors?: unknown; message?: string } }; message?: string }
-    const detail =
-      err?.response?.data?.errors ??
-      err?.response?.data?.message ??
-      err?.message ??
-      'Unknown error'
-    return { ok: false, error: typeof detail === 'string' ? detail : JSON.stringify(detail) }
-  }
+// Node task history (Proxmox "Tasks" panel): newest first. Running tasks have no endtime and no status yet.
+export interface ProxmoxTask {
+  upid: string
+  type: string
+  id: string
+  user: string
+  start: number
+  end: number | null
+  state: 'running' | 'ok' | 'warning' | 'error'
+  status: string
 }
 
-// --- Destroy (DELETE CT/VM) -------------------------------------------------
-// PVE DELETE /nodes/{n}/{type}/{vmid} — destroys the guest completely
-// (config + all disks + all snapshots). IRREVERSIBLE.
-//
-// Requires the CT/VM to be stopped — no --force, to avoid a shutdown
-// race. The user must stop it first (or it is already stopped).
-//
-// Uses powerClient — the same token as for power actions (its CMDPower role
-// on /vms has VM.Audit + VM.PowerMgmt; delete needs VM.Allocate — extend
-// the role in Proxmox if needed). On 403 a detailed error
-// goes back to the client, so it is clear the role must be extended.
-export async function vmDestroy(
-  node: string,
-  vmid: number,
-  type: 'lxc' | 'qemu',
-): Promise<{ ok: true; upid: string } | { ok: false; error: string }> {
-  try {
-    const res = await powerClient.delete(`/nodes/${node}/${type}/${vmid}`, {
-      params: {
-        // purge=1 — removes the entry from the cluster job configs.
-        // destroy-unreferenced-disks=1 — leaves no orphan disks in the storage.
-        purge: 1,
-        'destroy-unreferenced-disks': 1,
-      },
-    })
-    return { ok: true, upid: res.data?.data ?? '' }
-  } catch (e: unknown) {
-    const err = e as { response?: { status?: number; data?: { errors?: unknown; message?: string } }; message?: string }
-    const status = err?.response?.status
-    const detail =
-      err?.response?.data?.errors ??
-      err?.response?.data?.message ??
-      err?.message ??
-      'Unknown error'
-    const msg = typeof detail === 'string' ? detail : JSON.stringify(detail)
-    return { ok: false, error: status === 403 ? `${msg} (the cc-power token needs the VM.Allocate role)` : msg }
-  }
+export async function listTasks(limit = 50): Promise<ProxmoxTask[]> {
+  if (!hasCredentials()) return []
+  const res = await http.get(`/nodes/${PROXMOX_NODE}/tasks`, { params: { limit, source: 'all' } })
+  return (res.data?.data ?? []).map((t: Record<string, unknown>) => {
+    const status = String(t.status ?? '')
+    const end = Number(t.endtime) || null
+    const state: ProxmoxTask['state'] = !end && !status ? 'running'
+      : status === 'OK' ? 'ok' : status.startsWith('WARNINGS') ? 'warning' : 'error'
+    return {
+      upid: String(t.upid ?? ''), type: String(t.type ?? ''), id: String(t.id ?? ''), user: String(t.user ?? ''),
+      start: Number(t.starttime) || 0, end, state, status,
+    }
+  })
 }
 
-// --- Storage backups (vzdump) ----------------------------------------------
-// List of backup files on a storage (content=backup) — vzdump-lxc-*.tar.zst etc.
-export interface StorageBackup {
-  volid:      string    // "Backups:backup/vzdump-lxc-140-2026_07_02-18_53_35.tar.zst"
-  format:     string    // "tar.zst" / "vma.zst"
-  size:       number    // compressed size, bytes
-  ctime:      number    // Unix seconds
-  vmid?:      number
-  notes?:     string
-  protected?: boolean
-}
+// Last hour of a CT/VM from the Proxmox RRD (1-minute averages): CPU (fraction of its cores),
+// memory, network and disk rates. Needs only VM.Audit — works without Prometheus.
+export interface GuestRrdPoint { ts: number; cpu: number; mem: number; netin: number; netout: number; diskread: number; diskwrite: number }
 
-export async function getStorageBackups(node: string, storage: string): Promise<StorageBackup[]> {
-  try {
-    const res = await proxmoxClient.get(`/nodes/${node}/storage/${storage}/content`, {
-      params: { content: 'backup' },
-    })
-    return (res.data?.data ?? []).map((b: {
-      volid: string; format: string; size: number; ctime: number; vmid?: number;
-      notes?: string; protected?: 0 | 1
-    }) => ({
-      volid:     b.volid,
-      format:    b.format,
-      size:      b.size,
-      ctime:     b.ctime,
-      vmid:      b.vmid,
-      notes:     b.notes,
-      protected: b.protected === 1,
+export async function getGuestRrd(type: 'lxc' | 'qemu', vmid: number): Promise<GuestRrdPoint[]> {
+  if (!hasCredentials()) return []
+  const res = await http.get(`/nodes/${PROXMOX_NODE}/${type}/${vmid}/rrddata`, { params: { timeframe: 'hour', cf: 'AVERAGE' } })
+  return (res.data?.data ?? [])
+    .filter((p: Record<string, unknown>) => p.cpu !== undefined)
+    .map((p: Record<string, number>) => ({
+      ts: p.time, cpu: p.cpu ?? 0, mem: p.mem ?? 0,
+      netin: p.netin ?? 0, netout: p.netout ?? 0, diskread: p.diskread ?? 0, diskwrite: p.diskwrite ?? 0,
     }))
-  } catch {
-    return []
-  }
 }
 
-// --- Host details -----------------------------------------------------------
-// /nodes/{node}/status gives the CPU model, sockets/cores/threads, total RAM,
-// kernel/pve versions, uptime, loadavg, rootfs. DIMM modules and the LVM tree of sda
-// need dmidecode/lsblk — that needs SSH, not implemented in this iteration.
+// ── Storage layout: ZFS pools (with the vdev tree), LVM volume groups, the physical disk list ──
+export interface PveZfsPool { name: string; size: number; alloc: number; free: number; frag: number; dedup: number; health: string }
+export interface PveZfsNode { name: string; state?: string; leaf?: number; read?: number; write?: number; cksum?: number; msg?: string; children?: PveZfsNode[] }
+export interface PveZfsDetail { name: string; state: string; scan?: string; errors?: string; status?: string; action?: string; children: PveZfsNode[] }
+export interface PveDisk { devpath: string; model: string; serial: string; wwn: string; by_id_link: string; size: number; type: string; used: string; rpm: number | string }
+export interface PveLvm { name: string; size: number; free: number; pvs: string[] }
 
-// --- CT create --------------------------------------------------------------
-// LXC template listing + LXC create. Uses powerClient (the CMDPower role
-// extended with Datastore.AllocateSpace + Datastore.Audit + ACL on /storage).
-
-export interface CtTemplate {
-  volid: string   // "Data:vztmpl/debian-13-standard_13.1-2_amd64.tar.zst"
-  size:  number   // bytes
-  ctime: number   // unix seconds
+export async function listZfsPools(): Promise<PveZfsPool[]> {
+  if (!hasCredentials()) return []
+  return (await http.get(`/nodes/${PROXMOX_NODE}/disks/zfs`)).data?.data ?? []
+}
+export async function getZfsPool(name: string): Promise<PveZfsDetail | null> {
+  if (!hasCredentials()) return null
+  return (await http.get(`/nodes/${PROXMOX_NODE}/disks/zfs/${encodeURIComponent(name)}`)).data?.data ?? null
+}
+export async function listPhysicalDisks(): Promise<PveDisk[]> {
+  if (!hasCredentials()) return []
+  return (await http.get(`/nodes/${PROXMOX_NODE}/disks/list`)).data?.data ?? []
+}
+export async function listLvm(): Promise<PveLvm[]> {
+  if (!hasCredentials()) return []
+  const vgs = ((await http.get(`/nodes/${PROXMOX_NODE}/disks/lvm`)).data?.data?.children ?? []) as { name: string; size: number; free: number; children?: { name: string }[] }[]
+  return vgs.map((v) => ({ name: v.name, size: v.size, free: v.free, pvs: (v.children ?? []).map((c) => c.name) }))
 }
 
-export async function listCtTemplates(node: string, storage: string): Promise<CtTemplate[]> {
-  try {
-    const res = await powerClient.get(`/nodes/${node}/storage/${storage}/content`, {
-      params: { content: 'vztmpl' },
-    })
-    return (res.data?.data ?? []).map((t: { volid: string; size: number; ctime: number }) => ({
-      volid: t.volid,
-      size:  t.size,
-      ctime: t.ctime,
-    }))
-  } catch {
-    return []
-  }
+// Storage definitions (datacenter level): where a storage lives — zfspool → pool, dir → path, lvm/lvmthin → vgname.
+export interface PveStorageConfig { storage: string; type: string; path?: string; pool?: string; vgname?: string; thinpool?: string }
+export async function listStorageConfig(): Promise<PveStorageConfig[]> {
+  if (!hasCredentials()) return []
+  return (await http.get('/storage')).data?.data ?? []
 }
 
-export interface CtCreateOpts {
-  vmid:         number
-  hostname:     string
-  ostemplate:   string            // "Data:vztmpl/debian-13-standard_...tar.zst"
-  storage:      string            // rootfs storage, e.g. "Data"
-  cores:        number
-  memoryMb:     number
-  swapMb?:      number
-  diskGb:       number
-  vlan:         number
-  ipCidr?:      string            // e.g. "10.0.0.50/24" — empty means DHCP
-  gateway?:     string            // e.g. "10.0.0.1" — empty means not set
-  bridge?:      string            // default "vmbr0"
-  password?:    string            // root password (min 5 chars for PVE)
-  sshPublicKey?: string
-  unprivileged?: boolean          // default true (safer)
-  onboot?:      boolean           // default false
-  start?:       boolean           // default false — the user starts it after creation
+// Backups (vzdump) on every active storage of the node that holds them — the storage name is not fixed in code.
+export interface BackupContent { volid: string; vmid?: number; format?: string; size: number; ctime: number; protected?: number }
+export async function listBackupContent(): Promise<BackupContent[]> {
+  if (!hasCredentials()) return []
+  const storages = ((await http.get(`/nodes/${PROXMOX_NODE}/storage`, { params: { content: 'backup', enabled: 1 } })).data?.data ?? []) as { storage: string; active?: number }[]
+  const lists = await Promise.all(storages.filter((st) => st.active !== 0).map(async (st) =>
+    ((await http.get(`/nodes/${PROXMOX_NODE}/storage/${encodeURIComponent(st.storage)}/content`, { params: { content: 'backup' } })).data?.data ?? []) as BackupContent[]))
+  return lists.flat()
 }
-
-export async function createLxc(node: string, o: CtCreateOpts): Promise<
-  { ok: true; upid: string } | { ok: false; error: string }
-> {
-  const params: Record<string, string | number> = {
-    vmid:         o.vmid,
-    hostname:     o.hostname,
-    ostemplate:   o.ostemplate,
-    storage:      o.storage,
-    cores:        o.cores,
-    memory:       o.memoryMb,
-    swap:         o.swapMb ?? 0,
-    // rootfs format: "<storage>:<size_gb>" (only for new disks on dir/zfs)
-    rootfs:       `${o.storage}:${o.diskGb}`,
-    unprivileged: o.unprivileged === false ? 0 : 1,
-    onboot:       o.onboot  ? 1 : 0,
-    start:        o.start   ? 1 : 0,
-  }
-  // Network: name=eth0,bridge=vmbr0,tag=<VLAN>,firewall=1,ip=<dhcp|CIDR>[,gw=<gw>]
-  const netParts = [
-    'name=eth0',
-    `bridge=${o.bridge ?? 'vmbr0'}`,
-    `tag=${o.vlan}`,
-    'firewall=1',
-    `ip=${o.ipCidr ?? 'dhcp'}`,
-  ]
-  if (o.gateway) netParts.push(`gw=${o.gateway}`)
-  params.net0 = netParts.join(',')
-
-  if (o.password)     params.password = o.password
-  if (o.sshPublicKey) params['ssh-public-keys'] = o.sshPublicKey
-
-  try {
-    const res = await powerClient.post(`/nodes/${node}/lxc`, null, { params })
-    return { ok: true, upid: res.data?.data ?? '' }
-  } catch (e: unknown) {
-    const err = e as { response?: { status?: number; data?: { errors?: unknown; message?: string } }; message?: string }
-    const detail =
-      err?.response?.data?.errors ??
-      err?.response?.data?.message ??
-      err?.message ??
-      'Unknown error'
-    return { ok: false, error: typeof detail === 'string' ? detail : JSON.stringify(detail) }
-  }
-}
-
-export async function getNextVmid(): Promise<number | null> {
-  try {
-    const res = await proxmoxClient.get('/cluster/nextid')
-    return parseInt(res.data?.data ?? '0', 10) || null
-  } catch {
-    return null
-  }
-}
-

@@ -17,6 +17,7 @@ declare module 'next-auth' {
   interface User {
     role?: Role
     locale?: Locale
+    pw?: string
   }
 }
 
@@ -25,5 +26,9 @@ declare module 'next-auth/jwt' {
     userId?: string
     role?: Role
     locale?: Locale
+    /** stamp of the password hash at sign-in: a new password ends older sessions */
+    pw?: string
+    /** set when the account is gone or its password changed — the session is empty */
+    revoked?: boolean
   }
 }

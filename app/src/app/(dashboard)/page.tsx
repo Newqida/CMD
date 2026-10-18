@@ -1,4 +1,5 @@
-import { getAllVMs } from '@/lib/proxmox'
+import { get } from '@/lib/collect/store'
+import type { ProxmoxGuest } from '@/lib/proxmox'
 import DashSection from '@/components/dashboard/DashSection'
 import CustomTiles from '@/components/dashboard/CustomTiles'
 import DiskTempChart from '@/components/dashboard/DiskTempChart'
@@ -23,8 +24,9 @@ import { getTranslations } from 'next-intl/server'
 export const dynamic = 'force-dynamic'
 
 export default async function Dashboard() {
-  const node = process.env.PROXMOX_NODE ?? ''
-  const vms = await getAllVMs(node)
+  // guest counts from the normal.guests collector (no own Proxmox call per page view)
+  const g = get<ProxmoxGuest[]>('normal.guests')?.data
+  const vms = Array.isArray(g) ? g : []
 
   const t = await getTranslations('dashboard.sections')
   const tUi = await getTranslations('ui')

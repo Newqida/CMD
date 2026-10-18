@@ -1,0 +1,8 @@
+{
+  "id": "smart",
+  "check": "smartctl_device",
+  "install": "smartctl_exporter",
+  "hint": "smartctl_exporter on the server",
+  "env": [],
+  "needsPrometheus": true
+}

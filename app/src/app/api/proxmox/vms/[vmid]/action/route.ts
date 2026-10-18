@@ -1,31 +1,26 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions, requireRole } from '@/lib/auth'
-import { getAllVMs, vmPowerAction, type PowerAction } from '@/lib/proxmox'
-import { revalidateTag } from 'next/cache'
+import { listGuests } from '@/lib/proxmox'
+import { vmPowerAction, type PowerAction } from '@/lib/proxmoxPower'
 import { logger } from '@/lib/logger'
+import { loadInventory } from '@/lib/inventory'
 
 export const dynamic = 'force-dynamic'
 
 const ALLOWED_ACTIONS: PowerAction[] = ['start', 'shutdown', 'reboot']
-// Power actions are blocked for power.blockedVmids: the gateway (network/DNS for everything) and CMD itself —
-// a self-shutdown would kill this request before the answer and Docker could not stop cleanly.
-const BLOCKED_VMIDS = [100, 140]
+// Power actions are blocked for power.blockedVmids (inventory/site): typically the gateway (network/DNS for
+// everything) and CMD itself — a self-shutdown would kill this request before the answer.
 
-export async function POST(
-  req: Request,
-  { params }: { params: { vmid: string } },
-) {
+export async function POST(req: Request, props: { params: Promise<{ vmid: string }> }) {
+  const params = await props.params
   { const { error } = await requireRole('admin'); if (error) return error }
   const vmid = parseInt(params.vmid, 10)
   if (isNaN(vmid)) {
     return NextResponse.json({ error: 'Invalid vmid' }, { status: 400 })
   }
-  if (BLOCKED_VMIDS.includes(vmid)) {
-    const reason = vmid === 100
-      ? 'SPOF gateway — power control disabled via UI'
-      : 'CMD host — self-power actions disabled to avoid mid-request kill'
-    return NextResponse.json({ error: `VMID ${vmid}: ${reason}` }, { status: 403 })
+  if (loadInventory().power.blockedVmids.includes(vmid)) {
+    return NextResponse.json({ error: `VMID ${vmid}: power actions are blocked for this machine (power.blockedVmids)` }, { status: 403 })
   }
 
   const body = await req.json().catch(() => null)
@@ -38,7 +33,7 @@ export async function POST(
   }
 
   const node = process.env.PROXMOX_NODE ?? ''
-  const vms = await getAllVMs(node)
+  const vms = await listGuests()   // fresh from Proxmox: the status decides what is allowed
   const vm = vms.find(v => v.vmid === vmid)
   if (!vm) {
     return NextResponse.json({ error: `VMID ${vmid} not found` }, { status: 404 })
@@ -59,6 +54,5 @@ export async function POST(
     return NextResponse.json({ error: result.error }, { status: 500 })
   }
   logger.info({ audit: 'vm-power', user, vmid, action, type: vm.type, upid: result.upid }, 'power action triggered')
-  revalidateTag('proxmox')
   return NextResponse.json({ ok: true, upid: result.upid })
 }

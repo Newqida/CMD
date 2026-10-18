@@ -1,10 +1,10 @@
 // Normal-tier collectors (15 s): Proxmox API + Prometheus.
 import axios from 'axios';
-import { listGuests, listStorages, listTasks, getGuestRrd, type GuestRrdPoint, hasCredentials as hasProxmox, type ProxmoxGuest, type ProxmoxStorage, type ProxmoxTask } from '../clients/proxmox';
+import { listGuests, listStorages, listTasks, getGuestRrd, type GuestRrdPoint, hasCredentials as hasProxmox, type ProxmoxGuest, type ProxmoxStorage, type ProxmoxTask } from '@/lib/proxmox';
 import { query, queryRange } from '../prom';
 import { loadInventory, hostInstance, prometheusAuth, setNodeInstances } from '@/lib/inventory';
 import { serverTargets } from '@/lib/servers';
-import { getNodeStatus, hasCredentials as hasProxmoxAlt } from '../clients/proxmox';
+import { getNodeStatus, listBackupContent, hasCredentials as hasProxmoxAlt } from '@/lib/proxmox';
 import {
   getActiveAlerts,
   getRules,
@@ -12,9 +12,8 @@ import {
   type AmAlert,
   type PromRuleGroup,
   type AmSilence,
-} from '../clients/alertmanager';
+} from '@/lib/alertmanager';
 
-const ALERTMANAGER_URL = process.env.ALERTMANAGER_URL ?? loadInventory().alertmanager.url;
 
 export async function collectGuests(): Promise<ProxmoxGuest[]> {
   if (!hasProxmox()) return [];
@@ -46,115 +45,10 @@ export async function collectStorages(): Promise<ProxmoxStorage[]> {
   return await listStorages();
 }
 
-// ── IPMI: Prometheus ipmi_exporter on the host (local BMC /dev/ipmi0, job="ipmi").
-// In-band access works even when the BMC network port is unplugged.
-// The shape is what TemperatureCard / FansCard / PowerCard expect.
-// Fan control (/api/hardware/fan-speed) is still direct IPMI — that is a write.
-export interface TemperatureReading { name: string; celsius: number; status: string }
-export interface FanReading { name: string; rpm: number; status: string }
-export interface PowerReading {
-  watts: number;
-  psu: { name: string; amps: number; volts: number }[];
-  status: string;
-}
-
-// ipmi_*_state: 0 nominal, 1 warning, 2 critical → a string status as in ipmitool sdr.
-function sensorStatus(state: string | undefined): string {
-  return state === undefined || state === '0' ? 'ok' : state === '1' ? 'nc' : 'cr';
-}
-
-async function ipmiSensors(sel: string, valueMetric: string, stateMetric: string) {
-  const [vals, states] = await Promise.all([
-    query(`${valueMetric}{${sel}}`),
-    query(`${stateMetric}{${sel}}`),
-  ]);
-  const st = new Map(states.map((r) => [r.metric.id, r.value[1]]));
-  return vals
-    .map((r) => ({ name: r.metric.name ?? '?', id: r.metric.id ?? '', v: Number(r.value[1]), status: sensorStatus(st.get(r.metric.id)) }))
-    .filter((r) => Number.isFinite(r.v))
-    .sort((x, y) => Number(x.id) - Number(y.id));
-}
-
-export interface ThermalSnapshot {
-  temperatures: TemperatureReading[];
-  fans: FanReading[];
-  error: string | null;
-}
-
-// Every server of the site separately (lib/servers.ts) — the Dashboard switches between them.
-export interface PerServer<T> { servers: Record<string, T> }
-
-export async function collectThermal(): Promise<PerServer<ThermalSnapshot>> {
-  const servers: Record<string, ThermalSnapshot> = {};
-  await Promise.all(serverTargets().map(async (srv) => {
-    if (!srv.ipmi) { servers[srv.device] = { temperatures: [], fans: [], error: 'no ipmi_exporter rows of its own (set rack[].metrics.ipmiInstance)' }; return; }
-    try {
-      const [temps, fans] = await Promise.all([
-        ipmiSensors(srv.ipmi, 'ipmi_temperature_celsius', 'ipmi_temperature_state'),
-        ipmiSensors(srv.ipmi, 'ipmi_fan_speed_rpm', 'ipmi_fan_speed_state'),
-      ]);
-      servers[srv.device] = {
-        temperatures: temps.map((t) => ({ name: t.name, celsius: t.v, status: t.status })),
-        fans: fans.map((f) => ({ name: f.name, rpm: f.v, status: f.status })),
-        error: temps.length === 0 && fans.length === 0 ? `ipmi_exporter: no data in Prometheus (${srv.ipmi})` : null,
-      };
-    } catch (e) {
-      servers[srv.device] = { temperatures: [], fans: [], error: e instanceof Error ? e.message : String(e) };
-    }
-  }));
-  return { servers };
-}
-
-async function readPower(sel: string): Promise<PowerReading> {
-  const [w, amps, volts] = await Promise.all([
-    query(`ipmi_power_watts{${sel},name="System Level"}`),
-    ipmiSensors(sel, 'ipmi_current_amperes', 'ipmi_current_state'),
-    ipmiSensors(sel, 'ipmi_voltage_volts', 'ipmi_voltage_state'),
-  ]);
-  const watts = Number(w[0]?.value[1]);
-  if (!Number.isFinite(watts)) throw new Error('ipmi_exporter: no ipmi_power_watts (System Level)');
-  // Server BMC: current sensors and voltage sensors in order PSU 1 / PSU 2.
-  const psu = amps.map((a, i) => ({ name: `PSU${i + 1}`, amps: a.v, volts: volts[i]?.v ?? 0 }));
-  return { watts, psu, status: 'ok' };
-}
-
-// Draw in watts + what is needed to estimate the cost on the page: the electricity price from the site description
-// (site.json → electricity; empty — only kWh are shown) and the PSU rating from the server template (colour thresholds).
-export interface PowerSnapshot extends PowerReading {
-  price: number | null;
-  currency: string;
-  psuWatts: number;
-  psuCount: number;
-  error: string | null;
-}
-
-export async function collectPower(): Promise<PerServer<PowerSnapshot>> {
-  const el = loadInventory().electricity;
-  const price = el?.price && el.price > 0 ? el.price : null;
-  const currency = el?.currency ?? '';
-  const servers: Record<string, PowerSnapshot> = {};
-  await Promise.all(serverTargets().map(async (srv) => {
-    const base = { price, currency, psuWatts: srv.psuWatts, psuCount: srv.psuCount };
-    try {
-      if (!srv.ipmi) throw new Error('no ipmi_exporter rows of its own (set rack[].metrics.ipmiInstance)');
-      servers[srv.device] = { ...(await readPower(srv.ipmi)), ...base, error: null };
-    } catch (err) {
-      servers[srv.device] = { watts: 0, psu: [], status: 'error', ...base, error: err instanceof Error ? err.message : String(err) };
-    }
-  }));
-  return { servers };
-}
 
 // The server list for the page (no secrets): the selector in the "Server" section and its options.
 export async function collectServers() {
   return serverTargets().map(({ device, title, isHost, fanControl }) => ({ device, title, isHost, fanControl }));
-}
-
-export interface AlertSummary {
-  fingerprint: string;
-  labels: Record<string, string>;
-  state: string;
-  startsAt: string;
 }
 
 // Live I/O of every ZFS pool of the host (node_exporter zpool kstats): bytes and operations per second.
@@ -274,42 +168,18 @@ export interface UnifiedBackup {
 
 const PG_BACKUP_DIR = process.env.PG_BACKUP_DIR ?? '/backups';
 
-interface ProxmoxContent {
-  volid: string;
-  vmid?: number;
-  format?: string;
-  size: number;
-  ctime: number;
-  protected?: number;
-}
 
 async function listVzdumps(): Promise<UnifiedBackup[]> {
-  if (!hasProxmox()) return [];
-  try {
-    const axios = (await import('axios')).default;
-    const https = await import('node:https');
-    const res = await axios.get(
-      `https://${process.env.PROXMOX_HOST ?? '<ip>'}:${process.env.PROXMOX_PORT ?? 8006}/api2/json/nodes/${process.env.PROXMOX_NODE ?? 'pve'}/storage/Backups/content?content=backup`,
-      {
-        timeout: 8000,
-        httpsAgent: new https.Agent({ rejectUnauthorized: false }),
-        headers: { Authorization: `PVEAPIToken=${process.env.PROXMOX_TOKEN_ID}=${process.env.PROXMOX_TOKEN_SECRET}` },
-      },
-    );
-    const items = (res.data?.data ?? []) as ProxmoxContent[];
-    return items.map((v) => ({
-      kind: 'vzdump' as const,
-      name: v.volid.split('/').pop() ?? v.volid,
-      volid: v.volid,
-      vmid: v.vmid,
-      format: v.format,
-      size: v.size,
-      ctime: v.ctime,
-      protected: v.protected === 1,
-    }));
-  } catch {
-    return [];
-  }
+  return (await listBackupContent()).map((v) => ({
+    kind: 'vzdump' as const,
+    name: v.volid.split('/').pop() ?? v.volid,
+    volid: v.volid,
+    vmid: v.vmid,
+    format: v.format,
+    size: v.size,
+    ctime: v.ctime,
+    protected: v.protected === 1,
+  }));
 }
 
 async function listPgDumps(): Promise<UnifiedBackup[]> {
@@ -329,8 +199,9 @@ async function listPgDumps(): Promise<UnifiedBackup[]> {
       });
     }
     return out;
-  } catch {
-    return [];
+  } catch (e) {
+    if ((e as NodeJS.ErrnoException).code === 'ENOENT') return [];   // folder not mounted — no database dumps here
+    throw e;
   }
 }
 
@@ -342,11 +213,7 @@ export async function collectBackups(): Promise<UnifiedBackup[]> {
 // Host status (Proxmox node status API) — for NodeCard.
 export async function collectHostStatus(): Promise<Awaited<ReturnType<typeof getNodeStatus>> | null> {
   if (!hasProxmoxAlt()) return null;
-  try {
-    return await getNodeStatus();
-  } catch {
-    return null;
-  }
+  return getNodeStatus();
 }
 
 // Host uplink rx/tx: 1h range + instant for the NodeCard sparkline.
@@ -381,16 +248,6 @@ export async function collectNetIo(): Promise<NetIoSnapshot> {
   };
 }
 
-export async function collectAlerts(): Promise<AlertSummary[]> {
-  const res = await axios.get(`${ALERTMANAGER_URL}/api/v2/alerts`, { timeout: 5000 });
-  return (res.data ?? []).map((a: Record<string, unknown>) => ({
-    fingerprint: String(a.fingerprint ?? ''),
-    labels: (a.labels ?? {}) as Record<string, string>,
-    state: String((a.status as Record<string, unknown>)?.state ?? 'unknown'),
-    startsAt: String(a.startsAt ?? ''),
-  }));
-}
-
 // KPI tiles of the Dashboard: CPU and RAM of the Proxmox host (its node_exporter) + 24 h history for the sparklines.
 // Only the host instance: an average over all node_exporters mixes in containers, and a sum counts RAM twice.
 export interface KpiHistoryPoint { ts: number; cpu: number; mem: number }
@@ -405,13 +262,13 @@ export const KPI_CPU = (win = '5m') => `100 - avg(rate(node_cpu_seconds_total{mo
 export const KPI_MEM_USED = () => `node_memory_MemTotal_bytes{instance="${hostInstance()}"} - node_memory_MemAvailable_bytes{instance="${hostInstance()}"}`;
 const KPI_MEM_TOTAL = () => `node_memory_MemTotal_bytes{instance="${hostInstance()}"}`;
 
-async function scalarSafe(promql: string): Promise<number> {
-  try {
-    const rows = await query(promql);
-    return Number(rows[0]?.value[1]) || 0;
-  } catch {
-    return 0;
-  }
+// A KPI value must exist: an empty result (no node_exporter for the host) or a failed query fails the
+// collector instead of showing CPU 0 % / memory 0.
+async function scalarRequired(promql: string): Promise<number> {
+  const rows = await query(promql);
+  const v = Number(rows[0]?.value[1]);
+  if (!Number.isFinite(v)) throw new Error(`no data: ${promql.slice(0, 80)}`);
+  return v;
 }
 
 export async function collectKpi(): Promise<KpiData> {
@@ -419,9 +276,9 @@ export async function collectKpi(): Promise<KpiData> {
   const start = end - 24 * 60 * 60;
   const step = 15 * 60;
   const [cpu, memUsed, memTotal, cpuRange, memRange] = await Promise.all([
-    scalarSafe(KPI_CPU()),
-    scalarSafe(KPI_MEM_USED()),
-    scalarSafe(KPI_MEM_TOTAL()),
+    scalarRequired(KPI_CPU()),
+    scalarRequired(KPI_MEM_USED()),
+    scalarRequired(KPI_MEM_TOTAL()),
     queryRange(KPI_CPU(), start, end, step),
     queryRange(KPI_MEM_USED(), start, end, step),
   ]);

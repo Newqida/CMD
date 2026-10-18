@@ -177,7 +177,7 @@ export default function UsersSection() {
                     <td className="py-2 text-text-muted text-xs">
                       {u.lastLoginAt
                         ? new Date(u.lastLoginAt).toLocaleString()
-                        : 'never'}
+                        : tu('msg.never')}
                     </td>
                     <td className="py-2 text-right">
                       <button
@@ -198,7 +198,7 @@ export default function UsersSection() {
             <p className="text-text-primary text-body mb-2">{tu('set.uInvite')}</p>
             <form onSubmit={createInvite} className="flex gap-2 items-end flex-wrap">
               <div className="flex-1 min-w-[200px]">
-                <label className="text-text-muted text-xs">Email</label>
+                <label className="text-text-muted text-xs">{tu('msg.email')}</label>
                 <input
                   type="email"
                   required
@@ -254,7 +254,7 @@ export default function UsersSection() {
               <table className="w-full text-xs">
                 <thead className="text-text-muted text-xs">
                   <tr>
-                    <th className="text-left py-1">Email</th>
+                    <th className="text-left py-1">{tu('msg.email')}</th>
                     <th className="text-left py-1">{tu('role')}</th>
                     <th className="text-left py-1">{tu('set.uExpires')}</th>
                     <th className="py-1"></th>

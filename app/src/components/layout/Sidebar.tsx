@@ -4,7 +4,6 @@ import { useInventory } from '@/hooks/useInventory'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
-import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { NAVIGATION, isNavActive } from '@/lib/navigation'
 import {
@@ -14,6 +13,7 @@ import {
   Check,
   AlertTriangle,
 } from 'lucide-react'
+import { useBackupRun } from '@/lib/useBackupRun'
 
 // Localisation keys — match messages/*.json → nav.*
 
@@ -22,20 +22,7 @@ import {
 // but in one click. The status (idle/running/ok/err) is shown right in the button.
 function BackupPill() {
   const t = useTranslations('backup')
-  const [state, setState] = useState<'idle' | 'running' | 'ok' | 'err'>('idle')
-
-  const run = async () => {
-    if (state === 'running') return
-    setState('running')
-    try {
-      const res = await fetch('/api/backup/run', { method: 'POST' })
-      setState(res.ok ? 'ok' : 'err')
-      setTimeout(() => setState('idle'), 4000)
-    } catch {
-      setState('err')
-      setTimeout(() => setState('idle'), 4000)
-    }
-  }
+  const { state, run } = useBackupRun()
 
   const label = state === 'running' ? t('running')
               : state === 'ok'      ? t('done')

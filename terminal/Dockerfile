@@ -1,16 +1,19 @@
-FROM node:20-alpine
+FROM node:24-trixie-slim
 
 WORKDIR /app
 
 # Install prod dependencies only (no devDependencies)
-COPY package.json ./
-RUN npm install --omit=dev --no-audit --no-fund
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund
 
 COPY server.js ./
 
-# Should ideally run as non-root, but the ssh key is mounted as 600 root:root — either
-# chown it or stay root. For now it stays root (the image is small,
-# fewer surprises with mounted keys).
+# Runs as uid 1001 — the owner of the mounted terminal-keys folder (install.sh chowns it).
+# Access to the docker socket for the log stream comes from group_add: DOCKER_GID in compose.
+RUN groupadd --system --gid 1001 term && \
+    useradd --system --uid 1001 --gid term --no-create-home term
+USER term
+
 EXPOSE 3001
 
 CMD ["node", "server.js"]

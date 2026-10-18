@@ -2,10 +2,12 @@
 
 import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
 
 type InviteInfo = { email: string; role: string; expiresAt: string }
 
 export default function InviteAcceptPage() {
+  const t = useTranslations('invite')
   const { token } = useParams() as { token: string }
   const router = useRouter()
   const [info, setInfo] = useState<InviteInfo | null>(null)
@@ -23,7 +25,7 @@ export default function InviteAcceptPage() {
       const r = await fetch(`/api/invite/${token}`)
       if (!r.ok) {
         const j = await r.json().catch(() => ({}))
-        setLoadError(j.error ?? 'Invite invalid')
+        setLoadError(j.error ?? t('invalid'))
         return
       }
       setInfo(await r.json())
@@ -34,11 +36,11 @@ export default function InviteAcceptPage() {
     e.preventDefault()
     setError(null)
     if (password !== password2) {
-      setError('Passwords do not match')
+      setError(t('mismatch'))
       return
     }
     if (password.length < 8) {
-      setError('Password must be at least 8 characters')
+      setError(t('short'))
       return
     }
     setSubmitting(true)
@@ -64,11 +66,9 @@ export default function InviteAcceptPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background p-6">
         <div className="bg-surface border border-border rounded p-6 max-w-md w-full">
-          <h1 className="text-lg text-text-primary mb-2">Invite invalid</h1>
+          <h1 className="text-lg text-text-primary mb-2">{t('invalid')}</h1>
           <p className="text-text-muted text-xs">{loadError}</p>
-          <p className="text-text-muted text-xs mt-4">
-            The link may have expired (7 days) or has already been used. Ask an admin for a new one.
-          </p>
+          <p className="text-text-muted text-xs mt-4">{t('expired')}</p>
         </div>
       </div>
     )
@@ -77,7 +77,7 @@ export default function InviteAcceptPage() {
   if (!info) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
-        <p className="text-text-muted text-xs">Loading invite…</p>
+        <p className="text-text-muted text-xs">{t('loading')}</p>
       </div>
     )
   }
@@ -89,15 +89,12 @@ export default function InviteAcceptPage() {
         className="bg-surface border border-border rounded p-6 max-w-md w-full space-y-4"
       >
         <div>
-          <h1 className="text-lg text-text-primary">Accept invite</h1>
-          <p className="text-text-muted text-xs mt-1">
-            You are joining as <span className="text-accent">{info.role}</span> with email{' '}
-            <span className="text-text-primary">{info.email}</span>.
-          </p>
+          <h1 className="text-lg text-text-primary">{t('title')}</h1>
+          <p className="text-text-muted text-xs mt-1">{t('joining', { role: info.role, email: info.email })}</p>
         </div>
 
         <div>
-          <label className="text-text-muted text-xs">Username</label>
+          <label className="text-text-muted text-xs">{t('username')}</label>
           <input
             type="text"
             required
@@ -105,26 +102,24 @@ export default function InviteAcceptPage() {
             value={username}
             onChange={(e) => setUsername(e.target.value.toLowerCase())}
             className="w-full bg-background border border-border rounded px-3 py-2 text-body mt-1"
-            placeholder="e.g. john_doe"
+            placeholder={t('usernamePh')}
           />
-          <p className="text-text-muted text-xs mt-1">
-            3-32 chars, lowercase, digits, _ or -, must start with letter
-          </p>
+          <p className="text-text-muted text-xs mt-1">{t('usernameHint')}</p>
         </div>
 
         <div>
-          <label className="text-text-muted text-xs">Display name</label>
+          <label className="text-text-muted text-xs">{t('displayName')}</label>
           <input
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="w-full bg-background border border-border rounded px-3 py-2 text-body mt-1"
-            placeholder="Optional"
+            placeholder={t('optional')}
           />
         </div>
 
         <div>
-          <label className="text-text-muted text-xs">Password</label>
+          <label className="text-text-muted text-xs">{t('password')}</label>
           <input
             type="password"
             required
@@ -136,9 +131,7 @@ export default function InviteAcceptPage() {
         </div>
 
         <div>
-          <label className="text-text-muted text-xs">
-            Confirm password
-          </label>
+          <label className="text-text-muted text-xs">{t('confirm')}</label>
           <input
             type="password"
             required
@@ -156,7 +149,7 @@ export default function InviteAcceptPage() {
           disabled={submitting}
           className="w-full bg-accent text-background py-2 rounded text-body hover:opacity-90 disabled:opacity-50"
         >
-          {submitting ? 'Creating account…' : 'Create account'}
+          {submitting ? t('creating') : t('create')}
         </button>
       </form>
     </div>

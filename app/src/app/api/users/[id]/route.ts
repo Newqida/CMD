@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
-import { requireRole, hashPassword, verifyPassword } from '@/lib/auth'
+import { requireRole, hashPassword, verifyPassword, forgetAccount } from '@/lib/auth'
+import { cleanDisplayName } from '@/lib/displayName'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 
@@ -11,8 +12,9 @@ const LOCALES = ['en', 'ru', 'pl'] as const
 
 // PATCH /api/users/[id]
 // An admin may change: role, name, email, locale, password
-// Self may change: name, email, locale, password (not role)
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
+// Self may change: name, email, locale, password with the current one (not role)
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -23,7 +25,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   const body = await req.json().catch(() => ({}))
   const update: Record<string, unknown> = {}
 
-  if (typeof body.name === 'string') update.name = body.name
+  if (body.name !== undefined) {
+    const name = cleanDisplayName(body.name)
+    if (!name) return NextResponse.json({ error: 'Name: 1-64 characters' }, { status: 400 })
+    update.name = name
+  }
   if (typeof body.email === 'string') update.email = body.email || null
   if (typeof body.locale === 'string' && LOCALES.includes(body.locale)) update.locale = body.locale
 
@@ -47,8 +53,9 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
 
   // Password change
   if (typeof body.newPassword === 'string' && body.newPassword.length >= 8) {
-    // Self must confirm the current password. An admin does not need to.
-    if (isSelf && !isAdmin) {
+    // Changing one's own password needs the current one — admins too: a stolen session alone must not be
+    // enough to take the account over. An admin resetting someone else's password does not need theirs.
+    if (isSelf) {
       if (typeof body.currentPassword !== 'string') {
         return NextResponse.json({ error: 'Current password required' }, { status: 400 })
       }
@@ -69,12 +76,14 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     data: update,
     select: { id: true, username: true, email: true, name: true, role: true, locale: true },
   })
+  forgetAccount(params.id)   // a new role or password applies to open sessions right away
 
   return NextResponse.json({ user: updated })
 }
 
 // DELETE /api/users/[id] — admin, not the last admin
-export async function DELETE(req: NextRequest, { params }: { params: { id: string } }) {
+export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const { session, error } = await requireRole('admin')
   if (error) return error
 
@@ -93,5 +102,6 @@ export async function DELETE(req: NextRequest, { params }: { params: { id: strin
   }
 
   await prisma.user.delete({ where: { id: params.id } })
+  forgetAccount(params.id)
   return NextResponse.json({ ok: true })
 }

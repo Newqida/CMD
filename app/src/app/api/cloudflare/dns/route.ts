@@ -9,11 +9,10 @@ import { logger } from '@/lib/logger'
 //
 // DELETE of a single record — in the separate route [id]/route.ts.
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 
 async function requireAdmin(): Promise<boolean> {
   const session = await getServerSession(authOptions)
-  return session?.user?.name === ADMIN_USERNAME
+  return session?.user?.role === 'admin'
 }
 
 export async function GET() {

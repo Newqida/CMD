@@ -62,7 +62,7 @@ export default function PowerCard() {
               <span className={`text-sm font-mono font-normal ${tone(p.watts, sc, 'text')}`}>{p.watts} W</span>
             </div>
             <div className="w-full bg-background rounded-full h-1.5">
-              <div className={`${tone(p.watts, sc, 'bg')} h-1.5 rounded-full transition-all duration-500`} style={{ width: `${Math.min((p.watts / sc.max) * 100, 100)}%` }} />
+              <div className={`${tone(p.watts, sc, 'bg')} h-1.5 rounded-full w-full origin-left transition-transform duration-300 `} style={{ transform: `scaleX(${Math.min(1, (Math.min((p.watts / sc.max) * 100, 100)) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }} />
             </div>
           </div>
 

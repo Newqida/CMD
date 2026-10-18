@@ -8,11 +8,10 @@ import { runFirewall } from '@/lib/firewall'
 //
 // Does not change state — read only.
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 
 async function requireAdmin(): Promise<boolean> {
   const s = await getServerSession(authOptions)
-  return s?.user?.name === ADMIN_USERNAME
+  return s?.user?.role === 'admin'
 }
 
 export const dynamic = 'force-dynamic'

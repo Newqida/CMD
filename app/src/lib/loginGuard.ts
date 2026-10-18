@@ -1,6 +1,9 @@
 // Brute-force protection: after MAX_FAILS failures from one address within WINDOW_MS
-// login from that address is blocked for LOCK_MS. Counters live in process memory — a restart resets them.
-// The address comes from the proxy headers: Cloudflare → the X-Forwarded-For chain → X-Real-IP.
+// login from that address is blocked for LOCK_MS. A login name is locked too, after USER_MAX_FAILS
+// failures from any addresses — so rotating addresses does not give unlimited tries.
+// Counters live in process memory — a restart resets them.
+// The address is X-Real-IP, which cc-nginx sets itself ($remote_addr after its real_ip rules).
+// Client-supplied CF-Connecting-IP / X-Forwarded-For are not trusted: anyone can send them.
 
 import { logger } from '@/lib/logger'
 
@@ -8,6 +11,7 @@ const MAX_FAILS = Number(process.env.LOGIN_MAX_FAILS ?? 5)
 const WINDOW_MS = 15 * 60_000
 const LOCK_MS = Number(process.env.LOGIN_LOCK_MINUTES ?? 15) * 60_000
 const FAIL_DELAY_MS = 1_000
+const USER_MAX_FAILS = MAX_FAILS * 3
 
 interface Entry { fails: number[]; lockedUntil: number }
 const G = globalThis as unknown as { __cmdLoginGuard?: Map<string, Entry> }
@@ -17,35 +21,46 @@ type Headers = Record<string, string | string[] | undefined> | undefined
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)?.trim()
 
 export function clientIp(headers: Headers): string {
-  if (!headers) return 'unknown'
-  return one(headers['cf-connecting-ip'])
-    || one(headers['x-forwarded-for'])?.split(',')[0].trim()
-    || one(headers['x-real-ip'])
-    || 'unknown'
+  return one(headers?.['x-real-ip']) || 'unknown'
 }
 
-/** how many more seconds login from the address is blocked; 0 — open */
-export function lockedFor(ip: string): number {
-  const e = store.get(ip)
+const ipKey = (ip: string) => `ip:${ip}`
+const userKey = (username: string) => `user:${username.toLowerCase().slice(0, 64)}`
+
+function leftSec(key: string): number {
+  const e = store.get(key)
   if (!e) return 0
   const left = e.lockedUntil - Date.now()
   return left > 0 ? Math.ceil(left / 1000) : 0
 }
 
-export async function loginFailed(ip: string, username: string): Promise<void> {
-  const now = Date.now()
-  const e = store.get(ip) ?? { fails: [], lockedUntil: 0 }
+/** how many more seconds login from the address or for the name is blocked; 0 — open */
+export function lockedFor(ip: string, username: string): number {
+  return Math.max(leftSec(ipKey(ip)), leftSec(userKey(username)))
+}
+
+function addFail(key: string, max: number, now: number): boolean {
+  const e = store.get(key) ?? { fails: [], lockedUntil: 0 }
   e.fails = e.fails.filter(t => now - t < WINDOW_MS)
   e.fails.push(now)
-  const locked = e.fails.length >= MAX_FAILS
+  const locked = e.fails.length >= max
   if (locked) { e.lockedUntil = now + LOCK_MS; e.fails = [] }
-  store.set(ip, e)
+  store.set(key, e)
+  return locked
+}
+
+export async function loginFailed(ip: string, username: string): Promise<void> {
+  const now = Date.now()
+  const ipLocked = addFail(ipKey(ip), MAX_FAILS, now)
+  const userLocked = addFail(userKey(username), USER_MAX_FAILS, now)
+  const locked = ipLocked || userLocked
   // drop old entries so the table does not grow because of scanners
   if (store.size > 5000) for (const [k, v] of Array.from(store.entries())) if (v.lockedUntil < now && !v.fails.some(t => now - t < WINDOW_MS)) store.delete(k)
-  logger.warn({ audit: 'login', ip, username: username.slice(0, 64), locked }, locked ? 'login locked after repeated failures' : 'login failed')
+  logger.warn({ audit: 'login', ip, username: username.slice(0, 64), locked, by: userLocked ? 'username' : ipLocked ? 'ip' : undefined }, locked ? 'login locked after repeated failures' : 'login failed')
   await new Promise(r => setTimeout(r, FAIL_DELAY_MS))
 }
 
-export function loginSucceeded(ip: string): void {
-  store.delete(ip)
+export function loginSucceeded(ip: string, username: string): void {
+  store.delete(ipKey(ip))
+  store.delete(userKey(username))
 }

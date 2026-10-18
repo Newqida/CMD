@@ -1,4 +1,4 @@
-// Ansible runner for CMD. Spawns ansible-playbook + parses the header comments.
+// Ansible playbooks of CMD: the list with their header comments. They run in cc-runner (lib/runner.ts).
 //
 // Folder (inside the container):
 //   /app/ansible/
@@ -10,12 +10,10 @@
 // path from the user — only a file name without .yml. Path traversal is impossible.
 
 import { readdir, readFile } from 'fs/promises'
-import { spawn, ChildProcess } from 'child_process'
 import path from 'path'
 
 const ANSIBLE_DIR    = process.env.ANSIBLE_DIR ?? '/app/ansible'
 const PLAYBOOKS_DIR  = path.join(ANSIBLE_DIR, 'playbooks')
-const INVENTORY_PATH = path.join(ANSIBLE_DIR, 'inventory.yml')
 
 const PLAYBOOK_NAME_RE = /^[a-z][a-z0-9-]*$/
 
@@ -50,38 +48,4 @@ export async function listPlaybooks(): Promise<Playbook[]> {
 
 export function isValidPlaybookName(name: string): boolean {
   return PLAYBOOK_NAME_RE.test(name) && name.length <= 64
-}
-
-export interface RunHandle {
-  proc:   ChildProcess
-  cancel: () => void
-}
-
-export function runPlaybook(name: string): RunHandle {
-  const file = path.join(PLAYBOOKS_DIR, `${name}.yml`)
-  const proc = spawn(
-    'ansible-playbook',
-    ['-i', INVENTORY_PATH, file],
-    {
-      cwd: ANSIBLE_DIR,
-      env: {
-        ...process.env,
-        // Make ansible-core behave predictably in a non-TTY container.
-        ANSIBLE_FORCE_COLOR: 'false',
-        ANSIBLE_STDOUT_CALLBACK: 'default',
-        PYTHONUNBUFFERED: '1',
-      },
-      stdio: ['ignore', 'pipe', 'pipe'],
-    },
-  )
-  return {
-    proc,
-    cancel: () => {
-      // SIGTERM the group — ansible-playbook forks SSH children, all of them must go.
-      if (proc.pid) {
-        try { process.kill(-proc.pid, 'SIGTERM') } catch { /* already dead */ }
-      }
-      try { proc.kill('SIGTERM') } catch { /* already dead */ }
-    },
-  }
 }

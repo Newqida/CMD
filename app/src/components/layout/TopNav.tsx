@@ -3,7 +3,6 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { signOut } from 'next-auth/react'
-import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { NAVIGATION, isNavActive } from '@/lib/navigation'
 import {
@@ -14,6 +13,7 @@ import {
   AlertTriangle,
 } from 'lucide-react'
 import AmbientPills from './AmbientPills'
+import { useBackupRun } from '@/lib/useBackupRun'
 
 // TopNav — a floating translucent top bar used by the top-menu presets.
 // Always in the DOM, shown through CSS (`.top-nav`). The sidebar
@@ -25,20 +25,7 @@ import AmbientPills from './AmbientPills'
 
 function BackupPill() {
   const t = useTranslations('backup')
-  const [state, setState] = useState<'idle' | 'running' | 'ok' | 'err'>('idle')
-
-  const run = async () => {
-    if (state === 'running') return
-    setState('running')
-    try {
-      const res = await fetch('/api/backup/run', { method: 'POST' })
-      setState(res.ok ? 'ok' : 'err')
-      setTimeout(() => setState('idle'), 4000)
-    } catch {
-      setState('err')
-      setTimeout(() => setState('idle'), 4000)
-    }
-  }
+  const { state, run } = useBackupRun()
 
   const Icon = state === 'running' ? Loader2
              : state === 'ok'      ? Check
@@ -46,7 +33,7 @@ function BackupPill() {
              : Database
 
   return (
-    <button
+    <button aria-label={t('postgres')}
       type="button"
       onClick={run}
       disabled={state === 'running'}
@@ -64,10 +51,10 @@ export default function TopNav() {
   const tCommon = useTranslations('common')
 
   return (
-    <nav className="top-nav sticky top-0 z-20 mx-4 mt-4 rounded-full backdrop-blur-lg bg-surface/40 border border-white/10 px-4 py-2 flex items-center gap-3 shadow-lg">
+    <nav className="top-nav sticky top-0 z-20 mx-4 mt-4 rounded-full backdrop-blur-lg bg-surface/40 border border-hover/10 px-4 py-2 flex items-center gap-3 shadow-lg">
       <Link
         href="/"
-        className="flex items-center gap-2 pr-2 border-r border-white/10 mr-1"
+        className="flex items-center gap-2 pr-2 border-r border-hover/10 mr-1"
       >
         <span className="w-7 h-7 rounded-full bg-accent text-background flex items-center justify-center text-body shrink-0">
           N
@@ -98,9 +85,9 @@ export default function TopNav() {
 
       <AmbientPills />
 
-      <div className="flex items-center gap-1 pl-2 border-l border-white/10">
+      <div className="flex items-center gap-1 pl-2 border-l border-hover/10">
         <BackupPill />
-        <button
+        <button aria-label={tCommon('signOut')}
           onClick={() => signOut({ callbackUrl: '/login' })}
           title={tCommon('signOut')}
           className="p-2 rounded-full text-text-muted hover:text-red-400 hover:bg-red-400/10 transition-colors text-xs"

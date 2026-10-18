@@ -1,0 +1,5 @@
+# /etc/default/cmd-backup — read by /usr/local/bin/cmd-backup
+# VMID of the container (or VM with docker) that runs CMD. Empty — the backup is refused.
+CMD_CT=
+# How long to wait for cc-app to become healthy (seconds)
+WAIT_SECONDS=900

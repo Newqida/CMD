@@ -1,0 +1,8 @@
+{
+  "id": "flows",
+  "check": "cmd_flow_exporter_up",
+  "install": "deploy/install-exporter.sh flow-exporter",
+  "hint": "deploy/install-exporter.sh flow-exporter (on the gateway)",
+  "env": [],
+  "needsPrometheus": true
+}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Hourly CMD host snapshot
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=1h
+Persistent=true
+Unit=cmd-sync.service
+
+[Install]
+WantedBy=timers.target

@@ -7,51 +7,6 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Infrastructure — CT/VM
-model Node {
-  id          Int      @id @default(autoincrement())
-  vmid        Int      @unique
-  hostname    String
-  type        NodeType
-  status      String   @default("unknown")
-  vlan        Int
-  ip          String?
-  cpu         Int
-  ram         Int
-  disk        String?
-  os          String?
-  description String?
-  domain      String?
-  tags        String[]
-  services    Service[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@map("nodes")
-}
-
-enum NodeType {
-  CT
-  VM
-}
-
-// Services running on the nodes
-model Service {
-  id          Int     @id @default(autoincrement())
-  name        String
-  nodeId      Int?
-  node        Node?   @relation(fields: [nodeId], references: [id])
-  host        String?
-  port        Int?
-  url         String?
-  status      String  @default("unknown")
-  description String?
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
-
-  @@map("services")
-}
-
 // Scripts
 model Script {
   id          Int      @id @default(autoincrement())
@@ -172,34 +127,172 @@ model FirewallRule {
   @@map("firewall_rules")
 }
 
-// Change log
+// Change log of the equipment registry (and other edits): who or which discovery source, what, before/after.
+// Automatic changes can be rolled back from `before`.
 model ChangeLog {
   id          Int      @id @default(autoincrement())
-  action      String
-  entityType  String
+  action      String   // create / update / delete / rollback
+  entityType  String   // location / rack / device / interface / component / cable / setting
   entityId    Int?
   description String
+  actor       String?  // user name, or "discovery:<source>"
+  before      Json?
+  after       Json?
   createdAt   DateTime @default(now())
 
+  @@index([entityType, entityId])
+  @@index([createdAt])
   @@map("change_logs")
 }
 
-// Equipment added manually on /infrastructure: things CMD cannot see itself (UPS, router, patch panel, KVM…)
-model ManualDevice {
-  id        Int      @id @default(autoincrement())
+// ---------------------------------------------------------------------------
+// Equipment registry (docs/INVENTORY-PLAN.md): locations → racks → devices → interfaces, components, cables.
+// Physical things only; CT/VM live in Proxmox.
+// ---------------------------------------------------------------------------
+
+model Location {
+  id        Int        @id @default(autoincrement())
   name      String
-  kind      String   @default("other") // server / storage / switch / router / ap / ups / pdu / other
-  model     String?
-  location  String?
-  ip        String?
-  mac       String?
-  serial    String?
+  slug      String     @unique
+  kind      String     @default("room") // company / city / building / room / other
+  parentId  Int?
+  parent    Location?  @relation("LocationTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Location[] @relation("LocationTree")
+  address   String?
   notes     String?
-  createdBy String?
+  racks     Rack[]
+  devices   Device[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+
+  @@map("locations")
+}
+
+model Rack {
+  id         Int      @id @default(autoincrement())
+  name       String
+  locationId Int
+  location   Location @relation(fields: [locationId], references: [id], onDelete: Restrict)
+  heightU    Int      @default(42)
+  notes      String?
+  devices    Device[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([locationId, name])
+  @@map("racks")
+}
+
+model Device {
+  id           Int         @id @default(autoincrement())
+  slug         String      @unique // the same id as in site.json (rack[].device / devices[].id)
+  name         String
+  role         String      @default("other") // server / storage / switch / router / ap / ups / pdu / pc / other
+  status       String      @default("active") // planned / active / offline / decommissioned
+  templateId   String?     // src/devices/templates/<id>.json
+  manufacturer String?
+  model        String?
+  serial       String?
+  assetTag     String?
+  locationId   Int?
+  location     Location?   @relation(fields: [locationId], references: [id], onDelete: SetNull)
+  rackId       Int?
+  rack         Rack?       @relation(fields: [rackId], references: [id], onDelete: SetNull)
+  positionU    Int?
+  face         String?     // front / rear
+  monitored    Boolean     @default(false)
+  metrics      Json?       // RackEntry.metrics: instance, ipmiJob, enclosure, switch, nics, sysDisk
+  layout       Json?       // RackEntry: cards, raid, pool, attachedTo, fanControl
+  notes        String?
+  tags         String[]
+  manualFields String[]    // fields a person edited — discovery never overwrites them
+  interfaces   Interface[]
+  components   Component[]
+  createdBy    String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@index([rackId])
+  @@index([locationId])
+  @@map("devices")
+}
+
+model Interface {
+  id        Int      @id @default(autoincrement())
+  deviceId  Int
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  name      String
+  kind      String   @default("ethernet") // ethernet / bmc / sfp / wifi / usb / sas / power / virtual
+  mac       String?  @unique
+  ips       String[]
+  vlan      Int?
+  cablesA   Cable[]  @relation("CableA")
+  cablesB   Cable[]  @relation("CableB")
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@map("manual_devices")
+  @@unique([deviceId, name])
+  @@map("interfaces")
+}
+
+model Cable {
+  id           Int       @id @default(autoincrement())
+  aInterfaceId Int
+  a            Interface @relation("CableA", fields: [aInterfaceId], references: [id], onDelete: Cascade)
+  bInterfaceId Int
+  b            Interface @relation("CableB", fields: [bInterfaceId], references: [id], onDelete: Cascade)
+  kind         String    @default("copper") // copper / fiber / sas / usb / power / other
+  label        String?
+  lengthM      Float?
+  source       String    @default("manual") // manual / discovered
+  status       String    @default("connected") // planned / connected
+  lastSeenAt   DateTime?
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@unique([aInterfaceId, bInterfaceId])
+  @@map("cables")
+}
+
+model Component {
+  id           Int      @id @default(autoincrement())
+  deviceId     Int
+  device       Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  kind         String   @default("disk") // disk / psu / nic / card / ram / fan / other
+  slot         String?
+  manufacturer String?
+  model        String?
+  serial       String?
+  wwn          String?
+  sizeBytes    BigInt?
+  status       String   @default("active") // active / spare / failed / removed
+  notes        String?
+  manualFields String[]
+  lastSeenAt   DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([deviceId])
+  @@index([serial])
+  @@map("components")
+}
+
+// What discovery sees, kept apart from what is recorded: matched to a component/interface/device by serial, WWN or MAC.
+model Discovery {
+  id          Int      @id @default(autoincrement())
+  source      String   // proxmox / smart / enclosure / switch / snapshot
+  kind        String   // disk / interface / fdb
+  key         String   // serial / WWN / MAC (normalized)
+  data        Json
+  firstSeenAt DateTime @default(now())
+  lastSeenAt  DateTime @default(now())
+  matchedType String?
+  matchedId   Int?
+  state       String   @default("new") // new / applied / ignored
+
+  @@unique([source, kind, key])
+  @@map("discoveries")
 }
 
 // Web terminal machines added in the UI (in addition to TERMINAL_ALLOWED_HOSTS from .env)
@@ -209,6 +302,7 @@ model TerminalHost {
   host      String
   port      Int      @default(22)
   user      String   @default("root")
+  keyFile   String?  // a private key in terminal-keys/ for this machine; empty — the shared id_ed25519
   note      String?
   createdBy String?
   createdAt DateTime @default(now())

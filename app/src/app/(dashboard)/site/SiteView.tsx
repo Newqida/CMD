@@ -8,7 +8,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { PlugZap, Boxes, Server, ListChecks, CheckCircle2, CircleDashed, XCircle, CirclePlus, RefreshCw } from 'lucide-react'
 import type { SiteStatus, ModuleState } from '@/lib/siteStatus'
-import { MODULE_DEFS } from '@/modules/registry'
+import { MODULE_DEFS } from '@/modules/defs'
 
 // what to install so a module gets data — from the module registry (package names are not translated)
 const INSTALL: Record<string, string> = Object.fromEntries(MODULE_DEFS.map(m => [m.id, m.install]))

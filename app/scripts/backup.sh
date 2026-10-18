@@ -1,7 +1,7 @@
 #!/bin/sh
 # =============================================================
 # cc-postgres backup script
-# Runs inside the cc-app container (postgresql16-client is installed there).
+# Runs inside the cc-app container (postgresql-client is installed there).
 # Two triggers:
 #   1) the button in /settings → POST /api/backup/run → child_process.spawn(this script)
 #   2) a systemd timer on the Proxmox host → docker exec cc-app /app/scripts/backup.sh
@@ -30,17 +30,27 @@ DB="${POSTGRES_DB}"
 
 echo "[backup] $(date -Iseconds) start: ${DEST}"
 
-# --clean        — adds DROP before CREATE (for a clean restore)
-# --no-owner     — no OWNER statements (easier to restore into another database)
-# --no-acl       — no GRANT/REVOKE (portability)
-# Pipe straight into gzip — no intermediate uncompressed file.
-pg_dump --clean --no-owner --no-acl "$DB" | gzip -9 > "$DEST.tmp"
+# The .tmp file is removed on any exit before it is renamed (failed dump, killed run).
+trap 'rm -f "$DEST.tmp"' EXIT
+
+# --clean            — adds DROP before CREATE (for a clean restore)
+# --no-owner         — no OWNER statements (easier to restore into another database)
+# --no-acl           — no GRANT/REVOKE (portability)
+# --compress=gzip:9  — pg_dump compresses itself, so its exit code is not hidden behind a pipe
+#                      (with `pg_dump | gzip` a failed dump still produced a valid .gz and passed)
+pg_dump --clean --no-owner --no-acl --compress=gzip:9 -f "$DEST.tmp" "$DB"
+
+# A complete plain dump ends with this line; anything else is truncated — keep the old backups.
+if ! gzip -t "$DEST.tmp" || ! gzip -dc "$DEST.tmp" | tail -n 5 | grep -q 'PostgreSQL database dump complete'; then
+  echo "ERROR: ${DEST}.tmp is not a complete dump — old backups kept" >&2
+  exit 1
+fi
 mv "$DEST.tmp" "$DEST"
 
 SIZE=$(du -h "$DEST" | cut -f1)
 echo "[backup] OK: ${DEST} (${SIZE})"
 
-# Retention: keep only the last N
+# Retention: keep only the last N (runs only after a verified dump)
 # ls -1t — sort by mtime, newest first
 # tail -n +$((KEEP_LAST+1)) — skip the KEEP_LAST newest, delete the rest
 TO_DELETE=$(ls -1t "${BACKUP_DIR}"/command_center-*.sql.gz 2>/dev/null | tail -n +$((KEEP_LAST + 1)) || true)

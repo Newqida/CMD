@@ -5,7 +5,8 @@
 // refreshed every 15 s. Power controls — the same PowerActions as in the grid.
 
 import InfoHint from '@/components/InfoHint'
-import { useEffect, useState, type ReactNode } from 'react'
+import Link from 'next/link'
+import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Box, Power, Monitor, ArrowUpRight, ArrowDownLeft, Archive, BellRing, Globe, Settings2 } from 'lucide-react'
@@ -14,8 +15,8 @@ import { GrafanaLink } from '@/components/dashboard/SectionHeader'
 import { useInventory } from '@/hooks/useInventory'
 import { serviceName, setSitePorts } from '@/lib/ports'
 import type { GuestDetail, GuestFlow } from '@/app/api/infrastructure/guest/[vmid]/route'
+import { usePolling } from '@/lib/usePolling'
 
-const POWER_BLOCKED_FALLBACK = [100, 140]
 const VLAN_COLOR: Record<string, string> = { '10': 'var(--chart-2)', '20': 'var(--chart-4)', '30': 'var(--chart-3)', '40': 'rgb(var(--accent))', '99': 'rgb(var(--c-bad))' }
 
 function fmtBytes(b: number | null, dec = 1): string {
@@ -56,7 +57,7 @@ function Meter({ label, value, ratio, color = 'bg-accent', children }: { label: 
         <span className="font-mono text-body text-text-primary">{value}</span>
       </div>
       <div className="h-1.5 rounded-full bg-background mt-2">
-        <div className={`h-1.5 rounded-full ${tone} transition-all duration-700`} style={{ width: `${pct}%` }} />
+        <div className={`h-1.5 rounded-full ${tone} w-full origin-left transition-transform duration-300 `} style={{ transform: `scaleX(${Math.min(1, (pct) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }} />
       </div>
       {children && <div className="mt-3">{children}</div>}
     </div>
@@ -111,9 +112,9 @@ function FlowList({ rows, t, dir }: { rows: GuestFlow[]; t: T; dir: 'out' | 'in'
         return (
           <div key={i}>
             <div className="flex items-baseline gap-2 text-body">
-              <span className={`h-2 w-2 rounded-full shrink-0 ${live ? 'animate-pulse' : ''}`} style={{ background: c, opacity: live ? 1 : 0.4 }} />
+              <span className={`h-2 w-2 rounded-full shrink-0 ${live ? 'motion-safe:animate-pulse' : ''}`} style={{ background: c, opacity: live ? 1 : 0.4 }} />
               {f.peer.vmid
-                ? <a href={`/infrastructure/${f.peer.vmid}`} className="text-text-primary hover:text-accent hover:underline truncate">{peerLabel(f, t)}</a>
+                ? <Link href={`/infrastructure/${f.peer.vmid}`} className="text-text-primary hover:text-accent hover:underline truncate">{peerLabel(f, t)}</Link>
                 : <span className="text-text-primary truncate">{peerLabel(f, t)}</span>}
               {f.peer.kind !== 'internet' && <span className="font-mono text-xs text-text-muted/70">{f.peer.id}</span>}
               <span className="font-mono text-body text-secondary whitespace-nowrap">{portLabel(f)}</span>
@@ -121,7 +122,7 @@ function FlowList({ rows, t, dir }: { rows: GuestFlow[]; t: T; dir: 'out' | 'in'
               <span className={`font-mono text-body w-[70px] text-right whitespace-nowrap ${live ? 'text-accent' : 'text-text-muted/60'}`}>{live ? fmtRate(f.nowBps) : t('idle')}</span>
             </div>
             <div className="h-[3px] rounded-full bg-background mt-1 ml-4">
-              <div className="h-[3px] rounded-full transition-all duration-700" style={{ width: `${(f.bytes24h / max) * 100}%`, background: c, opacity: 0.8 }} />
+              <div className="h-[3px] rounded-full w-full origin-left transition-transform duration-300 " style={{ transform: `scaleX(${Math.min(1, ((f.bytes24h / max) * 100) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)', background: c, opacity: 0.8 }} />
             </div>
             <div className="ml-4 mt-0.5 text-xs text-text-muted/70 font-mono">
               {dir === 'out'
@@ -139,32 +140,26 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
   const t = useTranslations('infrastructure.guest')
   const inv = useInventory()
   setSitePorts(inv?.portNames)
-  const blocked = inv?.power.blockedVmids ?? POWER_BLOCKED_FALLBACK
+  const blocked = inv?.power.blockedVmids ?? []
   const [d, setD] = useState<GuestDetail | null>(null)
   const [err, setErr] = useState<string | null>(null)
 
-  useEffect(() => {
-    let dead = false
-    const load = async () => {
-      try {
-        const r = await fetch(`/api/infrastructure/guest/${vmid}`, { cache: 'no-store' })
-        if (!r.ok) throw new Error(r.status === 404 ? 'notFound' : `HTTP ${r.status}`)
-        const j = (await r.json()) as GuestDetail
-        if (!dead) { setD(j); setErr(null) }
-      } catch (e) {
-        if (!dead) setErr(e instanceof Error ? e.message : String(e))
-      }
+  usePolling(async (alive) => {
+    try {
+      const r = await fetch(`/api/infrastructure/guest/${vmid}`, { cache: 'no-store' })
+      if (!r.ok) throw new Error(r.status === 404 ? 'notFound' : `HTTP ${r.status}`)
+      const j = (await r.json()) as GuestDetail
+      if (alive()) { setD(j); setErr(null) }
+    } catch (e) {
+      if (alive()) setErr(e instanceof Error ? e.message : String(e))
     }
-    void load()
-    const id = setInterval(load, 15_000)
-    return () => { dead = true; clearInterval(id) }
-  }, [vmid])
+  }, 15_000, [vmid])
 
   if (!d) {
     return (
       <div className="text-center py-20">
         <p className="text-text-muted text-xs">{err === 'notFound' ? t('notFound', { vmid }) : err ? `${t('error')}: ${err}` : t('loading')}</p>
-        <a href="/infrastructure" className="text-accent text-body hover:underline mt-2 inline-block">← {t('back')}</a>
+        <Link href="/infrastructure" className="text-accent text-body hover:underline mt-2 inline-block">← {t('back')}</Link>
       </div>
     )
   }
@@ -191,7 +186,7 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
     <div className="space-y-4">
       {/* header */}
       <div className="flex flex-wrap items-center gap-3">
-        <a href="/infrastructure" className="text-text-muted hover:text-text-primary transition-colors text-xs" title={t('back')}><ArrowLeft size={16} /></a>
+        <Link href="/infrastructure" className="text-text-muted hover:text-text-primary transition-colors text-xs" title={t('back')}><ArrowLeft size={16} /></Link>
         <span className="relative flex h-2.5 w-2.5">
           {on && <span className="absolute inline-flex h-full w-full rounded-full bg-accent opacity-60 animate-ping" style={{ animationDuration: '2.5s' }} />}
           <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${on ? 'bg-accent' : 'bg-text-muted/40'}`} />

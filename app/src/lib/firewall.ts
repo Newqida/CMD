@@ -11,55 +11,19 @@
 //   banlist-add <ip|cidr> — validates, adds to the file + iptables -I INPUT DROP
 //   banlist-remove <ip>   — removes from the file + iptables -D INPUT (all matches)
 
-import { spawn } from 'child_process'
-import { loadInventory } from '@/lib/inventory'
+import { sshRun, type SshResult } from '@/lib/ssh'
 
-// gateway for the Firewall tab — site.json → gateway.sshHost
-const gwHost = () => loadInventory().gateway.sshHost
-const KEY_PATH = process.env.FIREWALL_KEY_PATH ?? '/firewall-key/id_ed25519'
-const SSH_OPTS = [
-  '-i', KEY_PATH,
-  '-o', 'StrictHostKeyChecking=accept-new',
-  '-o', 'UserKnownHostsFile=/dev/null',
-  '-o', 'ConnectTimeout=5',
-  '-o', 'BatchMode=yes',
-]
 
-export interface FwResult {
-  ok:      boolean
-  stdout:  string
-  stderr:  string
-  code:    number | null
-}
+export type FwResult = SshResult
 
 // Runs `ssh <opts> gateway <subcmd> [arg]`. Returns {ok,stdout,stderr,code}.
 // arg is sanitised on the wrapper side (regex), but shell metacharacters are blocked here as well —
 // in case someone replaces the wrapper.
-export function runFirewall(sub: string, arg?: string): Promise<FwResult> {
-  return new Promise((resolve) => {
-    // Only a-z0-9-. for sub. IPv4/CIDR-like for arg. Anything else is an error.
-    if (!/^[a-z][a-z0-9-]{0,31}$/.test(sub)) {
-      resolve({ ok: false, stdout: '', stderr: `invalid sub: ${sub}`, code: -1 })
-      return
-    }
-    if (arg !== undefined && !/^[0-9./]{1,32}$/.test(arg)) {
-      resolve({ ok: false, stdout: '', stderr: `invalid arg: ${arg}`, code: -1 })
-      return
-    }
-
-    const cmd = arg !== undefined ? `${sub} ${arg}` : sub
-    const ssh = spawn('ssh', [...SSH_OPTS, gwHost(), cmd])
-    let stdout = ''
-    let stderr = ''
-    ssh.stdout.on('data', d => { stdout += d.toString() })
-    ssh.stderr.on('data', d => { stderr += d.toString() })
-    ssh.on('close', code => {
-      resolve({ ok: code === 0, stdout, stderr, code })
-    })
-    ssh.on('error', e => {
-      resolve({ ok: false, stdout, stderr: e.message, code: -1 })
-    })
-  })
+export async function runFirewall(sub: string, arg?: string): Promise<FwResult> {
+  // Only a-z0-9-. for sub. IPv4/CIDR-like for arg. Anything else is an error.
+  if (!/^[a-z][a-z0-9-]{0,31}$/.test(sub)) return { ok: false, stdout: '', stderr: `invalid sub: ${sub}`, code: -1 }
+  if (arg !== undefined && !/^[0-9./]{1,32}$/.test(arg)) return { ok: false, stdout: '', stderr: `invalid arg: ${arg}`, code: -1 }
+  return sshRun('gateway', arg !== undefined ? `${sub} ${arg}` : sub)
 }
 
 // Parses the `banlist-get` output into an IP/CIDR array. Skips empty lines and comments.

@@ -3,12 +3,13 @@
 // Disk temperature over time — next to the SMART table. The range is shared across the Dashboard (RangeContext).
 
 import InfoHint from '@/components/InfoHint'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts'
 import { Thermometer } from 'lucide-react'
 import { DISTINCT_COLORS } from '@/lib/chartColors'
 import { useChartRange, ChartRangePicker, fmtRangeTick, RANGE_POLL_MS } from './RangeContext'
+import { usePolling } from '@/lib/usePolling'
 
 const COLORS = DISTINCT_COLORS
 interface Resp { series: string[]; data: Record<string, number>[] }
@@ -20,16 +21,14 @@ export default function DiskTempChart() {
   const [d, setD] = useState<Resp | null>(null)
   const [err, setErr] = useState(false)
 
-  useEffect(() => {
-    let dead = false
-    const load = () => fetch(`/api/agg/disk-temp-history?range=${range}`)
-      .then(r => (r.ok ? r.json() : Promise.reject()))
-      .then(j => { if (!dead) { setD(j); setErr(false) } })
-      .catch(() => { if (!dead) setErr(true) })
-    void load()
-    const id = setInterval(load, RANGE_POLL_MS[range])
-    return () => { dead = true; clearInterval(id) }
-  }, [range])
+  usePolling(async (alive) => {
+    try {
+      const r = await fetch(`/api/agg/disk-temp-history?range=${range}`)
+      if (!r.ok) throw new Error(String(r.status))
+      const j = await r.json()
+      if (alive()) { setD(j); setErr(false) }
+    } catch { if (alive()) setErr(true) }
+  }, RANGE_POLL_MS[range], [range])
 
   const last = d?.data[d.data.length - 1]
   return (

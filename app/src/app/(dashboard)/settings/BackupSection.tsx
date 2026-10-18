@@ -2,18 +2,8 @@
 
 import { useTranslations } from 'next-intl'
 import { useEffect, useState, useRef } from 'react'
-
-interface BackupFile {
-  name: string
-  sizeBytes: number
-  mtime: string
-}
-
-interface BackupList {
-  backups: BackupFile[]
-  dir: string
-  error?: string
-}
+import { useAggEntry } from '@/lib/useAggEntry'
+import type { UnifiedBackup } from '@/lib/collect/collectors/normal'
 
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`
@@ -28,24 +18,17 @@ function formatDate(iso: string): string {
 
 export default function BackupSection() {
   const tu = useTranslations('ui')
-  const [list, setList] = useState<BackupList | null>(null)
+  // database dumps from the normal.backups collector (store + SSE)
+  const status = useAggEntry<UnifiedBackup[]>('normal.backups')
+  const list = status.loading ? null : {
+    backups: (Array.isArray(status.data) ? status.data : [])
+      .filter((b) => b.kind === 'pg-dump')
+      .map((b) => ({ name: b.name, sizeBytes: b.size, mtime: new Date(b.ctime * 1000).toISOString() })),
+    error: status.error ?? undefined,
+  }
   const [running, setRunning] = useState(false)
   const [output, setOutput] = useState('')
   const outputRef = useRef<HTMLPreElement>(null)
-
-  async function loadList() {
-    try {
-      const r = await fetch('/api/backup/list', { cache: 'no-store' })
-      const data = await r.json()
-      setList(data)
-    } catch (e) {
-      setList({ backups: [], dir: '?', error: String(e) })
-    }
-  }
-
-  useEffect(() => {
-    loadList()
-  }, [])
 
   useEffect(() => {
     if (outputRef.current) outputRef.current.scrollTop = outputRef.current.scrollHeight
@@ -74,8 +57,7 @@ export default function BackupSection() {
     } catch (e) {
       setOutput((prev) => prev + `\n[client error: ${String(e)}]`)
     } finally {
-      setRunning(false)
-      loadList()
+      setRunning(false)   // the new dump appears with the next backups collector run
     }
   }
 

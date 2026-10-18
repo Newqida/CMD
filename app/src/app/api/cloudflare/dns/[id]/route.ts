@@ -4,19 +4,19 @@ import { authOptions } from '@/lib/auth'
 import { deleteDnsRecord, updateDnsRecord, isConfigured } from '@/lib/cloudflare'
 import { logger } from '@/lib/logger'
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 
 async function requireAdmin(): Promise<boolean> {
   const session = await getServerSession(authOptions)
-  return session?.user?.name === ADMIN_USERNAME
+  return session?.user?.role === 'admin'
 }
 
 // PATCH  /api/cloudflare/dns/[id] — admin-only. Partial update.
 // DELETE /api/cloudflare/dns/[id] — admin-only. id — Cloudflare record ID
 // (not the human-readable name!), taken from the GET listDnsRecords response.
 
-export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
-  if (!await requireAdmin()) {
+export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
+  if (!(await requireAdmin())) {
     return NextResponse.json({ error: 'admin only' }, { status: 403 })
   }
   if (!isConfigured()) {
@@ -53,10 +53,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   return NextResponse.json({ record: result.record })
 }
 
-export async function DELETE(_req: Request, { params }: { params: { id: string } }) {
+export async function DELETE(_req: Request, props: { params: Promise<{ id: string }> }) {
+  const params = await props.params
   const session = await getServerSession(authOptions)
   const user = session?.user?.name
-  if (user !== ADMIN_USERNAME) {
+  if (session?.user?.role !== 'admin') {
     return NextResponse.json({ error: 'admin only' }, { status: 403 })
   }
   if (!isConfigured()) {

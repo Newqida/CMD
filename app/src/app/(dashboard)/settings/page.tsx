@@ -7,10 +7,8 @@ import SettingsTabs, { type SettingsTab } from './SettingsTabs'
 import ThemeToggle from '@/components/ThemeToggle'
 import PaletteSelector from '@/components/PaletteSelector'
 import PresetSelector from '@/components/PresetSelector'
-import DemoModeToggle from '@/components/DemoModeToggle'
+import SettingToggle from '@/components/SettingToggle'
 import LocaleSwitcher from '@/components/LocaleSwitcher'
-import NotificationsEnabledToggle from '@/components/NotificationsEnabledToggle'
-import TerminalAccessToggle from '@/components/TerminalAccessToggle'
 import PageHeading from '@/components/layout/PageHeading'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
@@ -25,11 +23,12 @@ function normalizeTab(raw: string | undefined, isAdmin: boolean): SettingsTab {
   return 'installed'
 }
 
-export default async function SettingsPage({
-  searchParams,
-}: {
-  searchParams: { tab?: string }
-}) {
+export default async function SettingsPage(
+  props: {
+    searchParams: Promise<{ tab?: string }>
+  }
+) {
+  const searchParams = await props.searchParams
   const session = await getServerSession(authOptions)
   const isAdmin = session?.user?.role === 'admin'
   const tab = normalizeTab(searchParams.tab, isAdmin)
@@ -92,7 +91,7 @@ function AccessTab({ t }: { t: T }) {
       <div className="bg-surface border border-border rounded divide-y divide-border">
         <SectionHeader label={t('sections.accessAdmin')} />
         <Row title={t('demoMode.label')} hint={t('demoMode.hint')}>
-          <DemoModeToggle />
+          <SettingToggle endpoint="/api/settings/demo-mode" labelKey="toggleDemo" onClass="bg-yellow-500/70" />
         </Row>
       </div>
       <UsersSection />
@@ -117,7 +116,7 @@ function ConfigureTab({
         <div className="bg-surface border border-border rounded divide-y divide-border">
           <SectionHeader label={t('notifications.title')} />
           <Row title={t('notifications.toggleLabel')} hint={t('notifications.hint')}>
-            <NotificationsEnabledToggle />
+            <SettingToggle endpoint="/api/settings/notifications-enabled" labelKey="toggleNotif" refresh />
           </Row>
         </div>
       )}
@@ -128,7 +127,7 @@ function ConfigureTab({
         <div className="bg-surface border border-border rounded divide-y divide-border">
           <SectionHeader label={t('terminalAccess.title')} />
           <Row title={t('terminalAccess.toggleLabel')} hint={t('terminalAccess.hint')}>
-            <TerminalAccessToggle />
+            <SettingToggle endpoint="/api/settings/terminal-access" labelKey="toggleTerminal" onClass="bg-yellow-500/70" refresh />
           </Row>
         </div>
       )}

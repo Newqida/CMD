@@ -2,7 +2,7 @@ import type { NextAuthOptions } from 'next-auth'
 import CredentialsProvider from 'next-auth/providers/credentials'
 import { NextResponse } from 'next/server'
 import { getServerSession, type Session } from 'next-auth'
-import { randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
+import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { clientIp, lockedFor, loginFailed, loginSucceeded } from '@/lib/loginGuard'
 
@@ -43,6 +43,33 @@ export function hasRole(userRole: Role, required: Role): boolean {
 }
 
 // ----------------------------------------------------------------------------
+// Current account state. The JWT only says who signed in; the role and whether the account still exists
+// come from the database on every check (cached a few seconds), so deleting a user, changing the role
+// or the password takes effect at once instead of when the 30-day cookie expires.
+// ----------------------------------------------------------------------------
+
+const ACCOUNT_TTL_MS = 5_000
+const accounts = new Map<string, { at: number; row: { role: Role; pw: string } | null }>()
+
+function passwordStamp(hash: string): string {
+  return createHash('sha256').update(hash).digest('hex').slice(0, 16)
+}
+
+async function currentAccount(id: string): Promise<{ role: Role; pw: string } | null> {
+  const hit = accounts.get(id)
+  if (hit && Date.now() - hit.at < ACCOUNT_TTL_MS) return hit.row
+  const u = await prisma.user.findUnique({ where: { id }, select: { role: true, passwordHash: true } })
+  const row = u ? { role: u.role as Role, pw: passwordStamp(u.passwordHash) } : null
+  accounts.set(id, { at: Date.now(), row })
+  return row
+}
+
+/** Drop the cached state after a change to the account (role, password, delete). */
+export function forgetAccount(id: string): void {
+  accounts.delete(id)
+}
+
+// ----------------------------------------------------------------------------
 // Bootstrap: if the users table is empty, create the first admin from
 // ADMIN_USERNAME + ADMIN_PASSWORD env. Works once, on the first successful
 // login after the migration.
@@ -79,9 +106,9 @@ export const authOptions: NextAuthOptions = {
       async authorize(credentials, req) {
         if (!credentials?.username || !credentials?.password) return null
         const { username, password } = credentials
-        // brute force: an address with five failures in a row waits 15 minutes (lib/loginGuard.ts)
+        // brute force: an address with five failures (or a name with fifteen) waits 15 minutes (lib/loginGuard.ts)
         const ip = clientIp(req?.headers)
-        const wait = lockedFor(ip)
+        const wait = lockedFor(ip, username)
         if (wait > 0) throw new Error(`locked:${Math.ceil(wait / 60)}`)
 
         // Bootstrap the first admin from env before the lookup
@@ -92,7 +119,7 @@ export const authOptions: NextAuthOptions = {
           await loginFailed(ip, username)
           return null
         }
-        loginSucceeded(ip)
+        loginSucceeded(ip, username)
 
         await prisma.user.update({
           where: { id: user.id },
@@ -105,6 +132,7 @@ export const authOptions: NextAuthOptions = {
           email: user.email ?? undefined,
           role: user.role,
           locale: user.locale,
+          pw: passwordStamp(user.passwordHash),
         }
       },
     }),
@@ -118,10 +146,17 @@ export const authOptions: NextAuthOptions = {
         token.role = (user as { role: Role }).role
         token.locale = (user as { locale: Locale }).locale
         token.userId = user.id
+        token.pw = user.pw
+        return token
       }
+      // a token from before this check (no pw) or of a deleted / re-passworded account no longer counts
+      const acc = token.userId ? await currentAccount(token.userId) : null
+      if (!acc || !token.pw || acc.pw !== token.pw) return { ...token, revoked: true }
+      token.role = acc.role
       return token
     },
     async session({ session, token }) {
+      if (token.revoked) return { expires: session.expires } as Session
       if (session.user) {
         // @ts-expect-error — session.user types are extended through declare module in next-auth.d.ts
         session.user.role = token.role

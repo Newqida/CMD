@@ -1,4 +1,5 @@
-import { getActiveAlerts, getRules, getSilences } from '@/lib/alertmanager'
+import { get } from '@/lib/collect/store'
+import type { AlertsFull } from '@/lib/collect/collectors/normal'
 import PageHeading from '@/components/layout/PageHeading'
 import PageTabs from '@/components/layout/PageTabs'
 import { getTranslations } from 'next-intl/server'
@@ -12,14 +13,14 @@ export const dynamic = 'force-dynamic'
 export default async function AlertsPage() {
   const t = await getTranslations('pages')
   const tn = await getTranslations('nav')
+  const ta = await getTranslations('alerts')
   const session = await getServerSession(authOptions)
   const canEdit = session?.user?.role === 'admin' || session?.user?.role === 'editor'
-  const [alerts, groups, allSilences] = await Promise.all([
-    getActiveAlerts(),
-    getRules(),
-    getSilences(),
-  ])
-  const silences = allSilences.filter(s => s.status.state !== 'expired')
+  // first paint from the normal.alertsFull collector (the view keeps it live through the store)
+  const full = get<AlertsFull>('normal.alertsFull')?.data
+  const alerts = Array.isArray(full?.alerts) ? full.alerts : []
+  const groups = Array.isArray(full?.groups) ? full.groups : []
+  const silences = Array.isArray(full?.silences) ? full.silences : []
 
   const totalRules = groups.reduce((n, g) => n + g.rules.length, 0)
   const firingCount = alerts.filter(a => a.status.state === 'active').length
@@ -28,7 +29,7 @@ export default async function AlertsPage() {
 
   const meta = (
     <span>
-      {totalRules} rules · <span className="text-red-400">{firingCount} firing</span> · {suppressedCount} suppressed · {activeSilences} silences
+      {ta('sum.rules', { n: totalRules })} · <span className="text-red-400">{ta('sum.firing', { n: firingCount })}</span> · {ta('sum.suppressed', { n: suppressedCount })} · {ta('sum.silences', { n: activeSilences })}
     </span>
   )
 

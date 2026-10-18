@@ -161,7 +161,7 @@ export default function NodeCard() {
             <div className="flex items-end gap-[3px] h-9">
               {coresList.map(c => (
                 <div key={c.cpu} title={t('coreTip', { n: c.cpu, v: c.pct.toFixed(0) })} className="flex-1 h-full bg-background rounded-sm flex items-end overflow-hidden">
-                  <div className={`w-full rounded-sm transition-all duration-500 ${coreTone(c.pct)}`} style={{ height: `${Math.max(4, c.pct)}%` }} />
+                  <div className={`w-full rounded-sm h-full origin-bottom transition-transform duration-300 ${coreTone(c.pct)}`} style={{ transform: `scaleY(${Math.min(1, (Math.max(4, c.pct)) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }} />
                 </div>
               ))}
             </div>

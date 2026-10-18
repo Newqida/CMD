@@ -3,18 +3,16 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { setDemoMode, isDemoMode } from '@/lib/appSettings'
 
-// Admin-only. Checks session.user.name === ADMIN_USERNAME. Later (with
-// user management) this becomes a role='admin' check.
+// Admin-only (role, not the display name — users can rename themselves).
 // POST body: { "enabled": boolean }
 
 export const dynamic = 'force-dynamic'
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME ?? 'admin'
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions)
-  if (!session?.user?.name) return { session: null, err: 'unauthenticated' as const }
-  if (session.user.name !== ADMIN_USERNAME) return { session: null, err: 'forbidden' as const }
+  if (!session?.user) return { session: null, err: 'unauthenticated' as const }
+  if (session.user.role !== 'admin') return { session: null, err: 'forbidden' as const }
   return { session, err: null }
 }
 

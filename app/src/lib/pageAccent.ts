@@ -19,7 +19,7 @@ export interface Accent {
   rgb:  [number, number, number]
 }
 
-export const ACCENTS: Record<string, Accent> = {
+const ACCENTS: Record<string, Accent> = {
   teal:    { name: 'teal',    rgb: [0,   219, 231] },
   emerald: { name: 'emerald', rgb: [16,  185, 129] },
   sky:     { name: 'sky',     rgb: [56,  189, 248] },

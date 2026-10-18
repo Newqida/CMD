@@ -1,8 +1,9 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Users, Activity, Percent, Database, HardDrive } from 'lucide-react'
+import { usePolling } from '@/lib/usePolling'
 
 // Cloudflare overview-style hourly line charts — 5 cards with a big number + sparkline
 // (Unique Visitors / Total Requests / Percent Cached / Total Data Served / Data Cached).
@@ -45,24 +46,18 @@ export default function DomainMetrics() {
   const [rows, setRows] = useState<HourStat[]>([])
   const [err, setErr] = useState<string | null>(null)
 
-  useEffect(() => {
-    let alive = true
-    const load = async () => {
-      try {
-        const r = await fetch('/api/cloudflare/hourly?hours=24')
-        if (!r.ok) throw new Error(String(r.status))
-        const j = (await r.json()) as Resp
-        if (!alive) return
-        if (!j.configured) { setErr('not configured'); return }
-        setRows(j.rows ?? []); setErr(null)
-      } catch (e: unknown) {
-        setErr(e instanceof Error ? e.message : String(e))
-      }
+  usePolling(async (alive) => {
+    try {
+      const r = await fetch('/api/cloudflare/hourly?hours=24')
+      if (!r.ok) throw new Error(String(r.status))
+      const j = (await r.json()) as Resp
+      if (!alive()) return
+      if (!j.configured) { setErr('not_configured'); return }   // internal code: the card just hides
+      setRows(j.rows ?? []); setErr(null)
+    } catch (e: unknown) {
+      if (alive()) setErr(e instanceof Error ? e.message : String(e))
     }
-    load()
-    const id = setInterval(load, 30_000)
-    return () => { alive = false; clearInterval(id) }
-  }, [])
+  }, 30_000, [])
 
   if (err) return null
   if (rows.length === 0) {
@@ -158,7 +153,7 @@ function MetricCard({ icon, label, value, rows, selector, yFmt, max }: {
         <span className="text-page-accent">{icon}</span>
         <span className="lg-mono text-body">{label}</span>
       </div>
-      <div className="text-2xl lg-heading text-neutral-100 tabular-nums">{value}</div>
+      <div className="text-2xl lg-heading text-text-primary tabular-nums">{value}</div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-10" preserveAspectRatio="none">
         <defs>
           <linearGradient id={`grad-${label}`} x1="0" x2="0" y1="0" y2="1">

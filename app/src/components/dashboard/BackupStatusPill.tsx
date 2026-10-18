@@ -2,9 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
-import { useAgg } from '@/lib/useAgg'
-import { pick } from '@/lib/agg'
+import { useAggEntry } from '@/lib/useAggEntry'
 import { Database, HardDrive, ExternalLink, AlertTriangle } from 'lucide-react'
 
 // BackupStatusPill — a compact summary of "when were the last pg_dump and vzdump".
@@ -44,11 +42,11 @@ function isFresh(b: UnifiedBackup | null): boolean {
 
 export default function BackupStatusPill() {
   const tu = useTranslations('ui')
-  const { snap: normalSnap, err: aggErr } = useAgg('normal')
-  const entry = pick<UnifiedBackup[]>(normalSnap ?? { ts: '', level: 'normal', entries: {} }, 'normal.backups')
-  const backups = entry?.data ?? null
-  const loading = !normalSnap && !aggErr
-  const err = Boolean(aggErr)
+  const status = useAggEntry<UnifiedBackup[]>('normal.backups')
+  const backups = status.data
+  const loading = status.loading
+  // no usable data: the collector failed before it ever succeeded
+  const err = Boolean(status.error)
 
   if (loading) {
     return (

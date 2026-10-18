@@ -102,8 +102,9 @@ def prom_auth():
 def q(expr):
     r = get(f"{prom}/api/v1/query?" + urllib.parse.urlencode({'query': expr}), headers=prom_auth())
     return r['data']['result']
-# module → an expression that must return at least one series (shared registry: app/src/modules/modules.json)
-MODULE_METRIC = {m['id']: m['check'] for m in json.load(open(os.path.join(ROOT, 'app/src/modules/modules.json'))) if m.get('check')}
+# module → an expression that must return at least one series (app/src/modules/<id>/module.json, shared with the app)
+_MODS = os.path.join(ROOT, 'app/src/modules')
+MODULE_METRIC = {m['id']: m['check'] for m in (json.load(open(os.path.join(_MODS, d, 'module.json'))) for d in sorted(os.listdir(_MODS)) if os.path.isfile(os.path.join(_MODS, d, 'module.json'))) if m.get('check')}
 mods = site.get('modules', {})
 if not prom: err("prometheus.url is not set (site.json or inventory.json)")
 else:

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useState, useTransition, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { Play, Power, RotateCw, Loader2, AlertTriangle, X, Trash2 } from 'lucide-react'
+import Modal from '@/components/Modal'
 
 type Action = 'start' | 'shutdown' | 'reboot'
 
@@ -84,12 +85,12 @@ export default function PowerActions({ vmid, hostname, status, blocked, labeled 
       })
       const j = await res.json().catch(() => ({}))
       if (!res.ok) {
-        alert(`Failed: ${j.error ?? res.statusText}`)
+        alert(tu('msg.failed', { e: j.error ?? res.statusText }))
         return
       }
       startTransition(() => router.refresh())
     } catch (e) {
-      alert(`Network error: ${(e as Error).message}`)
+      alert(tu('msg.networkError', { e: (e as Error).message }))
     } finally {
       setBusy(null)
     }
@@ -208,7 +209,7 @@ export default function PowerActions({ vmid, hostname, status, blocked, labeled 
               }
               startTransition(() => router.refresh())
             } catch (e) {
-              alert(`Network error: ${(e as Error).message}`)
+              alert(tu('msg.networkError', { e: (e as Error).message }))
             } finally {
               setDestroyBusy(false)
             }
@@ -237,23 +238,8 @@ function DestroyModal({ vmid, hostname, onCancel, onConfirm }: DestroyProps) {
   const expected = `DESTROY ${vmid}`
   const matches = phrase === expected
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onCancel()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [onCancel])
-
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
-      onClick={onCancel}
-    >
-      <div
-        className="bg-surface border border-red-500/40 rounded-lg shadow-2xl w-full max-w-md mx-4 overflow-hidden"
-        onClick={e => e.stopPropagation()}
-      >
+    <Modal onClose={onCancel} label={tu('msg.powerDialog')} backdrop="bg-black/70" className="bg-surface border border-red-500/40 rounded-lg shadow-2xl w-full max-w-md mx-4 overflow-hidden">
         <div className="flex items-start justify-between px-5 py-4 border-b border-border">
           <div className="flex items-center gap-3">
             <AlertTriangle size={20} className="text-red-400" />
@@ -278,7 +264,7 @@ function DestroyModal({ vmid, hostname, onCancel, onConfirm }: DestroyProps) {
             <span className="text-text-primary">{vmid}</span>
           </div>
           <div className="bg-background border border-border rounded px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
-            <span>Hostname</span>
+            <span>{tu('msg.hostname')}</span>
             <span className="text-text-primary">{hostname}</span>
           </div>
 
@@ -314,8 +300,7 @@ function DestroyModal({ vmid, hostname, onCancel, onConfirm }: DestroyProps) {
             {tu('pw.l.destroy')}
           </button>
         </div>
-      </div>
-    </div>
+      </Modal>
   )
 }
 
@@ -331,14 +316,7 @@ function ConfirmModal({ action, vmid, hostname, onCancel, onConfirm }: ModalProp
   const tu = useTranslations('ui')
   const meta = ACTION_META[action]
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
-      onClick={onCancel}
-    >
-      <div
-        className="bg-surface border border-border rounded-lg shadow-2xl w-full max-w-md mx-4 overflow-hidden"
-        onClick={e => e.stopPropagation()}
-      >
+    <Modal onClose={onCancel} label={tu('msg.powerDialog')} backdrop="bg-black/70" className="bg-surface border border-border rounded-lg shadow-2xl w-full max-w-md mx-4 overflow-hidden">
         <div className="flex items-start justify-between px-5 py-4 border-b border-border">
           <div className="flex items-center gap-3">
             <AlertTriangle size={20} className={TONE_ICON[meta.tone]} />
@@ -363,7 +341,7 @@ function ConfirmModal({ action, vmid, hostname, onCancel, onConfirm }: ModalProp
             <span className="text-text-primary">{vmid}</span>
           </div>
           <div className="bg-background border border-border rounded px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
-            <span>Hostname</span>
+            <span>{tu('msg.hostname')}</span>
             <span className="text-text-primary">{hostname}</span>
           </div>
           <div className="bg-background border border-border rounded px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
@@ -389,7 +367,6 @@ function ConfirmModal({ action, vmid, hostname, onCancel, onConfirm }: ModalProp
             {tu(`pw.l.${action}`)}
           </button>
         </div>
-      </div>
-    </div>
+      </Modal>
   )
 }

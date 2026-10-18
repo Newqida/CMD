@@ -2,9 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
-import { useAgg } from '@/lib/useAgg'
-import { pick } from '@/lib/agg'
+import { useAggEntry } from '@/lib/useAggEntry'
 import { Camera, AlertTriangle, ExternalLink } from 'lucide-react'
 
 // SnapshotStatusPill — shows the age of the latest host snapshot
@@ -37,11 +35,11 @@ function formatSize(b: number): string {
 
 export default function SnapshotStatusPill() {
   const tu = useTranslations('ui')
-  const { snap: slowSnap, err: aggErr } = useAgg('slow')
-  const entry = pick<Resp>(slowSnap ?? { ts: '', level: 'slow', entries: {} }, 'slow.snapshot')
-  const data = entry?.data ?? null
-  const loading = !slowSnap && !aggErr
-  const err = Boolean(aggErr)
+  const status = useAggEntry<Resp>('slow.snapshot')
+  const data = status.data
+  const loading = status.loading
+  // no usable data: the collector failed before it ever succeeded
+  const err = Boolean(status.error)
 
   if (loading) {
     return (

@@ -1,0 +1,31 @@
+{
+  "id": "dell-poweredge-t610",
+  "kind": "tower",
+  "vendor": "Dell",
+  "model": "PowerEdge T610",
+  "units": 5,
+  "source": "maker datasheet",
+  "match": "PowerEdge\\ T610",
+  "front": {
+    "bays": {
+      "count": 8,
+      "cols": 2,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 2
+    },
+    "slots": 5,
+    "bmc": "iDRAC6"
+  }
+}

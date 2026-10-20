@@ -35,7 +35,7 @@ export default function DiskTempChart() {
     <div className="bg-surface border border-border rounded-xl p-4 h-full flex flex-col">
       <div className="flex items-center gap-2 mb-3">
         <Thermometer size={16} className="ic-thermal" />
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{tu('dash.diskTemp')}</span>
+        <span className="text-text-primary  text-sm font-medium">{tu('dash.diskTemp')}</span>
         <InfoHint text={tuH('hint.diskTemp')} />
         <span className="ml-auto"><ChartRangePicker range={range} setRange={setRange} /></span>
       </div>

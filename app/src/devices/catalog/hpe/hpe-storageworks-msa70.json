@@ -1,0 +1,69 @@
+{
+  "id": "hpe-storageworks-msa70",
+  "kind": "shelf",
+  "vendor": "HPE",
+  "model": "StorageWorks MSA70",
+  "units": 2,
+  "source": "checked on the web: HP listing (25 SFF, 2U, 2 I/O modules)",
+  "match": "StorageWorks\\ MSA70",
+  "front": {
+    "bays": {
+      "count": 25,
+      "cols": 25,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    }
+  },
+  "back": {
+    "fans": 2,
+    "psus": 2,
+    "ioModules": [
+      "I/O A",
+      "I/O B"
+    ],
+    "portsPerModule": 2
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "psu",
+        "x": 0.5,
+        "y": 2,
+        "w": 10,
+        "h": 12,
+        "label": "PSU 2"
+      },
+      {
+        "type": "io",
+        "x": 0.5,
+        "y": 18,
+        "w": 12,
+        "h": 14,
+        "label": "SAS",
+        "count": 2
+      },
+      {
+        "type": "bays",
+        "x": 10,
+        "y": 28,
+        "w": 80,
+        "h": 68,
+        "count": 25,
+        "cols": 5,
+        "rows": 5,
+        "first": 1,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "psu",
+        "x": 86,
+        "y": 2,
+        "w": 10,
+        "h": 12,
+        "label": "PSU 1"
+      }
+    ],
+    "rear": []
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "id": "tp-link-tl-sg108e",
+  "kind": "switch",
+  "vendor": "TP-Link",
+  "model": "TL-SG108E",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (TL-SG108E.yaml)",
+  "match": "TL\\-SG108E",
+  "ports": {
+    "count": 8,
+    "block": 8,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [],
+    "label": "SFP"
+  },
+  "sfp": [],
+  "desktop": true
+}

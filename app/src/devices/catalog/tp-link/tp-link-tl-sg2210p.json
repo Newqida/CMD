@@ -1,0 +1,37 @@
+{
+  "id": "tp-link-tl-sg2210p",
+  "kind": "switch",
+  "vendor": "TP-Link",
+  "model": "TL-SG2210P",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (T1500G-10PS-TL-SG2210P.yml)",
+  "match": "TL\\-SG2210P",
+  "ports": {
+    "count": 8,
+    "block": 8,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [
+      9,
+      10
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    9,
+    10
+  ],
+  "poe": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "desktop": true
+}

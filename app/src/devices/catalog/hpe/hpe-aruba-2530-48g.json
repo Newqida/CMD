@@ -1,0 +1,31 @@
+{
+  "id": "hpe-aruba-2530-48g",
+  "kind": "switch",
+  "vendor": "HPE",
+  "model": "Aruba 2530-48G",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (Aruba-2530-48G.yaml)",
+  "match": "Aruba\\ 2530\\-48G",
+  "ports": {
+    "count": 48,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      49,
+      50,
+      51,
+      52
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    49,
+    50,
+    51,
+    52
+  ],
+  "console": "rj45"
+}

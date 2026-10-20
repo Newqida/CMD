@@ -1,0 +1,31 @@
+{
+  "id": "tp-link-tl-sg3428",
+  "kind": "switch",
+  "vendor": "TP-Link",
+  "model": "TL-SG3428",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (TL-SG3428.yaml)",
+  "match": "TL\\-SG3428",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26,
+      27,
+      28
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    25,
+    26,
+    27,
+    28
+  ],
+  "console": "rj45"
+}

@@ -1,0 +1,180 @@
+{
+  "id": "dell-poweredge-r310",
+  "kind": "server",
+  "vendor": "Dell",
+  "model": "PowerEdge R310",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (PowerEdge-R310.yml)",
+  "match": "PowerEdge\\ R310",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 4,
+      "cols": 4,
+      "rows": 1,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2
+    ],
+    "bmc": {
+      "label": "iDRAC",
+      "name": "iDRAC6"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "button",
+        "x": 3.5,
+        "y": 8,
+        "w": 3,
+        "h": 24,
+        "label": "power"
+      },
+      {
+        "type": "vga",
+        "x": 9,
+        "y": 8,
+        "w": 8,
+        "h": 24
+      },
+      {
+        "type": "panel",
+        "x": 22,
+        "y": 4,
+        "w": 15.5,
+        "h": 34
+      },
+      {
+        "type": "usb",
+        "x": 42.5,
+        "y": 8,
+        "w": 8,
+        "h": 20,
+        "count": 2
+      },
+      {
+        "type": "vent",
+        "x": 52,
+        "y": 6,
+        "w": 17,
+        "h": 30
+      },
+      {
+        "type": "optical",
+        "x": 70.5,
+        "y": 4,
+        "w": 28.5,
+        "h": 34,
+        "label": "DVD"
+      },
+      {
+        "type": "bays",
+        "x": 0.5,
+        "y": 40,
+        "w": 99,
+        "h": 52,
+        "count": 4,
+        "cols": 4,
+        "rows": 1,
+        "first": 0,
+        "orientation": "horizontal"
+      }
+    ],
+    "rear": [
+      {
+        "type": "slot",
+        "x": 9,
+        "y": 10,
+        "w": 24,
+        "h": 20,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "slot",
+        "x": 38,
+        "y": 10,
+        "w": 20,
+        "h": 20,
+        "label": "PCIe 2"
+      },
+      {
+        "type": "bmc",
+        "x": 9,
+        "y": 46,
+        "w": 8,
+        "h": 48,
+        "label": "iDRAC"
+      },
+      {
+        "type": "serial",
+        "x": 18.5,
+        "y": 46,
+        "w": 8.5,
+        "h": 48
+      },
+      {
+        "type": "vga",
+        "x": 27,
+        "y": 46,
+        "w": 6.5,
+        "h": 48
+      },
+      {
+        "type": "usb",
+        "x": 34,
+        "y": 50,
+        "w": 11,
+        "h": 34,
+        "count": 2
+      },
+      {
+        "type": "nic",
+        "x": 46,
+        "y": 50,
+        "w": 8,
+        "h": 40,
+        "count": 2,
+        "label": "Gb",
+        "first": 1
+      },
+      {
+        "type": "button",
+        "x": 55,
+        "y": 56,
+        "w": 3,
+        "h": 28,
+        "label": "ID"
+      },
+      {
+        "type": "psu",
+        "x": 67.5,
+        "y": 4,
+        "w": 31,
+        "h": 92,
+        "label": "PSU"
+      }
+    ]
+  }
+}

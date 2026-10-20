@@ -1,0 +1,31 @@
+{
+  "id": "dell-poweredge-t550",
+  "kind": "tower",
+  "vendor": "Dell",
+  "model": "PowerEdge T550",
+  "units": 5,
+  "source": "checked on the web: reseller tech spec (8 LFF, 2 × GbE)",
+  "match": "PowerEdge\\ T550",
+  "front": {
+    "bays": {
+      "count": 8,
+      "cols": 2,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 2
+    },
+    "slots": 6,
+    "bmc": "iDRAC9"
+  }
+}

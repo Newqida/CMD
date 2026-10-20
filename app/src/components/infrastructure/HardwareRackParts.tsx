@@ -18,8 +18,8 @@ export const HEALTH_TEXT: Record<Health, string> = {
 export const HEALTH_DOT: Record<Health, string> = {
   ok: 'bg-accent', warn: 'bg-yellow-400', bad: 'bg-red-400', empty: 'bg-text-muted/30', unknown: 'bg-text-muted/50',
 }
-export const CHASSIS = 'rounded-md border border-hw-chassis-border bg-gradient-to-b from-hw-chassis-top to-hw-chassis-bottom shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_2px_8px_rgba(0,0,0,0.35)]'
-export const EAR = 'w-5 shrink-0 self-stretch rounded-sm bg-gradient-to-b from-hw-edge to-hw-ear-bottom border border-hw-border flex flex-col items-center justify-around py-1'
+export const CHASSIS = 'rounded-md border border-hw-chassis-border bg-linear-to-b from-hw-chassis-top to-hw-chassis-bottom shadow-[inset_0_1px_0_rgba(255,255,255,0.07),0_2px_8px_rgba(0,0,0,0.35)]'
+export const EAR = 'w-5 shrink-0 self-stretch rounded-xs bg-linear-to-b from-hw-edge to-hw-ear-bottom border border-hw-border flex flex-col items-center justify-around py-1'
 
 // disk role colours: the theme's distinct hues (globals.css → --distinct-N), readable on both themes
 export const ROLE_COLOR: Record<DiskRoleKey, string> = {
@@ -73,7 +73,7 @@ export function RackTooltip({ store }: { store: TipStore }) {
   const above = tip.y + 16 > vh - 320
   return (
     <div
-      className="fixed z-50 pointer-events-none rounded-lg border border-border bg-surface/95 backdrop-blur px-3 py-2 shadow-2xl"
+      className="fixed z-50 pointer-events-none rounded-lg border border-border bg-surface/95 backdrop-blur-sm px-3 py-2 shadow-2xl"
       style={{ left: Math.min(tip.x + 14, vw - 330), top: above ? tip.y - 16 : tip.y + 16, transform: above ? 'translateY(-100%)' : undefined }}
     >
       {tip.node}
@@ -128,8 +128,8 @@ function DiskTip({ d, t, shared }: { d: HwDisk; t: T; shared?: boolean }) {
       <div className="border-t border-border/50 my-1" />
       <Row k={t('io')} v={busy ? `↓ ${fmtRate(d.readBps)} · ↑ ${fmtRate(d.writeBps)}` : t('idle')} tone={busy ? 'text-accent' : 'text-text-muted'} />
       {busy && <Row k="IOPS" v={t('iops', { v: d.iops.toFixed(d.iops < 10 ? 1 : 0) })} />}
-      {shared && <div className="text-xs text-text-muted/80 pt-1">{t('sharedIo')}</div>}
-      <div className="text-xs text-text-muted/60 pt-1 font-mono break-all">{d.serial} · {d.blockDevice}</div>
+      {shared && <div className="text-xs text-text-muted pt-1">{t('sharedIo')}</div>}
+      <div className="text-xs text-text-muted pt-1 font-mono break-all">{d.serial} · {d.blockDevice}</div>
     </TipBody>
   )
 }
@@ -145,7 +145,7 @@ export function Bay({ b, t, hover, vertical, shared }: { b: HwBay; t: T; hover: 
         className={`${size} rounded-[2px] border border-hw-edge-dim bg-hw-deep flex ${vertical ? 'items-end justify-center' : 'items-center pl-2'}`}
         style={{ backgroundImage: 'repeating-linear-gradient(135deg, transparent 0 5px, rgba(255,255,255,0.025) 5px 6px)' }}
       >
-        <span className={`text-[8px] font-mono text-text-muted/40 ${vertical ? 'pb-0.5' : ''}`}>{b.bay}</span>
+        <span className={`text-[8px] font-mono text-text-muted ${vertical ? 'pb-0.5' : ''}`}>{b.bay}</span>
       </div>
     )
   }
@@ -156,8 +156,8 @@ export function Bay({ b, t, hover, vertical, shared }: { b: HwBay; t: T; hover: 
   return (
     <div
       {...hover(<DiskTip d={d} t={t} shared={shared} />)}
-      className={`${size} relative rounded-[2px] border ${ring} bg-gradient-to-b from-hw-edge-mid to-hw-slot-2 cursor-default
-        hover:brightness-125 motion-safe:hover:-translate-y-[1px] transition-[transform,filter] duration-150 overflow-hidden`}
+      className={`${size} relative rounded-[2px] border ${ring} bg-linear-to-b from-hw-edge-mid to-hw-slot-2 cursor-default
+        hover:brightness-125 motion-safe:hover:-translate-y-px transition-[transform,filter] duration-150 overflow-hidden`}
     >
       <span className={vertical ? 'absolute left-0 right-0 bottom-0 h-[5px]' : 'absolute left-0 top-0 bottom-0 w-[5px]'} style={{ background: ROLE_COLOR[roleKey(d.role)] }} />
       <span className={`absolute ${vertical ? 'top-1 left-1/2 -translate-x-1/2 flex-col' : 'top-1/2 -translate-y-1/2 right-1.5'} flex gap-[3px]`}>
@@ -194,17 +194,17 @@ export function Jack({ up, activity, label, tip, hover, wide, tone, big, lost }:
           style={live ? blinkStyle(activity / 20000, 0) : undefined}
         />
       </div>
-      <span className={`${big ? 'text-[9px]' : 'text-[7px]'} font-mono leading-none ${up ? 'text-text-primary' : 'text-text-muted/40'}`}>{label}</span>
+      <span className={`${big ? 'text-[9px]' : 'text-[7px]'} font-mono leading-none ${up ? 'text-text-primary' : 'text-text-muted'}`}>{label}</span>
     </div>
   )
 }
 
 export function Tag({ children }: { children: ReactNode }) {
-  return <span className="text-[0.6875rem] leading-4 font-mono rounded bg-amber-400/10 border border-amber-400/30 text-amber-200 px-1.5 py-[1px] whitespace-nowrap">{children}</span>
+  return <span className="text-[0.6875rem] leading-4 font-mono rounded-sm bg-amber-400/10 border border-amber-400/30 text-amber-200 px-1.5 py-px whitespace-nowrap">{children}</span>
 }
 
 export function PanelLabel({ children }: { children: ReactNode }) {
-  return <span className="text-xs text-text-muted/60">{children}</span>
+  return <span className="text-xs text-text-muted">{children}</span>
 }
 
 // ── power supply (rear panel) ──
@@ -221,7 +221,7 @@ export function Psu({ title, health, value, tip, hover }: { title: string; healt
         <span className="h-9 w-9 shrink-0 rounded-full border border-hw-border" style={{ backgroundImage: 'radial-gradient(circle, rgb(var(--hw-border)) 1.1px, transparent 1.4px)', backgroundSize: '5px 5px' }} />
         {/* C14 power inlet */}
         <span className="h-[22px] w-[34px] rounded-[3px] border border-hw-border bg-black/70 flex items-center justify-center gap-[4px]">
-          <span className="h-[8px] w-[2px] bg-hw-border" /><span className="h-[8px] w-[2px] bg-hw-border -translate-y-[2px]" /><span className="h-[8px] w-[2px] bg-hw-border" />
+          <span className="h-[8px] w-[2px] bg-hw-border" /><span className="h-[8px] w-[2px] bg-hw-border translate-y-[-2px]" /><span className="h-[8px] w-[2px] bg-hw-border" />
         </span>
       </div>
     </div>
@@ -240,7 +240,7 @@ export function DevHeader({ name, sub, children }: { name: string; sub?: string;
 }
 
 export function Chip({ children, tone }: { children: ReactNode; tone?: string }) {
-  return <span className={`flex items-center gap-1 text-[0.625rem] leading-4 font-mono rounded border border-border/60 bg-background/40 px-1.5 py-px cursor-default ${tone ?? 'text-text-muted'}`}>{children}</span>
+  return <span className={`flex items-center gap-1 text-[0.625rem] leading-4 font-mono rounded-sm border border-border/60 bg-background/40 px-1.5 py-px cursor-default ${tone ?? 'text-text-muted'}`}>{children}</span>
 }
 
 // rear panel: one grid for the server, cables and shelf — so the HBA ports sit above the I/O module ports

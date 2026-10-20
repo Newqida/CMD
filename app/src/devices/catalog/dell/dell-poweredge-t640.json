@@ -1,0 +1,31 @@
+{
+  "id": "dell-poweredge-t640",
+  "kind": "tower",
+  "vendor": "Dell",
+  "model": "PowerEdge T640",
+  "units": 5,
+  "source": "checked against NetBox devicetype-library (PowerEdge-T640.yaml)",
+  "match": "PowerEdge\\ T640",
+  "front": {
+    "bays": {
+      "count": 18,
+      "cols": 3,
+      "rows": 6,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 2
+    },
+    "slots": 9,
+    "bmc": "iDRAC9"
+  }
+}

@@ -1,6 +1,10 @@
 networks:
   cc-network:
     driver: bridge
+  # Docker API: only cc-terminal and docker-proxy, no route out. cc-runner runs admin scripts and must not reach it.
+  cc-docker:
+    driver: bridge
+    internal: true
 
 volumes:
   postgres_data:
@@ -85,6 +89,8 @@ services:
       # Bearer token for POST /api/sync/snapshot (host script → CMD).
       # An empty string = the endpoint rejects every POST with 401 (fail-closed).
       CMD_SYNC_TOKEN: ${CMD_SYNC_TOKEN:-}
+      # Prometheus reads the ICMP checks of the inventory with it (http_sd, job blackbox-icmp-cmd)
+      CMD_PROBES_TOKEN: ${CMD_PROBES_TOKEN:-}
       # Cloudflare API v4 — for the DNS page. Scope: Zone:DNS:Edit + Zone:Zone:Read.
       # Without a token the endpoints return {configured:false, hint:...} — the UI shows a setup guide.
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
@@ -101,6 +107,12 @@ services:
       RUNNER_TOKEN: ${RUNNER_TOKEN:-}
       WIKI_FS_ROOT: /data/wiki
       WIKI_FS_WRITABLE: ${WIKI_FS_WRITABLE:-notes}
+      # Host power-off from Settings → System: off unless this install opts in (needs cc-host-cmd on the host)
+      HOST_SHUTDOWN_ENABLED: ${HOST_SHUTDOWN_ENABLED:-0}
+      # Switch port control (Inventory → switch): SNMP write community; empty = read-only
+      SWITCH_SNMP_WRITE: ${SWITCH_SNMP_WRITE:-}
+      SWITCH_SNMP_READ: ${SWITCH_SNMP_READ:-}
+      SWITCH_SNMP_HOST: ${SWITCH_SNMP_HOST:-}
     volumes:
       # Database backups (pg_dump). The path on the Docker host — CMD_BACKUP_DIR in .env.
       - ${CMD_BACKUP_DIR:-./data/backups}:/backups
@@ -118,6 +130,9 @@ services:
       # cc-app, cc-terminal and cc-runner: a machine's host key is remembered on first contact and checked after.
       - ./data/pve:/pve:ro
       - ./data/ssh:/ssh
+      # device templates of this site (*.json, same format as app/src/devices/templates) — picked up without a rebuild;
+      # writable: the template editor (/inventory/templates/<id>/edit) saves here
+      - ./data/templates:/data/templates
       # inventory.json (topology from Proxmox, scripts/audit.sh) and site.json (site description) are mounted
       # in docker-compose.override.yml — install.sh creates it.
     healthcheck:
@@ -141,6 +156,7 @@ services:
     security_opt: [no-new-privileges:true]
     networks:
       - cc-network
+      - cc-docker
     environment:
       # NEXTAUTH_SECRET is shared with the app — needed to verify the JWE session cookie
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
@@ -197,13 +213,13 @@ services:
       retries: 3
 
   # Only container reads (GET /containers/…, incl. logs) reach the Docker daemon; everything else — exec,
-  # create, start/stop, images, volumes, any POST — gets 403. Reachable only on the internal network.
+  # create, start/stop, images, volumes, any POST — gets 403. Reachable only on cc-docker (cc-terminal), not from cc-app or cc-runner.
   docker-proxy:
     image: tecnativa/docker-socket-proxy:0.3.0
     container_name: cc-docker-proxy
     restart: unless-stopped
     networks:
-      - cc-network
+      - cc-docker
     environment:
       CONTAINERS: 1
       POST: 0

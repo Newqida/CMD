@@ -1,0 +1,32 @@
+{
+  "id": "mikrotik-hex-s-rb760igs",
+  "kind": "router",
+  "vendor": "MikroTik",
+  "model": "hEX S RB760iGS",
+  "units": 1,
+  "source": "checked on the web: MikroTik forum / retailers; fixed: poe; maker datasheet; 5 GbE + 1 SFP",
+  "match": "hEX\\ S\\ RB760iGS",
+  "ports": {
+    "count": 5,
+    "block": 5,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [
+      6
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    6
+  ],
+  "desktop": true,
+  "wan": [
+    1
+  ],
+  "wanLabel": "WAN",
+  "poe": [
+    5
+  ]
+}

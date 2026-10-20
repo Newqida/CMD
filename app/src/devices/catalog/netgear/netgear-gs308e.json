@@ -1,0 +1,21 @@
+{
+  "id": "netgear-gs308e",
+  "kind": "switch",
+  "vendor": "Netgear",
+  "model": "GS308E",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (GS308E.yaml)",
+  "match": "GS308E",
+  "ports": {
+    "count": 8,
+    "block": 8,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [],
+    "label": "SFP"
+  },
+  "sfp": [],
+  "desktop": true
+}

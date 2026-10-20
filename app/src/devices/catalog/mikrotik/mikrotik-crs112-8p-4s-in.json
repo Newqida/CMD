@@ -1,0 +1,42 @@
+{
+  "id": "mikrotik-crs112-8p-4s-in",
+  "kind": "switch",
+  "vendor": "MikroTik",
+  "model": "CRS112-8P-4S-IN",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (CRS112-8P-4S-IN.yaml); fixed: console",
+  "match": "CRS112\\-8P\\-4S\\-IN",
+  "ports": {
+    "count": 8,
+    "block": 8,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [
+      9,
+      10,
+      11,
+      12
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    9,
+    10,
+    11,
+    12
+  ],
+  "poe": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "desktop": true,
+  "console": "serial"
+}

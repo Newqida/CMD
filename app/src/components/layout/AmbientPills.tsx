@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { Database, Thermometer, Activity } from 'lucide-react'
 import { usePreset } from '@/components/PresetProvider'
+import { useTranslations } from 'next-intl'
 
 // Ambient pills — small "live" values next to the TopNav icons.
 // The idea fits the Japan look: quiet natural indicators (room
@@ -30,6 +31,7 @@ function formatAge(sec: number): string {
 
 export default function AmbientPills() {
   const { preset } = usePreset()
+  const ta = useTranslations('ambient')
   const [data, setData] = useState<AmbientPayload | null>(null)
 
   useEffect(() => {
@@ -50,7 +52,7 @@ export default function AmbientPills() {
     return () => { cancelled = true; clearInterval(t) }
   }, [preset])
 
-  if (preset !== 'japan') return null
+  if (preset !== 'graphite') return null
 
   const backupOk  = data?.backupAgeSec != null && data.backupAgeSec < 26 * 3600   // <26h
   const backupOld = data?.backupAgeSec != null && data.backupAgeSec >= 26 * 3600
@@ -60,26 +62,26 @@ export default function AmbientPills() {
     <div className="hidden md:flex items-center gap-1.5 pr-2 border-r border-hover/10">
       {data?.backupAgeSec != null && (
         <Pill
-          icon={<Database size={11} />}
+          icon={<Database size={12} />}
           value={formatAge(data.backupAgeSec)}
           tone={backupOld ? 'warn' : backupOk ? 'accent' : 'muted'}
-          title={`Last pg_dump: ${formatAge(data.backupAgeSec)} ago`}
+          title={ta('backup', { v: formatAge(data.backupAgeSec) })}
         />
       )}
       {data?.hostAmbientC != null && (
         <Pill
-          icon={<Thermometer size={11} />}
+          icon={<Thermometer size={12} />}
           value={`${data.hostAmbientC}°`}
           tone={data.hostAmbientC >= 30 ? 'warn' : 'muted'}
-          title={`Room ambient ${data.hostAmbientC}°C (inlet)`}
+          title={ta('ambient', { v: data.hostAmbientC })}
         />
       )}
       {data?.hostCpuAvgPct != null && (
         <Pill
-          icon={<Activity size={11} />}
+          icon={<Activity size={12} />}
           value={`${data.hostCpuAvgPct.toFixed(0)}%`}
           tone={cpuHot ? 'warn' : 'muted'}
-          title={`Cluster CPU avg ${data.hostCpuAvgPct}%`}
+          title={ta('cpu', { v: data.hostCpuAvgPct.toFixed(0) })}
         />
       )}
     </div>

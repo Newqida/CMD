@@ -13,7 +13,8 @@ export default function WikiContent({ content }: { content: string }) {
       prose-p:text-text-secondary prose-p:leading-relaxed
       prose-a:text-accent prose-a:no-underline hover:prose-a:underline
       prose-code:text-accent prose-code:bg-hover/5 prose-code:px-1 prose-code:py-0.5 prose-code:rounded prose-code:text-xs prose-code:before:content-none prose-code:after:content-none
-      prose-pre:bg-[#0d1117] prose-pre:border prose-pre:border-border prose-pre:rounded prose-pre:text-xs
+      prose-pre:bg-[#0d1117] prose-pre:border prose-pre:border-border prose-pre:rounded prose-pre:text-xs prose-pre:text-text-primary
+      [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:rounded-none [&_pre_code]:text-inherit
       prose-blockquote:border-l-accent prose-blockquote:text-text-muted
       prose-strong:text-text-primary
       prose-li:text-text-secondary

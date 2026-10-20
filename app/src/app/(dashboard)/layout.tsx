@@ -1,12 +1,17 @@
 import Sidebar from '@/components/layout/Sidebar'
 import TopNav from '@/components/layout/TopNav'
+import QuickRail from '@/components/layout/QuickRail'
 import DemoModeBanner from '@/components/DemoModeBanner'
 import AutoRefresh from '@/components/AutoRefresh'
+import LastPage from '@/components/layout/LastPage'
+import { Suspense } from 'react'
 
 // Sidebar and TopNav are both in the DOM; visibility is controlled by CSS via the `data-preset`
 // attribute on <html>:
-//   data-preset="main"  → sidebar visible, TopNav hidden (default)
-//   data-preset="japan" → sidebar hidden, TopNav visible, "paper and ink" look
+//   main     → sidebar, TopNav hidden (default)
+//   graphite → TopNav (pill menu), sidebar hidden
+//   japan    → a narrow icon rail that opens on hover, TopNav hidden
+// (below 1024 px every theme shows the TopNav)
 // Selectors are in globals.css. This switches the preset without a reload and without
 // a hydration mismatch (both structures are already rendered by the server).
 export default function DashboardLayout({
@@ -18,10 +23,12 @@ export default function DashboardLayout({
     <div className="flex min-h-screen flex-col">
       <DemoModeBanner />
       <AutoRefresh />
+      <Suspense fallback={null}><LastPage /></Suspense>
       <TopNav />
       <div className="flex flex-1">
         <Sidebar />
-        <div className="flex-1 flex flex-col min-w-0">
+        <QuickRail />
+        <div className="main-content flex-1 flex flex-col min-w-0">
           <main className="flex-1 p-3 sm:p-6 min-w-0">
             {children}
           </main>

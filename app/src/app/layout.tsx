@@ -1,10 +1,12 @@
 import type { Metadata } from 'next'
 import './globals.css'
+import './themes.css'
 import './fonts'
 import Providers from '@/components/Providers'
 import AggProvider from '@/components/AggProvider'
 import { NextIntlClientProvider } from 'next-intl'
 import { getLocale, getMessages } from 'next-intl/server'
+import { headers } from 'next/headers'
 
 export const metadata: Metadata = {
   title: 'Command Center',
@@ -18,6 +20,8 @@ export default async function RootLayout({
 }) {
   const locale = await getLocale()
   const messages = await getMessages()
+  // the script nonce from src/proxy.ts (reading headers also keeps every page dynamic, so each gets its own)
+  const nonce = (await headers()).get('x-nonce') ?? undefined
 
   return (
     // suppressHydrationWarning is needed because next-themes sets the class
@@ -26,7 +30,7 @@ export default async function RootLayout({
     <html lang={locale} suppressHydrationWarning>
       <body className="bg-background text-text-primary min-h-screen">
         <NextIntlClientProvider locale={locale} messages={messages}>
-          <Providers>
+          <Providers nonce={nonce}>
             {/* AggProvider holds the single SSE subscription to /api/agg/stream (collectors inside cc-app).
                 Every useAggEntry(key) in the app reads from aggStore, which is updated
                 by this provider. Renders null. */}

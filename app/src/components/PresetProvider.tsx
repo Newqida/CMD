@@ -2,27 +2,18 @@
 
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react'
 
-// Preset — a visual layer on top of theme (dark/light) and palette (colours).
-// Responsible for the layout structure: sidebar, header, backgrounds, glassmorphism.
-//
-// 'main'     — classic: opaque sidebar, solid cards, dark background
-// 'japan'    — "paper and ink": own colours (washi / sumi / vermilion), serif headings, borderless sheets, header menu
-// 'standard' — "Standart": a neutral portable layout (top nav, solid cards,
-//              no background image and no glass). The reference for moving to another
-//              server — nothing host-specific, a clean base.
-//
-// Layer stack: theme (light/dark) → palette (colors) → preset (layout style).
+// Preset (theme) — the visual layer on top of light/dark and the palette; the styles live in app/themes.css.
+//   main     — the duty console: dark, monospace, side menu; palettes apply
+//   graphite — a light studio dashboard: white cards with large corners, a pill menu on top
+//   japan    — quiet glass: muted colours, translucent cards, compact, an icon rail that opens on hover
+// Older presets (standard, aurora, slate, blueprint) were removed; a stored one falls back to main.
 
-export type Preset = 'main' | 'japan' | 'standard' | 'aurora' | 'graphite' | 'slate' | 'blueprint'
+export type Preset = 'main' | 'graphite' | 'japan'
 
-export const PRESETS: { value: Preset; label: string; hint: string }[] = [
-  { value: 'main',     label: 'Main',     hint: 'default layout — sidebar + solid cards' },
-  { value: 'japan',    label: 'Japan',    hint: 'paper & ink — washi, serif headings, vermilion accent' },
-  { value: 'standard', label: 'Standart', hint: 'portable baseline — top nav, solid cards, no background' },
-  { value: 'aurora',    label: 'Aurora',    hint: 'violet glow — glass cards, pill menu' },
-  { value: 'graphite',  label: 'Graphite',  hint: 'monochrome — wide caps, red only for trouble' },
-  { value: 'slate',     label: 'Slate',     hint: 'blue-grey — soft raised cards, floating sidebar' },
-  { value: 'blueprint', label: 'Blueprint', hint: 'wireframe — thick outlines, hard shadows' },
+export const PRESETS: { value: Preset; label: string }[] = [
+  { value: 'main', label: 'Main' },
+  { value: 'graphite', label: 'Graphite' },
+  { value: 'japan', label: 'Japan' },
 ]
 
 const STORAGE_KEY = 'cmd-preset'
@@ -42,7 +33,7 @@ export default function PresetProvider({ children }: { children: ReactNode }) {
     try {
       const stored = localStorage.getItem(STORAGE_KEY) as Preset | null
       if (stored && PRESETS.some(p => p.value === stored)) {
-        setPresetState(stored)
+        queueMicrotask(() => setPresetState(stored))
         document.documentElement.setAttribute(ATTR, stored)
       } else {
         document.documentElement.setAttribute(ATTR, 'main')

@@ -42,3 +42,13 @@ __pycache__/
 
 # site-specific strings checked by scripts/publish.sh
 .publish-deny
+
+# local tool folders — never part of CMD
+.impeccable/
+PRODUCT.md
+DESIGN.md
+
+# local
+.env.bak-*
+scripts/screenshots/node_modules/
+scripts/screenshots/out/

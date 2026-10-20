@@ -20,7 +20,8 @@ const req = (path: string, init: { method?: string; host?: string } = {}) =>
   new NextRequest(`http://cmd.example${path}`, { method: init.method ?? 'GET', headers: init.host ? { host: init.host } : {} })
 
 const passed = (res: Response) => res.headers.get('x-middleware-next') === '1'
-const toLogin = (res: Response) => res.status === 307 && (res.headers.get('location') ?? '').includes('/login')
+// refused without a session: pages go to /login, API calls get a plain 401
+const toLogin = (res: Response) => res.status === 401 || (res.status === 307 && (res.headers.get('location') ?? '').includes('/login'))
 
 describe('proxy without a session', () => {
   beforeEach(() => { getToken.mockResolvedValue(null) })

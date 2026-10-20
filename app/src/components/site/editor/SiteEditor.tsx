@@ -37,7 +37,6 @@ export default function SiteEditor() {
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
       .then((c: Config) => { setCfg(c); open(c, 'modules') })
       .catch(e => setErr(e instanceof Error ? e.message : String(e)))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   if (!cfg) return err ? <div className="text-body text-red-400">{err}</div> : null
@@ -72,21 +71,21 @@ export default function SiteEditor() {
     <div className="bg-surface border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 mb-3">
         <SlidersHorizontal size={16} className="ic-compute" />
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
+        <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
         <InfoHint text={t('hint')} />
       </div>
 
       <div className="flex flex-wrap gap-1 mb-4">
         {SECTIONS.map(s => (
           <button key={s} type="button" onClick={() => { if (!dirty || confirm(t('discard'))) open(cfg, s) }}
-            className={`flex items-center gap-1.5 rounded px-3 py-1.5 text-body border transition-colors ${s === section ? 'bg-accent/15 text-accent border-accent/30' : 'text-text-muted border-transparent hover:text-text-primary hover:bg-hover/5'}`}>
+            className={`flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-body border transition-colors ${s === section ? 'bg-accent/15 text-accent border-accent/30' : 'text-text-muted border-transparent hover:text-text-primary hover:bg-hover/5'}`}>
             {t(`sec.${s}`)}
             {cfg.overridden.includes(s) && <span className="h-1.5 w-1.5 rounded-full bg-accent" title={t('changed')} />}
           </button>
         ))}
       </div>
 
-      <div className="mb-3 text-xs text-text-muted">{t(`about.${section}`)}</div>
+      <h2 className="mb-3 flex items-center gap-1.5 text-sm font-medium text-text-primary">{t(`sec.${section}`)} <InfoHint text={t(`about.${section}`)} /></h2>
 
       {json !== null ? <JsonForm text={json} onChange={v => { setJson(v); setSaved(false) }} error={null} />
         : section === 'modules' ? <ModulesForm {...form} />
@@ -97,16 +96,16 @@ export default function SiteEditor() {
         : <RackForm {...form} />}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <button type="button" onClick={save} disabled={busy || !dirty} className="flex items-center gap-1.5 rounded border border-accent/30 bg-accent/10 px-3 py-1.5 text-body text-accent hover:bg-accent/20 disabled:opacity-40">
+        <button type="button" onClick={save} disabled={busy || !dirty} className="flex items-center gap-1.5 rounded-sm border border-accent/30 bg-accent/10 px-3 py-1.5 text-body text-accent hover:bg-accent/20 disabled:opacity-40">
           <Save size={12} /> {busy ? t('saving') : t('save')}
         </button>
         {HAS_FORM.includes(section) && (
-          <button type="button" onClick={toggleJson} className="flex items-center gap-1.5 rounded border border-border px-3 py-1.5 text-body text-text-muted hover:text-text-primary">
+          <button type="button" onClick={toggleJson} className="flex items-center gap-1.5 rounded-sm border border-border px-3 py-1.5 text-body text-text-muted hover:text-text-primary">
             {json === null ? <><Braces size={12} /> {t('asJson')}</> : <><LayoutList size={12} /> {t('asForm')}</>}
           </button>
         )}
         {cfg.overridden.includes(section) && (
-          <button type="button" disabled={busy} onClick={() => { if (confirm(t('resetConfirm'))) void call('DELETE') }} className="flex items-center gap-1.5 rounded border border-border px-3 py-1.5 text-body text-text-muted hover:text-yellow-400">
+          <button type="button" disabled={busy} onClick={() => { if (confirm(t('resetConfirm'))) void call('DELETE') }} className="flex items-center gap-1.5 rounded-sm border border-border px-3 py-1.5 text-body text-text-muted hover:text-yellow-400">
             <RotateCcw size={12} /> {t('reset')}
           </button>
         )}

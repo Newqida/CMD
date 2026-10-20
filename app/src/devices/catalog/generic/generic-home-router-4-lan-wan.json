@@ -1,0 +1,25 @@
+{
+  "id": "generic-home-router-4-lan-wan",
+  "kind": "router",
+  "vendor": "Generic",
+  "model": "Home router (4 LAN + WAN)",
+  "units": 1,
+  "source": "generic layout",
+  "match": "Home\\ router\\ \\(4\\ LAN\\ \\+\\ WAN\\)",
+  "ports": {
+    "count": 5,
+    "block": 5,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [],
+    "label": "SFP"
+  },
+  "sfp": [],
+  "desktop": true,
+  "wan": [
+    5
+  ],
+  "wanLabel": "WAN"
+}

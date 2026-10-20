@@ -1,0 +1,27 @@
+{
+  "id": "mikrotik-crs326-24g-2s-rm",
+  "kind": "switch",
+  "vendor": "MikroTik",
+  "model": "CRS326-24G-2S+RM",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (CRS326-24G-2S-Plus-RM.yaml)",
+  "match": "CRS326\\-24G\\-2S\\+RM",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26
+    ],
+    "label": "SFP+ 10G"
+  },
+  "sfp": [
+    25,
+    26
+  ],
+  "console": "serial"
+}

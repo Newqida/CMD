@@ -9,7 +9,7 @@ import NetworkTabs, { type NetworkTab } from './NetworkTabs'
 
 export const dynamic = 'force-dynamic'
 
-const TABS: NetworkTab[] = ['flows', 'domain', 'firewall', 'vpn']
+const TABS: NetworkTab[] = ['map', 'flows', 'domain', 'firewall', 'vpn']
 
 export default async function NetworkPage(props: { searchParams: Promise<{ tab?: string }> }) {
   const searchParams = await props.searchParams
@@ -20,7 +20,7 @@ export default async function NetworkPage(props: { searchParams: Promise<{ tab?:
 
   return (
     <>
-      <PageHeading english={t('network')} hint={t('hint.network')} kanji="通信" />
+      <PageHeading english={t('network')} hint={t('hint.network')} guide="network" kanji="通信" />
       <NetworkTabs initialTab={initialTab} zerotier={{ ...inv.external.zerotier, networkId: process.env.ZEROTIER_NETWORK_ID }} />
     </>
   )

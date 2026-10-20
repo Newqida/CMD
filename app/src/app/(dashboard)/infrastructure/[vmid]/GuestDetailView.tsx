@@ -4,6 +4,7 @@
 // ("where it goes" / "who comes to it": now and the volume over 24 h). Data — /api/infrastructure/guest/{vmid},
 // refreshed every 15 s. Power controls — the same PowerActions as in the grid.
 
+import { useNow } from '@/lib/useNow'
 import InfoHint from '@/components/InfoHint'
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
@@ -39,7 +40,7 @@ function Card({ icon, title, right, children }: { icon?: ReactNode; title: strin
     <div className="bg-surface border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 mb-3">
         {icon && <span className="text-text-muted text-xs">{icon}</span>}
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{title}</span>
+        <span className="text-text-primary  text-sm font-medium">{title}</span>
         {right && <span className="ml-auto">{right}</span>}
       </div>
       {children}
@@ -116,15 +117,15 @@ function FlowList({ rows, t, dir }: { rows: GuestFlow[]; t: T; dir: 'out' | 'in'
               {f.peer.vmid
                 ? <Link href={`/infrastructure/${f.peer.vmid}`} className="text-text-primary hover:text-accent hover:underline truncate">{peerLabel(f, t)}</Link>
                 : <span className="text-text-primary truncate">{peerLabel(f, t)}</span>}
-              {f.peer.kind !== 'internet' && <span className="font-mono text-xs text-text-muted/70">{f.peer.id}</span>}
+              {f.peer.kind !== 'internet' && <span className="font-mono text-xs text-text-muted">{f.peer.id}</span>}
               <span className="font-mono text-body text-secondary whitespace-nowrap">{portLabel(f)}</span>
               <span className="ml-auto font-mono text-text-primary whitespace-nowrap">{fmtBytes(f.bytes24h)}</span>
-              <span className={`font-mono text-body w-[70px] text-right whitespace-nowrap ${live ? 'text-accent' : 'text-text-muted/60'}`}>{live ? fmtRate(f.nowBps) : t('idle')}</span>
+              <span className={`font-mono text-body w-[70px] text-right whitespace-nowrap ${live ? 'text-accent' : 'text-text-muted'}`}>{live ? fmtRate(f.nowBps) : t('idle')}</span>
             </div>
             <div className="h-[3px] rounded-full bg-background mt-1 ml-4">
               <div className="h-[3px] rounded-full w-full origin-left transition-transform duration-300 " style={{ transform: `scaleX(${Math.min(1, ((f.bytes24h / max) * 100) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)', background: c, opacity: 0.8 }} />
             </div>
-            <div className="ml-4 mt-0.5 text-xs text-text-muted/70 font-mono">
+            <div className="ml-4 mt-0.5 text-xs text-text-muted font-mono">
               {dir === 'out'
                 ? t('outDetail', { sent: fmtBytes(f.sentBytes24h), recv: fmtBytes(f.recvBytes24h) })
                 : t('inDetail', { sent: fmtBytes(f.recvBytes24h), recv: fmtBytes(f.sentBytes24h) })}
@@ -143,6 +144,7 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
   const blocked = inv?.power.blockedVmids ?? []
   const [d, setD] = useState<GuestDetail | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const nowMs = useNow()
 
   usePolling(async (alive) => {
     try {
@@ -192,10 +194,10 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
           <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${on ? 'bg-accent' : 'bg-text-muted/40'}`} />
         </span>
         {d.type === 'lxc' ? <Box size={16} className="text-text-muted text-xs" /> : <Monitor size={16} className="text-text-muted text-xs" />}
-        <h1 className="text-text-primary text-lg font-medium">{d.name}</h1>
+        <h1 className="text-text-primary text-lg font-semibold">{d.name}</h1>
         <span className="font-mono text-xs text-text-muted">{d.type === 'lxc' ? 'CT' : 'VM'} {d.vmid}</span>
-        <span className={`text-body px-2 py-0.5 rounded border ${on ? 'text-accent border-accent/30 bg-accent/5' : 'text-text-muted border-border'}`}>{on ? t('running') : t('stopped')}</span>
-        <span className="text-xs font-mono rounded border px-1.5 py-0.5 text-text-muted border-border">{d.vlan ? `VLAN ${d.vlan}` : 'main'}</span>
+        <span className={`text-body px-2 py-0.5 rounded-sm border ${on ? 'text-accent border-accent/30 bg-accent/5' : 'text-text-muted border-border'}`}>{on ? t('running') : t('stopped')}</span>
+        <span className="text-xs font-mono rounded-sm border px-1.5 py-0.5 text-text-muted border-border">{d.vlan ? `VLAN ${d.vlan}` : 'main'}</span>
         {d.ip && <span className="font-mono text-xs text-text-muted">{d.ip}</span>}
         {d.domain && <a href={`https://${d.domain}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-body text-accent hover:underline"><Globe size={12} />{d.domain}</a>}
       </div>
@@ -215,25 +217,25 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
       {/* now: CPU and RAM with a 24 h chart right under the number; disk, uptime and controls on the right */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <Meter label="CPU" value={on && d.live.cpu !== null ? `${(d.live.cpu * 100).toFixed(1)}% · ${d.live.cpus ?? '?'} vCPU` : '—'} ratio={on ? d.live.cpu : null}>
-          <div className="text-xs text-text-muted/70 mb-1">{t('day')}</div>
+          <div className="text-xs text-text-muted mb-1">{t('day')}</div>
           <Spark data={d.history} k="cpu" color="rgb(var(--accent))" fmt={v => `${(v * 100).toFixed(1)}%`} />
         </Meter>
         <Meter label="RAM" value={on && d.live.mem !== null ? `${fmtBytes(d.live.mem)} / ${fmtBytes(d.live.maxmem, 0)}` : '—'} ratio={on ? memRatio : null} color="bg-secondary">
-          <div className="text-xs text-text-muted/70 mb-1">{t('day')}</div>
+          <div className="text-xs text-text-muted mb-1">{t('day')}</div>
           <Spark data={d.history} k="mem" color="rgb(var(--secondary))" fmt={v => `${(v * 100).toFixed(0)}%`} />
         </Meter>
         <div className="flex flex-col gap-3">
           <Meter label={t('disk')} value={d.live.disk !== null && d.live.maxdisk ? `${fmtBytes(d.live.disk)} / ${fmtBytes(d.live.maxdisk, 0)}` : '—'} ratio={diskRatio} color="bg-secondary" />
           <div className="flex-1 bg-surface border border-border rounded-xl p-4">
             <div className="text-text-muted text-xs">{t('uptime')}</div>
-            <div className="font-mono text-2xl text-text-primary mt-2">{on && d.live.uptime ? fmtUptime(d.live.uptime) : '—'}</div>
+            <div className="font-mono text-xl text-text-primary mt-2">{on && d.live.uptime ? fmtUptime(d.live.uptime) : '—'}</div>
           </div>
         </div>
         <div className="bg-surface border border-border rounded-xl p-4 flex flex-col">
           <div className="flex items-center gap-2 mb-3">
             <Power size={14} className="text-text-muted text-xs" />
-            <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('control')}</span>
-            <span className={`ml-auto text-body px-2 py-0.5 rounded border ${on ? 'text-accent border-accent/30 bg-accent/5' : 'text-text-muted border-border'}`}>{on ? t('running') : t('stopped')}</span>
+            <span className="text-text-primary  text-sm font-medium">{t('control')}</span>
+            <span className={`ml-auto text-body px-2 py-0.5 rounded-sm border ${on ? 'text-accent border-accent/30 bg-accent/5' : 'text-text-muted border-border'}`}>{on ? t('running') : t('stopped')}</span>
           </div>
           {isBlocked
             ? <p className="text-xs text-text-muted leading-relaxed">{t('controlLocked')}</p>
@@ -276,24 +278,26 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
             </div>
             {d.config.tags.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-3">
-                {d.config.tags.map(tag => <span key={tag} className="text-xs font-mono text-text-muted bg-background/60 border border-border px-1.5 py-0.5 rounded">{tag}</span>)}
+                {d.config.tags.map(tag => <span key={tag} className="text-xs font-mono text-text-muted bg-background/60 border border-border px-1.5 py-0.5 rounded-sm">{tag}</span>)}
               </div>
             )}
             {description && <p className="text-xs text-text-muted mt-3">{description}</p>}
           </Card>
         </div>
         <div className="space-y-4">
-          <Card icon={<Archive size={14} />} title={t('backup')}>
+          <Link href={`/backups?vmid=${vmid}`} title={t('backupOpen')} className="block rounded-xl transition-colors hover:ring-1 hover:ring-accent/40">
+          <Card icon={<Archive size={14} />} title={t('backup')} right={<ArrowUpRight size={14} className="text-text-muted" />}>
             {d.backup ? (
               <div className="text-body space-y-1">
                 <div className="font-mono text-text-primary">{new Date(d.backup.ctime * 1000).toLocaleString()}</div>
-                <div className={`font-mono ${Date.now() / 1000 - d.backup.ctime > 3 * 86400 ? 'text-yellow-400' : 'text-accent'}`}>
-                  {t('backupAge', { v: fmtUptime(Date.now() / 1000 - d.backup.ctime) })} · {fmtBytes(d.backup.size)}
+                <div className={`font-mono ${nowMs / 1000 - d.backup.ctime > 3 * 86400 ? 'text-yellow-400' : 'text-accent'}`}>
+                  {t('backupAge', { v: fmtUptime(nowMs / 1000 - d.backup.ctime) })} · {fmtBytes(d.backup.size)}
                 </div>
                 <div className="text-text-muted text-xs">{t('backupCount', { n: d.backupCount })}</div>
               </div>
             ) : <div className="text-body text-yellow-400">{t('noBackup')}</div>}
           </Card>
+          </Link>
           {d.probe && (
             <Card icon={<Globe size={14} />} title={t('probe')}>
               <div className="text-body space-y-1 font-mono">

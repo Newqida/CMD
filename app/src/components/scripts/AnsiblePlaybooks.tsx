@@ -10,7 +10,7 @@ interface StreamLine { kind: 'stdout' | 'stderr' | 'meta'; line: string }
 // The Ansible playbooks section on the /scripts page. It used to be a separate
 // /ansible page, but it is the same kind of thing — "run something, watch the log",
 // so it was merged into Scripts.
-export default function AnsiblePlaybooks() {
+export default function AnsiblePlaybooks({ canRun = false }: { canRun?: boolean }) {
   const tu = useTranslations('ui')
   const [playbooks, setPlaybooks] = useState<Playbook[]>([])
   const [loading,   setLoading]   = useState(true)
@@ -40,7 +40,7 @@ export default function AnsiblePlaybooks() {
       setLoading(false)
     }
   }
-  useEffect(() => { load() }, [])
+  useEffect(() => { queueMicrotask(() => { void load() }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     // Log auto-scroll.
@@ -106,20 +106,20 @@ export default function AnsiblePlaybooks() {
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <Workflow size={14} className="text-accent" />
-        <span className="text-text-primary text-sm font-medium uppercase tracking-wide">{tu('scr.playbooks')}</span>
+        <span className="text-text-primary text-sm font-medium">{tu('scr.playbooks')}</span>
         <span className="text-text-muted text-xs">{playbooks.length}</span>
         <button
           type="button"
           onClick={load}
           className="text-xs text-text-muted hover:text-text-primary flex items-center gap-1"
         >
-          <RefreshCw size={11} /> {tu('scr.refresh')}
+          <RefreshCw size={12} /> {tu('scr.refresh')}
         </button>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {playbooks.map(p => (
-          <div key={p.name} className="bg-surface border border-border rounded p-4 space-y-2">
+          <div key={p.name} className="bg-surface border border-border rounded-sm p-4 space-y-2">
             <div className="flex items-center gap-2">
               <Workflow size={12} className="text-text-muted shrink-0 text-xs" />
               <span className="text-text-primary text-body flex-1 truncate" title={p.title}>{p.title}</span>
@@ -128,26 +128,26 @@ export default function AnsiblePlaybooks() {
             {p.description && (
               <p className="text-text-muted text-xs">{p.description}</p>
             )}
-            <div className="flex justify-end pt-2 border-t border-border/40">
+            {canRun && <div className="flex justify-end pt-2 border-t border-border/40">
               {running === p.name ? (
                 <button
                   type="button"
                   onClick={cancel}
-                  className="text-body px-3 py-1.5 rounded border border-red-400/40 bg-red-400/10 text-red-400 hover:bg-red-400/20 transition-colors flex items-center gap-1"
+                  className="text-body px-3 py-1.5 rounded-sm border border-red-400/40 bg-red-400/10 text-red-400 hover:bg-red-400/20 transition-colors flex items-center gap-1"
                 >
-                  <StopCircle size={11} /> {tu('scr.cancel')}
+                  <StopCircle size={12} /> {tu('scr.cancel')}
                 </button>
               ) : (
                 <button
                   type="button"
                   onClick={() => run(p.name)}
                   disabled={running !== null}
-                  className="text-body px-3 py-1.5 rounded border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-30 transition-colors flex items-center gap-1"
+                  className="text-body px-3 py-1.5 rounded-sm border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-30 transition-colors flex items-center gap-1"
                 >
-                  <PlayCircle size={11} /> {tu('scr.runLc')}
+                  <PlayCircle size={12} /> {tu('scr.runLc')}
                 </button>
               )}
-            </div>
+            </div>}
           </div>
         ))}
       </div>
@@ -156,11 +156,11 @@ export default function AnsiblePlaybooks() {
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="text-text-primary text-body">{tu('output')}</span>
-            {running && <Loader2 size={11} className="text-accent animate-spin" />}
+            {running && <Loader2 size={12} className="text-accent animate-spin" />}
           </div>
           <div
             ref={logRef}
-            className="bg-black/50 border border-border rounded p-3 text-body font-mono whitespace-pre-wrap overflow-auto max-h-[500px]"
+            className="bg-black/50 border border-border rounded-sm p-3 text-body font-mono whitespace-pre-wrap overflow-auto max-h-[500px]"
           >
             {lines.map((l, i) => (
               <div

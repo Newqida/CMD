@@ -15,7 +15,7 @@ const slugOf = (s: string) => s.toLowerCase().replace(/[^a-z0-9_-]+/g, '-').repl
 const name = (o: unknown) => ((o as { name?: string } | null)?.name ?? '')
 const val = (o: unknown) => ((o as { value?: string } | null)?.value ?? '')
 
-const ROLE: Record<string, string> = { server: 'server', storage: 'storage', switch: 'switch', router: 'router', 'access-point': 'ap', ap: 'ap', ups: 'ups', pdu: 'pdu', pc: 'pc', workstation: 'pc' }
+const ROLE: Record<string, string> = { server: 'server', storage: 'storage', switch: 'switch', router: 'router', 'access-point': 'ap', ap: 'ap', ups: 'ups', pdu: 'pdu', pc: 'pc', workstation: 'pc', kvm: 'kvm', 'kvm-switch': 'kvm', 'patch-panel': 'patch', patch: 'patch' }
 const STATUS: Record<string, string> = { active: 'active', planned: 'planned', staged: 'planned', offline: 'offline', failed: 'offline', decommissioning: 'decommissioned', inventory: 'planned' }
 
 export function checkNetboxUrl(raw: string): URL {
@@ -77,7 +77,7 @@ export async function importNetbox(rawUrl: string, token: string): Promise<{ cre
   for (const r of racks) {
     const locationId = (r.location ? locOf.get(`loc:${(r.location as Obj).id}`) : undefined) ?? locOf.get(`site:${(r.site as Obj).id}`)
     if (!locationId) { skipped.push(`rack ${name(r)}: no location`); continue }
-    rackOf.set(r.id, await upsert('rack', { locationId, name: name(r) }, { name: name(r), locationId, heightU: Math.min(60, Math.max(1, Number(r.u_height) || 42)) }))
+    rackOf.set(r.id, await upsert('rack', { locationId, name: name(r) }, { name: name(r), locationId, heightU: Math.min(48, Math.max(1, Number(r.u_height) || 42)) }))
   }
   const devOf = new Map<number, number>()
   for (const d of devices) {
@@ -91,7 +91,7 @@ export async function importNetbox(rawUrl: string, token: string): Promise<{ cre
     devOf.set(d.id, await upsert('device', { slug }, {
       name: dn, slug, role: ROLE[role] ?? 'other', status: STATUS[val(d.status)] ?? 'active',
       manufacturer: dt?.manufacturer?.name ?? null, model: dt?.model ?? null, serial: (d.serial as string) || null, assetTag: (d.asset_tag as string) || null,
-      rackId, locationId: rackId ? undefined : locationId, positionU: rackId && pos && pos >= 1 ? pos : null, face: rackId ? (val(d.face) === 'rear' ? 'rear' : 'front') : null,
+      rackId, locationId: rackId ? undefined : locationId, positionU: rackId && pos && pos >= 1 && pos <= 48 ? pos : null, face: rackId ? (val(d.face) === 'rear' ? 'rear' : 'front') : null,
       monitored: false, tags: ((d.tags as { name?: string }[] | undefined) ?? []).map((t) => t.name ?? '').filter(Boolean).slice(0, 20),
       notes: (d.comments as string) || null,
     }))
@@ -106,7 +106,12 @@ export async function importNetbox(rawUrl: string, token: string): Promise<{ cre
     const kind = t.startsWith('ieee802.11') ? 'wifi' : /sfp|qsfp|xfp/.test(t) ? 'sfp' : t === 'virtual' || t === 'lag' || t === 'bridge' ? 'virtual' : 'ethernet'
     try {
       ifOf.set(i.id, await upsert('interface', { deviceId, name: name(i) }, { deviceId, name: name(i), kind, mac, ips: [] }))
-    } catch (e) { skipped.push(`interface ${name(i)}: ${(e as Error).message}`) }
+    } catch (e) {
+      // sub-interfaces (eth0.20, eth0:1) share the parent's MAC, which is unique here — keep them without it
+      if (!mac || !/already exists: mac/.test((e as Error).message)) { skipped.push(`interface ${name(i)}: ${(e as Error).message}`); continue }
+      try { ifOf.set(i.id, await upsert('interface', { deviceId, name: name(i) }, { deviceId, name: name(i), kind, mac: null, ips: [] })) }
+      catch (e2) { skipped.push(`interface ${name(i)}: ${(e2 as Error).message}`) }
+    }
   }
   for (const c of cables) {
     const end = (side: unknown) => ((side as { object_type?: string; object_id?: number }[] | undefined) ?? []).find((x) => x.object_type === 'dcim.interface')?.object_id

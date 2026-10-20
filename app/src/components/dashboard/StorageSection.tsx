@@ -5,6 +5,7 @@
 //           cache), health, fragmentation, the last scrub, live read/write; under each — the Proxmox storages on it
 //   chart — disk I/O over the Dashboard range, switchable: by pools (with the root) or by vdevs of the pools
 
+import { useNow } from '@/lib/useNow'
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts'
@@ -81,12 +82,12 @@ function RootCard({ layout }: { layout: StorageLayout }) {
     <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">
       <div className="flex items-center gap-2">
         <HardDrive size={16} className="ic-storage" />
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('root')}</span>
+        <span className="text-text-primary  text-sm font-medium">{t('root')}</span>
         <span className="ml-auto text-xs font-mono text-text-muted">{kind}{r.devices.length ? ` · ${r.devices.join(', ')}` : ''}</span>
       </div>
       <div>
         <div className="flex items-baseline justify-between mb-1">
-          <span className="text-2xl font-mono font-semibold text-text-primary">{r.total ? Math.round((r.used / r.total) * 100) : 0}%</span>
+          <span className="text-xl font-mono font-semibold text-text-primary">{r.total ? Math.round((r.used / r.total) * 100) : 0}%</span>
           <span className="text-xs font-mono text-text-muted">{bytes(r.used)} / {bytes(r.total)}</span>
         </div>
         <Bar used={r.used} total={r.total} />
@@ -100,24 +101,25 @@ const HEALTH_TONE: Record<string, string> = { ONLINE: 'text-accent border-accent
 
 function PoolCard({ pool, io, storages }: { pool: LayoutPool; io?: PoolIo; storages: StorageLayout['storages'] }) {
   const t = useTranslations('dashboard.storage')
+  const nowMs = useNow()
   const bad = pool.health !== 'ONLINE' || pool.groups.some(g => g.vdevs.some(v => v.state !== 'ONLINE' || v.disks.some(d => d.errors > 0 || (d.state && d.state !== 'ONLINE'))))
   const dataErrors = pool.errors && !/^No known data errors/i.test(pool.errors)
   const scan = pool.scan
   const scanText = scan.kind === 'none' ? t('scrubNever')
     : scan.running ? t(scan.kind === 'resilver' ? 'resilverRunning' : 'scrubRunning', { p: scan.percent ?? 0 })
     : `${t(scan.kind === 'resilver' ? 'resilver' : 'scrub')} ${scan.at ? ago(scan.at, t) : ''}${scan.errors !== null ? ` · ${t('errorsN', { n: scan.errors })}` : ''}`
-  const scanOld = scan.kind === 'none' || (scan.at !== null && Date.now() / 1000 - scan.at > 40 * 86400)
+  const scanOld = scan.kind === 'none' || (scan.at !== null && nowMs / 1000 - scan.at > 40 * 86400)
 
   return (
     <div className={`bg-surface border rounded-xl p-4 flex flex-col gap-3 ${bad || dataErrors ? 'border-yellow-400/40' : 'border-border'}`}>
       <div className="flex items-center gap-2">
         <Database size={16} className="ic-storage" />
-        <span className="text-text-muted truncate text-sm font-medium uppercase tracking-wide">{pool.name}</span>
-        <span className={`ml-auto text-body px-2 py-0.5 rounded border ${HEALTH_TONE[pool.health] ?? 'text-red-400 border-red-400/40 bg-red-400/5'}`}>{pool.health}</span>
+        <span className="text-text-primary truncate text-sm font-medium">{pool.name}</span>
+        <span className={`ml-auto text-body px-2 py-0.5 rounded-sm border ${HEALTH_TONE[pool.health] ?? 'text-red-400 border-red-400/40 bg-red-400/5'}`}>{pool.health}</span>
       </div>
       <div>
         <div className="flex items-baseline justify-between mb-1">
-          <span className="text-2xl font-mono font-semibold text-text-primary">{pool.size ? Math.round((pool.alloc / pool.size) * 100) : 0}%</span>
+          <span className="text-xl font-mono font-semibold text-text-primary">{pool.size ? Math.round((pool.alloc / pool.size) * 100) : 0}%</span>
           <span className="text-xs font-mono text-text-muted">{bytes(pool.alloc)} / {bytes(pool.size)}</span>
         </div>
         <Bar used={pool.alloc} total={pool.size} />
@@ -134,8 +136,8 @@ function PoolCard({ pool, io, storages }: { pool: LayoutPool; io?: PoolIo; stora
         ].map(r => (
           <div key={r.k} className="flex items-center justify-between gap-3">
             <span className="text-text-muted flex items-center gap-1 text-xs">
-              {r.k === 'read' && <ArrowDownToLine size={11} style={{ color: READ }} />}
-              {r.k === 'write' && <ArrowUpFromLine size={11} style={{ color: WRITE }} />}
+              {r.k === 'read' && <ArrowDownToLine size={12} style={{ color: READ }} />}
+              {r.k === 'write' && <ArrowUpFromLine size={12} style={{ color: WRITE }} />}
               {r.label}
             </span>
             <span className={`font-mono truncate ${r.tone}`} title={'title' in r ? r.title : undefined}>{r.value}</span>
@@ -157,7 +159,7 @@ function IoChart() {
   const [metric, setMetric] = useState<Metric>('bytes')
   const [d, setD] = useState<IoResp | null>(null)
   useEffect(() => {
-    try { const v = localStorage.getItem('dash.storage.view'); if (v === 'pools' || v === 'vdevs') setView(v) } catch { /* default */ }
+    try { const v = localStorage.getItem('dash.storage.view'); if (v === 'pools' || v === 'vdevs') queueMicrotask(() => setView(v)) } catch { /* default */ }
   }, [])
   usePolling(async (alive) => {
     const r = await fetch(`/api/agg/storage-io?range=${range}&metric=${metric}&view=${view}`)
@@ -175,7 +177,7 @@ function IoChart() {
     <div className="bg-surface border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 flex-wrap mb-3">
         <Activity size={16} className="ic-storage" />
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('io')}</span>
+        <span className="text-text-primary  text-sm font-medium">{t('io')}</span>
         <InfoHint text={t('ioHint')} />
         <div className="ml-auto flex items-center gap-2 flex-wrap">
           <Segmented options={[{ value: 'pools', label: t('viewPools') }, { value: 'vdevs', label: t('viewVdevs') }]} value={view} onChange={(v: View) => pick(v)} />
@@ -191,8 +193,8 @@ function IoChart() {
               <div key={g.key} className="rounded-lg border border-border/60 bg-background/30 p-3">
                 <div className="flex items-center gap-3 mb-1 text-body">
                   <span className="font-mono text-text-primary truncate">{g.label}</span>
-                  <span className="ml-auto flex items-center gap-1 font-mono" style={{ color: READ }}><ArrowDownToLine size={11} />{rate(last[`${g.key}:read`] ?? 0, metric)}</span>
-                  <span className="flex items-center gap-1 font-mono" style={{ color: WRITE }}><ArrowUpFromLine size={11} />{rate(last[`${g.key}:write`] ?? 0, metric)}</span>
+                  <span className="ml-auto flex items-center gap-1 font-mono" style={{ color: READ }}><ArrowDownToLine size={12} />{rate(last[`${g.key}:read`] ?? 0, metric)}</span>
+                  <span className="flex items-center gap-1 font-mono" style={{ color: WRITE }}><ArrowUpFromLine size={12} />{rate(last[`${g.key}:write`] ?? 0, metric)}</span>
                 </div>
                 <div className="h-36">
                   <ResponsiveContainer width="100%" height="100%">
@@ -219,7 +221,7 @@ export default function StorageSection() {
   const layout = useAggEntry<StorageLayout | null>('normal.storageLayout')
   const io = useAggEntry<Record<string, PoolIo>>('normal.poolIo').data ?? {}
   const l = layout.data
-  if (!l) return <div className="bg-surface border border-border rounded-xl p-6 text-xs text-text-muted text-center">{layout.error ?? t('loading')}</div>
+  if (!l) return <div className="bg-surface border border-border rounded-xl p-4 sm:p-5 text-xs text-text-muted text-center">{layout.error ?? t('loading')}</div>
   // storages not on the root and not on any pool (NFS, other LVM groups…) — a card of their own
   const known = (s: StorageLayout['storages'][number]) => s.on === 'root' || l.pools.some(p => s.on === `zfs:${p.name}`) || (l.root.kind === 'lvm' && s.on === `lvm:${l.root.name}`)
   const other = l.storages.filter(s => !known(s))
@@ -234,7 +236,7 @@ export default function StorageSection() {
           <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">
             <div className="flex items-center gap-2">
               <HardDrive size={16} className="ic-storage" />
-              <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('otherStorages')}</span>
+              <span className="text-text-primary  text-sm font-medium">{t('otherStorages')}</span>
             </div>
             <StorageList items={other} />
           </div>

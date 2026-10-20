@@ -82,6 +82,7 @@ describe('sign-in lock', () => {
   async function fresh() {
     vi.resetModules()
     delete (globalThis as Record<string, unknown>).__cmdLoginGuard
+    delete (globalThis as Record<string, unknown>).__cmdLoginTrusted
     return import('@/lib/loginGuard')
   }
   const fail = async (g: Awaited<ReturnType<typeof fresh>>, ip: string, user: string) => {
@@ -113,5 +114,14 @@ describe('sign-in lock', () => {
     for (let i = 0; i < 15; i++) await fail(g, `198.51.100.${i + 10}`, 'admin')
     expect(g.lockedFor('203.0.113.99', 'ADMIN')).toBeGreaterThan(0)
     expect(g.lockedFor('203.0.113.99', 'someone')).toBe(0)
+  })
+
+  it('a name lock does not block the address the user recently signed in from', async () => {
+    vi.useFakeTimers()
+    const g = await fresh()
+    g.loginSucceeded('10.0.0.50', 'admin')
+    for (let i = 0; i < 15; i++) await fail(g, `198.51.100.${i + 10}`, 'admin')
+    expect(g.lockedFor('10.0.0.50', 'admin')).toBe(0)
+    expect(g.lockedFor('203.0.113.99', 'admin')).toBeGreaterThan(0)
   })
 })

@@ -44,7 +44,7 @@ export default function PowerCard() {
     <div className="bg-surface border border-border rounded-xl p-4 h-full flex flex-col">
       <div className="flex items-center gap-2 mb-3">
         <Zap size={16} className="ic-power" />
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
+        <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
         <InfoHint text={tuH('hint.power')} />
         <span className="ml-auto flex items-center gap-3">
           {p?.error && <span className="text-body text-yellow-400" title={p.error}>{t('error')}</span>}
@@ -93,7 +93,7 @@ export default function PowerCard() {
           <div className="border-t border-border/40 pt-3 mt-auto">
             <div className="text-text-muted text-xs mb-2 flex items-center justify-between gap-2">
               <span>{p.price ? t('estimatedCost') : t('energy')}</span>
-              <span className="text-xs text-text-muted/70">{p.price ? t('perKWh', { price: money(p.price, p.currency) }) : t('noPrice')}</span>
+              <span className="text-xs text-text-muted">{p.price ? t('perKWh', { price: money(p.price, p.currency) }) : t('noPrice')}</span>
             </div>
             {/* one value per tile: a row of energy, and with a price — a row of cost under it */}
             {[{ key: 'kwh', show: true }, { key: 'cost', show: !!p.price }].filter(x => x.show).map(row => (

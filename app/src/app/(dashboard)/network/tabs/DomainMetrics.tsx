@@ -74,21 +74,21 @@ export default function DomainMetrics() {
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
       <MetricCard
-        icon={<Users size={13} />}
+        icon={<Users size={14} />}
         label={tu('dns.visitors')}
         value={fmtNumber(totalUniq)}
         rows={rows}
         selector={r => r.uniques}
       />
       <MetricCard
-        icon={<Activity size={13} />}
+        icon={<Activity size={14} />}
         label={tu('dns.requests')}
         value={fmtNumber(totalReq)}
         rows={rows}
         selector={r => r.requests}
       />
       <MetricCard
-        icon={<Percent size={13} />}
+        icon={<Percent size={14} />}
         label={tu('dns.cachedPct')}
         value={`${cachePct.toFixed(2)}%`}
         rows={rows}
@@ -97,7 +97,7 @@ export default function DomainMetrics() {
         max={100}
       />
       <MetricCard
-        icon={<Database size={13} />}
+        icon={<Database size={14} />}
         label={tu('dns.served')}
         value={fmtBytes(totalBytes)}
         rows={rows}
@@ -105,7 +105,7 @@ export default function DomainMetrics() {
         yFmt={fmtBytes}
       />
       <MetricCard
-        icon={<HardDrive size={13} />}
+        icon={<HardDrive size={14} />}
         label={tu('dns.cachedData')}
         value={fmtBytes(totalCB)}
         rows={rows}
@@ -153,7 +153,7 @@ function MetricCard({ icon, label, value, rows, selector, yFmt, max }: {
         <span className="text-page-accent">{icon}</span>
         <span className="lg-mono text-body">{label}</span>
       </div>
-      <div className="text-2xl lg-heading text-text-primary tabular-nums">{value}</div>
+      <div className="text-xl lg-heading text-text-primary tabular-nums">{value}</div>
       <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-10" preserveAspectRatio="none">
         <defs>
           <linearGradient id={`grad-${label}`} x1="0" x2="0" y1="0" y2="1">

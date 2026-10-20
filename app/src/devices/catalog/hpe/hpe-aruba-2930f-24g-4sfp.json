@@ -1,0 +1,31 @@
+{
+  "id": "hpe-aruba-2930f-24g-4sfp",
+  "kind": "switch",
+  "vendor": "HPE",
+  "model": "Aruba 2930F-24G-4SFP+",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (Aruba-2930F-24G-4SFPP.yaml)",
+  "match": "Aruba\\ 2930F\\-24G\\-4SFP\\+",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26,
+      27,
+      28
+    ],
+    "label": "SFP+ 10G"
+  },
+  "sfp": [
+    25,
+    26,
+    27,
+    28
+  ],
+  "console": "rj45"
+}

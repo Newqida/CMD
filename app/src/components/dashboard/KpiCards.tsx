@@ -90,11 +90,11 @@ function KpiCard({ label, icon: Icon, value, suffix, accentClass, iconClass, met
   return (
     <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-2">
       <div className="flex items-center gap-2 flex-wrap">
-        <span className="text-text-muted flex items-center gap-1.5 text-sm font-medium uppercase tracking-wide"><Icon size={16} className={iconClass} />{label}</span>
+        <span className="text-text-primary flex items-center gap-1.5 text-sm font-medium"><Icon size={16} className={iconClass} />{label}</span>
         <span className="ml-auto"><ChartRangePicker range={range} setRange={setRange} /></span>
       </div>
       <div className="flex items-baseline gap-2">
-        <p className={`text-base font-normal font-mono ${accentClass}`}>{value}</p>
+        <p className={`text-xl font-normal font-mono ${accentClass}`}>{value}</p>
         {suffix && <span className="text-text-muted text-xs font-mono">{suffix}</span>}
       </div>
       <div className="mt-auto"><Sparkline data={history.map(p => ({ ts: p.ts, v: p[metric] }))} strokeClass={accentClass} gradientId={sparkGradientId} /></div>
@@ -111,14 +111,15 @@ export default function KpiCards({ running, stopped }: Props) {
   const fallback = kpi?.history ?? []
 
   return (
-    <div className="kpi-hero-band grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {/* CT/VM — Proxmox API; no sparkline needed (the running count does not oscillate). */}
-      <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-2">
+    <div className="kpi-hero-band grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      {/* CT/VM — Proxmox API; no sparkline needed (the running count does not oscillate). `kpi-hero` — the one accent
+          tile of the Graphite theme (themes.css) */}
+      <div className="kpi-hero bg-surface border border-border rounded-xl p-4 flex flex-col gap-2">
         <div className="flex items-center justify-between">
-          <span className="text-text-muted flex items-center gap-1.5 text-sm font-medium uppercase tracking-wide"><Server size={16} className="ic-compute" />{t('ctVm')}</span>
+          <span className="text-text-primary flex items-center gap-1.5 text-sm font-medium"><Server size={16} className="ic-compute" />{t('ctVm')}</span>
         </div>
         <div className="flex items-baseline gap-2">
-          <p className="text-base font-normal font-mono text-accent">{running}</p>
+          <p className="text-xl font-normal font-mono text-accent">{running}</p>
           <span className="text-text-muted text-xs">/ {total}</span>
         </div>
         <div className="h-10 flex items-center">

@@ -10,7 +10,31 @@ export interface RegistrySite { rack: RackEntry[]; devices: DeviceInventory[] }
 const G = globalThis as unknown as { __cmdRegistrySite?: RegistrySite | null; __cmdSiteVersion?: number }
 
 const KIND: Record<string, DeviceKind> = { server: 'server', storage: 'other', switch: 'switch', router: 'router', ap: 'ap', pc: 'pc' }
-const LAYOUT_KEYS = ['cards', 'usbLinks', 'raid', 'pool', 'fanControl', 'attachedTo'] as const
+
+// Editors write layout/metrics as free JSON, so give them the same shape site.json gets from its validator
+// (lib/site/schema.ts): metric values are strings or string lists. A number there would make the hardware
+// collector throw for every device.
+const text = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined)
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+
+function metricsOf(raw: unknown): RackEntry['metrics'] | undefined {
+  if (!isObj(raw)) return undefined
+  const m: Record<string, string | string[]> = {}
+  for (const [k, v] of Object.entries(raw)) {
+    if (Array.isArray(v)) { const a = v.map(text).filter((x): x is string => !!x); if (a.length) m[k] = a }
+    else if (text(v)) m[k] = text(v) as string
+  }
+  return Object.keys(m).length ? (m as RackEntry['metrics']) : undefined
+}
+
+function layoutOf(raw: unknown): Partial<RackEntry> {
+  if (!isObj(raw)) return {}
+  const out: Record<string, unknown> = {}
+  for (const k of ['attachedTo', 'pool', 'raid']) if (text(raw[k])) out[k] = text(raw[k])
+  if (raw.fanControl === true) out.fanControl = true
+  for (const k of ['cards', 'usbLinks']) if (Array.isArray(raw[k])) out[k] = (raw[k] as unknown[]).filter(isObj)
+  return out as Partial<RackEntry>
+}
 
 export async function refreshRegistrySite(): Promise<{ rack: number; devices: number }> {
   const rows = await prisma.device.findMany({
@@ -19,10 +43,9 @@ export async function refreshRegistrySite(): Promise<{ rack: number; devices: nu
     include: { interfaces: { select: { mac: true, ips: true, kind: true } } },
   })
   const rack: RackEntry[] = rows.filter((d) => d.monitored && d.templateId && d.rackId !== null).map((d) => {
-    const layout = (d.layout ?? {}) as Record<string, unknown>
-    const entry: RackEntry = { device: d.slug, template: d.templateId as string, title: d.name }
-    for (const k of LAYOUT_KEYS) if (layout[k] !== undefined) (entry as unknown as Record<string, unknown>)[k] = layout[k]
-    if (d.metrics) entry.metrics = d.metrics as RackEntry['metrics']
+    const entry: RackEntry = { device: d.slug, template: d.templateId as string, title: d.name, ...layoutOf(d.layout) }
+    const metrics = metricsOf(d.metrics)
+    if (metrics) entry.metrics = metrics
     return entry
   })
   const devices: DeviceInventory[] = rows.filter((d) => d.interfaces.some((i) => i.mac || i.ips.length)).map((d) => {

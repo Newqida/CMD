@@ -1,0 +1,93 @@
+{
+  "id": "dell-powervault-md1400",
+  "kind": "shelf",
+  "vendor": "Dell",
+  "model": "PowerVault MD1400",
+  "units": 2,
+  "source": "checked against NetBox devicetype-library (PowerVault-MD1400.yaml)",
+  "match": "PowerVault\\ MD1400",
+  "front": {
+    "bays": {
+      "count": 12,
+      "cols": 4,
+      "rows": 3,
+      "first": 0,
+      "orientation": "horizontal"
+    }
+  },
+  "back": {
+    "fans": 2,
+    "psus": 2,
+    "ioModules": [
+      "EMM 0",
+      "EMM 1"
+    ],
+    "portsPerModule": 2
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "panel",
+        "x": 0.5,
+        "y": 3,
+        "w": 4.5,
+        "h": 94
+      },
+      {
+        "type": "bays",
+        "x": 6.5,
+        "y": 3,
+        "w": 89,
+        "h": 94,
+        "count": 12,
+        "cols": 4,
+        "rows": 3,
+        "first": 0,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "panel",
+        "x": 96,
+        "y": 3,
+        "w": 3.5,
+        "h": 94
+      }
+    ],
+    "rear": [
+      {
+        "type": "psu",
+        "x": 0.5,
+        "y": 3,
+        "w": 20,
+        "h": 94,
+        "label": "PSU 1"
+      },
+      {
+        "type": "io",
+        "x": 26,
+        "y": 6,
+        "w": 46,
+        "h": 38,
+        "label": "EMM 0",
+        "count": 4
+      },
+      {
+        "type": "io",
+        "x": 26,
+        "y": 53,
+        "w": 46,
+        "h": 43,
+        "label": "EMM 1",
+        "count": 4
+      },
+      {
+        "type": "psu",
+        "x": 76.5,
+        "y": 3,
+        "w": 22.5,
+        "h": 94,
+        "label": "PSU 2"
+      }
+    ]
+  }
+}

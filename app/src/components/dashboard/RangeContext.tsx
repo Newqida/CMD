@@ -26,7 +26,7 @@ export function Segmented<T extends string>({ options, value, onChange, label }:
   options: { value: T; label: string }[]; value: T; onChange: (v: T) => void; label?: (v: T) => string
 }) {
   return (
-    <div className="flex rounded border border-border overflow-hidden text-[0.6875rem] leading-4 shrink-0">
+    <div className="flex rounded-sm border border-border overflow-hidden text-[0.6875rem] leading-4 shrink-0">
       {options.map(o => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)}
           className={`px-1.5 py-0.5 font-mono transition-colors ${value === o.value ? 'bg-accent/15 text-accent' : 'text-text-muted hover:text-text-primary'}`}>
@@ -52,9 +52,9 @@ export function RangePicker({ label }: { label: string }) {
 /** A chart's own range: its choice, or the master range of the page; resets when the master changes. */
 export function useChartRange(): { range: DashRange; setRange: (r: DashRange) => void } {
   const { range: master } = useDashRange()
-  const [own, setOwn] = useState<DashRange | null>(null)
-  useEffect(() => { setOwn(null) }, [master])
-  return { range: own ?? master, setRange: setOwn }
+  // the own choice remembers which master it was made under; a new master range wins over it
+  const [own, setOwn] = useState<{ master: DashRange; range: DashRange } | null>(null)
+  return { range: own && own.master === master ? own.range : master, setRange: (r: DashRange) => setOwn({ master, range: r }) }
 }
 
 /** The range switch in a chart header. */

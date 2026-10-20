@@ -20,10 +20,10 @@ function problems(d: SmartDisk): boolean {
 }
 
 const cellTone = (v: number | null, warn: number, bad: number) =>
-  v === null ? 'text-text-muted/50' : v >= bad ? 'text-red-400 font-semibold' : v >= warn ? 'text-yellow-400' : 'text-text-muted'
+  v === null ? 'text-text-muted' : v >= bad ? 'text-red-400 font-semibold' : v >= warn ? 'text-yellow-400' : 'text-text-muted'
 
 const wearTone = (v: number | null) =>
-  v === null ? 'text-text-muted/50' : v < 20 ? 'text-red-400 font-semibold' : v < 50 ? 'text-yellow-400' : 'text-accent'
+  v === null ? 'text-text-muted' : v < 20 ? 'text-red-400 font-semibold' : v < 50 ? 'text-yellow-400' : 'text-accent'
 
 type ColKey = 'role' | 'model' | 'protocol' | 'smart' | 'wear' | 'temp' | 'hours' | 'realloc' | 'uncorr' | 'crc'
 const COLS: { key: ColKey }[] = [
@@ -70,7 +70,7 @@ export default function DisksCard() {
     <div className="bg-surface border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 mb-3">
         <HardDrive size={16} className="ic-storage" />
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
+        <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
         <InfoHint text={t('legend')} />
         <span className="ml-auto flex items-center gap-3">
           <DataStatus status={status} compact />
@@ -95,7 +95,7 @@ export default function DisksCard() {
               </thead>
               <tbody className="font-mono">
                 {sorted.map(d => (
-                  <tr key={d.device} className={`border-b border-border/30 ${problems(d) ? 'bg-yellow-400/[0.04]' : ''}`}>
+                  <tr key={d.device} className={`border-b border-border/30 ${problems(d) ? 'bg-yellow-400/4' : ''}`}>
                     <td className="py-1.5 pl-3 pr-2 text-center font-sans whitespace-nowrap">
                       {roleKey(d.role) === 'system' && sysRaid
                         ? <span className="text-text-primary">{sysRaid}</span>

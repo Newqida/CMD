@@ -55,3 +55,9 @@ export function sshRun(target: SshTarget, cmd: string, opts: { stdin?: string; t
     proc.stdin.end()
   })
 }
+
+// Host power-off is an opt-in of one install (HOST_SHUTDOWN_ENABLED=1 in .env), not a default feature: the same key
+// also drives fan control, so having the key is not enough.
+export function hostShutdownEnabled(): boolean {
+  return process.env.HOST_SHUTDOWN_ENABLED === '1'
+}

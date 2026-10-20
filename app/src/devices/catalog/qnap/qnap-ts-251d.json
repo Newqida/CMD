@@ -1,0 +1,30 @@
+{
+  "id": "qnap-ts-251d",
+  "kind": "tower",
+  "vendor": "QNAP",
+  "model": "TS-251D",
+  "units": 0,
+  "source": "checked on the web: StorageReview (2 bays, 1 × GbE, PCIe)",
+  "match": "TS\\-251D",
+  "front": {
+    "bays": {
+      "count": 2,
+      "cols": 2,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    "optical": false,
+    "usb": 1
+  },
+  "back": {
+    "nics": {
+      "count": 1,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 1
+    },
+    "slots": 1
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "synology-rx1217",
+  "kind": "shelf",
+  "vendor": "Synology",
+  "model": "RX1217",
+  "units": 2,
+  "source": "checked against NetBox devicetype-library (RX1217.yaml)",
+  "match": "RX1217",
+  "front": {
+    "bays": {
+      "count": 12,
+      "cols": 4,
+      "rows": 3,
+      "first": 0,
+      "orientation": "horizontal"
+    }
+  },
+  "back": {
+    "fans": 2,
+    "psus": 1,
+    "ioModules": [
+      "Expansion"
+    ],
+    "portsPerModule": 1
+  }
+}

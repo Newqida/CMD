@@ -32,7 +32,7 @@ function Kpi({ icon, label, value, tone }: { icon: React.ReactNode; label: strin
   return (
     <div className="rounded-xl px-4 py-3" style={{ background: 'rgb(var(--hover) / 0.03)', border: '1px solid rgb(var(--hover) / 0.07)' }}>
       <div className="lg-mono text-body flex items-center gap-1.5">{icon}{label}</div>
-      <div className="text-2xl mt-1 tabular-nums transition-colors duration-500" style={{ ...MONO, color: tone }}>{value}</div>
+      <div className="text-xl mt-1 tabular-nums transition-colors duration-500" style={{ ...MONO, color: tone }}>{value}</div>
     </div>
   )
 }
@@ -74,12 +74,12 @@ export default function SecurityPanel() {
   const calm = bannedNow === 0 && failedNow === 0
 
   return (
-    <section className="glass-card rounded-2xl p-5">
+    <section className="glass-card rounded-2xl p-4 sm:p-5">
       <div className="flex items-center gap-3 mb-4">
         {calm
           ? <ShieldCheck size={16} style={{ color: 'var(--lg-tertiary)' }} />
           : <ShieldAlert size={16} className="text-rose-400 motion-safe:animate-pulse" />}
-        <h3 className="text-text-primary text-sm font-medium uppercase tracking-wide">{t('title')}</h3>
+        <h3 className="text-text-primary text-sm font-medium">{t('title')}</h3>
         <span className="ml-auto flex items-center gap-3">
           <DataStatus status={status} compact />
           <GrafanaLink dashboard="gateway" />
@@ -93,10 +93,10 @@ export default function SecurityPanel() {
           {!s.fail2ban.up && <div className="text-body text-rose-300">{t('exporterDown')}</div>}
 
           <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <Kpi icon={<Ban size={11} />} label={t('bannedNow')} value={String(bannedNow)} tone={bannedNow > 0 ? 'rgb(var(--c-bad))' : 'var(--lg-tertiary)'} />
-            <Kpi icon={<ShieldAlert size={11} />} label={t('failedNow')} value={String(failedNow)} tone={failedNow > 0 ? 'rgb(var(--c-warn))' : 'var(--lg-tertiary)'} />
-            <Kpi icon={<Ban size={11} />} label={t('bans7d')} value={String(s.fail2ban.bans7d)} tone="var(--lg-primary-dim)" />
-            <Kpi icon={<Flame size={11} />} label={t('fwDrops')} value={fwTotal.toLocaleString('ru-RU')} tone="var(--lg-primary-dim)" />
+            <Kpi icon={<Ban size={12} />} label={t('bannedNow')} value={String(bannedNow)} tone={bannedNow > 0 ? 'rgb(var(--c-bad))' : 'var(--lg-tertiary)'} />
+            <Kpi icon={<ShieldAlert size={12} />} label={t('failedNow')} value={String(failedNow)} tone={failedNow > 0 ? 'rgb(var(--c-warn))' : 'var(--lg-tertiary)'} />
+            <Kpi icon={<Ban size={12} />} label={t('bans7d')} value={String(s.fail2ban.bans7d)} tone="var(--lg-primary-dim)" />
+            <Kpi icon={<Flame size={12} />} label={t('fwDrops')} value={fwTotal.toLocaleString('ru-RU')} tone="var(--lg-primary-dim)" />
           </div>
 
           <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
@@ -126,7 +126,7 @@ export default function SecurityPanel() {
                 {s.firewall.last24h.length > 0 && (
                   <div className="flex flex-wrap gap-1.5 pt-1">
                     {s.firewall.last24h.map(f => (
-                      <span key={f.event} className="text-body rounded px-1.5 py-0.5" style={{ ...MONO, background: 'rgba(0,219,231,0.08)', color: 'var(--lg-primary-dim)' }}>
+                      <span key={f.event} className="text-body rounded-sm px-1.5 py-0.5" style={{ ...MONO, background: 'rgba(0,219,231,0.08)', color: 'var(--lg-primary-dim)' }}>
                         {t.has(`fw_${f.event}`) ? t(`fw_${f.event}`) : f.event} {f.count}
                       </span>
                     ))}

@@ -1,0 +1,22 @@
+{
+  "id": "hpe-bladesystem-c7000",
+  "kind": "blade",
+  "vendor": "HPE",
+  "model": "BladeSystem c7000",
+  "units": 10,
+  "source": "checked against NetBox devicetype-library (BladeSystem-c7000.yaml)",
+  "match": "BladeSystem\\ c7000",
+  "front": {
+    "slots": {
+      "count": 16,
+      "cols": 8,
+      "rows": 2
+    },
+    "psus": 6
+  },
+  "back": {
+    "fans": 10,
+    "ioBays": 8,
+    "managers": 2
+  }
+}

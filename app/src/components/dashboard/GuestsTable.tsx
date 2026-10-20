@@ -115,7 +115,7 @@ export default function GuestsTable() {
   return (
     <div className="bg-surface border border-border rounded-xl">
       <div className="px-4 pt-3 pb-1 flex items-center gap-2">
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
+        <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
         <InfoHint text={t('hint')} />
         {guests && <span className="ml-auto text-xs text-text-muted">{t('count', { running: rows.filter(r => r.on).length, total: rows.length })}</span>}
       </div>
@@ -152,11 +152,11 @@ export default function GuestsTable() {
                     <Spark values={spark} />
                   </div>
                 </td>
-                <td className="px-3 py-2 min-w-[9rem]">
+                <td className="px-3 py-2 min-w-36">
                   <div className="font-mono text-center"><span className="text-text-primary">{on ? bytes(g.mem ?? 0) : '—'}</span><span className="text-text-muted text-xs"> / {bytes(g.maxmem ?? 0, 0)}</span></div>
                   {on && <Bar frac={memFrac} />}
                 </td>
-                <td className="px-3 py-2 min-w-[9rem] hidden md:table-cell">
+                <td className="px-3 py-2 min-w-36 hidden md:table-cell">
                   <div className="font-mono text-center">
                     {g.disk ? <><span className="text-text-primary">{bytes(g.disk)}</span><span className="text-text-muted text-xs"> / {bytes(g.maxdisk ?? 0, 0)}</span></>
                       : <span className="text-text-muted text-xs">{bytes(g.maxdisk ?? 0, 0)}</span>}
@@ -165,8 +165,8 @@ export default function GuestsTable() {
                 </td>
                 <td className="px-3 py-2 hidden lg:table-cell">
                   <div className="flex items-center justify-center gap-3 font-mono text-text-muted text-xs">
-                    <span className="flex items-center gap-0.5"><ArrowDown size={10} className="text-accent" />{on ? rate(netIn) : '—'}</span>
-                    <span className="flex items-center gap-0.5"><ArrowUp size={10} className="text-secondary" />{on ? rate(netOut) : '—'}</span>
+                    <span className="flex items-center gap-0.5"><ArrowDown size={12} className="text-accent" />{on ? rate(netIn) : '—'}</span>
+                    <span className="flex items-center gap-0.5"><ArrowUp size={12} className="text-secondary" />{on ? rate(netOut) : '—'}</span>
                   </div>
                 </td>
                 <td className="px-3 py-2 pr-4 hidden xl:table-cell">
@@ -194,7 +194,7 @@ function Th({ k, sort, onSort, children, className = '' }: {
       <button type="button" onClick={() => onSort(s => ({ key: k, desc: s.key === k ? !s.desc : k !== 'name' }))}
         className={`inline-flex items-center gap-0.5 hover:text-text-primary ${sort.key === k ? 'text-text-primary' : ''}`}>
         {children}
-        {sort.key === k && (sort.desc ? <ChevronDown size={11} /> : <ChevronUp size={11} />)}
+        {sort.key === k && (sort.desc ? <ChevronDown size={12} /> : <ChevronUp size={12} />)}
       </button>
     </th>
   )

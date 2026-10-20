@@ -62,7 +62,7 @@ export default function UsersSection() {
   }
 
   useEffect(() => {
-    void refresh()
+    queueMicrotask(() => { void refresh() })
   }, [])
 
   async function changeRole(id: string, role: Role) {
@@ -121,7 +121,7 @@ export default function UsersSection() {
   }
 
   return (
-    <div className="bg-surface border border-border rounded divide-y divide-border">
+    <div className="bg-surface border border-border rounded-sm divide-y divide-border">
       <div className="px-4 py-3 flex items-center justify-between">
         <span className="text-text-muted text-xs">{tu('set.uTitle')}</span>
         <button
@@ -142,7 +142,7 @@ export default function UsersSection() {
       {!loading && !error && (
         <>
           {/* Users table */}
-          <div className="px-4 py-3">
+          <div className="px-4 py-3 overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-text-muted text-xs">
@@ -165,7 +165,7 @@ export default function UsersSection() {
                       <select
                         value={u.role}
                         onChange={(e) => void changeRole(u.id, e.target.value as Role)}
-                        className="bg-background border border-border rounded px-2 py-1 text-body"
+                        className="bg-background border border-border rounded-sm px-2 py-1 text-body"
                       >
                         {ROLES.map((r) => (
                           <option key={r} value={r}>
@@ -204,7 +204,7 @@ export default function UsersSection() {
                   required
                   value={inviteEmail}
                   onChange={(e) => setInviteEmail(e.target.value)}
-                  className="w-full bg-background border border-border rounded px-2 py-1 text-body mt-1"
+                  className="w-full bg-background border border-border rounded-sm px-2 py-1 text-body mt-1"
                   placeholder="user@example.com"
                 />
               </div>
@@ -213,7 +213,7 @@ export default function UsersSection() {
                 <select
                   value={inviteRole}
                   onChange={(e) => setInviteRole(e.target.value as Role)}
-                  className="bg-background border border-border rounded px-2 py-1 text-body mt-1"
+                  className="bg-background border border-border rounded-sm px-2 py-1 text-body mt-1"
                 >
                   {ROLES.map((r) => (
                     <option key={r} value={r}>
@@ -224,13 +224,13 @@ export default function UsersSection() {
               </div>
               <button
                 type="submit"
-                className="bg-accent text-background px-3 py-1 rounded text-body hover:opacity-90"
+                className="bg-accent text-background px-3 py-1 rounded-sm text-body hover:opacity-90"
               >
                 {tu('set.uCreateInvite')}
               </button>
             </form>
             {inviteLink && (
-              <div className="mt-2 p-2 bg-background border border-border rounded">
+              <div className="mt-2 p-2 bg-background border border-border rounded-sm">
                 <p className="text-text-muted text-xs mb-1">{tu('set.uInviteLink')}</p>
                 <div className="flex gap-2 items-center">
                   <code className="text-body text-accent break-all flex-1">{inviteLink}</code>
@@ -249,7 +249,7 @@ export default function UsersSection() {
 
           {/* Active invites */}
           {invites.length > 0 && (
-            <div className="px-4 py-3">
+            <div className="px-4 py-3 overflow-x-auto">
               <p className="text-text-primary text-body mb-2">{tu('set.uActive')}</p>
               <table className="w-full text-xs">
                 <thead className="text-text-muted text-xs">

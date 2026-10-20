@@ -1,0 +1,30 @@
+{
+  "id": "synology-diskstation-ds224",
+  "kind": "tower",
+  "vendor": "Synology",
+  "model": "DiskStation DS224+",
+  "units": 0,
+  "source": "checked on the web: StorageReview (2 bays, 2 × GbE)",
+  "match": "DiskStation\\ DS224\\+",
+  "front": {
+    "bays": {
+      "count": 2,
+      "cols": 2,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    "optical": false,
+    "usb": 1
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 1
+    },
+    "slots": 0
+  }
+}

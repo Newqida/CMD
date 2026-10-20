@@ -1,0 +1,174 @@
+{
+  "id": "dell-poweredge-r340",
+  "kind": "server",
+  "vendor": "Dell",
+  "model": "PowerEdge R340",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (PowerEdge-R340.yaml)",
+  "match": "PowerEdge\\ R340",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 4,
+      "cols": 4,
+      "rows": 1,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2
+    ],
+    "bmc": {
+      "label": "iDRAC",
+      "name": "iDRAC9"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "panel",
+        "x": 0.5,
+        "y": 2,
+        "w": 4.5,
+        "h": 96
+      },
+      {
+        "type": "vent",
+        "x": 6,
+        "y": 2,
+        "w": 88,
+        "h": 20
+      },
+      {
+        "type": "bays",
+        "x": 5.5,
+        "y": 26,
+        "w": 88.5,
+        "h": 72,
+        "count": 4,
+        "cols": 4,
+        "rows": 1,
+        "first": 0,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "button",
+        "x": 94.5,
+        "y": 6,
+        "w": 3,
+        "h": 20,
+        "label": "power"
+      },
+      {
+        "type": "usb",
+        "x": 94.5,
+        "y": 32,
+        "w": 3,
+        "h": 28,
+        "count": 1,
+        "orientation": "vertical"
+      }
+    ],
+    "rear": [
+      {
+        "type": "serial",
+        "x": 2,
+        "y": 8,
+        "w": 6.5,
+        "h": 28
+      },
+      {
+        "type": "vga",
+        "x": 2,
+        "y": 54,
+        "w": 6.5,
+        "h": 32
+      },
+      {
+        "type": "bmc",
+        "x": 9,
+        "y": 44,
+        "w": 4.5,
+        "h": 42,
+        "label": "iDRAC"
+      },
+      {
+        "type": "nic",
+        "x": 14,
+        "y": 14,
+        "w": 9,
+        "h": 38,
+        "count": 2,
+        "label": "Gb",
+        "first": 1
+      },
+      {
+        "type": "usb",
+        "x": 14,
+        "y": 60,
+        "w": 9,
+        "h": 26,
+        "count": 2
+      },
+      {
+        "type": "button",
+        "x": 24.5,
+        "y": 58,
+        "w": 3.5,
+        "h": 28,
+        "label": "ID"
+      },
+      {
+        "type": "slot",
+        "x": 31,
+        "y": 12,
+        "w": 40,
+        "h": 34,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "slot",
+        "x": 31,
+        "y": 58,
+        "w": 40,
+        "h": 36,
+        "label": "PCIe 2"
+      },
+      {
+        "type": "psu",
+        "x": 74,
+        "y": 4,
+        "w": 12,
+        "h": 92,
+        "label": "PSU 1"
+      },
+      {
+        "type": "psu",
+        "x": 87,
+        "y": 4,
+        "w": 12,
+        "h": 92,
+        "label": "PSU 2"
+      }
+    ]
+  }
+}

@@ -53,7 +53,7 @@ export default function MetricsView({ isAdmin }: { isAdmin: boolean }) {
       <section className="bg-surface rounded-lg border border-border">
         <header className="px-4 py-2 border-b border-border flex items-center gap-2">
           <Activity size={14} className="ic-network" />
-          <h2 className="text-text-primary text-sm font-medium uppercase tracking-wide">{t('targets')}</h2>
+          <h2 className="text-text-primary text-sm font-medium">{t('targets')}</h2>
           <InfoHint text={t('targetsHint')} />
           {targets.data && (
             <span className="ml-auto text-xs text-text-muted">{t('targetsUp', { up: targets.data.up, total: targets.data.total })}</span>
@@ -72,7 +72,7 @@ export default function MetricsView({ isAdmin }: { isAdmin: boolean }) {
                   <span className="flex-1" />
                   {down > 0
                     ? <span className="text-body text-red-400 flex items-center gap-1"><XCircle size={12} />{t('downN', { n: down })}</span>
-                    : <CheckCircle2 size={13} className="text-accent" />}
+                    : <CheckCircle2 size={14} className="text-accent" />}
                 </button>
                 {isOpen && (
                   <div className="overflow-x-auto">
@@ -142,16 +142,16 @@ function OwnMetrics({ isAdmin, values }: { isAdmin: boolean; values: CustomTileV
   return (
     <section className="bg-surface rounded-lg border border-border">
       <header className="px-4 py-2 border-b border-border flex items-center gap-2">
-        <h2 className="text-text-primary text-sm font-medium uppercase tracking-wide">{t('own')}</h2>
+        <h2 className="text-text-primary text-sm font-medium">{t('own')}</h2>
         <InfoHint text={t('ownHint')} />
         <span className="ml-auto" />
         {isAdmin && draft === null && (
-          <button type="button" onClick={startEdit} className="px-2 py-1 text-body rounded border border-border text-text-muted hover:text-text-primary flex items-center gap-1"><Pencil size={11} />{t('edit')}</button>
+          <button type="button" onClick={startEdit} className="px-2 py-1 text-body rounded-sm border border-border text-text-muted hover:text-text-primary flex items-center gap-1"><Pencil size={12} />{t('edit')}</button>
         )}
         {draft !== null && (
           <>
-            <button type="button" onClick={() => setDraft(null)} disabled={busy} className="px-2 py-1 text-body rounded border border-border text-text-muted hover:text-text-primary flex items-center gap-1"><X size={11} />{t('cancel')}</button>
-            <button type="button" onClick={save} disabled={busy} className="px-2 py-1 text-body rounded border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 flex items-center gap-1"><Save size={11} />{t('save')}</button>
+            <button type="button" onClick={() => setDraft(null)} disabled={busy} className="px-2 py-1 text-body rounded-sm border border-border text-text-muted hover:text-text-primary flex items-center gap-1"><X size={12} />{t('cancel')}</button>
+            <button type="button" onClick={save} disabled={busy} className="px-2 py-1 text-body rounded-sm border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 flex items-center gap-1"><Save size={12} />{t('save')}</button>
           </>
         )}
       </header>

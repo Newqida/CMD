@@ -1,0 +1,262 @@
+/* ══════════════════════════════════════════════════════════════════════════════════════════════
+   Themes (data-preset on <html>, components/PresetProvider.tsx). Three, each with its own structure:
+     main     — the duty console: dark, monospace, side menu, palettes apply (globals.css)
+     graphite — a light studio dashboard: grey canvas, white cards with large corners, a pill menu on top,
+                black active pill, one orange accent; a dark variant follows the theme switch
+     japan    — quiet glass: muted colours over a soft backdrop, translucent cards, compact spacing,
+                a narrow icon rail whose labels open on hover
+   Graphite and Japan bring their own colours; palettes apply only to Main.
+   ══════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── Which menu: Main and Japan use the side menu, Graphite the top one (phones always the top one, globals.css) ── */
+@media (min-width: 1024px) {
+  :root[data-preset="main"] .top-nav, :root[data-preset="japan"] .top-nav { display: none; }
+  :root[data-preset="graphite"] .main-sidebar { display: none; }
+}
+
+/* ═════════════════════════════════ GRAPHITE ═════════════════════════════════ */
+:root[data-preset="graphite"], :root[data-preset="graphite"].light {
+  --bg: 236 236 239;        /* canvas */
+  --surface: 255 255 255;   /* cards */
+  --border: 228 228 231;
+  --text-primary: 24 24 27;
+  --text-muted: 113 113 122;
+  --accent: 234 88 12;      /* orange */
+  --secondary: 24 24 27;
+  --hover: 24 24 27;
+  --page-accent-r: 234 !important; --page-accent-g: 88 !important; --page-accent-b: 12 !important;
+  --g-ink: 24 24 27;        /* the black pill */
+  --g-on-ink: 255 255 255;
+  --g-radius: 20px;
+  --g-shadow: 0 1px 2px rgb(24 24 27 / 0.04), 0 8px 24px -18px rgb(24 24 27 / 0.25);
+}
+:root[data-preset="graphite"].dark {
+  --bg: 12 12 14;
+  --surface: 24 24 27;
+  --border: 39 39 42;
+  --text-primary: 244 244 245;
+  --text-muted: 161 161 170;
+  --accent: 251 113 50;
+  --secondary: 244 244 245;
+  --hover: 255 255 255;
+  --page-accent-r: 251 !important; --page-accent-g: 113 !important; --page-accent-b: 50 !important;
+  --g-ink: 244 244 245;
+  --g-on-ink: 24 24 27;
+  --g-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+:root[data-preset="graphite"] body { font-family: var(--font-inter), var(--font-geist), system-ui, sans-serif; letter-spacing: -0.005em; }
+:root[data-preset="graphite"] .font-mono { font-family: var(--font-jetbrains), monospace; letter-spacing: 0; }
+
+/* cards: white, no outline, large corners, a soft lift */
+:root[data-preset="graphite"] main .bg-surface,
+:root[data-preset="graphite"] main .glass-card {
+  background: rgb(var(--surface));
+  border-color: transparent;
+  box-shadow: var(--g-shadow);
+}
+:root[data-preset="graphite"] main .rounded-xl,
+:root[data-preset="graphite"] main .rounded-2xl,
+:root[data-preset="graphite"] main .rounded-3xl,
+:root[data-preset="graphite"] main .glass-card { border-radius: var(--g-radius); }
+:root[data-preset="graphite"] main .rounded-lg { border-radius: 14px; }
+:root[data-preset="graphite"] main .glass-card:hover { border-color: transparent; box-shadow: var(--g-shadow), 0 0 0 1px rgb(var(--accent) / 0.25); }
+/* nested panels inside a card read as soft grey wells */
+:root[data-preset="graphite"] main .bg-surface .bg-background\/30,
+:root[data-preset="graphite"] main .bg-surface .bg-background\/40,
+:root[data-preset="graphite"] main .bg-surface .bg-background\/50,
+:root[data-preset="graphite"] main .bg-surface .bg-background\/60 { background: rgb(var(--bg) / 0.6); border-color: transparent; }
+
+/* page title: large and light, like a greeting */
+:root[data-preset="graphite"] main h1 { font-size: 1.75rem; line-height: 2.25rem; font-weight: 500; letter-spacing: -0.02em; }
+
+/* buttons: accent tints become pills; the main action is the black pill */
+:root[data-preset="graphite"] main button.rounded-sm,
+:root[data-preset="graphite"] main a.rounded-sm,
+:root[data-preset="graphite"] main button.rounded-md,
+:root[data-preset="graphite"] main button.rounded-lg { border-radius: 9999px; }
+:root[data-preset="graphite"] main button[type="submit"].bg-accent\/10,
+:root[data-preset="graphite"] main button.bg-accent\/10 {
+  background: rgb(var(--g-ink)); color: rgb(var(--g-on-ink)); border-color: transparent;
+}
+:root[data-preset="graphite"] main button.bg-accent\/10:hover { background: rgb(var(--g-ink) / 0.85); }
+
+/* inputs: light wells */
+:root[data-preset="graphite"] .input-field { background: rgb(var(--bg) / 0.7); border-color: transparent; border-radius: 12px; box-shadow: none; }
+:root[data-preset="graphite"] .input-field:focus { border-color: rgb(var(--accent) / 0.5); box-shadow: 0 0 0 3px rgb(var(--accent) / 0.12); }
+
+/* top menu: three floating pills — brand, sections (active = black), account */
+:root[data-preset="graphite"] .top-nav {
+  background: transparent; border: 0; box-shadow: none; backdrop-filter: none;
+  margin: 1rem 1.5rem 0; padding: 0; gap: 0.75rem; border-radius: 0;
+}
+:root[data-preset="graphite"] .top-nav-brand,
+:root[data-preset="graphite"] .top-nav-items,
+:root[data-preset="graphite"] .top-nav-end {
+  background: rgb(var(--surface)); border: 0; border-radius: 9999px; box-shadow: var(--g-shadow);
+  padding: 0.3rem; margin: 0;
+}
+:root[data-preset="graphite"] .top-nav-brand { padding-right: 1rem; }
+:root[data-preset="graphite"] .top-nav-items { flex: 0 1 auto; margin: 0 auto; }
+:root[data-preset="graphite"] .top-nav-items a { border: 0 !important; color: rgb(var(--text-muted)); background: transparent; }
+:root[data-preset="graphite"] .top-nav-items a:hover { color: rgb(var(--text-primary)); background: rgb(var(--hover) / 0.05); }
+:root[data-preset="graphite"] .top-nav-items a[aria-current="page"] { background: rgb(var(--g-ink)); color: rgb(var(--g-on-ink)); }
+:root[data-preset="graphite"] .top-nav-brand > span:first-child { background: rgb(var(--accent)); color: #fff; }
+:root[data-preset="graphite"] main { padding: 1.5rem; }
+@media (max-width: 1023px) {
+  :root[data-preset="graphite"] .top-nav { margin: 0.5rem; flex-wrap: nowrap; }
+  :root[data-preset="graphite"] .top-nav-brand > span:last-child { display: none; }
+}
+
+/* status: orange is the accent, so "ok" stays green and charts get a calm set */
+:root[data-preset="graphite"] { --chart-1: #ea580c; --chart-2: #18181b; --chart-3: #a1a1aa; --chart-4: #f59e0b; --chart-5: #ef4444; --chart-6: #52525b; --chart-7: #fdba74; --chart-8: #d4d4d8; }
+:root[data-preset="graphite"].dark { --chart-1: #fb7132; --chart-2: #f4f4f5; --chart-3: #71717a; --chart-4: #fbbf24; --chart-5: #f87171; --chart-6: #a1a1aa; --chart-7: #fdba74; --chart-8: #3f3f46; }
+:root[data-preset="graphite"] { --ic-compute: 82 82 91; --ic-thermal: 234 88 12; --ic-air: 82 82 91; --ic-power: 82 82 91; --ic-storage: 82 82 91; --ic-network: 82 82 91; --ic-security: 82 82 91; }
+:root[data-preset="graphite"].dark { --ic-compute: 161 161 170; --ic-thermal: 251 113 50; --ic-air: 161 161 170; --ic-power: 161 161 170; --ic-storage: 161 161 170; --ic-network: 161 161 170; --ic-security: 161 161 170; }
+
+/* ═════════════════════════════════ JAPAN ═════════════════════════════════ */
+:root[data-preset="japan"], :root[data-preset="japan"].dark {
+  --bg: 16 19 24;
+  --surface: 30 35 42;          /* solid fallback; cards use the glass below */
+  --border: 52 58 68;
+  --text-primary: 226 230 235;
+  --text-muted: 145 153 165;
+  --accent: 140 178 168;        /* muted sage */
+  --secondary: 160 170 196;
+  --hover: 255 255 255;
+  --page-accent-r: 140 !important; --page-accent-g: 178 !important; --page-accent-b: 168 !important;
+  --j-glass: rgb(255 255 255 / 0.045);
+  --j-glass-strong: rgb(255 255 255 / 0.07);
+  --j-edge: rgb(255 255 255 / 0.08);
+  --j-shine: rgb(255 255 255 / 0.12);
+  --j-backdrop: radial-gradient(60rem 40rem at 85% -10%, rgb(110 140 160 / 0.22), transparent 60%),
+                radial-gradient(50rem 36rem at -10% 110%, rgb(120 150 135 / 0.16), transparent 60%),
+                rgb(16 19 24);
+}
+:root[data-preset="japan"].light {
+  --bg: 236 238 241;
+  --surface: 248 249 251;
+  --border: 210 214 220;
+  --text-primary: 30 34 41;
+  --text-muted: 96 104 117;
+  --accent: 77 122 111;
+  --secondary: 88 98 128;
+  --hover: 24 28 35;
+  --page-accent-r: 77 !important; --page-accent-g: 122 !important; --page-accent-b: 111 !important;
+  --j-glass: rgb(255 255 255 / 0.55);
+  --j-glass-strong: rgb(255 255 255 / 0.72);
+  --j-edge: rgb(24 28 35 / 0.07);
+  --j-shine: rgb(255 255 255 / 0.9);
+  --j-backdrop: radial-gradient(60rem 40rem at 85% -10%, rgb(170 195 210 / 0.55), transparent 60%),
+                radial-gradient(50rem 36rem at -10% 110%, rgb(190 210 196 / 0.5), transparent 60%),
+                rgb(236 238 241);
+}
+:root[data-preset="japan"] { background: var(--j-backdrop) fixed; }
+:root[data-preset="japan"] body { background: transparent; font-family: var(--font-hanken), var(--font-geist), system-ui, sans-serif; }
+:root[data-preset="japan"] .font-mono { font-family: var(--font-jetbrains), monospace; }
+
+/* glass: translucent, a hairline edge and a light top rim; no backdrop-filter (the backdrop is already soft, and a
+   blur under every card costs frames while anything inside animates) */
+:root[data-preset="japan"] main .bg-surface,
+:root[data-preset="japan"] main .glass-card,
+:root[data-preset="japan"] .bg-surface {
+  background: var(--j-glass);
+  border-color: var(--j-edge);
+  box-shadow: inset 0 1px 0 var(--j-shine);
+}
+:root[data-preset="japan"] main .glass-card:hover,
+:root[data-preset="japan"] main .bg-surface.border:hover { border-color: rgb(var(--accent) / 0.3); box-shadow: inset 0 1px 0 var(--j-shine); }
+:root[data-preset="japan"] main .rounded-xl, :root[data-preset="japan"] main .rounded-2xl,
+:root[data-preset="japan"] main .rounded-3xl, :root[data-preset="japan"] main .glass-card { border-radius: 14px; }
+:root[data-preset="japan"] .border-border, :root[data-preset="japan"] .divide-border > * + * { border-color: var(--j-edge); }
+:root[data-preset="japan"] .input-field { background: var(--j-glass); border-color: var(--j-edge); }
+:root[data-preset="japan"] .bg-background\/30, :root[data-preset="japan"] .bg-background\/40,
+:root[data-preset="japan"] .bg-background\/50, :root[data-preset="japan"] .bg-background\/60 { background: var(--j-glass); }
+:root[data-preset="japan"] .bg-background { background: rgb(var(--bg) / 0.6); }
+
+/* compact: tighter rhythm and card padding */
+:root[data-preset="japan"] main { padding: 1rem 1.25rem; }
+:root[data-preset="japan"] main .space-y-6 > * + * { margin-top: 1rem; }
+:root[data-preset="japan"] main .space-y-4 > * + * { margin-top: 0.75rem; }
+:root[data-preset="japan"] main .gap-4 { gap: 0.75rem; }
+:root[data-preset="japan"] main .p-4 { padding: 0.75rem; }
+:root[data-preset="japan"] main .p-6 { padding: 1rem; }
+:root[data-preset="japan"] main h1 { font-size: 1.125rem; font-weight: 500; letter-spacing: 0.01em; }
+
+/* the rail: icons only; labels, site name and account details open on hover or keyboard focus */
+@media (min-width: 1024px) {
+  :root[data-preset="japan"] .main-sidebar {
+    position: fixed; left: 0.75rem; top: 0.75rem; bottom: 0.75rem; height: auto; z-index: 30;
+    width: 3.5rem; border: 1px solid var(--j-edge); border-radius: 18px;
+    background: var(--j-glass-strong); box-shadow: inset 0 1px 0 var(--j-shine), 0 12px 32px -20px rgb(0 0 0 / 0.6);
+    overflow: hidden; transition: width 0.2s cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  :root[data-preset="japan"] .main-sidebar:hover,
+  :root[data-preset="japan"] .main-sidebar:focus-within { width: 14rem; background: rgb(var(--bg) / 0.92); }
+  :root[data-preset="japan"] .main-sidebar:not(:hover):not(:focus-within) .sb-text { display: none; }
+  :root[data-preset="japan"] .main-sidebar > a:first-child { padding: 1rem 0.65rem; }
+  :root[data-preset="japan"] .main-sidebar nav { padding: 0 0.4rem; }
+  :root[data-preset="japan"] .main-sidebar nav a { padding: 0.55rem 0.7rem; border: 0 !important; }
+  :root[data-preset="japan"] .main-sidebar nav a[aria-current="page"] { background: rgb(var(--accent) / 0.14); color: rgb(var(--accent)); }
+  :root[data-preset="japan"] .main-sidebar .account-card { border: 0; background: transparent; padding: 0; }
+  :root[data-preset="japan"] .main-sidebar > div:last-child { padding: 0.4rem; }
+  :root[data-preset="japan"] .main-content { margin-left: 4.75rem; }
+}
+:root[data-preset="japan"] .top-nav { background: var(--j-glass-strong); border-color: var(--j-edge); box-shadow: inset 0 1px 0 var(--j-shine); }
+:root[data-preset="japan"] .top-nav a[aria-current="page"] { background: rgb(var(--accent) / 0.14); color: rgb(var(--accent)); border-color: transparent; }
+
+:root[data-preset="japan"] { --chart-1: #8cb2a8; --chart-2: #a0aac4; --chart-3: #c9b98f; --chart-4: #b49cb8; --chart-5: #d08a86; --chart-6: #87b5c4; --chart-7: #c4a690; --chart-8: #7d8794; }
+:root[data-preset="japan"].light { --chart-1: #4d7a6f; --chart-2: #586280; --chart-3: #9a7f3c; --chart-4: #7c5f82; --chart-5: #b0504b; --chart-6: #3f7d8f; --chart-7: #96694a; --chart-8: #5c6470; }
+:root[data-preset="japan"] { --ic-compute: 160 170 196; --ic-thermal: 201 160 130; --ic-air: 135 181 196; --ic-power: 201 185 143; --ic-storage: 180 156 184; --ic-network: 140 178 168; --ic-security: 208 138 134; }
+
+/* ── All themes: one size for card title icons, so headings line up (16 px next to 14 px text) ── */
+main .text-sm.font-medium > svg.lucide:first-child { width: 1rem; height: 1rem; flex-shrink: 0; }
+
+/* ── Graphite extras: the Dashboard greeting, one accent tile, the quick-action rail ── */
+.dash-greeting { display: none; }
+:root[data-preset="graphite"] .dash-greeting { display: block; }
+:root[data-preset="graphite"] .dash-greeting h1 { font-size: 1.875rem; line-height: 2.25rem; font-weight: 500; letter-spacing: -0.02em; }
+:root[data-preset="graphite"] main .kpi-hero {
+  background: linear-gradient(150deg, rgb(var(--accent)), rgb(var(--accent) / 0.82));
+  color: #fff; box-shadow: 0 12px 28px -14px rgb(var(--accent) / 0.7);
+}
+:root[data-preset="graphite"] main .kpi-hero *:not(svg) { color: #fff !important; }
+:root[data-preset="graphite"] main .kpi-hero svg { color: #fff; }
+:root[data-preset="graphite"] main .kpi-hero .bg-accent { background: #fff; }
+:root[data-preset="graphite"] main .kpi-hero .bg-hover\/5 { background: rgb(255 255 255 / 0.3); }
+
+.quick-rail { display: none; }
+@media (min-width: 1024px) {
+  :root[data-preset="graphite"] .quick-rail {
+    display: flex; flex-direction: column; justify-content: space-between; gap: 1rem;
+    position: sticky; top: 1rem; align-self: flex-start; height: calc(100vh - 6rem);
+    margin: 1.5rem 0 1.5rem 1.5rem; width: 2.75rem; flex-shrink: 0;
+  }
+  :root[data-preset="graphite"] .quick-rail-group {
+    display: flex; flex-direction: column; align-items: center; gap: 0.25rem; padding: 0.25rem;
+    background: rgb(var(--surface)); border-radius: 9999px; box-shadow: var(--g-shadow);
+  }
+}
+
+/* ── Japan extras: tools stay out of sight until you reach for them (mouse only; touch screens always show them) ── */
+@media (hover: hover) {
+  :root[data-preset="japan"] .section-tools { opacity: 0; transition: opacity 0.15s ease-out; }
+  :root[data-preset="japan"] .section-head:hover .section-tools,
+  :root[data-preset="japan"] .section-head:focus-within .section-tools { opacity: 1; }
+  /* icon actions inside cards (edit, delete, power, copy) appear on card hover or keyboard focus */
+  :root[data-preset="japan"] main :is(.bg-surface, .glass-card, tr) :is(button, a)[aria-label]:not([aria-expanded]) { opacity: 0; transition: opacity 0.15s ease-out; }
+  :root[data-preset="japan"] main :is(.bg-surface, .glass-card, tr):is(:hover, :focus-within) :is(button, a)[aria-label]:not([aria-expanded]) { opacity: 1; }
+}
+
+/* Graphite: on screens below 1600 px the section pills drop their icons so every section fits in one row */
+@media (min-width: 640px) and (max-width: 1599px) {
+  :root[data-preset="graphite"] .top-nav-items a svg { display: none; }
+  :root[data-preset="graphite"] .top-nav-items a { padding-left: 0.65rem; padding-right: 0.65rem; }
+}
+
+/* Phones (all themes): the top menu shows the label of the current section only, the rest are icons — every
+   section is reachable without sideways scrolling through long words */
+@media (max-width: 639px) {
+  .top-nav-items a:not([aria-current="page"]) > span { display: none; }
+  .top-nav-items a:not([aria-current="page"]) { padding-left: 0.55rem; padding-right: 0.55rem; }
+  .top-nav-brand > span:last-child { display: none; }
+}

@@ -42,5 +42,112 @@
       "count": 2,
       "spec": "hot-plug"
     }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "panel",
+        "x": 0.5,
+        "y": 8,
+        "w": 2.5,
+        "h": 84
+      },
+      {
+        "type": "bays",
+        "x": 3.5,
+        "y": 8,
+        "w": 95.5,
+        "h": 84,
+        "count": 10,
+        "cols": 5,
+        "rows": 2,
+        "first": 0,
+        "orientation": "horizontal",
+        "order": "column"
+      }
+    ],
+    "rear": [
+      {
+        "type": "slot",
+        "x": 8,
+        "y": 5,
+        "w": 13,
+        "h": 24,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "slot",
+        "x": 33,
+        "y": 5,
+        "w": 24,
+        "h": 24,
+        "label": "PCIe 2"
+      },
+      {
+        "type": "bmc",
+        "x": 6,
+        "y": 48,
+        "w": 4.5,
+        "h": 38,
+        "label": "iDRAC"
+      },
+      {
+        "type": "serial",
+        "x": 12.5,
+        "y": 54,
+        "w": 6,
+        "h": 32
+      },
+      {
+        "type": "vga",
+        "x": 20.5,
+        "y": 54,
+        "w": 6,
+        "h": 32
+      },
+      {
+        "type": "usb",
+        "x": 27.5,
+        "y": 54,
+        "w": 3,
+        "h": 38,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "nic",
+        "x": 31.5,
+        "y": 52,
+        "w": 21.5,
+        "h": 40,
+        "count": 4,
+        "label": "Gb",
+        "first": 1
+      },
+      {
+        "type": "button",
+        "x": 55,
+        "y": 58,
+        "w": 2,
+        "h": 32,
+        "label": "ID"
+      },
+      {
+        "type": "psu",
+        "x": 58.5,
+        "y": 4,
+        "w": 20.5,
+        "h": 92,
+        "label": "PSU 1"
+      },
+      {
+        "type": "psu",
+        "x": 79.5,
+        "y": 4,
+        "w": 19.5,
+        "h": 92,
+        "label": "PSU 2"
+      }
+    ]
   }
 }

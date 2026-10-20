@@ -32,7 +32,7 @@ interface Props {
   submitKey: string
 }
 
-const INPUT = 'w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent'
+const INPUT = 'w-full bg-background border border-border rounded-sm px-3 py-2 text-body text-text-primary focus:outline-hidden focus:border-accent'
 
 export default function RecordForm({ fields, initial, endpoint, method, backTo, submitKey }: Props) {
   const tu = useTranslations('ui')
@@ -66,7 +66,7 @@ export default function RecordForm({ fields, initial, endpoint, method, backTo, 
   return (
     <div className="max-w-3xl space-y-6">
       <form onSubmit={submit} className="space-y-4">
-        <div className="bg-surface border border-border rounded p-6 space-y-4">
+        <div className="bg-surface border border-border rounded-sm p-6 space-y-4">
           <div className="grid grid-cols-2 gap-4">
             {fields.map((f) => {
               const id = `rf-${f.name}`
@@ -91,15 +91,15 @@ export default function RecordForm({ fields, initial, endpoint, method, backTo, 
           </div>
         </div>
 
-        {error && <div role="alert" className="text-body text-red-400 bg-red-500/10 border border-red-500/30 rounded px-3 py-2">{error}</div>}
+        {error && <div role="alert" className="text-body text-red-400 bg-red-500/10 border border-red-500/30 rounded-sm px-3 py-2">{error}</div>}
 
         <div className="flex gap-3">
           <button type="submit" disabled={saving}
-            className="px-4 py-2 bg-accent/10 border border-accent/30 text-accent text-body rounded hover:bg-accent/20 transition-colors disabled:opacity-50">
+            className="px-4 py-2 bg-accent/10 border border-accent/30 text-accent text-body rounded-sm hover:bg-accent/20 transition-colors disabled:opacity-50">
             {saving ? tu('saving') : tu(submitKey)}
           </button>
           <button type="button" onClick={() => router.back()}
-            className="px-4 py-2 border border-border text-text-muted text-xs rounded hover:text-text-primary transition-colors">
+            className="px-4 py-2 border border-border text-text-muted text-xs rounded-sm hover:text-text-primary transition-colors">
             {tu('cancel')}
           </button>
         </div>

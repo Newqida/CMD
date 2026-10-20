@@ -1,0 +1,31 @@
+{
+  "id": "cisco-cbs350-24t-4g",
+  "kind": "switch",
+  "vendor": "Cisco",
+  "model": "CBS350-24T-4G",
+  "units": 1,
+  "source": "checked on the web: reseller (24 GbE + 4 SFP)",
+  "match": "CBS350\\-24T\\-4G",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26,
+      27,
+      28
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    25,
+    26,
+    27,
+    28
+  ],
+  "console": "rj45"
+}

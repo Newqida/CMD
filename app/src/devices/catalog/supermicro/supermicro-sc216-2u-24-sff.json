@@ -1,0 +1,50 @@
+{
+  "id": "supermicro-sc216-2u-24-sff",
+  "kind": "server",
+  "vendor": "Supermicro",
+  "model": "SC216 (2U, 24 SFF)",
+  "units": 2,
+  "source": "checked on the web: Supermicro page (24 SFF, 2U, 7 slots)",
+  "match": "SC216",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 24,
+      "cols": 24,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "bmc": {
+      "label": "IPMI",
+      "name": "BMC"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  }
+}

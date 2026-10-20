@@ -1,0 +1,21 @@
+{
+  "id": "tp-link-tl-sg1016d",
+  "kind": "switch",
+  "vendor": "TP-Link",
+  "model": "TL-SG1016D",
+  "units": 1,
+  "source": "checked on the web: TP-Link datasheet",
+  "match": "TL\\-SG1016D",
+  "ports": {
+    "count": 16,
+    "block": 8,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [],
+    "label": "SFP"
+  },
+  "sfp": [],
+  "desktop": true
+}

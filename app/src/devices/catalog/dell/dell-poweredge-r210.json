@@ -1,0 +1,159 @@
+{
+  "id": "dell-poweredge-r210",
+  "kind": "server",
+  "vendor": "Dell",
+  "model": "PowerEdge R210",
+  "units": 1,
+  "source": "checked on the web: reseller (2 bays, 1 PCIe)",
+  "match": "PowerEdge\\ R210",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 2,
+      "cols": 2,
+      "rows": 1,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1
+    ],
+    "bmc": {
+      "label": "iDRAC",
+      "name": "iDRAC6"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 1,
+      "spec": "hot-plug"
+    }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "button",
+        "x": 1,
+        "y": 5,
+        "w": 3,
+        "h": 24,
+        "label": "power"
+      },
+      {
+        "type": "vga",
+        "x": 6.5,
+        "y": 5,
+        "w": 7.5,
+        "h": 26
+      },
+      {
+        "type": "panel",
+        "x": 18.5,
+        "y": 5,
+        "w": 17.5,
+        "h": 30
+      },
+      {
+        "type": "usb",
+        "x": 38.5,
+        "y": 6,
+        "w": 7.5,
+        "h": 22,
+        "count": 2
+      },
+      {
+        "type": "optical",
+        "x": 66,
+        "y": 5,
+        "w": 30,
+        "h": 30,
+        "label": "DVD"
+      },
+      {
+        "type": "vent",
+        "x": 0,
+        "y": 42,
+        "w": 99,
+        "h": 52
+      }
+    ],
+    "rear": [
+      {
+        "type": "slot",
+        "x": 9.5,
+        "y": 8,
+        "w": 24.5,
+        "h": 24,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "bmc",
+        "x": 10.5,
+        "y": 38,
+        "w": 6,
+        "h": 52,
+        "label": "iDRAC"
+      },
+      {
+        "type": "serial",
+        "x": 19.5,
+        "y": 40,
+        "w": 6.5,
+        "h": 46
+      },
+      {
+        "type": "vga",
+        "x": 26.5,
+        "y": 40,
+        "w": 7,
+        "h": 46
+      },
+      {
+        "type": "usb",
+        "x": 39,
+        "y": 30,
+        "w": 3.5,
+        "h": 46,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "nic",
+        "x": 43,
+        "y": 38,
+        "w": 8,
+        "h": 48,
+        "count": 2,
+        "label": "Gb",
+        "first": 1
+      },
+      {
+        "type": "button",
+        "x": 53.5,
+        "y": 42,
+        "w": 5,
+        "h": 40,
+        "label": "ID"
+      },
+      {
+        "type": "power",
+        "x": 76,
+        "y": 14,
+        "w": 8,
+        "h": 62
+      }
+    ]
+  }
+}

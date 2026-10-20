@@ -1,0 +1,31 @@
+{
+  "id": "cisco-isr-4331",
+  "kind": "router",
+  "vendor": "Cisco",
+  "model": "ISR 4331",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (ISR4331.yaml); fixed: copper, sfp, console; maker datasheet; 3 GbE WAN (2 SFP combo), NIM slots",
+  "match": "ISR\\ 4331",
+  "ports": {
+    "count": 1,
+    "block": 1,
+    "label": "GbE (2 combo SFP)",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [
+      2,
+      3
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    2,
+    3
+  ],
+  "wan": [
+    1
+  ],
+  "wanLabel": "WAN",
+  "console": "rj45"
+}

@@ -1,0 +1,166 @@
+{
+  "id": "hpe-proliant-dl120-gen9",
+  "kind": "server",
+  "vendor": "HPE",
+  "model": "ProLiant DL120 Gen9",
+  "units": 1,
+  "source": "checked on the web: HPE QuickSpecs (4 LFF); fixed: psus",
+  "match": "ProLiant\\ DL120\\ Gen9",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 4,
+      "cols": 4,
+      "rows": 1,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3
+    ],
+    "bmc": {
+      "label": "iLO",
+      "name": "iLO 4"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 1,
+      "spec": "hot-plug"
+    }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "vent",
+        "x": 5.5,
+        "y": 3,
+        "w": 71,
+        "h": 20
+      },
+      {
+        "type": "usb",
+        "x": 75.5,
+        "y": 4,
+        "w": 3,
+        "h": 16,
+        "count": 1
+      },
+      {
+        "type": "panel",
+        "x": 84,
+        "y": 3,
+        "w": 10,
+        "h": 20
+      },
+      {
+        "type": "bays",
+        "x": 5.5,
+        "y": 28,
+        "w": 89,
+        "h": 68,
+        "count": 4,
+        "cols": 4,
+        "rows": 1,
+        "first": 1,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "panel",
+        "x": 0.5,
+        "y": 3,
+        "w": 4.5,
+        "h": 94
+      },
+      {
+        "type": "label",
+        "x": 95.5,
+        "y": 40,
+        "w": 4,
+        "h": 50,
+        "label": "ProLiant"
+      }
+    ],
+    "rear": [
+      {
+        "type": "slot",
+        "x": 9,
+        "y": 5,
+        "w": 20,
+        "h": 40,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "slot",
+        "x": 33,
+        "y": 5,
+        "w": 18,
+        "h": 40,
+        "label": "PCIe 2"
+      },
+      {
+        "type": "slot",
+        "x": 54,
+        "y": 5,
+        "w": 16,
+        "h": 40,
+        "label": "PCIe 3"
+      },
+      {
+        "type": "usb",
+        "x": 13,
+        "y": 55,
+        "w": 9,
+        "h": 40,
+        "count": 2
+      },
+      {
+        "type": "vga",
+        "x": 23,
+        "y": 55,
+        "w": 8,
+        "h": 40
+      },
+      {
+        "type": "button",
+        "x": 42,
+        "y": 65,
+        "w": 2,
+        "h": 20,
+        "label": "UID"
+      },
+      {
+        "type": "nic",
+        "x": 58,
+        "y": 60,
+        "w": 10,
+        "h": 36,
+        "count": 2,
+        "label": "",
+        "first": 1
+      },
+      {
+        "type": "psu",
+        "x": 74,
+        "y": 4,
+        "w": 25,
+        "h": 92,
+        "label": "PSU"
+      }
+    ]
+  }
+}

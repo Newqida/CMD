@@ -17,7 +17,9 @@
     "site": "Site",
     "events": "Events",
     "knowledge": "Knowledge",
-    "metrics": "Metrics"
+    "metrics": "Metrics",
+    "menu": "Menu",
+    "closeMenu": "Close menu"
   },
   "pages": {
     "dashboard": "Dashboard",
@@ -33,19 +35,23 @@
     "wiki": "Wiki",
     "site": "Site",
     "hint": {
-      "infrastructure": "The hardware diagram on top: red means a link or device was there and is gone; grey means not connected for a long time. Below — manually added equipment and all Proxmox CTs and VMs. Normally every disk is green and both shelf controllers and SAS cables are linked.",
-      "network": "Links between networks, flows through the gateway, protection (bans and firewall drops), domains and VPN. Watch for growing drops and bans: a spike means someone is probing addresses or passwords.",
-      "alerts": "Fired Prometheus rules and silences. Normally the list is empty. Red is a problem now; yellow (pending) means the condition holds but not for long enough yet.",
-      "logs": "Live log stream of the CMD containers. Look for error lines and repeating warnings — single warnings at start-up are normal.",
-      "backups": "Proxmox CT/VM backups (vzdump) and CMD database dumps. Normally the calendar has no runs of empty days and every CT/VM has a fresh copy.",
-      "inventory": "The equipment registry: locations, racks, devices with serials, interfaces and cables, disks by bay. What CMD sees itself (disks, bays, switch ports) is filled in automatically or offered for review.",
-      "wiki": "Your own articles and notes about the site — edited right here (editor role).",
-      "docs": "Documentation files from the mounted folders. Read-only folders are marked — edit those at the source.",
-      "scripts": "Saved scripts and Ansible playbooks. Running them is admin-only.",
-      "site": "What CMD found on this install, which data is missing and how to add it; below — the site description editor (admin).",
-      "metrics": "What Prometheus collects, plus your own metrics. A \"down\" target means the exporter did not answer the last scrape: check that it runs and its port is open. Grey targets are machines switched off on purpose."
+      "infrastructure": "Live hardware diagram and all CTs and VMs. Red — lost, grey — not connected for long.",
+      "network": "Flows through the gateway, domains, firewall and VPN. A spike in bans — someone is scanning.",
+      "alerts": "What is firing now. Normally empty. Red — a problem, yellow — still pending.",
+      "logs": "Live logs of CMD containers. Look for errors and repeating warnings.",
+      "backups": "CT/VM backups and CMD database dumps. Normally each has a copy under a day old.",
+      "inventory": "Hardware records: locations, racks, devices, ports and cables. Start with a location.",
+      "wiki": "Your own articles and the CMD guide.",
+      "docs": "Files from mounted folders. Read-only folders are edited in place.",
+      "scripts": "Scripts and Ansible playbooks. Run — admin only.",
+      "site": "What CMD found on this install and what is missing; below — the editor (admin).",
+      "metrics": "Prometheus targets and custom metrics. \"down\" — the exporter did not answer.",
+      "templates": "Every device template, front and rear — to check the catalog by eye.",
+      "templateEditor": "Place the ports of a model over its reference picture: drag an element, pull its corner, arrows nudge it."
     },
-    "metrics": "Metrics"
+    "metrics": "Metrics",
+    "templates": "Templates",
+    "templateEditor": "Template editor"
   },
   "login": {
     "brand": "CMD CENTER",
@@ -84,39 +90,49 @@
     "autoDaily": "Auto daily 22:00 · manual anytime",
     "calendar": {
       "title": "Backup calendar",
-      "hint": "Each cell is a day, each column a week (Monday on top). Green — both the CMD database dump and CT/VM backups ran that day; yellow — only one of them; empty — none. Several empty days in a row mean the backup job needs a look.",
-      "both": "All",
-      "one": "Partial",
-      "none": "No backups",
-      "tip": "database dumps: {pg}, CT/VM backups: {vz} ({guests})"
+      "hint": "The number in a day — how many machines got a copy out of all. Green — all, yellow — some. Click a day to show its copies.",
+      "both": "All machines",
+      "one": "Some",
+      "none": "No copies",
+      "tip": "copies: {n}, machines: {covered} of {total}"
+    },
+    "dbName": "CMD database",
+    "dayFilter": "Day filter",
+    "sum": {
+      "last": "Last backup",
+      "copies": "Copies and space",
+      "machines": "Machines with backups",
+      "stale": "Copy older than 2 days",
+      "allFresh": "None — all fresh"
+    },
+    "col": {
+      "machine": "Machine",
+      "last": "Last copy",
+      "copies": "Copies",
+      "size": "Size"
     }
   },
   "settings": {
     "title": "Settings",
     "tabs": {
-      "installed": "Installed",
-      "installedHint": "Everything already wired in — themes, language, backups, integrations.",
       "access": "Access",
-      "accessHint": "Admin controls — users, invites, demo mode.",
-      "configure": "Add-ons",
-      "configureHint": "Optional modules — turn them on to reveal their settings."
+      "account": "Account",
+      "appearance": "Appearance",
+      "modules": "Modules",
+      "system": "System"
     },
     "sections": {
       "appearance": "Appearance",
-      "language": "Language",
-      "accessAdmin": "Access · admin only",
-      "proxmox": "Proxmox",
-      "stack": "Stack",
-      "infrastructure": "Infrastructure",
-      "faq": "FAQ"
+      "risky": "Risky settings",
+      "modules": "Optional modules"
     },
     "appearance": {
       "themeMode": "Theme mode",
-      "themeModeHint": "Light / dark / system",
+      "themeModeHint": "Light, dark or follow the system",
       "palette": "Palette",
-      "paletteHint": "Accent colors — independent of mode",
-      "preset": "Layout preset",
-      "presetHint": "Main — sidebar + solid cards · Japan — Fuji bg + glassmorphism, top nav · Standart — portable baseline, top nav + solid cards, no background"
+      "paletteHint": "Colours for the Main theme",
+      "preset": "Theme",
+      "presetHint": "Main — side menu, dense dark cards · Graphite — light cards and a pill menu on top · Japan — glass, minimal detail, compact"
     },
     "language": {
       "label": "Interface language",
@@ -129,11 +145,11 @@
     },
     "demoMode": {
       "label": "Demo mode",
-      "hint": "Globally disables NextAuth — anyone with the URL can view and modify data. Use only for short demos, then turn it back off."
+      "hint": "Sign-in is switched off: anyone with the URL can view and change data. Only for a short demo."
     },
     "notifications": {
       "title": "Telegram notifications",
-      "hint": "Ansible alert-notify on Proxmox host polls Alertmanager and pushes firing alerts to a Telegram chat. When off, the config panel below is hidden — the systemd timer keeps running server-side independently.",
+      "hint": "A timer on the host forwards alerts to Telegram and Discord. Switching off here only hides the settings.",
       "toggleLabel": "Enable notifications module",
       "botToken": "Bot token",
       "chatId": "Chat ID",
@@ -157,23 +173,22 @@
         "step5Body": "In Discord: Server Settings → Integrations → Webhooks → New Webhook → copy the URL. Put it into DISCORD_WEBHOOK_URL in .env and recreate the app container."
       }
     },
-    "faq": {
-      "q1": "Where do temperatures and fan RPM come from?",
-      "a1": "CMD reads BMC readings from Prometheus (ipmi_exporter on the server). Fan control and host shutdown go over SSH with a restricted key — see INSTALL.md, “SSH keys”.",
-      "q2": "Where do backups go?",
-      "a2": "CT/VM backups are made by Proxmox (vzdump) on its own schedule. The CMD database backup is a pg_dump into CMD_BACKUP_DIR from .env; the “Back up now” button is in Settings.",
-      "q3": "How does deploy reach the server?",
-      "a3": "Manually: git pull && docker compose up -d --build in the install directory. Automatically: the “Deploy” workflow in GitHub Actions through a self-hosted runner.",
-      "q4": "What if the dashboard 502s?",
-      "a4": "Usually the internal nginx keeps the old address of the app container after a rebuild. Fix: docker restart cc-nginx.",
-      "q5": "What if it feels slow after a Proxmox reboot?",
-      "a5": "Check the rules on the gateway and restart its firewall service. Network → Firewall shows the live rules."
-    },
     "footer": "© {year} command-center · ",
     "terminalAccess": {
       "title": "Web terminal",
       "toggleLabel": "Allow the terminal for all users",
-      "hint": "Off — the terminal is available to the administrator only. The terminal gives root SSH access to the gateway and the host; enable with care."
+      "hint": "Off — the terminal is admin only. It gives root over SSH, enable with care."
+    },
+    "system": {
+      "host": "Proxmox address",
+      "node": "Node",
+      "token": "API token",
+      "address": "CMD address"
+    },
+    "presets": {
+      "main": "Console: dark, monospace, side menu, palettes",
+      "graphite": "Light cards, pill menu on top, orange accent",
+      "japan": "Quiet glass: muted colours, compact, icon menu opens on hover"
     }
   },
   "dashboard": {
@@ -310,7 +325,14 @@
       "noDrops": "Nothing dropped",
       "noErrors": "No errors",
       "byVhost": "By domain (24h)",
-      "note": "Watch 5xx — those are errors of the services themselves; 4xx is mostly scanners and bad links. A connection table above 70 % means the gateway is near its limit. An unfamiliar country or address at the top of the clients list is a reason to open Network → Flows."
+      "note": "5xx — service errors, 4xx — mostly scanners. Connection table above 70 % — the gateway is near its limit.",
+      "domainsN": "Domains",
+      "topDomain": "Busiest",
+      "countriesN": "Countries",
+      "topCountry": "Most often",
+      "errorPathsN": "Paths with errors",
+      "dropsN": "Dropped by firewall",
+      "details": "Details"
     },
     "tasks": {
       "title": "Task history",
@@ -362,7 +384,7 @@
     },
     "guests": {
       "title": "Node machines",
-      "hint": "Every container and VM of this node, data straight from Proxmox. CPU is the share of the cores given to the machine; the line next to it is the last hour. Network and disk are the average rate over the last minute. Click a name to open the machine; click a column header to sort.",
+      "hint": "CTs and VMs of the node from Proxmox. CPU — share of assigned cores. Click a name to open, a column to sort.",
       "count": "{running} of {total} running",
       "name": "Service",
       "disk": "Disk",
@@ -399,14 +421,14 @@
         "import": "import"
       },
       "io": "Disk load",
-      "ioHint": "Host disk reads and writes over the chosen range. \"Pools\" — the system root and every pool as a whole, \"vdev\" — every group inside the pools (raidz, special, log, cache). The scale is in the chosen unit (k — kilobytes, M — megabytes).",
+      "ioHint": "Host disk reads and writes. \"Pools\" — each pool as a whole, \"vdev\" — groups inside pools.",
       "viewPools": "Pools",
       "viewVdevs": "vdev",
       "noIo": "No disk data in Prometheus (host node_exporter)"
     },
     "gwBase": {
       "none": "The gateway is not in Prometheus: set gateway.vmid on the Site page and install node_exporter on the gateway",
-      "hint": "What any Linux gateway with node_exporter has: load, the connection table and traffic per interface (network names from site.json → gateway.zones). Below — which tools were found on the gateway; their blocks are shown only when they exist.",
+      "hint": "Gateway load, connections and traffic per network (names from site.json). Below — tools found on the gateway.",
       "load": "Load 1m",
       "conntrack": "Connections",
       "uptime": "Uptime",
@@ -423,6 +445,14 @@
       "out": "Out",
       "coresLabel": "Cores",
       "conntrackN": "Table entries"
+    },
+    "greeting": {
+      "night": "Good night, {name}",
+      "morning": "Good morning, {name}",
+      "day": "Good afternoon, {name}",
+      "evening": "Good evening, {name}",
+      "calm": "All quiet — no alerts",
+      "alerts": "{n} alerts firing — check Events"
     }
   },
   "infrastructure": {
@@ -628,11 +658,12 @@
       "control": "Control",
       "controlLocked": "Power control for this CT/VM is disabled in CMD — the panel itself depends on it.",
       "network": "Network",
-      "flowsHint": "Only connections passing through the gateway are shown: between networks and to the internet. Traffic inside one network is not visible here."
+      "flowsHint": "Only connections passing through the gateway are shown: between networks and to the internet. Traffic inside one network is not visible here.",
+      "backupOpen": "Open this machine's backups"
     },
     "manual": {
       "title": "Added manually",
-      "hint": "Equipment CMD cannot see by itself goes here: UPS, router, patch panel, KVM, spare disks. These records are not checked automatically — CMD does not know their state.",
+      "hint": "Hardware CMD cannot see itself: UPS, router, patch panel. Its state is not checked.",
       "add": "Add",
       "empty": "Nothing added yet",
       "confirmDelete": "Delete “{name}”?",
@@ -696,7 +727,7 @@
     },
     "cmd": {
       "title": "CMD rules",
-      "hint": "Your own rules: a PromQL query and a threshold. CMD checks them itself every 15 seconds; Prometheus files are not changed. The condition holds longer than \"Duration\" — the alert fires; shorter — it is pending.",
+      "hint": "Your rules: PromQL and a threshold, checked every 15 s. Holds longer than \"Duration\" — the alert fires.",
       "count": "{n} rules",
       "add": "Rule",
       "empty": "No own rules yet",
@@ -723,7 +754,7 @@
       },
       "name": "Name",
       "query": "PromQL query",
-      "queryHint": "Every result series is compared with the threshold separately — e.g. one per machine. Press \"Check\" to see what the query returns.",
+      "queryHint": "Each result row is compared with the threshold separately. \"Test\" shows the result.",
       "check": "Check",
       "series": "Series returned: {n}",
       "condition": "Condition",
@@ -736,7 +767,35 @@
       "enabled": "Enabled",
       "cancel": "Cancel",
       "save": "Save",
-      "saving": "Saving…"
+      "saving": "Saving…",
+      "h": {
+        "name": "how the alert is labelled in Events",
+        "query": "what to measure, a Prometheus expression",
+        "condition": "how to compare with the threshold",
+        "threshold": "the trigger level",
+        "for": "how long it must hold",
+        "severity": "importance for notifications",
+        "summary": "text in the notification",
+        "notify": "a message when the rule starts and stops firing"
+      },
+      "ph": {
+        "name": "Data is running out of space",
+        "query": "100 * (1 - node_filesystem_avail_bytes / node_filesystem_size_bytes)",
+        "summary": "Disk is more than 85% full"
+      },
+      "notifyTo": "Notify",
+      "topicLabel": "Topic",
+      "topicAuto": "Automatic ({topic})",
+      "firingN": "{n} firing",
+      "topic": {
+        "availability": "Availability",
+        "host": "Hosts",
+        "hardware": "Hardware",
+        "storage": "Disks and storage",
+        "network": "Network",
+        "containers": "Containers and VMs",
+        "other": "Other"
+      }
     },
     "sum": {
       "rules": "{n} rules",
@@ -747,7 +806,7 @@
   },
   "network": {
     "domainList": {
-      "registry": "Registry",
+      "registry": "Registrar",
       "records": "Records",
       "cfNotConfigured": "Cloudflare API not configured",
       "table": {
@@ -772,13 +831,8 @@
     },
     "vpn": {
       "active": "Active",
-      "threatMitigation": "Threat Mitigation",
       "zerotier": "ZeroTier",
       "copy": "Copy",
-      "curve25519": "Curve25519 handshake",
-      "salsa20": "Salsa20/Poly1305 payload",
-      "p2p": "P2P where possible",
-      "manualAuth": "Manual authorization",
       "managedMesh": "Managed mesh",
       "overlay": "VPN overlay",
       "manageCentral": "Manage in ZeroTier Central",
@@ -803,11 +857,47 @@
       "notAuthorized": "not authorized",
       "ago": "{v} ago",
       "never": "never",
-      "curveSub": "Elliptic-curve key exchange, forward secrecy",
-      "salsaSub": "Symmetric encryption of every packet",
-      "p2pSub": "Direct UDP; ZeroTier relays as fallback",
-      "manualAuthSub": "New members wait for approval in Central",
-      "noMembers": "No members"
+      "noMembers": "No members",
+      "limitWarn": "{n} devices in the network — the free ZeroTier plan allows {limit}",
+      "actionFailed": "Failed: {e}",
+      "addMember": "Add member",
+      "addAddr": "Device address",
+      "addAddrHint": "10 characters, zerotier-cli info on the device",
+      "addNameHint": "how it is labelled in the list",
+      "addNamePh": "office-laptop",
+      "addSubmit": "Add and authorize",
+      "colActions": "Actions",
+      "authorize": "Authorize",
+      "deauthorize": "Deauthorize",
+      "remove": "Remove from network",
+      "confirmRemove": "Remove {name} from the ZeroTier network? A device that is still joined will show up again and wait for authorization.",
+      "fromSiteShort": "Members from site.json",
+      "invite": {
+        "title": "Invite a device",
+        "copyId": "Copy network ID",
+        "copyCmd": "Copy command",
+        "os": {
+          "desktop": "Windows and macOS",
+          "linux": "Linux",
+          "mobile": "Phone"
+        },
+        "steps": {
+          "desktop": {
+            "install": "Download ZeroTier One from zerotier.com/download and install it",
+            "join": "In the tray icon: Join New Network → paste the network ID"
+          },
+          "linux": {
+            "install": "Install ZeroTier with the command below",
+            "join": "The command joins the network right away"
+          },
+          "mobile": {
+            "install": "Install the ZeroTier One app from the App Store or Google Play",
+            "join": "Tap “+”, enter the network ID and turn the connection on"
+          }
+        },
+        "authorize": "The device shows up in the list as not authorized — press Authorize",
+        "waiting": "Waiting for authorization: {n}"
+      }
     },
     "security": {
       "title": "Security · fail2ban and firewall",
@@ -852,7 +942,8 @@
       "flows": "Flows",
       "domain": "Domain",
       "firewall": "Firewall",
-      "vpn": "VPN"
+      "vpn": "VPN",
+      "map": "Map"
     },
     "zones": {
       "lan": "Home network (LAN)",
@@ -877,6 +968,16 @@
       "zonesTitle": "Traffic by network",
       "internet": "Internet",
       "gw": "Gateway"
+    },
+    "globe": {
+      "title": "Requests to the sites · 23 h",
+      "sub": "Countries: {c}",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "recenter": "Back to the server",
+      "server": "Server",
+      "notConfigured": "Cloudflare is not connected",
+      "noHome": "Set the server location: site.json → geo { lat, lon }"
     }
   },
   "architecture": {
@@ -906,7 +1007,7 @@
     "fwSub": "iptables · banned: {n}",
     "direct": "Direct: PromQL / LogQL",
     "grafanaSub": "A separate view of the same data",
-    "pipelineNote": "CMD reads Prometheus and Loki directly — Grafana is not part of this chain, it shows the same data in parallel. CT/VM state is additionally read from the Proxmox API.",
+    "pipelineNote": "CMD reads Prometheus, Loki and the Proxmox API directly. Grafana shows the same data in parallel.",
     "router": "Router",
     "unknownBackend": "Destination not described",
     "unknownSub": "Add it to site.json → services",
@@ -963,20 +1064,34 @@
       "resCpu": "CPU %, by CT/VM",
       "resMem": "Memory used, by CT/VM",
       "diskIo": "Disk I/O",
-      "secCustom": "Custom metrics"
+      "secCustom": "Custom metrics",
+      "secModules": "Modules"
     },
     "ct": {
       "created": "CT {vmid} created. UPID: {upid}…",
-      "vmidHint": "Unique ID, 100–9999. The next free one is suggested.",
-      "hostnameHint": "Letters, digits and hyphen, up to 63 characters.",
-      "templatesHint": "Templates live on the Data storage. To get a new one: pveam update && pveam download Data debian-13-standard.",
-      "resources": "Resources",
-      "network": "Network",
       "gateway": "Gateway",
       "ipPlaceholder": "dhcp or 10.0.40.50/24",
       "rootPassword": "Root password",
       "startAfter": "Start after create",
-      "autostart": "→ will start right after creation"
+      "autostart": "→ will start right after creation",
+      "intro": "A new LXC container on Proxmox.",
+      "introHint": "Created through the cc-power API token (CMDPower role). The container is unprivileged, without nesting. Once created it appears in Infrastructure and in the Proxmox web UI. New templates: pveam update && pveam download Data debian-13-standard.",
+      "summary": "Summary",
+      "create": "Create container",
+      "creating": "Creating…",
+      "ip": "IP address",
+      "h": {
+        "vmid": "number in Proxmox, 100–9999, a free one is suggested",
+        "hostname": "network name: letters, digits, hyphen",
+        "template": "system image from the Data storage",
+        "storage": "where the container disk lives",
+        "cores": "CPU cores",
+        "ram": "memory, MB",
+        "disk": "disk size, GB",
+        "ip": "dhcp or an address with mask",
+        "gateway": "the router of this network",
+        "password": "kept only in Proxmox, not stored by CMD, 5+ characters"
+      }
     },
     "pw": {
       "shutdown": "Shut down (graceful)",
@@ -1022,7 +1137,24 @@
       "cachedPct": "Percent cached",
       "served": "Total data served",
       "cachedData": "Data cached",
-      "topology": "Loading the map…"
+      "topology": "Loading the map…",
+      "recordsN": "{n} records",
+      "sync": "Sync",
+      "export": "Export",
+      "register": "Add domain",
+      "noRecords": "No DNS records in the zone",
+      "noneInScope": "No domains in this filter",
+      "scope": "Which domains to show",
+      "scopes": {
+        "all": "All",
+        "external": "External",
+        "internal": "Internal"
+      },
+      "scopeHint": {
+        "external": "Reachable from the internet: through the Cloudflare proxy or a public address",
+        "internal": "Point only to home-network or ZeroTier addresses — not reachable from outside"
+      },
+      "proxyCf": "Proxy through Cloudflare"
     },
     "vpn": {
       "networkId": "Network ID",
@@ -1052,7 +1184,9 @@
       "applyN": "Apply {n} enabled",
       "rollback": "Rollback",
       "noRules": "No rules yet. Add the first one with the form below.",
-      "addRule": "Add rule"
+      "addRule": "Add rule",
+      "ban": "Ban",
+      "tabEvents": "Events"
     },
     "cancel": "Cancel",
     "save": "Save",
@@ -1106,7 +1240,9 @@
       "none": "No articles yet",
       "addFirst": "Add your first article",
       "all": "All articles",
-      "created": "Created: {d}"
+      "created": "Created: {d}",
+      "guide": "Guide",
+      "newArticle": "New article"
     },
     "scr": {
       "custom": "Custom scripts",
@@ -1119,23 +1255,32 @@
       "loadingPb": "Loading playbooks…",
       "refresh": "Refresh",
       "cancel": "Cancel",
-      "runLc": "Run"
+      "runLc": "Run",
+      "new": "New script",
+      "sec": "s",
+      "journal": "Run journal",
+      "journalHint": "Who ran which scripts and Ansible playbooks, when, for how long and how they ended. The last 500 runs are kept.",
+      "noRuns": "No runs yet",
+      "cancelled": "Cancelled",
+      "exit": "Exit {code}",
+      "kind": {
+        "script": "Script",
+        "ansible": "Playbook"
+      },
+      "col": {
+        "when": "When",
+        "who": "Who",
+        "what": "What",
+        "duration": "Duration",
+        "result": "Result"
+      }
     },
     "toggleDemo": "Toggle demo mode",
     "toggleNotif": "Toggle notifications module",
     "set": {
-      "bkTitle": "Database backup",
+      "bkTitle": "CMD database copy",
       "bkRunning": "Backing up…",
       "bkNow": "Back up now",
-      "bkAutoA": "Automatic: every day at",
-      "bkAutoB": "(systemd on the Proxmox host).",
-      "bkCatchup": "If the host was off, the backup runs on the next start.",
-      "bkRetA": "Kept:",
-      "bkRetN": "the last 2",
-      "bkRetB": "dumps.",
-      "bkRetC": "A third one removes the oldest.",
-      "bkPath": "Path on the host:",
-      "bkList": "Existing dumps",
       "bkNone": "No backups yet.",
       "bkLog": "Run log",
       "hsDanger": "Danger zone — host power",
@@ -1176,13 +1321,7 @@
       "uActive": "Active invites",
       "uExpires": "Expires",
       "uRevoke": "Revoke",
-      "host": "Host",
-      "connected": "Connected",
-      "apiToken": "API token",
-      "node": "Node",
-      "stack": "Stack",
-      "infra": "Infrastructure",
-      "domain": "Domain"
+      "bkInfo": "Every day at 22:00 a timer on the Proxmox host dumps the database; if the host was off — at the next start. The last two copies are kept. Folder — CMD_BACKUP_DIR in .env."
     },
     "inv": {
       "loadingList": "Loading snapshots…",
@@ -1246,17 +1385,17 @@
     "saved": "Saved",
     "termNote": "SSH to the selected machine through the cc-terminal bridge. The session closes when you leave the page.",
     "hint": {
-      "temp": "Ambient is the air at the server inlet: up to 27 °C is fine, above 32 °C the room is too warm. Cores: up to 65 °C is calm, 65–80 °C means heavy load or poor airflow, above 80 °C needs attention. If one core is much hotter than its neighbours, check which CT/VM is loading the CPU.",
-      "fans": "Speeds should be close within each section. A fan that lags noticeably or reads zero needs replacing. Rising speed without rising load means the inlet temperature is going up.",
-      "power": "Draw follows load — an unexplained jump is worth checking. PSU balance near 100 % means both supplies share the load evenly; if one takes nearly everything, the other is off or faulty.",
-      "diskTemp": "Disks last longest at 25–40 °C. Above 45 °C is a warning, above 55 °C is dangerous. A disk that stays hotter than its neighbours sits in poor airflow or is wearing out.",
-      "avail": "Probes run from inside the network every 30 seconds. Watch for red rows and 24-hour availability below 99 %. “SSL” is the days left on the certificate: under 21 means renew.",
-      "node": "Load average is how many tasks are waiting for the CPU: a value above the thread count means overload. Compare 1, 5 and 15 minutes: rising left to right means load is falling, the opposite means it is building."
+      "temp": "Inlet air up to 27 °C is normal. Cores up to 65 °C are calm, above 80 °C — investigate.",
+      "fans": "Speeds within a section should be close. A lagging or stopped fan needs replacing.",
+      "power": "Power follows load. PSU balance near 100 % — both units share the load evenly.",
+      "diskTemp": "Normal is 25–40 °C. Above 45 °C — warning, above 55 °C — dangerous.",
+      "avail": "Checked every 30 s. Bad: red rows, availability under 99 %, SSL under 21 days.",
+      "node": "Load above the thread count — overload. Rising from 15 to 1 minute — load is growing."
     },
     "sensors": "Sensors",
     "term": {
       "hosts": "Terminal machines",
-      "hostsHint": "Which machines the terminal may connect to. “From file” ones were set in .env at install time; the rest are added here and start working within 30 seconds. Put the terminal public key (terminal-keys/id_ed25519.pub) into ~/.ssh/authorized_keys of the chosen user on a new machine.",
+      "hostsHint": "Machines for the terminal. Put terminal-keys/id_ed25519.pub into ~/.ssh/authorized_keys on a new one.",
       "add": "Add",
       "alias": "Name",
       "address": "Address",
@@ -1276,8 +1415,18 @@
       "min": "min",
       "open": "Open",
       "key": "Key",
-      "keyHint": "A private key file in terminal-keys/ for this machine; empty — the shared id_ed25519",
-      "keyShared": "shared"
+      "keyShared": "shared",
+      "h": {
+        "alias": "how the machine is labelled in the terminal",
+        "address": "IP or name for SSH",
+        "port": "SSH port",
+        "user": "who to log in as",
+        "key": "own key from terminal-keys/, empty — the shared one",
+        "note": "for yourself, shown in the list"
+      },
+      "ph": {
+        "note": "Proxmox host"
+      }
     },
     "msg": {
       "demoBanner": "Demo mode: anyone with the address can view without signing in; changes still need sign-in.",
@@ -1331,7 +1480,9 @@
       "protected": "protected",
       "never": "never",
       "moreActions": "More actions"
-    }
+    },
+    "more": "More in the guide →",
+    "wikiBack": "Wiki"
   },
   "site": {
     "loading": "Checking the site…",
@@ -1362,7 +1513,7 @@
     "guestsFound": "CTs and VMs in the inventory: {n}. Refresh with scripts/audit.sh",
     "todoTitle": "What to fill in by hand",
     "todoLeft": "Left: {n}",
-    "todoNote": "CMD cannot find this out on its own. Everything goes into site.json; changes are picked up within 30 seconds. Check: ./install.sh --check",
+    "todoNote": "CMD cannot find this itself. Add it to site.json — picked up within 30 s.",
     "todo": {
       "rack": {
         "title": "Devices on the hardware view (rack)",
@@ -1443,7 +1594,7 @@
     },
     "edit": {
       "title": "Site editor",
-      "hint": "Changes are stored in the database and applied on top of site.json — the file itself is not modified. They take effect at once: collectors pick them up on the next poll. A dot on a section means it was changed here; “Restore from file” drops the changes of that section.",
+      "hint": "Edits overlay site.json and apply at once. \"Restore from file\" undoes a section.",
       "sec": {
         "modules": "Modules",
         "services": "Sites",
@@ -1504,7 +1655,7 @@
         "price": "Price per kWh",
         "currency": "Currency",
         "fanControl": "Fan control from CMD",
-        "fanControlHint": "Only for the Proxmox host server: cc-host-cmd is installed on it and the host-shutdown key is in authorized_keys (see INSTALL.md). Then the Dashboard shows the speed buttons."
+        "fanControlHint": "Only for a Proxmox host with cc-host-cmd (see INSTALL.md). Then Dashboard shows speed buttons."
       },
       "m": {
         "instance": "Instance label (node_exporter)",
@@ -1532,6 +1683,59 @@
         "server": "Server",
         "shelf": "Shelf",
         "switch": "Switch"
+      },
+      "h": {
+        "domain": "the service's internet address",
+        "title": "label on the card",
+        "backend": "where requests go",
+        "guest": "container or VM running the service",
+        "port": "service port inside",
+        "id": "short latin name, used in links",
+        "name": "how it is shown on the site",
+        "kind": "what the device is",
+        "ip": "address in the home network",
+        "macs": "comma-separated, for network discovery",
+        "device": "short latin name",
+        "template": "model from the templates",
+        "caption": "text next to it on the rack diagram",
+        "raid": "controller and level",
+        "attachedTo": "which server the shelf is cabled to",
+        "pool": "the pool that lives on the shelf",
+        "unit": "after the number on the tile",
+        "warn": "value where it turns yellow",
+        "bad": "value where it turns red",
+        "query": "a Prometheus number for the tile",
+        "price": "used to estimate cost",
+        "currency": "sign after the amount",
+        "m": {
+          "instance": "server label in node_exporter",
+          "ipmiJob": "ipmi_exporter job",
+          "ipmiInstance": "server label in ipmi_exporter",
+          "enclosure": "shelf name in metrics",
+          "switch": "switch name in metrics"
+        }
+      },
+      "ph": {
+        "domain": "cloud.example.com",
+        "title": "Nextcloud",
+        "id": "router",
+        "name": "Hallway router",
+        "ip": "10.0.0.1",
+        "macs": "aa:bb:cc:dd:ee:ff, …",
+        "device": "server1",
+        "caption": "Dell R630",
+        "raid": "PERC H730 · RAID 1",
+        "pool": "Data",
+        "unit": "°C, %, W…",
+        "query": "node_load1{instance=\"server\"}",
+        "currency": "€, zł, $",
+        "m": {
+          "instance": "10.0.0.8:9100",
+          "ipmiJob": "ipmi",
+          "ipmiInstance": "server",
+          "enclosure": "md1200",
+          "switch": "core"
+        }
       }
     }
   },
@@ -1547,7 +1751,7 @@
     "error": "Error",
     "stopped": "Off",
     "own": "My metrics",
-    "ownHint": "Any number from Prometheus by a PromQL query. Thresholds colour the value yellow and red. The same metrics are shown as tiles on the Dashboard.",
+    "ownHint": "Any Prometheus number via PromQL. Thresholds colour it; shown as a Dashboard tile.",
     "ownEmpty": "No own metrics yet",
     "ownEmptyEdit": "No own metrics yet — press \"Edit\" to add some",
     "edit": "Edit",
@@ -1738,7 +1942,294 @@
       "discovered": "discovered",
       "create": "created",
       "update": "changed",
-      "delete": "deleted"
+      "delete": "deleted",
+      "kvm": "KVM",
+      "patch": "patch panel"
+    },
+    "h": {
+      "location": {
+        "name": "caption in the tree on the left",
+        "slug": "latin, no spaces; used by import and links",
+        "kind": "only for grouping and the caption",
+        "parentId": "empty = top level; otherwise nest it",
+        "address": "for you; not used elsewhere",
+        "notes": "anything: access, door keys, contacts"
+      },
+      "rack": {
+        "name": "rack caption in the tree and the diagram",
+        "locationId": "where the rack stands",
+        "heightU": "how many units, 1–48",
+        "notes": "rack model, depth, PDU"
+      },
+      "device": {
+        "name": "caption on the rack diagram and in the table",
+        "slug": "unique, latin; discovery matches by it",
+        "role": "kind of device: filter and caption",
+        "status": "\"decommissioned\" hides it from the rack platform",
+        "templateId": "front/rear drawing and height in U; empty = plain block",
+        "manufacturer": "for the device card",
+        "model": "discovery picks the template by model",
+        "serial": "Service Tag / S/N from the label; discovery matches by it",
+        "assetTag": "your own asset number, if any",
+        "locationId": "where it stands; without a rack — on the platform next to it",
+        "rackId": "which rack; empty = outside a rack (tower, PC)",
+        "positionU": "lowest unit; easier to drag on the rack view",
+        "face": "empty = full depth (seen front and rear)",
+        "monitored": "show on Dashboard and Infrastructure",
+        "tags": "comma separated, for the filter on the left",
+        "notes": "anything: warranty, where bought"
+      },
+      "interface": {
+        "name": "port name on the chassis or in the OS",
+        "kind": "ethernet, BMC, SFP, SAS…: icon and cables",
+        "mac": "discovery links the port to the switch by MAC",
+        "ips": "comma separated, /prefix allowed; searchable",
+        "vlan": "port VLAN, 0–4094"
+      },
+      "component": {
+        "kind": "disk, PSU, NIC…",
+        "slot": "bay or slot as on the chassis",
+        "serial": "discovery finds the disk by serial",
+        "wwn": "disk ID from lsblk / smartctl",
+        "sizeBytes": "size in bytes",
+        "status": "\"spare\" — on the shelf, \"failed\" — highlighted"
+      },
+      "cable": {
+        "kind": "copper, fibre, SAS…",
+        "label": "label on the cable",
+        "lengthM": "length in metres",
+        "status": "\"planned\" — not connected yet"
+      }
+    },
+    "ph": {
+      "location": {
+        "name": "Home, Office, Room 2",
+        "slug": "home, office-2",
+        "address": "Bochum, Musterstr. 1",
+        "notes": "Rack behind the door"
+      },
+      "rack": {
+        "name": "Rack, Rack 1",
+        "heightU": "22",
+        "notes": "Lanberg 22U open frame, 800 deep"
+      },
+      "device": {
+        "name": "Dell R610, Office-PC",
+        "slug": "r610, office-pc",
+        "manufacturer": "Dell, HPE, MikroTik",
+        "model": "PowerEdge R610",
+        "serial": "ABC1234",
+        "assetTag": "INV-0042",
+        "positionU": "3",
+        "tags": "prod, lab",
+        "notes": "Bought 2024, warranty till 2027"
+      },
+      "interface": {
+        "name": "eno1, Gb1, iDRAC",
+        "mac": "aa:bb:cc:dd:ee:ff",
+        "ips": "10.0.0.8/24",
+        "vlan": "40"
+      },
+      "component": {
+        "slot": "Bay 3, PCIe 1",
+        "manufacturer": "Seagate, Kingston",
+        "model": "ST4000NM0035",
+        "serial": "ZC1A2B3C",
+        "wwn": "5000c500a1b2c3d4",
+        "sizeBytes": "4000787030016"
+      },
+      "cable": {
+        "label": "C-12",
+        "lengthM": "1.5"
+      }
+    },
+    "rackClash": "Another device is already there",
+    "rackDragHint": "Drag a device to another unit, from the platform into the rack, or back. Double-click opens the device.",
+    "platform": "Next to the rack",
+    "platformHint": "Tower servers and PCs of this location without a rack, and rack devices without a position.",
+    "devicesN": "{n, plural, one {# device} other {# devices}}",
+    "noTemplate": "— no template (plain block) —",
+    "moreFields": "More fields (optional)",
+    "vendor": "Maker",
+    "tplTower": "tower",
+    "tplDesktop": "desktop",
+    "mon": {
+      "title": "Monitoring",
+      "icmp": "Ping (ICMP):",
+      "up": "reachable",
+      "down": "not responding",
+      "avail": "{v}% over 24 h",
+      "waiting": "check added, waiting for the first data (up to a minute)",
+      "none": "not checked",
+      "target": "Address to ping",
+      "addCheck": "Turn on ping",
+      "changeCheck": "Change address",
+      "removeCheck": "Turn off",
+      "checkSaved": "Saved — Prometheus picks the address up within a minute",
+      "checkRemoved": "Ping turned off",
+      "alerts": "Alerts:",
+      "preset": {
+        "down": "{device} does not answer ping",
+        "slow": "{device}: ping over 100 ms"
+      },
+      "presetBtn": {
+        "down": "If unreachable",
+        "slow": "If ping > 100 ms"
+      },
+      "allAlerts": "All alerts →",
+      "noRules": "No alerts for this device",
+      "noRulesHint": "Turn on ping first — then an alert is one click",
+      "removeRule": "Remove alert",
+      "confirmRemoveRule": "Remove alert \"{name}\"?"
     }
+  },
+  "account": {
+    "open": "My account",
+    "role": {
+      "admin": "Administrator",
+      "editor": "Editor",
+      "viewer": "Viewer"
+    },
+    "lastLogin": "signed in {v}",
+    "name": "Name",
+    "email": "E-mail",
+    "language": "Interface language",
+    "password": "Password",
+    "pwCurrent": "Current password",
+    "pwNew": "New password",
+    "pwRepeat": "Repeat",
+    "pwChange": "Change password",
+    "pwShort": "{n}+ characters",
+    "pwMismatch": "Passwords do not match",
+    "h": {
+      "name": "how you appear in logs",
+      "email": "for invites and recovery",
+      "language": "Saved in your account"
+    },
+    "ph": {
+      "name": "Alex"
+    }
+  },
+  "ambient": {
+    "backup": "CMD database copy: {v} ago",
+    "ambient": "Server inlet air: {v} °C",
+    "cpu": "Average CPU load: {v}%"
+  },
+  "rail": {
+    "label": "Quick actions",
+    "light": "Light theme",
+    "dark": "Dark theme",
+    "guide": "Guide",
+    "settings": "Settings"
+  },
+  "fwEvents": {
+    "hint": "Packets the gateway dropped and logged (LOG rules in rc.firewall). Broadcast and multicast are filtered out. Source — Loki, kept for 90 days.",
+    "kind": "Event kind",
+    "period": "Period",
+    "days": "{n, plural, one {# day} other {# days}}",
+    "summary": "{n} events · {src} sources",
+    "empty": "The gateway dropped nothing in this period",
+    "k": {
+      "all": "All",
+      "in": "Inbound",
+      "fwd": "Transit",
+      "ban": "Ban",
+      "scan": "Scan"
+    },
+    "col": {
+      "when": "When",
+      "kind": "What",
+      "from": "From",
+      "to": "To",
+      "port": "Protocol and port",
+      "iface": "Interface"
+    }
+  },
+  "netmap": {
+    "title": "Network map",
+    "hint": "Built automatically: inventory devices and their cables, switch ports, containers and VMs on the host, the internet, Cloudflare and ZeroTier. Drag a node — its place is kept for everyone; a click opens its page. Dashed — the link is assumed (no cable in the inventory).",
+    "known": "Known link",
+    "assumed": "Assumed",
+    "reset": "Reset layout",
+    "resetConfirm": "Move every node back to its default place?",
+    "saveFailed": "Could not save the position",
+    "loading": "Building the map…"
+  },
+  "switchPorts": {
+    "title": "Switch ports",
+    "hint": "Live switch data over SNMP: link, speed, what is connected, port name and VLANs. Only admins change it, each action is confirmed.",
+    "notConfigured": "Port control is not set up",
+    "setup": "On the switch: snmp-server community <name> manager unrestricted. In the CMD .env: SWITCH_SNMP_WRITE=<name> (and optionally SWITCH_SNMP_READ for reading), then recreate the app container.",
+    "failed": "Failed: {e}",
+    "port": "Port",
+    "name": "Name",
+    "on": "On",
+    "off": "Off",
+    "rename": "Rename",
+    "namePh": "Office PC",
+    "save": "Save",
+    "cancel": "Cancel",
+    "turnOff": "Switch the port off",
+    "turnOn": "Switch the port on",
+    "confirmOff": "Switch port {n} ({name}) off? Whatever is plugged into it loses the network.",
+    "vlanFor": "VLAN of port {n}",
+    "newVlan": "New VLAN",
+    "vlanId": "VLAN number",
+    "vlanName": "VLAN name",
+    "vlanNamePh": "Servers",
+    "vlanHint": "A port is untagged in one VLAN and tagged in any number (trunk — for servers, access points, other switches). Create the VLAN first, then assign it to ports.",
+    "link": "Link",
+    "connected": "Connected",
+    "up": "up",
+    "down": "down",
+    "untagged": "Untagged",
+    "tagged": "Tagged",
+    "untaggedHint": "the port's main network (access)",
+    "taggedHint": "networks carried with a tag (trunk)",
+    "none": "— none —",
+    "confirmVlans": "Port {n} ({name}): {v}. The device on it may lose its connection. Apply?",
+    "deleteVlan": "Delete VLAN {v}",
+    "confirmDeleteVlan": "Delete VLAN {v} from the switch? Its ports leave it."
+  },
+  "moduleTiles": {
+    "zerotier": {
+      "online": "Online",
+      "waiting": "Waiting for authorization"
+    }
+  },
+  "templates": {
+    "front": "Front",
+    "rear": "Rear",
+    "allVendors": "All vendors",
+    "search": "Find a model",
+    "showRefs": "Compare with reference",
+    "shown": "Shown: {n}",
+    "open": "Templates",
+    "edit": "Edit",
+    "notFound": "Template {id} not found",
+    "saved": "Saved",
+    "saveFailed": "Not saved: {error}",
+    "resetConfirm": "Delete your layout and go back to the standard one?",
+    "resetDone": "The standard layout is back",
+    "opacity": "Reference opacity",
+    "noRef": "No reference picture",
+    "editorKeys": "Arrows move, Shift — bigger step, Delete removes",
+    "addElement": "Add:",
+    "save": "Save",
+    "autoLayout": "Standard layout",
+    "reset": "Reset saved",
+    "copyJson": "Copy JSON",
+    "adminOnly": "Only an admin can save",
+    "element": "Element",
+    "remove": "Remove element",
+    "type": "Type",
+    "label": "Label",
+    "count": "Count",
+    "first": "First number",
+    "cols": "Columns",
+    "rows": "Rows",
+    "orientation": "Drives",
+    "horizontal": "lying",
+    "vertical": "standing"
   }
 }

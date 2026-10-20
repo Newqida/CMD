@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { isValidPlaybookName } from '@/lib/ansible'
 import { runnerJob } from '@/lib/runner'
+import { startRun, finishRun, exitCodeOf } from '@/lib/scriptRuns'
 
 // POST /api/ansible/run?name=<playbook> — admin-only. SSE stream stdout/stderr.
 // The body is not read — the playbook name comes from the query string.
@@ -32,8 +33,10 @@ export async function POST(req: NextRequest) {
   }
 
   // the playbook runs in cc-runner (no app secrets there); its text output is turned into SSE lines here
+  const runId = await startRun('ansible', name, session?.user?.name ?? '?')
   const upstream = await runnerJob({ kind: 'ansible', name }, req.signal)
   if (!upstream.ok || !upstream.body) {
+    await finishRun(runId, null, false)
     return new Response(JSON.stringify({ error: await upstream.text() }), { status: 502, headers: { 'content-type': 'application/json' } })
   }
 
@@ -56,6 +59,7 @@ export async function POST(req: NextRequest) {
       send('meta', `▶ ansible-playbook ${name}.yml`)
       const decoder = new TextDecoder()
       let rest = ''
+      let last = ''
       try {
         for (;;) {
           const { done, value } = await reader.read()
@@ -63,10 +67,13 @@ export async function POST(req: NextRequest) {
           const lines = (rest + decoder.decode(value, { stream: true })).split('\n')
           rest = lines.pop() ?? ''
           lines.forEach(emit)
+          last = lines.filter(Boolean).pop() ?? last
         }
         emit(rest)
+        await finishRun(runId, exitCodeOf(rest || last), false)
       } catch {
         send('meta', '× cancelled by client')
+        await finishRun(runId, null, true)
       }
       try { controller.close() } catch { /* already closed */ }
     },

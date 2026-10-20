@@ -34,24 +34,24 @@ export default async function ArticlePage(props: { params: Promise<{ id: string 
           className="flex items-center gap-1.5 text-text-muted text-xs hover:text-text-primary transition-colors"
         >
           <ArrowLeft size={14} />
-          Wiki
+          {tu('wikiBack')}
         </Link>
         <span className="text-border">/</span>
         <span className="text-text-muted text-xs truncate">{article.title}</span>
       </div>
 
-      <div className="bg-surface border border-border rounded overflow-hidden">
+      <div className="bg-surface border border-border rounded-sm overflow-hidden">
         <div className="px-6 py-5 border-b border-border space-y-3">
           <div className="flex items-start justify-between gap-4">
-            <h1 className="text-text-primary text-xl font-medium">{article.title}</h1>
+            <h1 className="text-text-primary text-lg font-semibold">{article.title}</h1>
             <div className="flex items-center gap-2 shrink-0">
               <Link
                 href={`/wiki/${article.id}/edit`}
                 className="text-xs text-text-muted hover:text-accent flex items-center gap-1 transition-colors"
               >
-                <Edit3 size={11} /> {tu('edit')}
+                <Edit3 size={12} /> {tu('edit')}
               </Link>
-              <span className={`text-body px-2 py-0.5 rounded border ${categoryColors[article.category] ?? 'text-text-muted border-border'}`}>
+              <span className={`text-body px-2 py-0.5 rounded-sm border ${categoryColors[article.category] ?? 'text-text-muted border-border'}`}>
                 {article.category}
               </span>
             </div>
@@ -59,16 +59,16 @@ export default async function ArticlePage(props: { params: Promise<{ id: string 
 
           <div className="flex items-center gap-4 text-xs text-text-muted">
             <span className="flex items-center gap-1">
-              <Calendar size={11} />
+              <Calendar size={12} />
               {new Date(article.updatedAt).toLocaleDateString('ru-RU', {
                 day: 'numeric', month: 'long', year: 'numeric'
               })}
             </span>
             {article.tags.length > 0 && (
               <span className="flex items-center gap-1.5">
-                <Tag size={11} />
+                <Tag size={12} />
                 {article.tags.map(tag => (
-                  <span key={tag} className="bg-hover/5 px-1.5 py-0.5 rounded">{tag}</span>
+                  <span key={tag} className="bg-hover/5 px-1.5 py-0.5 rounded-sm">{tag}</span>
                 ))}
               </span>
             )}

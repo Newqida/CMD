@@ -1,0 +1,30 @@
+{
+  "id": "netgear-gs748t",
+  "kind": "switch",
+  "vendor": "Netgear",
+  "model": "GS748T",
+  "units": 1,
+  "source": "checked on the web: listings (48 + 4 SFP, 2 combo); fixed: copper, sfp, uplink_label",
+  "match": "GS748T",
+  "ports": {
+    "count": 48,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      49,
+      50,
+      51,
+      52
+    ],
+    "label": "SFP (2 + 2 combo)"
+  },
+  "sfp": [
+    49,
+    50,
+    51,
+    52
+  ]
+}

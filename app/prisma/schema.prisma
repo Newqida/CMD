@@ -322,3 +322,18 @@ model TerminalSession {
   @@index([startedAt])
   @@map("terminal_sessions")
 }
+
+// Script run journal: who ran which bash script or Ansible playbook, and how it ended
+model ScriptRun {
+  id        Int       @id @default(autoincrement())
+  kind      String    // script | ansible
+  name      String
+  username  String
+  startedAt DateTime  @default(now())
+  endedAt   DateTime?
+  exitCode  Int?
+  cancelled Boolean   @default(false)
+
+  @@index([startedAt])
+  @@map("script_runs")
+}

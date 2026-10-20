@@ -1,0 +1,29 @@
+{
+  "id": "mikrotik-rb5009ug-s-in",
+  "kind": "router",
+  "vendor": "MikroTik",
+  "model": "RB5009UG+S+IN",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (RB5009UG-Plus-S-Plus-IN.yaml); maker datasheet; port 1 is 2.5 GbE, 2–8 GbE, SFP+ 10G",
+  "match": "RB5009UG\\+S\\+IN",
+  "ports": {
+    "count": 8,
+    "block": 8,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [
+      9
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    9
+  ],
+  "desktop": true,
+  "wan": [
+    1
+  ],
+  "wanLabel": "WAN"
+}

@@ -14,7 +14,7 @@ export default async function SitePage() {
   const role = (await getServerSession(authOptions))?.user?.role
   return (
     <>
-      <PageHeading english={t('site')} hint={t('hint.site')} kanji="拠点" />
+      <PageHeading english={t('site')} hint={t('hint.site')} guide="site" kanji="拠点" />
       <div className="space-y-4">
         <SiteView />
         {role && hasRole(role, 'admin') && <SiteEditor />}

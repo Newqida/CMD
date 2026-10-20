@@ -5,9 +5,11 @@
 // A rule: PromQL → every returned series is compared with the threshold. A series that matches
 // the condition is "pending"; after `forSec` seconds without a break it becomes "firing".
 
+import { TOPICS, type Topic } from '@/lib/alertTopics'
 import { prisma } from '@/lib/prisma'
 import { logger } from '@/lib/logger'
 import { query } from '@/lib/collect/prom'
+import { notify, CHANNELS, type Channel } from '@/lib/notify'
 
 const OPS = ['>', '>=', '<', '<=', '==', '!='] as const
 export type Op = (typeof OPS)[number]
@@ -24,7 +26,14 @@ export interface AlertRule {
   severity: Severity
   summary?: string
   enabled: boolean
+  /** where to send a message when the rule starts and stops firing (empty — only shown in Events) */
+  notify?: Channel[]
+  /** the group it is shown in on Events; without it the topic is guessed from the query (topicOf) */
+  topic?: Topic
+  /** the inventory device the rule was made for (its page lists it) */
+  deviceId?: number
 }
+
 
 export type RuleState = 'inactive' | 'pending' | 'firing' | 'error' | 'disabled'
 export interface RuleMatch { labels: Record<string, string>; value: number; since: number; state: 'pending' | 'firing' }
@@ -72,6 +81,10 @@ export function validateRules(value: unknown): { value: AlertRule[] } | { error:
     const rule: AlertRule = { id, name, query: q, op, threshold, forSec, severity, enabled: raw.enabled !== false }
     const summary = str(raw.summary).slice(0, 200)
     if (summary) rule.summary = summary
+    const channels = Array.isArray(raw.notify) ? raw.notify.filter((c): c is Channel => (CHANNELS as readonly unknown[]).includes(c)) : []
+    if (channels.length) rule.notify = Array.from(new Set(channels))
+    if ((TOPICS as readonly unknown[]).includes(raw.topic)) rule.topic = raw.topic as Topic
+    if (Number.isInteger(raw.deviceId) && (raw.deviceId as number) > 0) rule.deviceId = raw.deviceId as number
     out.push(rule)
   }
   return { value: out }
@@ -104,8 +117,8 @@ function compare(v: number, op: Op, t: number): boolean {
 }
 
 // Instant query → a list of series. A scalar result (e.g. `1 + 1`) becomes one series without labels.
-export async function seriesOf(promql: string): Promise<{ metric: Record<string, string>; value: [number, string] }[]> {
-  const rows = (await query(promql)) as unknown
+export async function seriesOf(promql: string, timeoutSec?: number): Promise<{ metric: Record<string, string>; value: [number, string] }[]> {
+  const rows = (await query(promql, timeoutSec)) as unknown
   if (Array.isArray(rows) && rows.length === 2 && typeof rows[0] === 'number') return [{ metric: {}, value: rows as [number, string] }]
   return rows as { metric: Record<string, string>; value: [number, string] }[]
 }
@@ -117,8 +130,22 @@ export function promError(e: unknown): string {
 }
 
 // rule id + label set → since when the condition holds (process memory; a restart starts the timers over)
-const G = globalThis as unknown as { __cmdAlertSince?: Map<string, number> }
+const G = globalThis as unknown as { __cmdAlertSince?: Map<string, number>; __cmdAlertFiring?: Set<string> }
 const since = (G.__cmdAlertSince ??= new Map())
+// rules firing at the previous evaluation — a change either way sends a message to the rule's channels
+const wasFiring = (G.__cmdAlertFiring ??= new Set())
+
+function announce(rule: AlertRule, status: RuleStatus): void {
+  if (!rule.notify?.length || status.state === 'error') return
+  const firing = status.state === 'firing'
+  if (firing === wasFiring.has(rule.id)) return
+  if (firing) wasFiring.add(rule.id); else wasFiring.delete(rule.id)
+  const worst = status.matches.find(m => m.state === 'firing')
+  const text = firing
+    ? `🔥 ${rule.severity.toUpperCase()} · ${rule.name}${rule.summary ? `\n${rule.summary}` : ''}${worst ? `\n= ${Number(worst.value.toFixed(2))}` : ''}`
+    : `✅ ${rule.name} — OK`
+  void notify(rule.notify, text)
+}
 
 const labelKey = (l: Record<string, string>) => JSON.stringify(Object.keys(l).sort().map((k) => [k, l[k]]))
 
@@ -150,6 +177,7 @@ export async function evaluateRules(): Promise<CmdAlertsSnapshot> {
     }
   }))
   for (const k of Array.from(since.keys())) if (!seen.has(k)) since.delete(k)
+  rules.forEach((r, i) => announce(r, statuses[i]))
   return {
     rules: statuses,
     firing: statuses.filter((s) => s.state === 'firing').length,

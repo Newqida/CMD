@@ -1,0 +1,153 @@
+{
+  "id": "hpe-proliant-dl80-gen9",
+  "kind": "server",
+  "vendor": "HPE",
+  "model": "ProLiant DL80 Gen9",
+  "units": 2,
+  "source": "checked on the web: HPE QuickSpecs (2 × GbE, 4–12 LFF); fixed: psus",
+  "match": "ProLiant\\ DL80\\ Gen9",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 8,
+      "cols": 4,
+      "rows": 2,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "bmc": {
+      "label": "iLO",
+      "name": "iLO 4"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 1,
+      "spec": "hot-plug"
+    }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "vent",
+        "x": 5.5,
+        "y": 3,
+        "w": 89,
+        "h": 28
+      },
+      {
+        "type": "usb",
+        "x": 73.5,
+        "y": 17,
+        "w": 3,
+        "h": 10,
+        "count": 1
+      },
+      {
+        "type": "panel",
+        "x": 84,
+        "y": 17,
+        "w": 10,
+        "h": 12
+      },
+      {
+        "type": "bays",
+        "x": 5.5,
+        "y": 33,
+        "w": 89,
+        "h": 64,
+        "count": 8,
+        "cols": 4,
+        "rows": 2,
+        "first": 1,
+        "orientation": "horizontal",
+        "order": "column"
+      },
+      {
+        "type": "panel",
+        "x": 0.5,
+        "y": 3,
+        "w": 4.5,
+        "h": 94
+      }
+    ],
+    "rear": [
+      {
+        "type": "slot",
+        "x": 17,
+        "y": 30,
+        "w": 15,
+        "h": 20,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "usb",
+        "x": 13.5,
+        "y": 74,
+        "w": 9,
+        "h": 22,
+        "count": 2
+      },
+      {
+        "type": "vga",
+        "x": 23,
+        "y": 74,
+        "w": 9,
+        "h": 22
+      },
+      {
+        "type": "button",
+        "x": 42,
+        "y": 84,
+        "w": 2,
+        "h": 10,
+        "label": "UID"
+      },
+      {
+        "type": "vent",
+        "x": 48,
+        "y": 32,
+        "w": 16,
+        "h": 60
+      },
+      {
+        "type": "nic",
+        "x": 57,
+        "y": 76,
+        "w": 10,
+        "h": 18,
+        "count": 2,
+        "label": "",
+        "first": 1
+      },
+      {
+        "type": "psu",
+        "x": 73,
+        "y": 50,
+        "w": 26,
+        "h": 46,
+        "label": "PSU"
+      }
+    ]
+  }
+}

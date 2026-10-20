@@ -59,26 +59,18 @@ export default function TerminalPane({ hosts }: Props) {
     //
     // Cut (Ctrl+Shift+X): you cannot really "cut" already rendered text in a terminal.
     // Implemented as an alias of copy (same as the VSCode terminal).
+    // ev.code is the physical key, so it works on any layout (Russian "С" is KeyC too).
+    // Copy: preventDefault, otherwise Chrome opens DevTools on Ctrl+Shift+C.
+    // Paste: let the browser fire its own paste event into xterm's textarea — it needs no clipboard permission.
     term.attachCustomKeyEventHandler(ev => {
-      if (ev.type !== 'keydown') return true
-      if (!(ev.ctrlKey && ev.shiftKey)) return true
-      const key = ev.key.toLowerCase()
-      if (key === 'c' || key === 'x') {
+      if (ev.type !== 'keydown' || !(ev.ctrlKey && ev.shiftKey)) return true
+      if (ev.code === 'KeyC' || ev.code === 'KeyX') {
+        ev.preventDefault()
         const sel = term.getSelection()
-        if (sel) {
-          navigator.clipboard?.writeText(sel).catch(() => { /* silent */ })
-        }
+        if (sel) copyText(sel)
         return false
       }
-      if (key === 'v') {
-        navigator.clipboard?.readText().then(text => {
-          if (!text) return
-          // term.paste correctly emulates bracketed paste if the shell
-          // supports it (bash 4+, zsh). Fallback: onData picks it up and sends it to the WS.
-          term.paste(text)
-        }).catch(() => { /* clipboard access denied — silent */ })
-        return false
-      }
+      if (ev.code === 'KeyV') return false
       return true
     })
 
@@ -189,7 +181,7 @@ export default function TerminalPane({ hosts }: Props) {
           value={host}
           onChange={e => setHost(e.target.value)}
           disabled={state === 'open' || state === 'connecting'}
-          className="bg-background border border-border rounded px-2 py-1.5 text-body text-text-primary disabled:opacity-50"
+          className="bg-background border border-border rounded-sm px-2 py-1.5 text-body text-text-primary disabled:opacity-50"
         >
           {hosts.map(h => (
             <option key={h.alias} value={h.alias}>{h.label}</option>
@@ -200,17 +192,17 @@ export default function TerminalPane({ hosts }: Props) {
           <button
             type="button"
             onClick={disconnect}
-            className="px-3 py-1.5 text-body rounded border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors flex items-center gap-1.5"
+            className="px-3 py-1.5 text-body rounded-sm border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors flex items-center gap-1.5"
           >
-            <WifiOff size={13} /> Disconnect
+            <WifiOff size={14} /> Disconnect
           </button>
         ) : (
           <button
             type="button"
             onClick={connect}
-            className="px-3 py-1.5 text-body rounded border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1.5"
+            className="px-3 py-1.5 text-body rounded-sm border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1.5"
           >
-            <Play size={13} /> {tu('msg.connect')}
+            <Play size={14} /> {tu('msg.connect')}
           </button>
         )}
 
@@ -232,4 +224,20 @@ export default function TerminalPane({ hosts }: Props) {
       />
     </div>
   )
+}
+
+/** Clipboard write with a fallback for browsers without the async clipboard API. */
+function copyText(text: string): void {
+  if (navigator.clipboard?.writeText) { navigator.clipboard.writeText(text).catch(() => legacyCopy(text)); return }
+  legacyCopy(text)
+}
+
+function legacyCopy(text: string): void {
+  const ta = document.createElement('textarea')
+  ta.value = text
+  ta.style.position = 'fixed'
+  ta.style.opacity = '0'
+  document.body.appendChild(ta)
+  ta.select()
+  try { document.execCommand('copy') } finally { ta.remove() }
 }

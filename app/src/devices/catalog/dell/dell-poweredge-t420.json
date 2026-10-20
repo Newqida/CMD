@@ -1,0 +1,31 @@
+{
+  "id": "dell-poweredge-t420",
+  "kind": "tower",
+  "vendor": "Dell",
+  "model": "PowerEdge T420",
+  "units": 5,
+  "source": "checked against NetBox devicetype-library (PowerEdge-T420.yml)",
+  "match": "PowerEdge\\ T420",
+  "front": {
+    "bays": {
+      "count": 8,
+      "cols": 2,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 2
+    },
+    "slots": 6,
+    "bmc": "iDRAC7"
+  }
+}

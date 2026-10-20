@@ -46,6 +46,8 @@ export function useAggEntry<T = unknown>(key: string): AggEntryStatus<T> {
   const configured = dataObj?.configured !== false
   const staleReason = entry.stale && !error ? entry.error ?? null : null
 
+  // the age at render time; consumers that show a ticking age use useNow() instead of re-rendering every hook user
+  // eslint-disable-next-line react-hooks/purity -- a snapshot value, deliberately not a subscription
   const ageSec = Math.floor((Date.now() - Date.parse(entry.ts)) / 1000)
   return {
     data: entry.data,

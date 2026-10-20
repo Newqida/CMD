@@ -1,0 +1,27 @@
+{
+  "id": "hp-procurve-2650",
+  "kind": "switch",
+  "vendor": "HP",
+  "model": "ProCurve 2650",
+  "units": 1,
+  "source": "checked on the web: install manual / listings",
+  "match": "ProCurve\\ 2650",
+  "ports": {
+    "count": 48,
+    "block": 12,
+    "label": "10/100",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      49,
+      50
+    ],
+    "label": "10/100/1000 · mini-GBIC"
+  },
+  "sfp": [
+    49,
+    50
+  ],
+  "console": "serial"
+}

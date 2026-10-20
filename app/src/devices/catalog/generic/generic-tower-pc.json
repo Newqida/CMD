@@ -1,0 +1,30 @@
+{
+  "id": "generic-tower-pc",
+  "kind": "tower",
+  "vendor": "Generic",
+  "model": "Tower PC",
+  "units": 0,
+  "source": "generic layout",
+  "match": "Tower\\ PC",
+  "front": {
+    "bays": {
+      "count": 2,
+      "cols": 1,
+      "rows": 2,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 1,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 1
+    },
+    "slots": 3
+  }
+}

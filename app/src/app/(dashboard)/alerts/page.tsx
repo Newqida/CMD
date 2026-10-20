@@ -35,7 +35,7 @@ export default async function AlertsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeading english={t('alerts')} hint={t('hint.alerts')} kanji="警報" meta={meta} />
+      <PageHeading flush english={t('alerts')} hint={t('hint.alerts')} guide="events" kanji="警報" meta={meta} />
       <PageTabs tabs={EVENTS_TABS.map(x => ({ href: x.href, label: tn(x.key) }))} />
       <AlertsView canEdit={canEdit} initialAlerts={alerts} initialGroups={groups} initialSilences={silences} />
     </div>

@@ -1,0 +1,44 @@
+{
+  "id": "synology-rackstation-rs822",
+  "kind": "server",
+  "vendor": "Synology",
+  "model": "RackStation RS822+",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (RS822+.yaml)",
+  "match": "RackStation\\ RS822\\+",
+  "front": {
+    "usb": 2,
+    "vga": false,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 4,
+      "cols": 4,
+      "rows": 1,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1
+    ],
+    "bmc": {
+      "label": "—",
+      "name": "none"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 4,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 1,
+      "spec": "hot-plug"
+    }
+  }
+}

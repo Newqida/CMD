@@ -1,0 +1,31 @@
+{
+  "id": "lenovo-thinksystem-st550",
+  "kind": "tower",
+  "vendor": "Lenovo",
+  "model": "ThinkSystem ST550",
+  "units": 4,
+  "source": "checked on the web: Lenovo datasheet (4U, 8 LFF, 2 × 1 GbE)",
+  "match": "ThinkSystem\\ ST550",
+  "front": {
+    "bays": {
+      "count": 8,
+      "cols": 2,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 2
+    },
+    "slots": 6,
+    "bmc": "XCC"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "id": "mikrotik-rb4011igs-rm",
+  "kind": "router",
+  "vendor": "MikroTik",
+  "model": "RB4011iGS+RM",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (RB4011iGS-Plus-RM.yaml); fixed: console; maker datasheet; 10 GbE + SFP+ 10G, 1U",
+  "match": "RB4011iGS\\+RM",
+  "ports": {
+    "count": 10,
+    "block": 5,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      11
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    11
+  ],
+  "wan": [
+    1
+  ],
+  "wanLabel": "WAN",
+  "console": "serial"
+}

@@ -104,12 +104,12 @@ export default function DomainSidebar({ totalRecords }: Props) {
   return (
     <div className="space-y-4">
       {/* Health Status */}
-      <div className="glass-card rounded-xl p-5">
+      <div className="glass-card rounded-xl p-4 sm:p-5">
         <div className="flex items-center gap-2 mb-3">
           <HeartPulse size={14} className="text-page-accent" />
-          <span className="lg-mono text-sm font-medium uppercase tracking-wide">{t('healthStatus')}</span>
+          <span className="lg-mono text-sm font-medium">{t('healthStatus')}</span>
         </div>
-        <div className="text-3xl lg-heading text-page-accent font-medium tabular-nums">
+        <div className="text-xl lg-heading text-page-accent font-medium tabular-nums">
           {totals ? `${(totals.cacheHitRatio * 100).toFixed(2)}%` : '—'}
         </div>
         {/* Mini bars 7d */}
@@ -117,7 +117,7 @@ export default function DomainSidebar({ totalRecords }: Props) {
           {days.map(d => (
             <div
               key={d.date}
-              className="flex-1 rounded-sm"
+              className="flex-1 rounded-xs"
               style={{
                 height: `${(d.requests / maxReq) * 100}%`,
                 minHeight: '2px',
@@ -134,25 +134,25 @@ export default function DomainSidebar({ totalRecords }: Props) {
       </div>
 
       {/* Total Records */}
-      <div className="glass-card rounded-xl p-5">
+      <div className="glass-card rounded-xl p-4 sm:p-5">
         <div className="flex items-center gap-2 mb-3">
           <ListChecks size={14} className="text-page-accent" />
-          <span className="lg-mono text-sm font-medium uppercase tracking-wide">{t('totalRecords')}</span>
+          <span className="lg-mono text-sm font-medium">{t('totalRecords')}</span>
         </div>
-        <div className="text-3xl lg-heading text-text-primary font-medium tabular-nums">
+        <div className="text-xl lg-heading text-text-primary font-medium tabular-nums">
           {totalRecords.toLocaleString('en-US')}
         </div>
         <div className="text-xs text-text-muted mt-2 flex items-center gap-1">
-          <TrendingUp size={11} className="text-page-accent" />
+          <TrendingUp size={12} className="text-page-accent" />
           <span>{t('dnsRecordsInZone')}</span>
         </div>
       </div>
 
       {/* Traffic Heatmap */}
-      <div className="glass-card rounded-xl p-5">
+      <div className="glass-card rounded-xl p-4 sm:p-5">
         <div className="flex items-center gap-2 mb-3">
           <TrendingUp size={14} className="text-page-accent" />
-          <span className="lg-mono text-sm font-medium uppercase tracking-wide">{t('traffic7d')}</span>
+          <span className="lg-mono text-sm font-medium">{t('traffic7d')}</span>
         </div>
         <div className="flex items-end gap-1 h-20">
           {days.map(d => (
@@ -178,10 +178,10 @@ export default function DomainSidebar({ totalRecords }: Props) {
 
       {/* Top countries (compact) */}
       {topCountries.length > 0 && (
-        <div className="glass-card rounded-xl p-5">
+        <div className="glass-card rounded-xl p-4 sm:p-5">
           <div className="flex items-center gap-2 mb-3">
             <Globe size={14} className="text-page-accent" />
-            <span className="lg-mono text-sm font-medium uppercase tracking-wide">{t('topCountries23h')}</span>
+            <span className="lg-mono text-sm font-medium">{t('topCountries23h')}</span>
           </div>
           <div className="space-y-1.5">
             {topCountries.map(cc => (

@@ -1,0 +1,31 @@
+{
+  "id": "dell-poweredge-t410",
+  "kind": "tower",
+  "vendor": "Dell",
+  "model": "PowerEdge T410",
+  "units": 0,
+  "source": "checked on the web: reseller / review (6 LFF, 2 × GbE)",
+  "match": "PowerEdge\\ T410",
+  "front": {
+    "bays": {
+      "count": 6,
+      "cols": 2,
+      "rows": 3,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 2
+    },
+    "slots": 5,
+    "bmc": "iDRAC6"
+  }
+}

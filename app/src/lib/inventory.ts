@@ -1,4 +1,5 @@
 import fs from 'fs'
+import { siteTemplates } from '@/lib/siteTemplates'
 import path from 'path'
 import type { RackEntry } from '@/lib/devices'
 import { logger } from '@/lib/logger'
@@ -133,6 +134,8 @@ export interface Inventory {
   loki:         { url: string }
   /** electricity price for the power cost estimate; no price — only kWh are shown */
   electricity?: { price?: number; currency?: string }
+  /** where the server stands — the end point of the visitor arcs on the Domain globe */
+  geo?:         { lat: number; lon: number }
   /** custom Dashboard tiles: PromQL query → number (edited in the site editor) */
   customTiles?: CustomTile[]
   /** Grafana: the address for "details" links; empty — no links */
@@ -140,6 +143,8 @@ export interface Inventory {
   grafana:      { url: string; dashboards?: Record<string, string> }
   /** Prometheus targets that are switched off on purpose (not a failure) */
   expectedDown: string[]
+  /** devices from site.json alone (admin-edited), before the editor-writable registry is merged in */
+  siteDevices?: DeviceInventory[]
   /** Initial map layout (percent 0..100), keyed by nodeId
    *  ('lxc:110', 'host:pve', 'vlan:10', ...). The user's drag
    *  is stored in the database (NodePosition) and overrides this. */
@@ -317,6 +322,7 @@ const CACHE_TTL_MS = 30_000
 // Read once with a TTL. Changes to inventory.json are picked up within 30s without
 // a restart. The cost is minimal (1 fs read per 30s).
 export function loadInventory(): Inventory {
+  siteTemplates()
   const now = Date.now()
   const version = SITE_G.__cmdSiteVersion ?? 0
   if (cached && now - cachedAt < CACHE_TTL_MS && cachedVersion === version) return cached
@@ -336,6 +342,7 @@ export function loadInventory(): Inventory {
           zerotier:   { ...DEFAULT_INVENTORY.external.zerotier,   ...(parsed.external?.zerotier   ?? {}) },
         },
         power: { ...DEFAULT_INVENTORY.power, ...(parsed.power ?? {}) },
+        geo: validGeo(parsed.geo),
         nodes: parsed.nodes ?? DEFAULT_INVENTORY.nodes,
         vlans: parsed.vlans ?? DEFAULT_INVENTORY.vlans,
         positions: parsed.positions ?? DEFAULT_INVENTORY.positions,
@@ -364,11 +371,17 @@ export function loadInventory(): Inventory {
 // MACs label the switch ports (lib/registry/siteView.ts). Until then site.json → rack / devices is used.
 function fromRegistry(inv: Inventory): Inventory {
   const reg = SITE_G.__cmdRegistrySite
-  if (!reg) return inv
+  if (!reg) return { ...inv, siteDevices: inv.devices }
   // devices: the registry wins — by id (any case) or by a MAC it already has; site.json entries it does not
   // have (CT/VM gateways, which are not physical) keep labelling their ports
   const ids = new Set(reg.devices.map((d) => d.id.toLowerCase()))
   const macs = new Set(reg.devices.flatMap((d) => d.macs ?? []).map((m) => m.toLowerCase()))
   const extra = inv.devices.filter((d) => !ids.has(d.id.toLowerCase()) && !(d.macs ?? []).some((m) => macs.has(m.toLowerCase())))
-  return { ...inv, rack: reg.rack.length ? reg.rack : inv.rack, devices: [...reg.devices, ...extra] }
+  return { ...inv, rack: reg.rack.length ? reg.rack : inv.rack, devices: [...reg.devices, ...extra], siteDevices: inv.devices }
+}
+
+function validGeo(g: unknown): { lat: number; lon: number } | undefined {
+  const o = g as { lat?: unknown; lon?: unknown } | null | undefined
+  const lat = Number(o?.lat), lon = Number(o?.lon)
+  return Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : undefined
 }

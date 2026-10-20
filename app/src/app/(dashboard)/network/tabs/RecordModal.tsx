@@ -55,9 +55,9 @@ export default function RecordModal({ initial, onClose, onSaved }: { initial?: C
   }
 
   return (
-    <Modal onClose={onClose} label={isEdit ? tu('msg.dnsEdit') : tu('msg.dnsNew')} className="glass-card rounded-2xl p-6 max-w-lg w-full space-y-4">
+    <Modal onClose={onClose} label={isEdit ? tu('msg.dnsEdit') : tu('msg.dnsNew')} className="glass-card rounded-2xl p-4 sm:p-5 max-w-lg w-full space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="lg-heading text-lg text-text-primary flex items-center gap-2">
+          <h2 className="text-base font-medium text-text-primary flex items-center gap-2">
             {isEdit ? <Pencil size={16} className="text-page-accent" /> : <Plus size={16} className="text-page-accent" />}
             {isEdit ? tu('msg.dnsEdit') : tu('msg.dnsNew')}
           </h2>
@@ -98,9 +98,9 @@ export default function RecordModal({ initial, onClose, onSaved }: { initial?: C
               <input type="checkbox" checked={proxied} onChange={e => setProxied(e.target.checked)} className="accent-current text-page-accent" />
               <span className="text-body text-text-primary flex items-center gap-1">
                 {proxied
-                  ? <ShieldCheck size={13} className="text-page-accent" />
-                  : <ShieldOff size={13} className="text-text-muted text-xs" />}
-                Proxy through Cloudflare
+                  ? <ShieldCheck size={14} className="text-page-accent" />
+                  : <ShieldOff size={14} className="text-text-muted text-xs" />}
+                {tu('dns.proxyCf')}
               </span>
             </label>
           )}
@@ -119,7 +119,7 @@ export default function RecordModal({ initial, onClose, onSaved }: { initial?: C
         )}
 
         <div className="flex items-center justify-end gap-2 pt-2">
-          <button onClick={onClose} className="text-body px-3 py-2 rounded text-text-muted hover:text-text-primary">cancel</button>
+          <button onClick={onClose} className="text-body px-3 py-2 rounded-sm text-text-muted hover:text-text-primary">cancel</button>
           <button
             onClick={submit}
             disabled={busy || !name || !content}

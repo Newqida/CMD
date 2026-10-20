@@ -1,0 +1,31 @@
+{
+  "id": "hpe-proliant-ml350-gen9",
+  "kind": "tower",
+  "vendor": "HPE",
+  "model": "ProLiant ML350 Gen9",
+  "units": 5,
+  "source": "checked against NetBox devicetype-library (ProLiant-ML350-Gen9.yaml)",
+  "match": "ProLiant\\ ML350\\ Gen9",
+  "front": {
+    "bays": {
+      "count": 8,
+      "cols": 2,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 4,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 2
+    },
+    "slots": 9,
+    "bmc": "iLO 4"
+  }
+}

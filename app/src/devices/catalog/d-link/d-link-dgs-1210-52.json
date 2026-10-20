@@ -1,0 +1,30 @@
+{
+  "id": "d-link-dgs-1210-52",
+  "kind": "switch",
+  "vendor": "D-Link",
+  "model": "DGS-1210-52",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (DGS-1210-52.yaml); fixed: copper, sfp, uplink_label",
+  "match": "DGS\\-1210\\-52",
+  "ports": {
+    "count": 52,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      53,
+      54,
+      55,
+      56
+    ],
+    "label": "SFP (49–52 combo)"
+  },
+  "sfp": [
+    53,
+    54,
+    55,
+    56
+  ]
+}

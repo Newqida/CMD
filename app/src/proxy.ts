@@ -15,8 +15,10 @@ const PUBLIC_WRITE_RE = /^\/(?:login|invite|api\/invite|api\/auth)(?:\/|$)/
 // Machine-to-machine: the handler checks its own secret
 //   POST /api/sync/snapshot — Bearer CMD_SYNC_TOKEN (host script)
 //   /api/sync/terminal      — x-cmd-internal HMAC (cc-terminal)
+//   GET /api/sync/probes    — Bearer CMD_PROBES_TOKEN (Prometheus http_sd, ICMP checks)
 function machineCall(req: NextRequest, path: string): boolean {
   return (req.method === 'POST' && path === '/api/sync/snapshot') || path === '/api/sync/terminal'
+    || (req.method === 'GET' && path === '/api/sync/probes')
 }
 
 // In demo mode these sections are not served without login, not even read-only.
@@ -67,6 +69,35 @@ function crossOrigin(req: NextRequest): boolean {
   }
 }
 
+// Content-Security-Policy with a fresh nonce per request: Next puts the nonce on its own scripts (it reads the
+// policy from the request headers), the root layout passes it to next-themes' inline script. No 'unsafe-inline'
+// for scripts. Styles keep 'unsafe-inline': the pages use style="" attributes, which a nonce cannot cover.
+function csp(nonce: string): string {
+  return [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' ws: wss:",
+    "frame-ancestors 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+  ].join('; ')
+}
+
+function next(req: NextRequest): NextResponse {
+  const nonce = btoa(crypto.randomUUID())
+  const policy = csp(nonce)
+  const headers = new Headers(req.headers)
+  headers.set('x-nonce', nonce)
+  headers.set('Content-Security-Policy', policy)
+  const res = NextResponse.next({ request: { headers } })
+  res.headers.set('Content-Security-Policy', policy)
+  return res
+}
+
 export default async function proxy(req: NextRequest) {
   const path = req.nextUrl.pathname
 
@@ -78,13 +109,13 @@ export default async function proxy(req: NextRequest) {
 
   // 1. Public paths pass right away; changing requests only where it makes sense
   if ((PUBLIC_RE.test(path) && (readOnly || PUBLIC_WRITE_RE.test(path))) || machineCall(req, path)) {
-    return NextResponse.next()
+    return next(req)
   }
 
   // 2. demoMode: without login — viewing only. Every changing request (POST/PUT/PATCH/DELETE) and sensitive
   //    APIs (doc files, firewall, scripts, users, host power, terminal) require login as usual.
   if (readOnly && !DEMO_DENY_RE.test(path) && await isDemoModeCached()) {
-    return NextResponse.next()
+    return next(req)
   }
 
   // 3. Otherwise — check the NextAuth JWT directly with getToken (without the withAuth wrapper,
@@ -95,12 +126,14 @@ export default async function proxy(req: NextRequest) {
   })
   // revoked: the account was deleted or its password changed after this cookie was issued (lib/auth.ts)
   if (!token || token.revoked) {
+    // API callers (fetch, EventSource) get a plain 401, not the HTML of the login page
+    if (path.startsWith('/api/')) return NextResponse.json({ error: 'sign-in required' }, { status: 401 })
     const url = req.nextUrl.clone()
     url.pathname = '/login'
     url.searchParams.set('callbackUrl', path)
     return NextResponse.redirect(url)
   }
-  return NextResponse.next()
+  return next(req)
 }
 
 export const config = {

@@ -1,0 +1,76 @@
+// A device face (front or rear panel) as a list of elements placed on the panel.
+// Coordinates are percent of the panel: x and w of its width, y and h of its height, so one layout draws the same
+// in the rack view, the template gallery and the template editor. A template may carry its own `layout`
+// (drawn after the real machine, e.g. traced over a vendor drawing in the editor); without one the layout is
+// built from the template's counts by lib/face/auto.ts.
+
+export type ElementType =
+  | 'bays'      // drive bays: count, cols, rows, orientation, first (number of the first bay)
+  | 'psu'       // hot-plug power supply: inlet, fan grille, label
+  | 'power'     // a bare power inlet (switches, routers, fixed supplies)
+  | 'nic'       // RJ-45 network ports: count in a row (label = prefix, ports numbered from `first`)
+  | 'sfp'       // SFP / SFP+ cages: count
+  | 'bmc'       // management port of the server (iDRAC, iLO, IPMI) — RJ-45 with its name
+  | 'mgmt'      // out-of-band management port of a switch or router
+  | 'console'   // console port (RJ-45 or serial)
+  | 'usb'       // USB ports: count, stacked when the box is taller than wide
+  | 'vga'
+  | 'serial'
+  | 'slot'      // PCIe slot or riser: label, e.g. "PCIe 1"
+  | 'fan'       // fan with grille
+  | 'vent'      // ventilation grille
+  | 'panel'     // control panel: power button, status LEDs; lcd: true adds the small LCD
+  | 'optical'   // optical drive
+  | 'io'        // I/O module of a disk shelf: label and SAS ports (count)
+  | 'antenna'   // antenna connector (wireless routers)
+  | 'label'     // text on the panel
+  | 'button'    // a single button or switch (reset, UID)
+
+export interface FaceElement {
+  type: ElementType
+  x: number
+  y: number
+  w: number
+  h: number
+  label?: string
+  count?: number
+  first?: number
+  cols?: number
+  rows?: number
+  orientation?: 'horizontal' | 'vertical'
+  /** bays: number down the columns first (Dell 1U: 0 over 1) instead of along the rows */
+  order?: 'row' | 'column'
+  lcd?: boolean
+}
+
+export interface FaceLayout { front: FaceElement[]; rear: FaceElement[] }
+
+export const ELEMENT_TYPES: ElementType[] = [
+  'bays', 'psu', 'power', 'nic', 'sfp', 'bmc', 'mgmt', 'console', 'usb', 'vga', 'serial', 'slot', 'fan', 'vent',
+  'panel', 'optical', 'io', 'antenna', 'label', 'button',
+]
+
+const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
+
+/** Validates one element from a template file or the editor; returns it cleaned, or null. */
+export function cleanElement(raw: unknown): FaceElement | null {
+  if (!raw || typeof raw !== 'object') return null
+  const e = raw as Record<string, unknown>
+  if (!ELEMENT_TYPES.includes(e.type as ElementType)) return null
+  if (!num(e.x, -1, 101) || !num(e.y, -1, 101) || !num(e.w, 0.1, 102) || !num(e.h, 0.1, 102)) return null
+  const out: FaceElement = { type: e.type as ElementType, x: +(e.x as number).toFixed(2), y: +(e.y as number).toFixed(2), w: +(e.w as number).toFixed(2), h: +(e.h as number).toFixed(2) }
+  if (typeof e.label === 'string' && e.label.trim()) out.label = e.label.trim().slice(0, 40)
+  for (const k of ['count', 'first', 'cols', 'rows'] as const) if (num(e[k], 0, 128) && Number.isInteger(e[k])) out[k] = e[k] as number
+  if (e.orientation === 'horizontal' || e.orientation === 'vertical') out.orientation = e.orientation
+  if (e.order === 'row' || e.order === 'column') out.order = e.order
+  if (e.lcd === true) out.lcd = true
+  return out
+}
+
+export function cleanLayout(raw: unknown): FaceLayout | undefined {
+  if (!raw || typeof raw !== 'object') return undefined
+  const r = raw as Record<string, unknown>
+  const side = (v: unknown) => (Array.isArray(v) ? v.slice(0, 200).map(cleanElement).filter((x): x is FaceElement => !!x) : [])
+  const front = side(r.front), rear = side(r.rear)
+  return front.length || rear.length ? { front, rear } : undefined
+}

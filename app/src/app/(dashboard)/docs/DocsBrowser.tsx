@@ -1,4 +1,5 @@
 'use client'
+import { useRole } from '@/hooks/useRole'
 
 import { useTranslations } from 'next-intl'
 import { useCallback, useEffect, useState } from 'react'
@@ -55,6 +56,7 @@ function MarkdownView({ content }: { content: string }) {
 }
 
 export default function DocsBrowser() {
+  const { canEdit } = useRole()   // files and folders are changed by editors and admins
   const tu = useTranslations('ui')
   const [tree, setTree] = useState<TreeNode[]>([])
   const [expanded, setExpanded] = useState<Record<string, boolean>>({})
@@ -78,9 +80,9 @@ export default function DocsBrowser() {
     } finally {
       setLoadingTree(false)
     }
-  }, [])
+  }, [tu])
 
-  useEffect(() => { loadTree() }, [loadTree])
+  useEffect(() => { queueMicrotask(() => { void loadTree() }) }, [loadTree])
 
   const openFile = useCallback(async (p: string) => {
     setSelected(p)
@@ -97,7 +99,7 @@ export default function DocsBrowser() {
     } finally {
       setLoadingFile(false)
     }
-  }, [])
+  }, [tu])
 
   const save = async () => {
     if (!file) return
@@ -184,14 +186,14 @@ export default function DocsBrowser() {
             <div className="group flex items-center gap-1">
               <button
                 onClick={() => toggle(n.path)}
-                className="flex-1 flex items-center gap-1.5 px-1.5 py-1 rounded text-body text-text-secondary hover:text-text-primary hover:bg-hover/5 min-w-0"
+                className="flex-1 flex items-center gap-1.5 px-1.5 py-1 rounded-sm text-body text-text-secondary hover:text-text-primary hover:bg-hover/5 min-w-0"
               >
-                {expanded[n.path] ? <ChevronDown size={13} className="shrink-0" /> : <ChevronRight size={13} className="shrink-0" />}
+                {expanded[n.path] ? <ChevronDown size={14} className="shrink-0" /> : <ChevronRight size={14} className="shrink-0" />}
                 {expanded[n.path] ? <FolderOpen size={14} className="text-accent shrink-0" /> : <Folder size={14} className="text-accent shrink-0" />}
                 <span className="truncate">{n.name}</span>
-                {!n.writable && <Lock size={10} className="text-text-muted shrink-0 text-xs" />}
+                {!n.writable && <Lock size={12} className="text-text-muted shrink-0 text-xs" />}
               </button>
-              {n.writable && (
+              {n.writable && canEdit && (
                 <span className="opacity-0 group-hover:opacity-100 flex items-center gap-0.5 pr-1 shrink-0">
                   <button aria-label={tu('docs.newFile')} title={tu('docs.newFile')} onClick={() => newFile(n.path)} className="p-0.5 text-text-muted hover:text-accent"><Plus size={12} /></button>
                   <button aria-label={tu('docs.newFolder')} title={tu('docs.newFolder')} onClick={() => newFolder(n.path)} className="p-0.5 text-text-muted hover:text-accent"><FolderPlus size={12} /></button>
@@ -208,7 +210,7 @@ export default function DocsBrowser() {
                   : 'text-text-muted hover:text-text-primary hover:bg-hover/5'
               }`}
             >
-              <FileText size={13} className="shrink-0" />
+              <FileText size={14} className="shrink-0" />
               <span className="truncate">{n.name}</span>
             </button>
           )}
@@ -222,12 +224,12 @@ export default function DocsBrowser() {
     <div className="flex flex-col">
       <div className="flex items-center justify-end mb-2">
         <button onClick={loadTree} className="flex items-center gap-1.5 text-body text-text-muted hover:text-text-primary">
-          <RefreshCw size={13} className={loadingTree ? 'animate-spin' : ''} /> {tu('refresh')}
+          <RefreshCw size={14} className={loadingTree ? 'animate-spin' : ''} /> {tu('refresh')}
         </button>
       </div>
 
       {err && (
-        <div className="mb-3 px-3 py-2 rounded bg-red-500/10 border border-red-500/30 text-red-400 text-body">{err}</div>
+        <div className="mb-3 px-3 py-2 rounded-sm bg-red-500/10 border border-red-500/30 text-red-400 text-body">{err}</div>
       )}
 
       <div className="flex gap-4 h-[calc(100vh-13rem)]">
@@ -251,20 +253,20 @@ export default function DocsBrowser() {
               <div className="flex items-center justify-between mb-4 gap-2">
                 <code className="text-xs text-text-muted truncate">{file.path}</code>
                 <div className="flex items-center gap-1 shrink-0">
-                  {file.writable && !editing && !file.binary && (
-                    <button onClick={() => setEditing(true)} className="flex items-center gap-1 px-2 py-1 rounded text-body text-text-secondary hover:text-accent hover:bg-hover/5"><Pencil size={12} /> {tu('docs.editBtn')}</button>
+                  {file.writable && canEdit && !editing && !file.binary && (
+                    <button onClick={() => setEditing(true)} className="flex items-center gap-1 px-2 py-1 rounded-sm text-body text-text-secondary hover:text-accent hover:bg-hover/5"><Pencil size={12} /> {tu('docs.editBtn')}</button>
                   )}
-                  {file.writable && editing && (
+                  {file.writable && canEdit && editing && (
                     <>
-                      <button onClick={save} disabled={saving} className="flex items-center gap-1 px-2 py-1 rounded text-body bg-accent text-background hover:bg-accent/90 disabled:opacity-60">{saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />} {tu('save')}</button>
-                      <button onClick={() => { setEditing(false); setDraft(file.content || '') }} className="flex items-center gap-1 px-2 py-1 rounded text-body text-text-muted hover:text-text-primary"><X size={12} /> {tu('cancel')}</button>
+                      <button onClick={save} disabled={saving} className="flex items-center gap-1 px-2 py-1 rounded-sm text-body bg-accent text-background hover:bg-accent/90 disabled:opacity-60">{saving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />} {tu('save')}</button>
+                      <button onClick={() => { setEditing(false); setDraft(file.content || '') }} className="flex items-center gap-1 px-2 py-1 rounded-sm text-body text-text-muted hover:text-text-primary"><X size={12} /> {tu('cancel')}</button>
                     </>
                   )}
-                  {file.writable && !editing && (
-                    <button onClick={del} className="flex items-center gap-1 px-2 py-1 rounded text-body text-text-muted hover:text-red-400"><Trash2 size={12} /> {tu('delete')}</button>
+                  {file.writable && canEdit && !editing && (
+                    <button onClick={del} className="flex items-center gap-1 px-2 py-1 rounded-sm text-body text-text-muted hover:text-red-400"><Trash2 size={12} /> {tu('delete')}</button>
                   )}
                   {!file.writable && (
-                    <span className="flex items-center gap-1 text-xs text-text-muted"><Lock size={11} /> {tu('docs.readOnly')}</span>
+                    <span className="flex items-center gap-1 text-xs text-text-muted"><Lock size={12} /> {tu('docs.readOnly')}</span>
                   )}
                 </div>
               </div>
@@ -276,12 +278,12 @@ export default function DocsBrowser() {
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
                   spellCheck={false}
-                  className="w-full h-[calc(100vh-20rem)] font-mono text-body bg-background border border-border rounded p-3 text-text-secondary focus:outline-none focus:border-accent resize-none"
+                  className="w-full h-[calc(100vh-20rem)] font-mono text-body bg-background border border-border rounded-sm p-3 text-text-secondary focus:outline-hidden focus:border-accent resize-none"
                 />
               ) : isMarkdown(file.path) ? (
                 <MarkdownView content={file.content || ''} />
               ) : (
-                <pre className="text-body text-text-secondary whitespace-pre-wrap break-words font-mono">{file.content}</pre>
+                <pre className="text-body text-text-secondary whitespace-pre-wrap wrap-break-word font-mono">{file.content}</pre>
               )}
             </>
           )}

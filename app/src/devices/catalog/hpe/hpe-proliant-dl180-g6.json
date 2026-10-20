@@ -1,0 +1,165 @@
+{
+  "id": "hpe-proliant-dl180-g6",
+  "kind": "server",
+  "vendor": "HPE",
+  "model": "ProLiant DL180 G6",
+  "units": 2,
+  "source": "checked against NetBox devicetype-library (ProLiant-DL180-Gen6.yaml)",
+  "match": "ProLiant\\ DL180\\ G6",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 12,
+      "cols": 4,
+      "rows": 3,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "bmc": {
+      "label": "LO100",
+      "name": "Lights-Out 100"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "panel",
+        "x": 0.5,
+        "y": 3,
+        "w": 3.5,
+        "h": 20
+      },
+      {
+        "type": "usb",
+        "x": 1,
+        "y": 30,
+        "w": 2.5,
+        "h": 22,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "bays",
+        "x": 5,
+        "y": 3,
+        "w": 90,
+        "h": 94,
+        "count": 12,
+        "cols": 4,
+        "rows": 3,
+        "first": 1,
+        "orientation": "horizontal",
+        "order": "column"
+      },
+      {
+        "type": "button",
+        "x": 96,
+        "y": 20,
+        "w": 3,
+        "h": 40,
+        "label": "UID"
+      }
+    ],
+    "rear": [
+      {
+        "type": "vent",
+        "x": 0.5,
+        "y": 2,
+        "w": 20,
+        "h": 38
+      },
+      {
+        "type": "psu",
+        "x": 0.5,
+        "y": 45,
+        "w": 20,
+        "h": 52,
+        "label": "PSU"
+      },
+      {
+        "type": "slot",
+        "x": 20.5,
+        "y": 2,
+        "w": 31,
+        "h": 34,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "serial",
+        "x": 24.5,
+        "y": 82,
+        "w": 6,
+        "h": 16
+      },
+      {
+        "type": "vga",
+        "x": 31,
+        "y": 82,
+        "w": 6.5,
+        "h": 16
+      },
+      {
+        "type": "usb",
+        "x": 38.5,
+        "y": 72,
+        "w": 4,
+        "h": 26,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "nic",
+        "x": 43.5,
+        "y": 66,
+        "w": 3.5,
+        "h": 30,
+        "count": 2,
+        "rows": 2,
+        "label": "",
+        "first": 1
+      },
+      {
+        "type": "bmc",
+        "x": 48.5,
+        "y": 66,
+        "w": 3.5,
+        "h": 20,
+        "label": "Mgmt"
+      },
+      {
+        "type": "button",
+        "x": 60,
+        "y": 80,
+        "w": 2,
+        "h": 16,
+        "label": "UID"
+      }
+    ]
+  }
+}

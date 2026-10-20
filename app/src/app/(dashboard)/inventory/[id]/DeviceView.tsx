@@ -3,11 +3,15 @@
 // A device of the registry, read like documentation: what it is and where it stands, its interfaces with the
 // cable and the far end of each, its components (disks by bay, PSUs…), notes and the journal.
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, Pencil, Trash2, Plus, Cable as CableIcon, Unplug, Activity } from 'lucide-react'
 import EntityForm from '@/components/registry/EntityForm'
 import CableForm from '@/components/registry/CableForm'
+import SwitchPorts from '@/components/registry/SwitchPorts'
+import DeviceMonitoring from '@/components/registry/DeviceMonitoring'
+import { TEMPLATES } from '@/lib/devices'
 import { call, listUrl, useJson, type LocationRow, type RackRow } from '@/components/registry/api'
 import type { Entity } from '@/lib/registry/fields'
 
@@ -34,6 +38,7 @@ const size = (b: number | null) => b === null ? '' : b >= 1e12 ? `${(b / 1e12).t
 export default function DeviceView({ id, role }: { id: number; role: Role }) {
   const t = useTranslations('registry')
   const canEdit = role !== 'viewer', isAdmin = role === 'admin'
+  const router = useRouter()
   const { data: d, error, reload } = useJson<Card>(Number.isSafeInteger(id) ? `/api/registry/device-card/${id}` : null)
   const locs = useJson<LocationRow[]>(canEdit ? listUrl('location') : null)
   const racks = useJson<RackRow[]>(canEdit ? listUrl('rack') : null)
@@ -45,7 +50,7 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
     if (!confirm(t('confirmDelete', { what }))) return
     const r = await call('DELETE', `/api/registry/${entity}/${rid}`)
     if (!r.ok) { setMsg(t('failed', { e: r.error })); return }
-    if (entity === 'device') location.assign('/inventory')
+    if (entity === 'device') router.push('/inventory')
     else reload()
   }
 
@@ -53,11 +58,13 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
   if (!d) return <p className="text-body text-text-muted">…</p>
 
   const where = d.rack ? (d.positionU ? t('inRack', { rack: d.rack.name, u: d.positionU }) : t('inRackNoU', { rack: d.rack.name })) : null
-  const passport: [string, string | null][] = [
+  // only what is filled in: empty fields are noise on the card (they stay in the edit form)
+  const tplName = d.templateId && TEMPLATES[d.templateId] ? `${TEMPLATES[d.templateId].vendor} ${TEMPLATES[d.templateId].model}` : d.templateId
+  const passport = ([
     [t('f.role'), t(`v.${d.role}` as 'v.server')], [t('f.status'), t(`v.${d.status}` as 'v.active')],
-    [t('f.manufacturer'), d.manufacturer], [t('f.model'), d.model], [t('f.serial'), d.serial], [t('f.assetTag'), d.assetTag],
-    [t('f.templateId'), d.templateId], [t('f.slug'), d.slug],
-  ]
+    [t('f.model'), [d.manufacturer, d.model].filter(Boolean).join(' ') || null], [t('f.templateId'), tplName],
+    [t('f.serial'), d.serial], [t('f.assetTag'), d.assetTag],
+  ] as [string, string | null][]).filter(([, v]) => v)
   const options = {
     locationId: (locs.data ?? []).map((l) => ({ id: l.id, label: l.name })),
     rackId: (racks.data ?? []).map((r) => ({ id: r.id, label: r.name })),
@@ -65,20 +72,20 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
   const ICON = 'p-1.5 text-text-muted hover:text-text-primary'
 
   return (
-    <div className="space-y-4 max-w-5xl">
+    <div className="space-y-4 max-w-5xl mx-auto w-full">
       <Link href="/inventory" className="inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-text-primary"><ArrowLeft size={14} /> {t('backToList')}</Link>
       <header className="flex flex-wrap items-start gap-3">
         <div className="mr-auto">
-          <h1 className="text-xl text-text-primary">{d.name}</h1>
+          <h1 className="text-lg font-semibold text-text-primary">{d.name}</h1>
           <p className="text-xs text-text-muted">
             {[where ?? d.location?.name, d.face ? t(`v.${d.face}` as 'v.front') : null, d.monitored ? t('monitored') : t('notMonitored')].filter(Boolean).join(' · ')}
             {d.tags.length > 0 && <> · {d.tags.join(', ')}</>}
           </p>
         </div>
-        {d.monitored && <Link href="/infrastructure" className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-border text-xs text-text-muted hover:text-text-primary"><Activity size={13} /> {t('liveData')}</Link>}
-        {d.rack && <Link href={`/inventory/rack/${d.rack.id}`} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-border text-xs text-text-muted hover:text-text-primary">{t('rackView')}</Link>}
-        {canEdit && <button onClick={() => setForm({ entity: 'device', record: d as unknown as Rec })} className={ICON} aria-label={t('edit')} title={t('edit')}><Pencil size={15} /></button>}
-        {isAdmin && <button onClick={() => remove('device', d.id, d.name)} className="p-1.5 text-text-muted hover:text-red-400" aria-label={t('delete')} title={t('delete')}><Trash2 size={15} /></button>}
+        {d.monitored && <Link href="/infrastructure" className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border text-xs text-text-muted hover:text-text-primary"><Activity size={14} /> {t('liveData')}</Link>}
+        {d.rack && <Link href={`/inventory/rack/${d.rack.id}`} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border text-xs text-text-muted hover:text-text-primary">{t('rackView')}</Link>}
+        {canEdit && <button onClick={() => setForm({ entity: 'device', record: d as unknown as Rec })} className={ICON} aria-label={t('edit')} title={t('edit')}><Pencil size={14} /></button>}
+        {isAdmin && <button onClick={() => remove('device', d.id, d.name)} className="p-1.5 text-text-muted hover:text-red-400" aria-label={t('delete')} title={t('delete')}><Trash2 size={14} /></button>}
       </header>
       {msg && <p role="alert" className="text-body text-red-400">{msg}</p>}
 
@@ -90,9 +97,15 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
         </dl>
       </Section>
 
-      <Section title={t('interfaces')} action={canEdit ? <button onClick={() => setForm({ entity: 'interface' })} className="inline-flex items-center gap-1 text-xs text-accent"><Plus size={12} /> {t('addInterface')}</button> : null}>
+      {d.role === 'switch' && (() => {
+        const tpl = d.templateId ? TEMPLATES[d.templateId] : undefined
+        const count = tpl && tpl.kind === 'switch' ? tpl.ports.count + tpl.uplinks.ports.length : 24
+        return <SwitchPorts count={count} isAdmin={isAdmin} />
+      })()}
+
+      {d.role !== 'switch' && <Section title={t('interfaces')} action={canEdit ? <button onClick={() => setForm({ entity: 'interface' })} className="inline-flex items-center gap-1 text-xs text-accent"><Plus size={12} /> {t('addInterface')}</button> : null}>
         {d.interfaces.length === 0 ? <p className="text-xs text-text-muted">{t('empty')}</p> : (
-          <table className="w-full text-body">
+          <div className="overflow-x-auto"><table className="w-full text-body">
             <tbody>
               {d.interfaces.map((i) => {
                 const c = i.cablesA[0] ? { ...i.cablesA[0], far: i.cablesA[0].b } : i.cablesB[0] ? { ...i.cablesB[0], far: i.cablesB[0].a } : null
@@ -116,16 +129,20 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
                     </td>
                     {canEdit && (
                       <td className="py-2 text-right whitespace-nowrap">
-                        <button onClick={() => setForm({ entity: 'interface', record: i as unknown as Rec })} className={ICON} aria-label={t('edit')} title={t('edit')}><Pencil size={13} /></button>
-                        {isAdmin && <button onClick={() => remove('interface', i.id, i.name)} className="p-1.5 text-text-muted hover:text-red-400" aria-label={t('delete')} title={t('delete')}><Trash2 size={13} /></button>}
+                        <button onClick={() => setForm({ entity: 'interface', record: i as unknown as Rec })} className={ICON} aria-label={t('edit')} title={t('edit')}><Pencil size={14} /></button>
+                        {isAdmin && <button onClick={() => remove('interface', i.id, i.name)} className="p-1.5 text-text-muted hover:text-red-400" aria-label={t('delete')} title={t('delete')}><Trash2 size={14} /></button>}
                       </td>
                     )}
                   </tr>
                 )
               })}
             </tbody>
-          </table>
+          </table></div>
         )}
+      </Section>}
+
+      <Section title={t('mon.title')}>
+        <DeviceMonitoring device={{ id: d.id, name: d.name }} ips={Array.from(new Set(d.interfaces.flatMap((i) => i.ips.map((ip) => ip.replace(/\/\d+$/, '')))))} canEdit={canEdit} />
       </Section>
 
       <Section title={t('components')} action={canEdit ? <button onClick={() => setForm({ entity: 'component' })} className="inline-flex items-center gap-1 text-xs text-accent"><Plus size={12} /> {t('addComponent')}</button> : null}>
@@ -149,8 +166,8 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
                     <td className="py-1.5 pr-3 text-xs"><span className={c.status === 'failed' ? 'text-red-400' : c.status === 'removed' ? 'text-text-muted line-through' : 'text-text-muted'}>{t(`v.${c.status}` as 'v.active')}</span></td>
                     {canEdit && (
                       <td className="py-1.5 text-right whitespace-nowrap">
-                        <button onClick={() => setForm({ entity: 'component', record: c as unknown as Rec })} className={ICON} aria-label={t('edit')} title={t('edit')}><Pencil size={13} /></button>
-                        {isAdmin && <button onClick={() => remove('component', c.id, c.serial ?? c.slot ?? t('e.component'))} className="p-1.5 text-text-muted hover:text-red-400" aria-label={t('delete')} title={t('delete')}><Trash2 size={13} /></button>}
+                        <button onClick={() => setForm({ entity: 'component', record: c as unknown as Rec })} className={ICON} aria-label={t('edit')} title={t('edit')}><Pencil size={14} /></button>
+                        {isAdmin && <button onClick={() => remove('component', c.id, c.serial ?? c.slot ?? t('e.component'))} className="p-1.5 text-text-muted hover:text-red-400" aria-label={t('delete')} title={t('delete')}><Trash2 size={14} /></button>}
                       </td>
                     )}
                   </tr>
@@ -188,7 +205,7 @@ function Section({ title, action, children }: { title: string; action?: React.Re
   return (
     <section className="bg-surface border border-border rounded-lg p-4">
       <div className="flex items-center mb-3">
-        <h2 className="text-xs text-text-muted uppercase tracking-wide mr-auto">{title}</h2>
+        <h2 className="text-sm font-medium text-text-primary mr-auto">{title}</h2>
         {action}
       </div>
       {children}

@@ -1,0 +1,26 @@
+{
+  "id": "cisco-asa-5506-x",
+  "kind": "router",
+  "vendor": "Cisco",
+  "model": "ASA 5506-X",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (ASA5506-X.yaml); fixed: console",
+  "match": "ASA\\ 5506\\-X",
+  "ports": {
+    "count": 8,
+    "block": 8,
+    "label": "GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [],
+    "label": "SFP"
+  },
+  "sfp": [],
+  "desktop": true,
+  "wan": [
+    1
+  ],
+  "wanLabel": "WAN",
+  "console": "rj45"
+}

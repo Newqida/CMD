@@ -1,0 +1,50 @@
+{
+  "id": "supermicro-sc836-3u-16-lff",
+  "kind": "server",
+  "vendor": "Supermicro",
+  "model": "SC836 (3U, 16 LFF)",
+  "units": 3,
+  "source": "checked on the web: Supermicro page (16 LFF, 3U)",
+  "match": "SC836",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 16,
+      "cols": 4,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "bmc": {
+      "label": "IPMI",
+      "name": "BMC"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  }
+}

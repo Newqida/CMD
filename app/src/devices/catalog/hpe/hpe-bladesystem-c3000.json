@@ -1,0 +1,22 @@
+{
+  "id": "hpe-bladesystem-c3000",
+  "kind": "blade",
+  "vendor": "HPE",
+  "model": "BladeSystem c3000",
+  "units": 6,
+  "source": "checked on the web: Wikipedia / listings (8 half-height, 4 interconnect, 6 PSU, 6 fans)",
+  "match": "BladeSystem\\ c3000",
+  "front": {
+    "slots": {
+      "count": 8,
+      "cols": 4,
+      "rows": 2
+    },
+    "psus": 6
+  },
+  "back": {
+    "fans": 6,
+    "ioBays": 4,
+    "managers": 1
+  }
+}

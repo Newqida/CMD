@@ -1,0 +1,205 @@
+{
+  "id": "hpe-proliant-dl360-g5",
+  "kind": "server",
+  "vendor": "HPE",
+  "model": "ProLiant DL360 G5",
+  "units": 1,
+  "source": "checked on the web: HPE community / QuickSpecs (6 SFF)",
+  "match": "ProLiant\\ DL360\\ G5",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 6,
+      "cols": 3,
+      "rows": 2,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2
+    ],
+    "bmc": {
+      "label": "iLO",
+      "name": "iLO 2"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "bays",
+        "x": 8,
+        "y": 5,
+        "w": 33,
+        "h": 85,
+        "count": 4,
+        "cols": 2,
+        "rows": 2,
+        "first": 1,
+        "orientation": "horizontal",
+        "order": "column"
+      },
+      {
+        "type": "vent",
+        "x": 42,
+        "y": 5,
+        "w": 16,
+        "h": 35
+      },
+      {
+        "type": "bays",
+        "x": 42,
+        "y": 45,
+        "w": 33,
+        "h": 45,
+        "count": 2,
+        "cols": 2,
+        "rows": 1,
+        "first": 5,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "optical",
+        "x": 65,
+        "y": 5,
+        "w": 27,
+        "h": 25,
+        "label": "DVD"
+      },
+      {
+        "type": "vga",
+        "x": 76,
+        "y": 55,
+        "w": 7,
+        "h": 30
+      },
+      {
+        "type": "button",
+        "x": 84,
+        "y": 55,
+        "w": 3,
+        "h": 30,
+        "label": "power"
+      },
+      {
+        "type": "usb",
+        "x": 91.5,
+        "y": 45,
+        "w": 2.5,
+        "h": 30,
+        "count": 1,
+        "orientation": "vertical"
+      }
+    ],
+    "rear": [
+      {
+        "type": "bmc",
+        "x": 3.5,
+        "y": 10,
+        "w": 3,
+        "h": 20,
+        "label": "iLO"
+      },
+      {
+        "type": "usb",
+        "x": 3,
+        "y": 40,
+        "w": 3.5,
+        "h": 40,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "slot",
+        "x": 8,
+        "y": 8,
+        "w": 16,
+        "h": 25,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "slot",
+        "x": 28,
+        "y": 8,
+        "w": 25,
+        "h": 25,
+        "label": "PCIe 2"
+      },
+      {
+        "type": "serial",
+        "x": 12.5,
+        "y": 58,
+        "w": 7,
+        "h": 28
+      },
+      {
+        "type": "vga",
+        "x": 21.5,
+        "y": 58,
+        "w": 7,
+        "h": 28
+      },
+      {
+        "type": "io",
+        "x": 31,
+        "y": 58,
+        "w": 9,
+        "h": 28,
+        "label": "PS/2",
+        "count": 2
+      },
+      {
+        "type": "nic",
+        "x": 41,
+        "y": 58,
+        "w": 10,
+        "h": 30,
+        "count": 2,
+        "label": "",
+        "first": 1
+      },
+      {
+        "type": "button",
+        "x": 52,
+        "y": 60,
+        "w": 2,
+        "h": 20,
+        "label": "UID"
+      },
+      {
+        "type": "psu",
+        "x": 56,
+        "y": 4,
+        "w": 21,
+        "h": 92,
+        "label": "PSU 1"
+      },
+      {
+        "type": "psu",
+        "x": 77.5,
+        "y": 4,
+        "w": 21,
+        "h": 92,
+        "label": "PSU 2"
+      }
+    ]
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "id": "d-link-des-1024d",
+  "kind": "switch",
+  "vendor": "D-Link",
+  "model": "DES-1024D",
+  "units": 1,
+  "source": "checked on the web: retailers",
+  "match": "DES\\-1024D",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "10/100",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [],
+    "label": "SFP"
+  },
+  "sfp": []
+}

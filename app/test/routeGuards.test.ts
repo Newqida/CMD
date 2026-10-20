@@ -40,6 +40,26 @@ describe('API route guards', () => {
     })
   }
 
+  // The proxy only decrypts the cookie; a deleted or demoted account is noticed by getServerSession
+  // (lib/auth.ts session callback). So every read route must call it too, unless it is public on purpose.
+  const PUBLIC_READ: Record<string, string> = {
+    'health': 'liveness probe, returns ok only',
+    'metrics': 'Prometheus scrape (proxy allowlist)',
+    'auth/[...nextauth]': 'NextAuth itself',
+    'config/demo-mode': 'public boolean for the proxy and banner',
+    'config/terminal-access': 'public boolean',
+    'invite/[token]': 'one-time token is the credential',
+    'sync/snapshot': 'host timer, CMD_SYNC_TOKEN',
+    'sync/terminal': 'cc-terminal, internal HMAC',
+  }
+  for (const f of files.filter((x) => /export (?:async function|const) GET\b/.test(x.src))) {
+    it(`${f.route}: reads check the session against the database`, () => {
+      if (PUBLIC_READ[f.route]) return
+      const checked = /requireRole\(|requireReader\(|getServerSession\(|isInternal\(|requireBearer\(/.test(f.src)
+      expect(checked, 'GET without requireReader / requireRole').toBe(true)
+    })
+  }
+
   it('no route decides admin by the display name', () => {
     const bad = files.filter((f) => /ADMIN_USERNAME|user\??\.name\s*[!=]==/.test(f.src)).map((f) => f.route)
     expect(bad).toEqual([])

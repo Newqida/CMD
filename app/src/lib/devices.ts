@@ -2,6 +2,7 @@
 // how many bays and how they are laid out, which ports are on the front and rear. Which devices exist on the site
 // and which template each uses — site.json → rack. A new model = a new file in src/devices/templates + a line here.
 // There may be several devices of each kind: device in rack must be unique.
+import { cleanLayout, type FaceLayout } from '@/lib/face/types'
 import r610 from '@/devices/templates/dell-poweredge-r610.json'
 import d3710 from '@/devices/templates/hpe-d3710.json'
 import procurve2626 from '@/devices/templates/hp-procurve-2626.json'
@@ -12,33 +13,82 @@ import switch48 from '@/devices/templates/generic-switch-48.json'
 import r630x8 from '@/devices/templates/dell-poweredge-r630-8sff.json'
 import r630x10 from '@/devices/templates/dell-poweredge-r630-10sff.json'
 import hapAx2 from '@/devices/templates/mikrotik-hap-ax2.json'
+import { CATALOG } from '@/devices/catalog'
 
 export interface BayLayout { count: number; cols: number; rows: number; first: number; orientation: 'horizontal' | 'vertical' }
-interface Base { id: string; vendor: string; model: string; units: number; source: string; match?: string /* regular expression for the model name — for auto-discovery */ }
+interface Base {
+  id: string; vendor: string; model: string; units: number; source: string
+  match?: string /* regular expression for the model name — for auto-discovery */
+  /** the panels drawn element by element (lib/face); without it the standard layout is built from the counts */
+  layout?: FaceLayout
+}
 export interface ServerTemplate extends Base {
   kind: 'server'
   front: { usb: number; vga: boolean; lcd: boolean; optical: string | null; bays: BayLayout; fanModules: number }
   back: {
     slots: number[]; bmc: { label: string; name: string }; serial: boolean; vga: boolean; usb: number
-    nics: { count: number; prefix: string; chip: string }; psus: { count: number; spec: string }
+    nics: { count: number; prefix: string; chip: string }
+    /** place — 'sides': one supply at each end; 'stack': stacked on the right; default side by side on the right */
+    psus: { count: number; spec: string; place?: 'sides' | 'stack' }
   }
 }
 export interface ShelfTemplate extends Base {
   kind: 'shelf'
   front: { bays: BayLayout }
-  back: { fans: number; psus: number; ioModules: string[]; portsPerModule: number }
+  back: { fans: number; psus: number; ioModules: string[]; portsPerModule: number; stacked?: boolean /* modules one above the other, supplies stacked on the right */ }
 }
-export interface SwitchTemplate extends Base {
-  kind: 'switch'
+interface PortPanel {
   ports: { count: number; block: number; label: string; rows?: number /* port rows, default 2 */ }
   uplinks: { ports: number[]; label: string }
   sfp: number[]
+  poe?: number[]            // ports that give PoE
+  console?: 'rj45' | 'serial' | 'usb'
+  desktop?: boolean         // a desktop box, not rack-mounted (stands next to the rack)
+  /** the back: power inlets (1 or 2; psuModules — hot-plug supplies), management and console ports there */
+  rear?: { power?: number; psuModules?: boolean; mgmt?: boolean; console?: boolean }
 }
-export type DeviceTemplate = ServerTemplate | ShelfTemplate | SwitchTemplate
+export interface SwitchTemplate extends Base, PortPanel { kind: 'switch' }
+/** router / gateway / ONT: a switch-like port panel; `wan` — the WAN port numbers, `wanLabel` — e.g. "GPON", "Coax" */
+export interface RouterTemplate extends Base, PortPanel { kind: 'router'; wan: number[]; wanLabel?: string }
+/** floor-standing server: drawn standing next to the rack; `units` is its height when converted to rack mount (0 — none) */
+export interface TowerTemplate extends Base {
+  kind: 'tower'
+  front: { bays: BayLayout; optical: boolean; usb: number }
+  back: { nics: { count: number; prefix: string }; psus: { count: number }; slots: number; bmc?: string }
+}
+/** blade enclosure: server slots in front, power, fans and interconnect bays at the back */
+export interface BladeTemplate extends Base {
+  kind: 'blade'
+  front: { slots: { count: number; cols: number; rows: number }; psus: number }
+  back: { fans: number; ioBays: number; managers: number }
+}
+export type DeviceTemplate = ServerTemplate | ShelfTemplate | SwitchTemplate | RouterTemplate | TowerTemplate | BladeTemplate
 
+// Built-in templates plus the site's own (data/templates/*.json, lib/siteTemplates.ts) — registered at run time on
+// the server and, through /api/inventory, in the browser, so a new template needs no rebuild.
 export const TEMPLATES: Record<string, DeviceTemplate> = Object.fromEntries(
-  ([r610, d3710, procurve2626, server1u, shelf24, switch24, switch48, r630x8, r630x10, hapAx2] as unknown as DeviceTemplate[]).map((t) => [t.id, t]),
+  ([r610, d3710, procurve2626, server1u, shelf24, switch24, switch48, r630x8, r630x10, hapAx2, ...CATALOG] as unknown as DeviceTemplate[]).map((t) => [t.id, t]),
 )
+
+const KINDS = new Set(['server', 'shelf', 'switch', 'router', 'tower', 'blade'])
+/** A minimal shape check of a site template: id, kind, vendor, model, units, and the kind's own required block. */
+export function isTemplate(x: unknown): x is DeviceTemplate {
+  if (!x || typeof x !== 'object') return false
+  const t = x as Record<string, unknown>
+  if (typeof t.id !== 'string' || !/^[a-z0-9-]{1,64}$/.test(t.id) || !KINDS.has(String(t.kind))) return false
+  if (typeof t.vendor !== 'string' || typeof t.model !== 'string' || typeof t.units !== 'number') return false
+  return t.kind === 'switch' || t.kind === 'router' ? !!t.ports && !!t.uplinks : !!t.front && !!t.back
+}
+
+/** the built-in templates as shipped, so a site copy can be dropped again */
+export const BUILTIN: Readonly<Record<string, DeviceTemplate>> = { ...TEMPLATES }
+
+/** Adds (or replaces) site templates in TEMPLATES; returns the ids taken. A drawn layout is cleaned first. */
+export function registerTemplates(list: unknown[]): string[] {
+  const ok = list.filter(isTemplate)
+  for (const t of ok) TEMPLATES[t.id] = { ...t, layout: cleanLayout((t as { layout?: unknown }).layout) }
+  return ok.map(t => t.id)
+}
 
 /** A site.json → rack entry: which site device to draw with which template. */
 export interface RackEntry {

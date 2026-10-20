@@ -14,7 +14,7 @@ export default async function MetricsPage() {
   const session = await getServerSession(authOptions)
   return (
     <div className="space-y-6">
-      <PageHeading english={t('metrics')} hint={t('hint.metrics')} />
+      <PageHeading flush english={t('metrics')} hint={t('hint.metrics')} guide="events" />
       <PageTabs tabs={EVENTS_TABS.map(x => ({ href: x.href, label: tn(x.key) }))} />
       <MetricsView isAdmin={session?.user?.role === 'admin'} />
     </div>

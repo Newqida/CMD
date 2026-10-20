@@ -1,0 +1,40 @@
+{
+  "id": "ubiquiti-unifi-dream-machine-se",
+  "kind": "router",
+  "vendor": "Ubiquiti",
+  "model": "UniFi Dream Machine SE",
+  "units": 1,
+  "source": "checked on the web: retailer specs (8 LAN PoE, 2.5 GbE WAN, 2 SFP+); fixed: poe; maker datasheet; 8 LAN (PoE) + 2.5 GbE WAN + 2 SFP+, 1U",
+  "match": "UniFi\\ Dream\\ Machine\\ SE",
+  "ports": {
+    "count": 9,
+    "block": 8,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      10,
+      11
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    10,
+    11
+  ],
+  "wan": [
+    9
+  ],
+  "wanLabel": "WAN",
+  "poe": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ]
+}

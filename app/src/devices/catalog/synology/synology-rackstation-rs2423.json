@@ -1,0 +1,44 @@
+{
+  "id": "synology-rackstation-rs2423",
+  "kind": "server",
+  "vendor": "Synology",
+  "model": "RackStation RS2423+",
+  "units": 2,
+  "source": "checked against NetBox devicetype-library (RS2423+.yaml); fixed: nics",
+  "match": "RackStation\\ RS2423\\+",
+  "front": {
+    "usb": 2,
+    "vga": false,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 12,
+      "cols": 4,
+      "rows": 3,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1
+    ],
+    "bmc": {
+      "label": "—",
+      "name": "none"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 3,
+      "prefix": "Gb",
+      "chip": "1 GbE + 10 GbE"
+    },
+    "psus": {
+      "count": 1,
+      "spec": "hot-plug"
+    }
+  }
+}

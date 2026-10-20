@@ -1,0 +1,21 @@
+{
+  "id": "cisco-catalyst-2960-24tt-l",
+  "kind": "switch",
+  "vendor": "Cisco",
+  "model": "Catalyst 2960-24TT-L",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (WS-C2960-24TT-L.yaml); fixed: copper, sfp",
+  "match": "Catalyst\\ 2960\\-24TT\\-L",
+  "ports": {
+    "count": 26,
+    "block": 12,
+    "label": "10/100",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [],
+    "label": "10/100/1000"
+  },
+  "sfp": [],
+  "console": "rj45"
+}

@@ -1,0 +1,35 @@
+{
+  "id": "mikrotik-ccr2116-12g-4s",
+  "kind": "router",
+  "vendor": "MikroTik",
+  "model": "CCR2116-12G-4S+",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (CCR2116-12G-4S-Plus.yaml); fixed: console; maker datasheet; 12 GbE + 1 management + 4 SFP+",
+  "match": "CCR2116\\-12G\\-4S\\+",
+  "ports": {
+    "count": 13,
+    "block": 6,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      14,
+      15,
+      16,
+      17
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    14,
+    15,
+    16,
+    17
+  ],
+  "wan": [
+    1
+  ],
+  "wanLabel": "WAN",
+  "console": "serial"
+}

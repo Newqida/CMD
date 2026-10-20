@@ -1,0 +1,26 @@
+{
+  "id": "ubiquiti-unifi-usw-pro-24",
+  "kind": "switch",
+  "vendor": "Ubiquiti",
+  "model": "UniFi USW-Pro-24",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (USW-Pro-24.yaml)",
+  "match": "UniFi\\ USW\\-Pro\\-24",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26
+    ],
+    "label": "SFP+ 10G"
+  },
+  "sfp": [
+    25,
+    26
+  ]
+}

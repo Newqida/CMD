@@ -1,0 +1,31 @@
+{
+  "id": "dell-poweredge-t320",
+  "kind": "tower",
+  "vendor": "Dell",
+  "model": "PowerEdge T320",
+  "units": 5,
+  "source": "checked against NetBox devicetype-library (PowerEdge-T320.yml)",
+  "match": "PowerEdge\\ T320",
+  "front": {
+    "bays": {
+      "count": 8,
+      "cols": 2,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 2
+    },
+    "slots": 5,
+    "bmc": "iDRAC7"
+  }
+}

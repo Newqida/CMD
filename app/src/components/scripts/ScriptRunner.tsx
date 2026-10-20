@@ -68,17 +68,17 @@ export default function ScriptRunner({ scriptId, language }: Props) {
         {running ? (
           <button
             onClick={stop}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-body rounded border border-red-800 text-red-400 hover:bg-red-400/10 transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 text-body rounded-sm border border-red-800 text-red-400 hover:bg-red-400/10 transition-colors"
           >
-            <Square size={10} />
+            <Square size={12} />
             {tu('scr.stop')}
           </button>
         ) : (
           <button
             onClick={run}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-body rounded border border-accent/30 text-accent hover:bg-accent/10 transition-colors"
+            className="flex items-center gap-1.5 px-2.5 py-1 text-body rounded-sm border border-accent/30 text-accent hover:bg-accent/10 transition-colors"
           >
-            <Play size={10} />
+            <Play size={12} />
             {tu('scr.run')}
           </button>
         )}
@@ -96,14 +96,14 @@ export default function ScriptRunner({ scriptId, language }: Props) {
             className="ml-auto flex items-center gap-1 text-xs text-text-muted hover:text-text-primary transition-colors"
           >
             {tu('output')}
-            {expanded ? <ChevronUp size={10} /> : <ChevronDown size={10} />}
+            {expanded ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
           </button>
         )}
       </div>
 
       {output !== null && expanded && (
         <div className="border-t border-border bg-black/40">
-          <pre className="px-4 py-3 text-body font-mono text-green-400 overflow-x-auto max-h-64 whitespace-pre-wrap break-words">
+          <pre className="px-4 py-3 text-body font-mono text-green-400 overflow-x-auto max-h-64 whitespace-pre-wrap wrap-break-word">
             {output || ' '}
           </pre>
         </div>

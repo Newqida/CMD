@@ -1,0 +1,57 @@
+{
+  "id": "cisco-catalyst-9200-24p",
+  "kind": "switch",
+  "vendor": "Cisco",
+  "model": "Catalyst 9200-24P",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (C9200-24P.yaml)",
+  "match": "Catalyst\\ 9200\\-24P",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26,
+      27,
+      28
+    ],
+    "label": "network module (4 × SFP)"
+  },
+  "sfp": [
+    25,
+    26,
+    27,
+    28
+  ],
+  "poe": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+  ],
+  "console": "rj45"
+}

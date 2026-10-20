@@ -5,6 +5,7 @@ import { getServerSession, type Session } from 'next-auth'
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { prisma } from '@/lib/prisma'
 import { clientIp, lockedFor, loginFailed, loginSucceeded } from '@/lib/loginGuard'
+import { isDemoMode } from '@/lib/appSettings'
 
 // ----------------------------------------------------------------------------
 // Password hashing — Node crypto.scrypt (memory-hard, no third-party dependencies).
@@ -194,4 +195,13 @@ export async function requireRole(minRole: Role): Promise<RequireRoleResult> {
     }
   }
   return { session, error: undefined }
+}
+
+/** read-only routes: a live (not revoked) session of any role, or nobody at all while demo mode is on.
+ *  The proxy checks the cookie but cannot see the database, so a deleted or demoted account is stopped here. */
+export async function requireReader(): Promise<NextResponse | undefined> {
+  const session = await getServerSession(authOptions)
+  if (session?.user?.role) return undefined
+  if (await isDemoMode().catch(() => false)) return undefined
+  return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 }

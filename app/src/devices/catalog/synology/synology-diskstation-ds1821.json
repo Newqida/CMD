@@ -1,0 +1,30 @@
+{
+  "id": "synology-diskstation-ds1821",
+  "kind": "tower",
+  "vendor": "Synology",
+  "model": "DiskStation DS1821+",
+  "units": 0,
+  "source": "checked against NetBox devicetype-library (ds1821+.yaml)",
+  "match": "DiskStation\\ DS1821\\+",
+  "front": {
+    "bays": {
+      "count": 8,
+      "cols": 4,
+      "rows": 2,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    "optical": false,
+    "usb": 1
+  },
+  "back": {
+    "nics": {
+      "count": 4,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 1
+    },
+    "slots": 1
+  }
+}

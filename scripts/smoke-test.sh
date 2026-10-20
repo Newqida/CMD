@@ -26,8 +26,8 @@ check "status ok or degraded" "yes" "$(python3 -c 'import json,sys; print("yes" 
 check "login page" "200" "$(code "$BASE/login")"
 check "metrics for Prometheus" "200" "$(code "$BASE/api/metrics")"
 
-check "live data closed without a session" "307" "$(code "$BASE/api/agg/all")"
-check "Host: localhost gives no access" "307" "$(code -H 'Host: localhost' "$BASE/api/sync/snapshot")"
+check "live data closed without a session" "401" "$(code "$BASE/api/agg/all")"
+check "Host: localhost gives no access" "401" "$(code -H 'Host: localhost' "$BASE/api/sync/snapshot")"
 check "snapshot upload needs its token" "401" "$(code -X POST -H 'Content-Type: application/json' -d '{}' "$BASE/api/sync/snapshot")"
 
 SMOKE_USER="${SMOKE_USER:-${ADMIN_USERNAME:-}}"; SMOKE_PASSWORD="${SMOKE_PASSWORD:-${ADMIN_PASSWORD:-}}"

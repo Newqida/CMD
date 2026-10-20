@@ -1,4 +1,5 @@
 'use client'
+import { useRole } from '@/hooks/useRole'
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
@@ -90,6 +91,7 @@ function FanCell({ f, large }: { f: FanReading; large?: boolean }) {
 const PRESETS = [20, 30, 40, 50, 60, 70, 80, 90, 100] as const
 
 function FanSpeedControl() {
+  const { isAdmin } = useRole()   // fan speed is set by admins only
   const t = useTranslations('dashboard.fans')
   const tCommon = useTranslations('common')
   const [busy, setBusy] = useState<'auto' | number | null>(null)
@@ -132,7 +134,7 @@ function FanSpeedControl() {
   return (
     <div className="mt-3 pt-3 border-t border-border">
       <div className="flex items-center gap-2 mb-2">
-        <Gauge size={11} className="text-text-muted text-xs" />
+        <Gauge size={12} className="text-text-muted text-xs" />
         <span className="text-text-muted text-xs">{t('fanSpeed')}</span>
         {lastSet && (
           <span className="text-body text-accent">
@@ -141,24 +143,24 @@ function FanSpeedControl() {
         )}
         {error && (
           <span className="text-body text-red-400 flex items-center gap-1 ml-auto">
-            <AlertTriangle size={10} /> {error}
+            <AlertTriangle size={12} /> {error}
           </span>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-1">
+      {isAdmin && <div className="flex flex-wrap items-center gap-1">
         <button
           type="button"
           onClick={setAuto}
           disabled={busy !== null}
-          className="px-2 py-1 text-body rounded border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-50 transition-colors flex items-center gap-1"
+          className="px-2 py-1 text-body rounded-sm border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-50 transition-colors flex items-center gap-1"
           title={t('autoTitle')}
         >
-          {busy === 'auto' ? <Loader2 size={10} className="animate-spin" /> : <Zap size={10} />}
+          {busy === 'auto' ? <Loader2 size={12} className="animate-spin" /> : <Zap size={12} />}
           {t('auto')}
         </button>
 
-        <div className="flex rounded border border-border overflow-hidden divide-x divide-border">
+        <div className="flex rounded-sm border border-border overflow-hidden divide-x divide-border">
           {PRESETS.map(p => {
             const dangerous = p <= 30
             const active = lastSet?.mode === 'manual' && lastSet.percent === p
@@ -177,14 +179,14 @@ function FanSpeedControl() {
                 }`}
                 title={dangerous ? t('lockAtRisk', { p }) : t('lockAt', { p })}
               >
-                {busy === p && <Loader2 size={10} className="animate-spin" />}
+                {busy === p && <Loader2 size={12} className="animate-spin" />}
                 {p}
               </button>
             )
           })}
           <span className="px-1.5 py-1 text-xs text-text-muted bg-background">%</span>
         </div>
-      </div>
+      </div>}
     </div>
   )
 }
@@ -216,7 +218,7 @@ export default function FansCard() {
       <div className="bg-surface border border-border rounded-xl p-4">
         <div className="flex items-center gap-2 mb-2">
           <Wind size={16} className="ic-air" />
-          <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
+          <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
         </div>
         <div className="text-xs text-text-muted py-4 text-center">
           {t('noData')}
@@ -235,7 +237,7 @@ export default function FansCard() {
     <div className="bg-surface border border-border rounded-xl p-4 h-full flex flex-col">
       <div className="flex items-center gap-2 mb-3">
         <Wind size={16} className="ic-air" />
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
+        <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
         <InfoHint text={tuH('hint.fans')} />
       </div>
 

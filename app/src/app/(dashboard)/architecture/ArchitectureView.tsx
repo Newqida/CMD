@@ -124,7 +124,7 @@ export default function ArchitectureView() {
     <div className="space-y-4">
       <div className="bg-surface border border-border rounded-xl p-4">
         <div className="flex flex-wrap items-center gap-2 mb-1">
-          <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
+          <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
           <InfoHint text={`${t('subtitle')} ${t('note')}`} />
           <span className="ml-auto"><DataStatus status={hwS} compact /></span>
         </div>
@@ -142,7 +142,7 @@ export default function ArchitectureView() {
               <div key={s.domain} className="rounded-lg border border-border/60 bg-background/30 px-3 py-2.5">
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
                   <a href={`https://${s.domain}`} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-body text-text-primary hover:text-accent">
-                    {s.domain}<ExternalLink size={11} className="text-text-muted text-xs" />
+                    {s.domain}<ExternalLink size={12} className="text-text-muted text-xs" />
                   </a>
                   <span className="ml-auto flex flex-wrap items-center gap-3 text-[0.625rem] font-mono text-text-muted">
                     {req !== null && <span>{t('req24', { n: req.toLocaleString() })}</span>}
@@ -174,7 +174,7 @@ export default function ArchitectureView() {
 
       {/* where CMD takes data from: directly from Prometheus and Loki; Grafana is a separate branch, not a hop */}
       <div className="bg-surface border border-border rounded-xl p-4">
-        <div className="text-text-muted mb-3 flex items-center gap-2 text-sm font-medium uppercase tracking-wide">{t('pipelineTitle')}<InfoHint text={t('pipelineNote')} /></div>
+        <div className="text-text-primary mb-3 flex items-center gap-2 text-sm font-medium">{t('pipelineTitle')}<InfoHint text={t('pipelineNote')} /></div>
         <div className="flex items-center gap-0 overflow-x-auto">
           <Hop icon={<Server size={14} />} title={t('exporters')} sub={tgD && 'total' in tgD ? t('targets', { up: tgD.up, total: tgD.total }) : '—'} state={tgD && 'total' in tgD ? (tgD.up === tgD.total ? 'ok' : 'bad') : 'na'} />
           <Link live broken={false} />

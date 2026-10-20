@@ -1,0 +1,27 @@
+{
+  "id": "hpe-officeconnect-1920s-24g",
+  "kind": "switch",
+  "vendor": "HPE",
+  "model": "OfficeConnect 1920S-24G",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (Aruba-1920S-24G.yaml); fixed: console",
+  "match": "OfficeConnect\\ 1920S\\-24G",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    25,
+    26
+  ],
+  "console": "rj45"
+}

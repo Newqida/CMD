@@ -1,0 +1,27 @@
+{
+  "id": "hp-procurve-2510-24",
+  "kind": "switch",
+  "vendor": "HP",
+  "model": "ProCurve 2510-24",
+  "units": 1,
+  "source": "checked on the web: Icecat / listings (24 × 10/100 + 2 dual-personality)",
+  "match": "ProCurve\\ 2510\\-24",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "10/100",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26
+    ],
+    "label": "10/100/1000 · mini-GBIC"
+  },
+  "sfp": [
+    25,
+    26
+  ],
+  "console": "serial"
+}

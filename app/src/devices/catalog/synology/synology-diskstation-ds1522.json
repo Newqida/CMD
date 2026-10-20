@@ -1,0 +1,30 @@
+{
+  "id": "synology-diskstation-ds1522",
+  "kind": "tower",
+  "vendor": "Synology",
+  "model": "DiskStation DS1522+",
+  "units": 0,
+  "source": "checked against NetBox devicetype-library (DS1522+.yaml)",
+  "match": "DiskStation\\ DS1522\\+",
+  "front": {
+    "bays": {
+      "count": 5,
+      "cols": 5,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    "optical": false,
+    "usb": 1
+  },
+  "back": {
+    "nics": {
+      "count": 4,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 1
+    },
+    "slots": 1
+  }
+}

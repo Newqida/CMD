@@ -1,33 +1,37 @@
 'use client'
 
+import InfoHint from '@/components/InfoHint'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
-import { Shield, ShieldAlert, RefreshCw, Plus, Trash2, AlertTriangle, FileText, ListChecks, Ban, Settings2 } from 'lucide-react'
+import { Shield, ShieldAlert, RefreshCw, Plus, Trash2, AlertTriangle, FileText, ListChecks, Ban, Settings2, Radar } from 'lucide-react'
 import CustomRulesTab from './CustomRulesTab'
+import EventsPanel from './EventsPanel'
 
-type Tab = 'live' | 'scripts' | 'banlist' | 'custom'
+type Tab = 'events' | 'live' | 'scripts' | 'banlist' | 'custom'
 
 export default function FirewallView() {
   const tu = useTranslations('ui')
-  const [tab, setTab] = useState<Tab>('live')
+  const [tab, setTab] = useState<Tab>('events')
   const [err, setErr] = useState<string | null>(null)
 
   return (
     <div className="space-y-4">
       {err && (
-        <div className="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-body text-amber-200 flex gap-2 items-start">
+        <div className="rounded-sm border border-amber-500/40 bg-amber-500/10 p-3 text-body text-amber-200 flex gap-2 items-start">
           <AlertTriangle size={16} className="mt-0.5 shrink-0" />
           <span>{err}</span>
         </div>
       )}
 
       <div className="flex gap-1 border-b border-hover/10">
+        <TabButton active={tab === 'events'}  onClick={() => setTab('events')}  icon={<Radar size={14} />}>{tu('fw.tabEvents')}</TabButton>
         <TabButton active={tab === 'live'}    onClick={() => setTab('live')}    icon={<ListChecks size={14} />}>{tu('fw.tabLive')}</TabButton>
         <TabButton active={tab === 'scripts'} onClick={() => setTab('scripts')} icon={<FileText  size={14} />}>{tu('fw.tabScripts')}</TabButton>
         <TabButton active={tab === 'banlist'} onClick={() => setTab('banlist')} icon={<Ban       size={14} />}>{tu('fw.tabBanlist')}</TabButton>
         <TabButton active={tab === 'custom'}  onClick={() => setTab('custom')}  icon={<Settings2 size={14} />}>{tu('fw.tabCustom')}</TabButton>
       </div>
 
+      {tab === 'events'  && <EventsPanel  onError={setErr} />}
       {tab === 'live'    && <LivePanel    onError={setErr} />}
       {tab === 'scripts' && <ScriptsPanel onError={setErr} />}
       {tab === 'banlist' && <BanlistPanel onError={setErr} />}
@@ -90,20 +94,20 @@ function LivePanel({ onError }: { onError: (e: string | null) => void }) {
     }
   }
 
-  useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { queueMicrotask(() => { void load() }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-body text-text-muted">
         <Shield size={16} className="text-emerald-400" />
-        <span>{tu('fw.liveNote')}</span>
+        <InfoHint text={tu('fw.liveNote')} />
         <button
           onClick={load}
           disabled={refreshing}
-          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded bg-hover/5 hover:bg-hover/10 text-body disabled:opacity-50"
+          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded-sm bg-hover/5 hover:bg-hover/10 text-body disabled:opacity-50"
         >
           <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
-          Refresh
+          {tu('refresh')}
         </button>
       </div>
 
@@ -113,7 +117,7 @@ function LivePanel({ onError }: { onError: (e: string | null) => void }) {
         <div className="text-text-muted text-body">{tu('fw.liveEmpty')}</div>
       ) : (
         sections.map((s) => (
-          <details key={s.title} className="rounded border border-hover/10 bg-hover/[0.02]" open>
+          <details key={s.title} className="rounded-sm border border-hover/10 bg-hover/2" open>
             <summary className="cursor-pointer px-3 py-2 text-body font-mono text-emerald-300 select-none">
               {s.title} <span className="text-text-muted text-body">({s.body.split('\n').length} lines)</span>
             </summary>
@@ -152,7 +156,7 @@ function ScriptsPanel({ onError }: { onError: (e: string | null) => void }) {
     }
   }
 
-  useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { queueMicrotask(() => { void load() }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const paths = Object.keys(files).sort()
 
@@ -160,14 +164,14 @@ function ScriptsPanel({ onError }: { onError: (e: string | null) => void }) {
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-body text-text-muted">
         <FileText size={16} className="text-sky-400" />
-        <span>{tu('fw.scriptsNote')}</span>
+        <InfoHint text={tu('fw.scriptsNote')} />
         <button
           onClick={load}
           disabled={refreshing}
-          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded bg-hover/5 hover:bg-hover/10 text-body disabled:opacity-50"
+          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded-sm bg-hover/5 hover:bg-hover/10 text-body disabled:opacity-50"
         >
           <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
-          Refresh
+          {tu('refresh')}
         </button>
       </div>
 
@@ -177,7 +181,7 @@ function ScriptsPanel({ onError }: { onError: (e: string | null) => void }) {
         <div className="text-text-muted text-body">{tu('empty')}</div>
       ) : (
         paths.map((p) => (
-          <details key={p} className="rounded border border-hover/10 bg-hover/[0.02]">
+          <details key={p} className="rounded-sm border border-hover/10 bg-hover/2">
             <summary className="cursor-pointer px-3 py-2 text-body font-mono text-sky-300 select-none flex items-center gap-2">
               {p} <span className="text-text-muted text-body">({files[p].split('\n').length} lines)</span>
             </summary>
@@ -220,7 +224,7 @@ function BanlistPanel({ onError }: { onError: (e: string | null) => void }) {
     }
   }
 
-  useEffect(() => { load() }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { queueMicrotask(() => { void load() }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const add = async () => {
     if (!IP_RE.test(newIp)) {
@@ -270,32 +274,32 @@ function BanlistPanel({ onError }: { onError: (e: string | null) => void }) {
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-body text-text-muted">
         <ShieldAlert size={16} className="text-rose-400" />
-        <span>{tu('fw.banNote')}</span>
+        <InfoHint text={tu('fw.banNote')} />
         <button
           onClick={load}
           disabled={refreshing}
-          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded bg-hover/5 hover:bg-hover/10 text-body disabled:opacity-50"
+          className="ml-auto inline-flex items-center gap-1.5 px-2 py-1 rounded-sm bg-hover/5 hover:bg-hover/10 text-body disabled:opacity-50"
         >
           <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
-          Refresh
+          {tu('refresh')}
         </button>
       </div>
 
-      <div className="rounded border border-hover/10 bg-hover/[0.02] p-3 flex flex-wrap gap-2 items-center">
+      <div className="rounded-sm border border-hover/10 bg-hover/2 p-3 flex flex-wrap gap-2 items-center">
         <input
           value={newIp}
           onChange={(e) => setNewIp(e.target.value.trim())}
           placeholder={tu('fw.ipPh')}
-          className="flex-1 min-w-[200px] px-2 py-1 rounded bg-background/60 border border-hover/10 text-body font-mono focus:outline-none focus:border-emerald-500/50"
+          className="flex-1 min-w-0 sm:min-w-[200px] px-2 py-1 rounded-sm bg-background/60 border border-hover/10 text-body font-mono focus:outline-hidden focus:border-emerald-500/50"
           onKeyDown={(e) => { if (e.key === 'Enter') add() }}
         />
         <button
           onClick={add}
           disabled={busy || !newIp}
-          className="inline-flex items-center gap-1.5 px-3 py-1 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-body hover:bg-emerald-500/30 disabled:opacity-40"
+          className="inline-flex items-center gap-1.5 px-3 py-1 rounded-sm bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 text-body hover:bg-emerald-500/30 disabled:opacity-40"
         >
           <Plus size={14} />
-          Ban
+          {tu('fw.ban')}
         </button>
       </div>
 
@@ -304,18 +308,18 @@ function BanlistPanel({ onError }: { onError: (e: string | null) => void }) {
       ) : ips.length === 0 ? (
         <div className="text-text-muted text-body">{tu('fw.banEmpty')}</div>
       ) : (
-        <div className="rounded border border-hover/10 overflow-hidden">
-          <div className="px-3 py-2 text-body text-text-muted bg-hover/[0.02] flex justify-between">
+        <div className="rounded-sm border border-hover/10 overflow-hidden">
+          <div className="px-3 py-2 text-body text-text-muted bg-hover/2 flex justify-between">
             <span>{ips.length} entries</span>
           </div>
           <ul className="divide-y divide-white/5">
             {ips.map((ip) => (
-              <li key={ip} className="px-3 py-2 flex items-center gap-3 text-body font-mono hover:bg-hover/[0.02]">
+              <li key={ip} className="px-3 py-2 flex items-center gap-3 text-body font-mono hover:bg-hover/2">
                 <span className="flex-1">{ip}</span>
                 <button aria-label={tu('remove')}
                   onClick={() => remove(ip)}
                   disabled={busy}
-                  className="p-1 rounded text-rose-400 hover:bg-rose-500/10 disabled:opacity-40"
+                  className="p-1 rounded-sm text-rose-400 hover:bg-rose-500/10 disabled:opacity-40"
                   title={tu('remove')}
                 >
                   <Trash2 size={14} />

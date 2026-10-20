@@ -1,0 +1,31 @@
+{
+  "id": "dell-poweredge-t140",
+  "kind": "tower",
+  "vendor": "Dell",
+  "model": "PowerEdge T140",
+  "units": 0,
+  "source": "checked on the web: reseller spec (4 cabled LFF, 1 PSU, iDRAC9); maker datasheet; drives are inside, cabled",
+  "match": "PowerEdge\\ T140",
+  "front": {
+    "bays": {
+      "count": 4,
+      "cols": 1,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 1
+    },
+    "slots": 4,
+    "bmc": "iDRAC9"
+  }
+}

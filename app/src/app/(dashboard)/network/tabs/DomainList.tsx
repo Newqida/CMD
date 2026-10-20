@@ -47,6 +47,15 @@ function groupByName(records: CfRecord[]): DomainGroup[] {
 }
 
 
+// Internal = a name that resolves only to private addresses (LAN, ZeroTier, CGNAT) and is not proxied by
+// Cloudflare: reachable from inside the network only. Everything else is external.
+const PRIVATE = /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|127\.|169\.254\.|f[cd][0-9a-f]{2}:|fe80:)/i
+type Scope = 'all' | 'external' | 'internal'
+function isInternal(g: DomainGroup): boolean {
+  const addrs = g.records.filter(r => r.type === 'A' || r.type === 'AAAA')
+  return !g.anyProxied && addrs.length > 0 && addrs.length === g.records.filter(r => r.type !== 'TXT').length && addrs.every(r => PRIVATE.test(r.content))
+}
+
 interface Props {
   onCountChange?: (n: number) => void
 }
@@ -70,6 +79,7 @@ export default function DomainList({ onCountChange }: Props) {
   const [err, setErr] = useState<string | null>(null)
   const [showCreate, setShowCreate] = useState(false)
   const [editing, setEditing] = useState<CfRecord | null>(null)
+  const [scope, setScope] = useState<Scope>('all')
 
   const fetchAll = async () => {
     setRefreshing(true)
@@ -90,7 +100,7 @@ export default function DomainList({ onCountChange }: Props) {
     }
   }
 
-  useEffect(() => { fetchAll() }, [])   // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { queueMicrotask(() => { void fetchAll() }) }, [])   // eslint-disable-line react-hooks/exhaustive-deps
 
   if (loading) return <div className="text-text-muted text-xs">{tu('dns.loading')}</div>
 
@@ -106,7 +116,7 @@ export default function DomainList({ onCountChange }: Props) {
 
   if (!data.configured) {
     return (
-      <div className="glass-card rounded-xl p-6 space-y-3">
+      <div className="glass-card rounded-xl p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2 text-yellow-400">
           <AlertTriangle size={16} />
           <span className="font-medium">{tu('dns.apiNotConfigured')}</span>
@@ -118,7 +128,10 @@ export default function DomainList({ onCountChange }: Props) {
 
   const records = data.records ?? []
   const zone = data.zone
-  const groups = groupByName(records)
+  const allGroups = groupByName(records)
+  const internalCount = allGroups.filter(isInternal).length
+  const counts: Record<Scope, number> = { all: allGroups.length, external: allGroups.length - internalCount, internal: internalCount }
+  const groups = scope === 'all' ? allGroups : allGroups.filter(g => isInternal(g) === (scope === 'internal'))
   const withProbe = groups.filter(g => probeBy.has(g.name))
   const probesOk = withProbe.filter(g => probeBy.get(g.name)?.ok).length
 
@@ -127,11 +140,11 @@ export default function DomainList({ onCountChange }: Props) {
       {/* Header row — Domain Registry style */}
       <header className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h2 className="lg-heading text-2xl md:text-3xl text-text-primary mb-1">
+          <h2 className="lg-heading text-lg font-semibold text-text-primary mb-1">
             {tu('dns.registryA')} <span className="text-page-accent">{tu('dns.registryB')}</span>
           </h2>
           <p className="text-xs text-text-muted">
-            {zone?.name} · {records.length} records
+            {zone?.name} · {tu('dns.recordsN', { n: records.length })}
             {withProbe.length > 0 && (
               <span className={probesOk === withProbe.length ? 'text-emerald-300' : 'text-rose-300'}>
                 {' · '}{tp('summary', { ok: probesOk, total: withProbe.length })}
@@ -139,39 +152,49 @@ export default function DomainList({ onCountChange }: Props) {
             )}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={fetchAll}
             disabled={refreshing}
             className="glass-card px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 text-text-muted hover:text-text-primary transition-colors disabled:opacity-50"
           >
-            <RefreshCw size={11} className={refreshing ? 'animate-spin' : ''} />
-            Sync
+            <RefreshCw size={12} className={refreshing ? 'animate-spin' : ''} />
+            {tu('dns.sync')}
           </button>
           <button
             type="button"
             onClick={() => exportConfig(records, zone?.name ?? 'zone')}
             className="glass-card px-3 py-1.5 rounded-lg text-xs flex items-center gap-1.5 text-text-muted hover:text-text-primary transition-colors"
           >
-            <Download size={11} />
-            Export
+            <Download size={12} />
+            {tu('dns.export')}
           </button>
           <button
             type="button"
             onClick={() => setShowCreate(true)}
             className="px-3 py-1.5 rounded-lg text-body flex items-center gap-1.5 border transition-colors bg-page-accent-15 text-page-accent border-page-accent-30 hover:bg-page-accent-15"
           >
-            <Plus size={11} />
-            Register domain
+            <Plus size={12} />
+            {tu('dns.register')}
           </button>
         </div>
       </header>
 
+      <div role="radiogroup" aria-label={tu('dns.scope')} className="inline-flex rounded-lg border border-border/60 p-0.5 text-xs">
+        {(['all', 'external', 'internal'] as const).map(k => (
+          <button key={k} type="button" role="radio" aria-checked={scope === k} onClick={() => setScope(k)}
+            title={k === 'all' ? undefined : tu(`dns.scopeHint.${k}`)}
+            className={`px-3 py-1 rounded-md transition-colors ${scope === k ? 'bg-page-accent-15 text-page-accent' : 'text-text-muted hover:text-text-primary'}`}>
+            {tu(`dns.scopes.${k}`)} <span className="tabular-nums opacity-70">{counts[k]}</span>
+          </button>
+        ))}
+      </div>
+
       {/* Domain cards */}
       {groups.length === 0 ? (
         <div className="glass-card rounded-xl p-10 text-center text-text-muted text-xs">
-          No DNS records in zone
+          {tu(allGroups.length === 0 ? 'dns.noRecords' : 'dns.noneInScope')}
         </div>
       ) : (
         <div className="space-y-3">

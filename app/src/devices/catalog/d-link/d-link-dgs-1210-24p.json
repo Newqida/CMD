@@ -1,0 +1,56 @@
+{
+  "id": "d-link-dgs-1210-24p",
+  "kind": "switch",
+  "vendor": "D-Link",
+  "model": "DGS-1210-24P",
+  "units": 1,
+  "source": "checked on the web: retailers (24 PoE + 4 combo SFP); fixed: copper, sfp, uplink_label, poe",
+  "match": "DGS\\-1210\\-24P",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26,
+      27,
+      28
+    ],
+    "label": "SFP (combo)"
+  },
+  "sfp": [
+    25,
+    26,
+    27,
+    28
+  ],
+  "poe": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24
+  ]
+}

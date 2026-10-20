@@ -1,0 +1,44 @@
+{
+  "id": "qnap-ts-873au-rp",
+  "kind": "server",
+  "vendor": "QNAP",
+  "model": "TS-873AU-RP",
+  "units": 2,
+  "source": "checked on the web: retailers (8 bays, 2 × 2.5 GbE, 1 PCIe); fixed: nics",
+  "match": "TS\\-873AU\\-RP",
+  "front": {
+    "usb": 2,
+    "vga": false,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 8,
+      "cols": 4,
+      "rows": 2,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1
+    ],
+    "bmc": {
+      "label": "—",
+      "name": "none"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  }
+}

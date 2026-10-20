@@ -4,13 +4,13 @@ import { useState } from 'react'
 import DomainSidebar from './DomainSidebar'
 import DomainList from './DomainList'
 import DomainMetrics from './DomainMetrics'
-import WorldMap from './WorldMap'
+import VisitorGlobe from './VisitorGlobe'
 
 // Domain tab — Liquid Glass Domain Registry.
 // Layout:
 // - Top: 5 Overview metrics (Unique visitors / Requests / Cached % / Data served / Data cached)
 // - Middle: 2-col grid — left sidebar (Health/Total/Heatmap/Countries) + right registry list
-// - Bottom: world map (countries with traffic)
+// - Bottom: globe with visitor arcs to the server
 
 export default function DomainTab() {
   const [totalRecords, setTotalRecords] = useState(0)
@@ -30,8 +30,8 @@ export default function DomainTab() {
         </div>
       </div>
 
-      {/* World map */}
-      <WorldMap />
+      {/* Globe: where the visitors come from */}
+      <VisitorGlobe />
     </div>
   )
 }

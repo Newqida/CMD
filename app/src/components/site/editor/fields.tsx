@@ -2,10 +2,21 @@
 
 // Shared fields and a list editor for the site editor forms.
 import type { ReactNode } from 'react'
+import { useTranslations } from 'next-intl'
 import { Plus, Trash2 } from 'lucide-react'
+import FieldLabel from '@/components/FieldLabel'
 
-export function Field({ label, children, className = '' }: { label: string; children: ReactNode; className?: string }) {
-  return <label className={`block min-w-0 ${className}`}><span className="input-label">{label}</span>{children}</label>
+export function Field({ label, hint, children, className = '' }: { label: string; hint?: string; children: ReactNode; className?: string }) {
+  return <label className={`block min-w-0 ${className}`}><FieldLabel label={label} hint={hint} />{children}</label>
+}
+
+/** Hint (site.edit.h.<key>) and dimmed example (site.edit.ph.<key>) for a site editor field, when they exist. */
+export function useFieldHelp() {
+  const t = useTranslations('site.edit')
+  return {
+    h: (k: string) => (t.has(`h.${k}`) ? t(`h.${k}`) : undefined),
+    ph: (k: string) => (t.has(`ph.${k}`) ? t(`ph.${k}`) : undefined),
+  }
 }
 
 export function Text({ value, onChange, placeholder, mono }: { value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean }) {
@@ -37,7 +48,7 @@ export function Rows<T>({ rows, onChange, make, addLabel, removeLabel, emptyLabe
           <button aria-label={removeLabel} type="button" title={removeLabel} onClick={() => onChange(rows.filter((_, j) => j !== i))} className="mt-6 p-1.5 text-text-muted hover:text-red-400 shrink-0"><Trash2 size={14} /></button>
         </div>
       ))}
-      <button type="button" onClick={() => onChange([...rows, make()])} className="flex items-center gap-1 rounded border border-border px-2.5 py-1.5 text-body text-text-muted hover:text-accent hover:border-accent/40 transition-colors">
+      <button type="button" onClick={() => onChange([...rows, make()])} className="flex items-center gap-1 rounded-sm border border-border px-2.5 py-1.5 text-body text-text-muted hover:text-accent hover:border-accent/40 transition-colors">
         <Plus size={12} /> {addLabel}
       </button>
     </div>

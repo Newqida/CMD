@@ -20,7 +20,7 @@ export default async function LogsPage() {
   const tn = await getTranslations('nav')
   return (
     <div className="space-y-6">
-      <PageHeading english={t('logs')} hint={t('hint.logs')} kanji="記錄" />
+      <PageHeading flush english={t('logs')} hint={t('hint.logs')} guide="events" kanji="記錄" />
       <PageTabs tabs={EVENTS_TABS.map(x => ({ href: x.href, label: tn(x.key) }))} />
       <LogsView containers={CONTAINERS} />
     </div>

@@ -79,9 +79,9 @@ export default function ShutdownModal({
             <button
               type="button"
               onClick={onAbort}
-              className="text-body px-4 py-2 rounded bg-background border border-accent/40 text-accent hover:bg-accent/10 inline-flex items-center gap-2"
+              className="text-body px-4 py-2 rounded-sm bg-background border border-accent/40 text-accent hover:bg-accent/10 inline-flex items-center gap-2"
             >
-              <X size={13} /> {tu('set.hsAbort')}
+              <X size={14} /> {tu('set.hsAbort')}
             </button>
           </div>
         )}
@@ -89,7 +89,7 @@ export default function ShutdownModal({
         {stage !== 'countdown' && (
           <>
             <div className="px-4 py-2 border-b border-border flex items-center gap-2 text-xs text-text-muted">
-              <Terminal size={11} />
+              <Terminal size={12} />
               <span>cc-shutdown</span>
               <span className="ml-auto font-mono">{tu('set.hsLines', { n: logs.length })}</span>
             </div>
@@ -101,13 +101,13 @@ export default function ShutdownModal({
                 <div className="text-text-muted italic text-xs">{tu('set.hsWaiting')}</div>
               ) : logs.map((e, i) => (
                 <div key={i} className="flex gap-2">
-                  <span className="text-text-muted/40 shrink-0 w-14 tabular-nums text-xs">
+                  <span className="text-text-muted shrink-0 w-14 tabular-nums text-xs">
                     {new Date(e.ts).toLocaleTimeString('en-GB', { hour12: false })}
                   </span>
                   <span className={`shrink-0 w-14 text-body mt-0.5 ${
                     e.stream === 'stderr' ? 'text-red-400/70'
                     : e.stream === 'sys'   ? 'text-accent/70'
-                    : 'text-text-muted/50'
+                    : 'text-text-muted'
                   }`}>
                     {e.stream}
                   </span>
@@ -132,7 +132,7 @@ export default function ShutdownModal({
             <button
               type="button"
               onClick={onClose}
-              className="text-body px-3 py-1.5 rounded bg-background border border-border hover:bg-hover/5 text-text-primary"
+              className="text-body px-3 py-1.5 rounded-sm bg-background border border-border hover:bg-hover/5 text-text-primary"
             >
               {tu('close')}
             </button>

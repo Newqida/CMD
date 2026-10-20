@@ -1,0 +1,31 @@
+{
+  "id": "lenovo-thinksystem-st250",
+  "kind": "tower",
+  "vendor": "Lenovo",
+  "model": "ThinkSystem ST250",
+  "units": 0,
+  "source": "checked on the web: Lenovo quick start (4–8 LFF, 2 × GbE)",
+  "match": "ThinkSystem\\ ST250",
+  "front": {
+    "bays": {
+      "count": 4,
+      "cols": 1,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 1
+    },
+    "slots": 4,
+    "bmc": "XCC"
+  }
+}

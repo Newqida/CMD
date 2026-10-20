@@ -1,9 +1,9 @@
 import { prisma } from '@/lib/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
-import { authOptions, requireRole } from '@/lib/auth'
+import { authOptions, requireReader, requireRole } from '@/lib/auth'
 
-// Per-article endpoints: GET (open), PATCH/DELETE (auth).
+// Per-article endpoints: GET (any live session or demo), PATCH/DELETE (editor).
 // Not behind a user proxy — /api/* is already covered by the NextAuth proxy (src/proxy.ts).
 
 export const dynamic = 'force-dynamic'
@@ -11,6 +11,8 @@ export const dynamic = 'force-dynamic'
 interface Params { params: Promise<{ id: string }> }
 
 export async function GET(_req: NextRequest, props: Params) {
+  const denied = await requireReader()
+  if (denied) return denied
   const params = await props.params
   const id = parseInt(params.id)
   if (Number.isNaN(id)) return NextResponse.json({ error: 'bad id' }, { status: 400 })

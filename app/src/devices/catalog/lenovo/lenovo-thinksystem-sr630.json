@@ -1,0 +1,46 @@
+{
+  "id": "lenovo-thinksystem-sr630",
+  "kind": "server",
+  "vendor": "Lenovo",
+  "model": "ThinkSystem SR630",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (ThinkSystem-SR630.yaml)",
+  "match": "ThinkSystem\\ SR630",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 10,
+      "cols": 10,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3
+    ],
+    "bmc": {
+      "label": "XCC",
+      "name": "XClarity Controller"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 4,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  }
+}

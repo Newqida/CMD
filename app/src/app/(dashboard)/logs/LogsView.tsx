@@ -106,7 +106,7 @@ export default function LogsView({ containers }: Props) {
           value={target}
           onChange={e => setTarget(e.target.value)}
           disabled={state === 'open' || state === 'connecting'}
-          className="bg-background border border-border rounded px-2 py-1.5 text-body text-text-primary disabled:opacity-50"
+          className="bg-background border border-border rounded-sm px-2 py-1.5 text-body text-text-primary disabled:opacity-50"
         >
           {containers.map(c => (
             <option key={c.name} value={c.name}>
@@ -121,7 +121,7 @@ export default function LogsView({ containers }: Props) {
             value={tail}
             onChange={e => setTail(parseInt(e.target.value, 10))}
             disabled={state === 'open' || state === 'connecting'}
-            className="bg-background border border-border rounded px-1.5 py-1 text-body text-text-primary disabled:opacity-50"
+            className="bg-background border border-border rounded-sm px-1.5 py-1 text-body text-text-primary disabled:opacity-50"
           >
             <option value={50}>50</option>
             <option value={200}>200</option>
@@ -135,26 +135,26 @@ export default function LogsView({ containers }: Props) {
           <button
             type="button"
             onClick={disconnect}
-            className="px-3 py-1.5 text-body rounded border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors flex items-center gap-1.5"
+            className="px-3 py-1.5 text-body rounded-sm border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors flex items-center gap-1.5"
           >
-            <Pause size={13} /> Stop
+            <Pause size={14} /> Stop
           </button>
         ) : (
           <button
             type="button"
             onClick={connect}
-            className="px-3 py-1.5 text-body rounded border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1.5"
+            className="px-3 py-1.5 text-body rounded-sm border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1.5"
           >
-            <Play size={13} /> Tail
+            <Play size={14} /> Tail
           </button>
         )}
 
         <button
           type="button"
           onClick={clear}
-          className="px-3 py-1.5 text-xs rounded border border-border text-text-muted hover:text-text-primary hover:border-text-primary/50 transition-colors flex items-center gap-1.5"
+          className="px-3 py-1.5 text-xs rounded-sm border border-border text-text-muted hover:text-text-primary hover:border-text-primary/50 transition-colors flex items-center gap-1.5"
         >
-          <Trash2 size={13} /> Clear
+          <Trash2 size={14} /> Clear
         </button>
 
         <span className="flex items-center gap-1.5 text-xs text-text-muted">

@@ -129,7 +129,7 @@ function FlowDiagram({ data, t }: { data: FlowsSnapshot; t: T }) {
         return (
           <div key={dk} className="absolute flex items-center gap-2 pl-2 transition-opacity duration-200"
             style={{ left: `${X2}%`, width: `${100 - X2}%`, top: y(i, dstIds.length), transform: 'translateY(-50%)', opacity: lit ? 1 : 0.3 }}>
-            <span className="h-3 w-3 rounded-sm shrink-0" style={{ background: colorOf(e), boxShadow: `0 0 8px ${colorOf(e)}` }} />
+            <span className="h-3 w-3 rounded-xs shrink-0" style={{ background: colorOf(e), boxShadow: `0 0 8px ${colorOf(e)}` }} />
             <div className="min-w-0">
               <div className="text-body text-text-primary truncate">
                 {e?.vmid ? <a href={`/infrastructure/${e.vmid}`} className="hover:underline">{nameOf(e, id, t)}</a> : nameOf(e, id, t)}
@@ -163,7 +163,7 @@ function Kpi({ label, value, tone }: { label: string; value: string; tone?: stri
   return (
     <div className="rounded-xl px-4 py-3" style={{ background: 'rgb(var(--hover) / 0.03)', border: '1px solid rgb(var(--hover) / 0.07)' }}>
       <div className="lg-mono text-body">{label}</div>
-      <div className="text-2xl mt-1 tabular-nums" style={{ ...MONO, color: tone ?? 'var(--lg-primary-dim)' }}>{value}</div>
+      <div className="text-xl mt-1 tabular-nums" style={{ ...MONO, color: tone ?? 'var(--lg-primary-dim)' }}>{value}</div>
     </div>
   )
 }
@@ -203,10 +203,10 @@ export default function FlowsTab() {
       </div>}
 
       {/* 1. diagram */}
-      {mod('flows') && <section className="glass-card rounded-2xl p-5">
+      {mod('flows') && <section className="glass-card rounded-2xl p-4 sm:p-5">
         <div className="flex items-center gap-3 mb-2">
-          <Waypoints size={15} style={{ color: 'var(--lg-primary-dim)' }} />
-          <h3 className="text-text-primary text-sm font-medium uppercase tracking-wide">{t('diagramTitle')}</h3>
+          <Waypoints size={14} style={{ color: 'var(--lg-primary-dim)' }} />
+          <h3 className="text-text-primary text-sm font-medium">{t('diagramTitle')}</h3>
           <span className="ml-auto"><DataStatus status={status} compact /></span>
         </div>
         {!data ? <div className="text-body text-text-muted py-10 text-center">{t('loading')}</div> : <ScaleToFit width={980} minScale={0.55}><FlowDiagram data={data} t={t} /></ScaleToFit>}
@@ -214,10 +214,10 @@ export default function FlowsTab() {
 
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-3">
         {/* 2. connection table */}
-        {mod('flows') && <section className="glass-card rounded-2xl p-5 xl:col-span-2">
+        {mod('flows') && <section className="glass-card rounded-2xl p-4 sm:p-5 xl:col-span-2">
           <div className="flex items-center gap-3 mb-3">
-            <Activity size={15} style={{ color: 'var(--lg-primary-dim)' }} />
-            <h3 className="text-text-primary text-sm font-medium uppercase tracking-wide">{t('tableTitle')}</h3>
+            <Activity size={14} style={{ color: 'var(--lg-primary-dim)' }} />
+            <h3 className="text-text-primary text-sm font-medium">{t('tableTitle')}</h3>
           </div>
           {!data ? <div className="text-body text-text-muted py-6 text-center">{t('loading')}</div> : (
             <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
@@ -237,14 +237,14 @@ export default function FlowsTab() {
                   {data.flows.slice(0, 40).map((f, i) => {
                     const s = data.endpoints[f.src], d = data.endpoints[f.dst]
                     return (
-                      <tr key={i} className="hover:bg-hover/[0.03] transition-colors" style={{ borderTop: '1px solid rgb(var(--hover) / 0.05)' }}>
+                      <tr key={i} className="hover:bg-hover/3 transition-colors" style={{ borderTop: '1px solid rgb(var(--hover) / 0.05)' }}>
                         <td className="py-1.5 pr-2">
                           <span className="inline-block h-2 w-2 rounded-full mr-1.5" style={{ background: colorOf(s) }} />
                           {s?.vmid ? <a href={`/infrastructure/${s.vmid}`} className="text-text-primary hover:underline">{nameOf(s, f.src, t)}</a> : <span className="text-text-primary">{nameOf(s, f.src, t)}</span>}
                         </td>
-                        <td className="py-1.5 px-1 text-text-muted/70"><ArrowRight size={11} /></td>
+                        <td className="py-1.5 px-1 text-text-muted"><ArrowRight size={12} /></td>
                         <td className="py-1.5 px-2">
-                          <span className="inline-block h-2 w-2 rounded-sm mr-1.5" style={{ background: colorOf(d) }} />
+                          <span className="inline-block h-2 w-2 rounded-xs mr-1.5" style={{ background: colorOf(d) }} />
                           {d?.vmid ? <a href={`/infrastructure/${d.vmid}`} className="text-text-primary hover:underline">{nameOf(d, f.dst, t)}</a> : <span className="text-text-primary">{nameOf(d, f.dst, t)}</span>}
                         </td>
                         <td className="py-1.5 px-2 whitespace-nowrap" style={{ ...MONO, color: 'var(--lg-primary-dim)' }}>{portText(f)}</td>
@@ -261,8 +261,8 @@ export default function FlowsTab() {
         </section>}
 
         {/* 3. per gateway network */}
-        {mod('gateway') && <section className="glass-card rounded-2xl p-5">
-          <h3 className="text-text-primary mb-3 text-sm font-medium uppercase tracking-wide">{t('zonesTitle')}</h3>
+        {mod('gateway') && <section className="glass-card rounded-2xl p-4 sm:p-5">
+          <h3 className="text-text-primary mb-3 text-sm font-medium">{t('zonesTitle')}</h3>
           {zones.length === 0 ? <div className="text-body text-text-muted">{t('loading')}</div> : (
             <div className="space-y-3">
               {zones.map(z => {
@@ -271,9 +271,9 @@ export default function FlowsTab() {
                 return (
                   <div key={z.zone}>
                     <div className="flex items-baseline gap-2 text-body">
-                      <span className="h-2 w-2 rounded-sm" style={{ background: c }} />
+                      <span className="h-2 w-2 rounded-xs" style={{ background: c }} />
                       <span className="text-text-primary">{zoneLabel(z.zone)}</span>
-                      <span className="text-text-muted/70" style={MONO}>{z.device}</span>
+                      <span className="text-text-muted" style={MONO}>{z.device}</span>
                       <span className="ml-auto tabular-nums" style={MONO}>
                         <span style={{ color: loadColor(z.rxBps) }}>↓{fmtRate(z.rxBps)}</span> <span style={{ color: loadColor(z.txBps) }}>↑{fmtRate(z.txBps)}</span>
                       </span>

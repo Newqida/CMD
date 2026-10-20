@@ -80,12 +80,12 @@ export default function SettingToggle({ endpoint, labelKey, onClass = 'bg-accent
         aria-label={tu(labelKey)}
       >
         {/* knob 24px, 2px margin: on = 56 - 24 - 4 = 28px */}
-        <span className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow-sm transition-transform ${enabled ? 'translate-x-7' : 'translate-x-0'}`} />
+        <span className={`absolute top-0.5 left-0.5 w-6 h-6 rounded-full bg-white shadow-xs transition-transform ${enabled ? 'translate-x-7' : 'translate-x-0'}`} />
       </button>
       <div className="flex items-center gap-1 text-body h-4">
-        {busy && <Loader2 size={11} className="animate-spin text-text-muted text-xs" />}
-        {savedAt && !busy && <span className="text-accent flex items-center gap-1"><Check size={10} /> {tu('saved')}</span>}
-        {error && <span className="text-red-400 flex items-center gap-1"><AlertTriangle size={10} /> {error}</span>}
+        {busy && <Loader2 size={12} className="animate-spin text-text-muted text-xs" />}
+        {savedAt && !busy && <span className="text-accent flex items-center gap-1"><Check size={12} /> {tu('saved')}</span>}
+        {error && <span className="text-red-400 flex items-center gap-1"><AlertTriangle size={12} /> {error}</span>}
       </div>
     </div>
   )

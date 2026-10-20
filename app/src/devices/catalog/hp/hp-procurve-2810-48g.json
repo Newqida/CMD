@@ -1,0 +1,31 @@
+{
+  "id": "hp-procurve-2810-48g",
+  "kind": "switch",
+  "vendor": "HP",
+  "model": "ProCurve 2810-48G",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (ProCurve-2810-48G.yaml)",
+  "match": "ProCurve\\ 2810\\-48G",
+  "ports": {
+    "count": 44,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      45,
+      46,
+      47,
+      48
+    ],
+    "label": "dual-personality SFP"
+  },
+  "sfp": [
+    45,
+    46,
+    47,
+    48
+  ],
+  "console": "serial"
+}

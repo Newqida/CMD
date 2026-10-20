@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { getCountries, isConfigured } from '@/lib/cloudflare'
+import { loadInventory } from '@/lib/inventory'
 
 // GET /api/cloudflare/countries — country → requests over the last 23h.
 // Admin-only. GraphQL httpRequestsAdaptive quota — max 1d range.
@@ -19,5 +20,5 @@ export async function GET() {
     return NextResponse.json({ configured: false, hint: 'Set CLOUDFLARE_API_TOKEN + CLOUDFLARE_ZONE_ID' })
   }
   const countries = await getCountries(23)
-  return NextResponse.json({ configured: true, countries, ts: Math.floor(Date.now() / 1000) })
+  return NextResponse.json({ configured: true, countries, home: loadInventory().geo ?? null, ts: Math.floor(Date.now() / 1000) })
 }

@@ -102,9 +102,9 @@ EOF
 fi
 
 say "3. Folders and SSH keys"
-mkdir -p data/backups data/docs/notes data/pve data/ssh
-# known_hosts is written by the containers (uid 1001)
-chown 1001:1001 data/ssh && chmod 700 data/ssh
+mkdir -p data/backups data/docs/notes data/pve data/ssh data/templates
+# known_hosts and the template editor's files are written by the containers (uid 1001)
+chown 1001:1001 data/ssh data/templates && chmod 700 data/ssh
 for k in terminal-keys host-shutdown-key firewall-key; do
   mkdir -p "$k"; chmod 700 "$k"
   if [[ ! -e "$k/id_ed25519" ]]; then

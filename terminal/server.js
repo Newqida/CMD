@@ -203,8 +203,27 @@ function hostKeyOk(host, port, key) {
   return true
 }
 
-const wss     = new WebSocketServer({ noServer: true })   // /shell
-const wssLogs = new WebSocketServer({ noServer: true })   // /logs
+// Limits so one account cannot exhaust this shared process: a frame is keystrokes or a paste (1 MiB is plenty),
+// a few tabs per person, a ceiling for everyone together.
+const MAX_FRAME = 1024 * 1024
+const MAX_PER_USER = 8
+const MAX_TOTAL = 64
+const wss     = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME })   // /shell
+const wssLogs = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME })   // /logs
+const openByUser = new Map()
+let openTotal = 0
+
+function claimSlot(user) {
+  const n = openByUser.get(user) ?? 0
+  if (n >= MAX_PER_USER || openTotal >= MAX_TOTAL) return false
+  openByUser.set(user, n + 1); openTotal++
+  return true
+}
+function releaseSlot(user) {
+  const n = (openByUser.get(user) ?? 1) - 1
+  if (n > 0) openByUser.set(user, n); else openByUser.delete(user)
+  openTotal = Math.max(0, openTotal - 1)
+}
 
 httpServer.on('upgrade', async (req, socket, head) => {
   const url = new URL(req.url, 'http://localhost')
@@ -230,6 +249,13 @@ httpServer.on('upgrade', async (req, socket, head) => {
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy()
     return
   }
+  const user = String(session.sub ?? session.email ?? session.name ?? 'unknown')
+  if (!claimSlot(user)) {
+    console.warn('[limit] too many terminal connections for', user)
+    socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n'); socket.destroy()
+    return
+  }
+  socket.once('close', () => releaseSlot(user))
   if (url.pathname === '/shell') {
     wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req, session))
   } else {

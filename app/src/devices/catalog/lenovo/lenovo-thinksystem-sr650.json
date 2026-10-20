@@ -1,0 +1,49 @@
+{
+  "id": "lenovo-thinksystem-sr650",
+  "kind": "server",
+  "vendor": "Lenovo",
+  "model": "ThinkSystem SR650",
+  "units": 2,
+  "source": "checked against NetBox devicetype-library (ThinkSystem-SR650.yaml)",
+  "match": "ThinkSystem\\ SR650",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 12,
+      "cols": 4,
+      "rows": 3,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "bmc": {
+      "label": "XCC",
+      "name": "XClarity Controller"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 4,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  }
+}

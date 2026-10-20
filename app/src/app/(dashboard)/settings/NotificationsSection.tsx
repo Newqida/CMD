@@ -52,7 +52,7 @@ export default function NotificationsSection() {
   const anyReady = tgReady || dcReady
 
   return (
-    <div className="bg-surface border border-border rounded divide-y divide-border">
+    <div className="bg-surface border border-border rounded-sm divide-y divide-border">
       <div className="px-4 py-3">
         <p className="text-text-primary text-body flex items-center gap-2">{t('title')} <InfoHint text={t('hint')} /></p>
       </div>
@@ -85,7 +85,7 @@ export default function NotificationsSection() {
         <button
           disabled={!tgReady || testing !== null}
           onClick={() => void test('telegram')}
-          className="bg-accent text-background px-3 py-1.5 rounded text-body hover:opacity-90 disabled:opacity-50 shrink-0"
+          className="bg-accent text-background px-3 py-1.5 rounded-sm text-body hover:opacity-90 disabled:opacity-50 shrink-0"
         >
           {testing === 'telegram' ? tCommon('sending') : t('sendTest')}
         </button>
@@ -99,7 +99,7 @@ export default function NotificationsSection() {
         <button
           disabled={!dcReady || testing !== null}
           onClick={() => void test('discord')}
-          className="bg-accent text-background px-3 py-1.5 rounded text-body hover:opacity-90 disabled:opacity-50 shrink-0"
+          className="bg-accent text-background px-3 py-1.5 rounded-sm text-body hover:opacity-90 disabled:opacity-50 shrink-0"
         >
           {testing === 'discord' ? tCommon('sending') : t('sendTest')}
         </button>
@@ -118,7 +118,7 @@ export default function NotificationsSection() {
         <details className="group">
           <summary className="text-text-primary text-body cursor-pointer list-none flex items-center justify-between gap-2 hover:text-accent transition-colors">
             <span>{t('faqTitle')}</span>
-            <span className="text-text-muted/60 text-xs group-open:rotate-180 transition-transform">
+            <span className="text-text-muted text-xs group-open:rotate-180 transition-transform">
               ▾
             </span>
           </summary>
@@ -149,8 +149,8 @@ function Badge({ ok, label }: { ok: boolean; label: string }) {
     <span
       className={
         ok
-          ? 'text-body border border-emerald-500/40 text-emerald-500 px-2 py-0.5 rounded'
-          : 'text-body border border-red-500/40 text-red-500 px-2 py-0.5 rounded'
+          ? 'text-body border border-emerald-500/40 text-emerald-500 px-2 py-0.5 rounded-sm'
+          : 'text-body border border-red-500/40 text-red-500 px-2 py-0.5 rounded-sm'
       }
     >
       {label} {ok ? '✓' : '✗'}

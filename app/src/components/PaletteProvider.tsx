@@ -38,7 +38,7 @@ export default function PaletteProvider({ children }: { children: ReactNode }) {
     try {
       const stored = localStorage.getItem(STORAGE_KEY) as Palette | null
       if (stored && PALETTES.some(p => p.value === stored)) {
-        setPaletteState(stored)
+        queueMicrotask(() => setPaletteState(stored))
         document.documentElement.setAttribute(ATTR, stored)
       } else {
         document.documentElement.setAttribute(ATTR, 'default')

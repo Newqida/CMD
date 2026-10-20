@@ -1,0 +1,31 @@
+{
+  "id": "cisco-catalyst-2960x-48ts-l",
+  "kind": "switch",
+  "vendor": "Cisco",
+  "model": "Catalyst 2960X-48TS-L",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (WS-C2960X-48TS-L.yaml)",
+  "match": "Catalyst\\ 2960X\\-48TS\\-L",
+  "ports": {
+    "count": 48,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      49,
+      50,
+      51,
+      52
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    49,
+    50,
+    51,
+    52
+  ],
+  "console": "rj45"
+}

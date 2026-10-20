@@ -1,0 +1,22 @@
+{
+  "id": "dell-poweredge-m1000e",
+  "kind": "blade",
+  "vendor": "Dell",
+  "model": "PowerEdge M1000e",
+  "units": 10,
+  "source": "checked against NetBox devicetype-library (PowerEdge-M1000e.yaml)",
+  "match": "PowerEdge\\ M1000e",
+  "front": {
+    "slots": {
+      "count": 16,
+      "cols": 8,
+      "rows": 2
+    },
+    "psus": 6
+  },
+  "back": {
+    "fans": 9,
+    "ioBays": 6,
+    "managers": 2
+  }
+}

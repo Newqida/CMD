@@ -1,0 +1,214 @@
+{
+  "id": "dell-poweredge-r730xd",
+  "kind": "server",
+  "vendor": "Dell",
+  "model": "PowerEdge R730xd",
+  "units": 2,
+  "source": "checked against NetBox devicetype-library (PowerEdge-R730xd.yaml)",
+  "match": "PowerEdge\\ R730xd",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": true,
+    "optical": null,
+    "bays": {
+      "count": 12,
+      "cols": 4,
+      "rows": 3,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "bmc": {
+      "label": "iDRAC",
+      "name": "iDRAC"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 4,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "panel",
+        "x": 0.5,
+        "y": 4,
+        "w": 3.5,
+        "h": 48
+      },
+      {
+        "type": "bays",
+        "x": 5,
+        "y": 2,
+        "w": 89,
+        "h": 95,
+        "count": 12,
+        "cols": 4,
+        "rows": 3,
+        "first": 0,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "vga",
+        "x": 96.5,
+        "y": 30,
+        "w": 2.5,
+        "h": 24
+      },
+      {
+        "type": "usb",
+        "x": 96,
+        "y": 6,
+        "w": 3,
+        "h": 12,
+        "count": 1
+      }
+    ],
+    "rear": [
+      {
+        "type": "slot",
+        "x": 5,
+        "y": 7,
+        "w": 14,
+        "h": 11,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "slot",
+        "x": 5,
+        "y": 28,
+        "w": 14,
+        "h": 11,
+        "label": "PCIe 2"
+      },
+      {
+        "type": "slot",
+        "x": 5,
+        "y": 49,
+        "w": 14,
+        "h": 11,
+        "label": "PCIe 3"
+      },
+      {
+        "type": "slot",
+        "x": 25,
+        "y": 7,
+        "w": 22,
+        "h": 11,
+        "label": "PCIe 4"
+      },
+      {
+        "type": "slot",
+        "x": 25,
+        "y": 27,
+        "w": 22,
+        "h": 11,
+        "label": "PCIe 5"
+      },
+      {
+        "type": "slot",
+        "x": 56,
+        "y": 7,
+        "w": 21,
+        "h": 11,
+        "label": "PCIe 6"
+      },
+      {
+        "type": "bays",
+        "x": 56,
+        "y": 27,
+        "w": 38,
+        "h": 16,
+        "count": 2,
+        "cols": 2,
+        "rows": 1,
+        "first": 12,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "button",
+        "x": 3,
+        "y": 80,
+        "w": 3,
+        "h": 14,
+        "label": "ID"
+      },
+      {
+        "type": "bmc",
+        "x": 7,
+        "y": 70,
+        "w": 4.5,
+        "h": 28,
+        "label": "iDRAC"
+      },
+      {
+        "type": "serial",
+        "x": 12,
+        "y": 70,
+        "w": 7,
+        "h": 28
+      },
+      {
+        "type": "vga",
+        "x": 19.5,
+        "y": 70,
+        "w": 8,
+        "h": 28
+      },
+      {
+        "type": "usb",
+        "x": 28,
+        "y": 72,
+        "w": 3.5,
+        "h": 26,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "nic",
+        "x": 32,
+        "y": 66,
+        "w": 20.5,
+        "h": 28,
+        "count": 4,
+        "label": "Gb",
+        "first": 1
+      },
+      {
+        "type": "psu",
+        "x": 57.5,
+        "y": 48,
+        "w": 19.5,
+        "h": 50,
+        "label": "PSU 1"
+      },
+      {
+        "type": "psu",
+        "x": 78,
+        "y": 48,
+        "w": 20,
+        "h": 50,
+        "label": "PSU 2"
+      }
+    ]
+  }
+}

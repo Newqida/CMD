@@ -87,7 +87,7 @@ The other modules use ready-made exporters: `ipmi_exporter`, `smartctl_exporter`
 
 | Key | Where the `.pub` goes | What it enables | How to restrict |
 |---|---|---|---|
-| `terminal-keys` | `authorized_keys` of the machines you add on the Terminal page | the Terminal tab (admin only) | `from="CMD address"` |
+| `terminal-keys` | `authorized_keys` of the machines you add on the Terminal page (also used by Ansible in cc-runner) | the Terminal tab (admin only), Ansible | `from="CMD address"` |
 | `host-shutdown-key` | root on the Proxmox server | host shutdown, fan speed | `command="/usr/local/bin/cc-host-cmd"` — script in `deploy/host/` |
 | `firewall-key` | root on the gateway | the Firewall tab | `command="/usr/local/bin/cc-firewall-cmd"` — script in `deploy/host/` |
 
@@ -172,10 +172,12 @@ A run missed while the host was off happens at the next boot; the script waits u
 ## Access
 
 - By default CMD listens on `http://<host>:8080` (`CMD_PORT`). Expose it only through your own HTTPS reverse proxy.
-- Login is protected against brute force: five failures from one address block that address for 15 minutes (`LOGIN_MAX_FAILS`, `LOGIN_LOCK_MINUTES` in `.env`).
+- Login is protected against brute force: five failures from one address block that address for 15 minutes (`LOGIN_MAX_FAILS`, `LOGIN_LOCK_MINUTES` in `.env`). Behind Cloudflare the visitor's address is taken correctly (`nginx/conf.d/00-realip-cloudflare.conf`; refresh the Cloudflare ranges now and then).
+- After the first sign-in delete `ADMIN_PASSWORD` from `.env`: it is only used to create the first admin.
+- ZeroTier: for live members on the VPN tab set `ZEROTIER_API_TOKEN` (my.zerotier.com → Account → API Access Tokens).
 - If Prometheus requires a password (basic auth), set `PROMETHEUS_USER` and `PROMETHEUS_PASSWORD` in `.env`.
 - Without login only the login page, invitations and `/api/health` are reachable; Prometheus scrapes `/api/metrics` from the internal address.
-- Roles: `admin` — power, terminal, scripts, site editor; `editor` — docs, wiki, alert silences, the equipment registry (deleting there is admin); `viewer` — read-only.
+- Roles: `admin` — power, terminal, scripts, site editor; `editor` — docs, wiki, alert silences, the equipment registry (deleting there is admin); `viewer` — read-only. The role is checked against the database on every request: a deleted or demoted user loses access at once, a password change ends the other sessions.
 
 ## Auto-discovery and the Site page
 

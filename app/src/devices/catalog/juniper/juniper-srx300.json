@@ -1,0 +1,32 @@
+{
+  "id": "juniper-srx300",
+  "kind": "router",
+  "vendor": "Juniper",
+  "model": "SRX300",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (SRX300.yaml); fixed: console",
+  "match": "SRX300",
+  "ports": {
+    "count": 6,
+    "block": 6,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [
+      7,
+      8
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    7,
+    8
+  ],
+  "desktop": true,
+  "wan": [
+    1
+  ],
+  "wanLabel": "WAN",
+  "console": "rj45"
+}

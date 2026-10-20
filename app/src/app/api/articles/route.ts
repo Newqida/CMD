@@ -1,8 +1,10 @@
 import { prisma } from '@/lib/prisma'
 import { NextResponse } from 'next/server'
-import { requireRole } from '@/lib/auth'
+import { requireReader, requireRole } from '@/lib/auth'
 
 export async function GET() {
+  const denied = await requireReader()
+  if (denied) return denied
   const articles = await prisma.article.findMany({ orderBy: { updatedAt: 'desc' } })
   return NextResponse.json(articles)
 }

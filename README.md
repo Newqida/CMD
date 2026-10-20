@@ -6,11 +6,12 @@ CMD does not measure anything by itself — it reads the **Proxmox API** and **P
 - **Dashboard** — node summary (per-thread CPU load, network), containers and VMs, server sensors, ZFS, disks, gateway, site availability; one shared chart range from 30 seconds to a week, everything refreshes at least every 30 seconds.
 - **Hardware diagram** — server, disk shelf and switch drawn from device templates: bays, ports, power supplies, fans, RAID state and rebuild progress. An unplugged cable or a missing module stays on the diagram in red with the time it was lost; devices behind switch ports are identified automatically (Proxmox containers and VMs, DNS names, vendor by MAC).
 - **Containers and VMs** — load, history, who talks to whom, start and stop.
-- **Network** — flows "who → whom → which port", bans, DNS, VPN; the request path to every public site (domains are found automatically from Cloudflare and the nginx log).
+- **Network** — flows "who → whom → which port", bans, DNS, VPN (live ZeroTier members from the Central API); the request path to every public site (domains are found automatically from Cloudflare and the nginx log).
+- **Inventory** — the equipment registry: locations, racks, devices with serials, interfaces, disks by bay, cables; a journal with rollback, CSV and NetBox import, a rack view by U. Disks, NICs and cables CMD sees itself are filled in automatically or offered for review.
 - **Events and knowledge** — alerts and logs, wiki and documentation, backup calendar.
-- **Terminal** — SSH in the browser; machines are added from the UI, every session is logged.
+- **Terminal** — SSH in the browser; machines are added from the UI (each may have its own key), every session is logged, host keys are checked.
 - **Site** — what CMD found on this installation, what is missing and how to add it, plus an editor for the site description and custom tiles (a Dashboard tile from a PromQL query, no code needed).
-- **Security** — viewer / editor / admin roles, brute-force login protection, dangerous actions are admin-only.
+- **Security** — viewer / editor / admin roles checked against the database on every request, brute-force login protection, cross-origin requests refused, security headers, admin scripts run in a separate container without the app's secrets, verified TLS to Proxmox.
 - UI in English, Russian and Polish; seven layouts and seven colour palettes, light and dark theme.
 
 ## Quick start
@@ -42,19 +43,33 @@ Three levels — useful from the first minute, the rest is added following the h
 | `app/src/devices/templates/` | device templates: what a server, shelf or switch model looks like |
 | `app/src/modules/` | modules: one folder each — description (`module.json`) and collectors (`collect.ts`) |
 | `terminal/` | web terminal (WebSocket → SSH) |
-| `deploy/` | metric collectors for the server and the gateway, example settings |
+| `runner/` | `cc-runner`: runs admin scripts and Ansible playbooks with a clean environment |
+| `deploy/` | metric collectors for the server and the gateway, host scripts (`cc-host-cmd`, `cc-firewall-cmd`, `cmd-backup`, `cmd-sync`), example settings |
 | `scripts/` | `discover.py` (auto-discovery), `check-site.py` (site check), `audit.sh` (containers and VMs from Proxmox) |
 | `install.sh` | installation wizard |
 
 Everything specific to your site lives in three files that never go into git: `.env` (secrets), `site.json` (site description)
 and `inventory.json` (containers and VMs from Proxmox).
 
+## Containers
+
+| Container | Role |
+|---|---|
+| `cc-app` | web UI, API, collectors, equipment registry, database backup |
+| `cc-runner` | admin scripts and Ansible; its environment holds only `RUNNER_TOKEN` |
+| `cc-terminal` | web terminal; asks `cc-app` for the user's role, checks the WebSocket origin |
+| `cc-docker-proxy` | read-only Docker API for the log viewer (no exec, start/stop or images) |
+| `cc-nginx` | reverse proxy, HSTS over HTTPS, login rate limit, real client address behind Cloudflare |
+| `cc-postgres` | PostgreSQL 16 |
+
+No container keeps extra kernel capabilities (`cap_drop: ALL`, `no-new-privileges`).
+
 ## Development
 
 ```bash
 cd app && npm ci && npx prisma generate
 npm run typecheck && npm run lint
-npm test                                   # unit tests (Vitest): route guards, middleware, site schema, collectors
+npm test                                   # unit tests (Vitest): route guards, proxy (src/proxy.ts), sessions, registry, site schema, collectors
 npm run deadcode                           # knip: unused files, exports, dependencies
 python3 scripts/check-i18n.py --strict     # every UI string exists in all three languages
 ```
@@ -80,7 +95,7 @@ and a `match` field — a regular expression for the model name, so auto-discove
 
 ## Versions
 
-`x.y.z` is a verified release, `x.y.z-beta.N` is a preview. All current versions are betas: the project has not yet been installed on fresh hardware.
+`x.y.z` is a release, `x.y.z-beta.N` is a preview. 1.0.0 is the first release — see [CHANGELOG.md](CHANGELOG.md). A clean install on other hardware is still to be tried; reports are welcome.
 
 ## License
 

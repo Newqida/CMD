@@ -2,6 +2,7 @@
 
 // Rows of the Alerts page: an alert, a silence, a rule group and a rule, the filter chip.
 
+import { useNow } from '@/lib/useNow'
 import { useTranslations } from 'next-intl'
 import { CircleDot, ChevronDown, VolumeX, X } from 'lucide-react'
 import type { AmAlert, AmSilence, PromRuleGroup, PromRule } from '@/lib/alertmanager'
@@ -27,8 +28,9 @@ export function Chip({
 export function AlertRow({ alert, onSilence }: { alert: AmAlert; onSilence: () => void }) {
   const t = useTranslations('alerts.silences')
   const sev = alert.labels.severity ?? 'unknown'
+  const nowMs = useNow()
   const isActive = alert.status.state === 'active'
-  const ageSec = Math.floor((Date.now() - new Date(alert.startsAt).getTime()) / 1000)
+  const ageSec = Math.floor((nowMs - new Date(alert.startsAt).getTime()) / 1000)
   const isSilenced = alert.status.state === 'suppressed' || alert.status.silencedBy.length > 0
 
   const sevDot = sev === 'critical' ? 'bg-red-500'
@@ -47,7 +49,7 @@ export function AlertRow({ alert, onSilence }: { alert: AmAlert; onSilence: () =
             {alert.labels.instance ?? alert.labels.job ?? ''}
           </span>
           {isSilenced && (
-            <span className="text-body text-amber-400 px-1.5 py-0.5 bg-amber-500/10 border border-amber-500/30 rounded">
+            <span className="text-body text-amber-400 px-1.5 py-0.5 bg-amber-500/10 border border-amber-500/30 rounded-sm">
               {t('silenced')}
             </span>
           )}
@@ -62,10 +64,10 @@ export function AlertRow({ alert, onSilence }: { alert: AmAlert; onSilence: () =
           <button
             type="button"
             onClick={onSilence}
-            className="opacity-0 group-hover:opacity-100 transition-opacity px-2 py-0.5 text-xs rounded border border-border text-text-muted hover:text-amber-400 hover:border-amber-400/50 flex items-center gap-1"
+            className="opacity-0 group-hover:opacity-100 transition-opacity px-2 py-0.5 text-xs rounded-sm border border-border text-text-muted hover:text-amber-400 hover:border-amber-400/50 flex items-center gap-1"
             title={t('silenceTitle')}
           >
-            <VolumeX size={10} /> {t('silence')}
+            <VolumeX size={12} /> {t('silence')}
           </button>
         )}
       </div>
@@ -74,15 +76,16 @@ export function AlertRow({ alert, onSilence }: { alert: AmAlert; onSilence: () =
 }
 
 export function SilenceRow({ silence, onUnsilence }: { silence: AmSilence; onUnsilence: () => void }) {
+  const nowMs = useNow()
   const t = useTranslations('alerts.silences')
-  const endsIn = Math.floor((new Date(silence.endsAt).getTime() - Date.now()) / 1000)
+  const endsIn = Math.floor((new Date(silence.endsAt).getTime() - nowMs) / 1000)
   return (
     <li className="px-4 py-2.5 flex items-center gap-3 group">
       <VolumeX size={12} className="text-amber-400 shrink-0" />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2 flex-wrap">
           {silence.matchers.map((m, i) => (
-            <code key={i} className="text-body text-text-primary bg-background px-1.5 py-0.5 rounded border border-border">
+            <code key={i} className="text-body text-text-primary bg-background px-1.5 py-0.5 rounded-sm border border-border">
               {`${m.name}${m.isRegex ? '=~' : '='}"${m.value}"`}
             </code>
           ))}
@@ -97,9 +100,9 @@ export function SilenceRow({ silence, onUnsilence }: { silence: AmSilence; onUns
       <button
         type="button"
         onClick={onUnsilence}
-        className="opacity-0 group-hover:opacity-100 transition-opacity px-2 py-0.5 text-xs rounded border border-border text-text-muted hover:text-red-400 hover:border-red-400/50 flex items-center gap-1"
+        className="opacity-0 group-hover:opacity-100 transition-opacity px-2 py-0.5 text-xs rounded-sm border border-border text-text-muted hover:text-red-400 hover:border-red-400/50 flex items-center gap-1"
       >
-        <X size={10} /> {t('unsilence')}
+        <X size={12} /> {t('unsilence')}
       </button>
     </li>
   )
@@ -144,7 +147,7 @@ function RuleRow({ rule }: { rule: PromRule }) {
 
   return (
     <li className="flex items-center gap-2 text-body pt-1.5">
-      <CircleDot size={10} className={`${dotColor} shrink-0`} />
+      <CircleDot size={12} className={`${dotColor} shrink-0`} />
       <span className="text-text-primary">{rule.name}</span>
       <span className="text-text-muted text-xs">·</span>
       <span className="text-text-muted text-xs">{sev}</span>

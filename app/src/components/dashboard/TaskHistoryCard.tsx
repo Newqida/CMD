@@ -43,9 +43,9 @@ export default function TaskHistoryCard() {
 
   return (
     <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-2 min-w-0">
-      <span className="text-text-muted flex items-center gap-1.5 text-sm font-medium uppercase tracking-wide"><ListChecks size={16} className="ic-compute" />{t('title')}</span>
+      <span className="text-text-primary flex items-center gap-1.5 text-sm font-medium"><ListChecks size={16} className="ic-compute" />{t('title')}</span>
       {/* 6 rows × 1.25rem visible, the rest — scroll */}
-      <div className="max-h-[7.5rem] overflow-y-auto -mr-2 pr-2">
+      <div className="max-h-30 overflow-y-auto -mr-2 pr-2">
         {tasks === null && <div className="text-text-muted text-xs">…</div>}
         {tasks?.length === 0 && <div className="text-text-muted text-xs">{t('empty')}</div>}
         <table className="w-full text-xs">
@@ -58,7 +58,7 @@ export default function TaskHistoryCard() {
               return (
                 <tr key={task.upid} title={title} className="h-5">
                   <td className="w-3 pr-1.5 align-middle">
-                    {task.state === 'running' ? <Loader2 size={10} className="animate-spin text-secondary" /> : <span className={`block w-1.5 h-1.5 rounded-full ${DOT[task.state]}`} />}
+                    {task.state === 'running' ? <Loader2 size={12} className="animate-spin text-secondary" /> : <span className={`block w-1.5 h-1.5 rounded-full ${DOT[task.state]}`} />}
                   </td>
                   <td className="pr-3 text-text-primary whitespace-nowrap">{action}</td>
                   <td className="pr-3 text-text-muted truncate max-w-0 w-full text-xs">

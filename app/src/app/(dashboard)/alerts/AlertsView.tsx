@@ -1,5 +1,6 @@
 'use client'
 
+import { useNow } from '@/lib/useNow'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import type { AggSnapshot } from '@/lib/agg'
@@ -55,6 +56,7 @@ export default function AlertsView({ canEdit, initialAlerts, initialGroups, init
 
   // CMD rules that hold right now (firing and pending) — shown in the same "Active" list
   const cmd = useAggEntry<CmdAlertsSnapshot>('normal.cmdAlerts').data
+  const nowMs = useNow()
   const cmdActive = (cmd?.rules ?? [])
     .flatMap(r => r.matches.map(m => ({ rule: r, m })))
     .filter(({ rule }) => sev === 'all' || rule.severity === sev)
@@ -65,12 +67,12 @@ export default function AlertsView({ canEdit, initialAlerts, initialGroups, init
     <div className="space-y-6">
       {/* Filters */}
       <div className="flex items-center gap-2 text-body flex-wrap">
-<div className="flex rounded border border-border overflow-hidden">
+<div className="flex rounded-sm border border-border overflow-hidden">
         <Chip active={sev === 'all'}      onClick={() => setSev('all')}>{t('filters.allSeverity')}</Chip>
         <Chip active={sev === 'critical'} onClick={() => setSev('critical')} tone="red">{t('filters.critical')}</Chip>
         <Chip active={sev === 'warning'}  onClick={() => setSev('warning')}  tone="amber">{t('filters.warning')}</Chip>
         </div>
-        <div className="flex rounded border border-border overflow-hidden">
+        <div className="flex rounded-sm border border-border overflow-hidden">
         <Chip active={st === 'all'}      onClick={() => setSt('all')}>{t('filters.allState')}</Chip>
         <Chip active={st === 'firing'}   onClick={() => setSt('firing')} tone="red">{t('filters.firing')}</Chip>
         </div>
@@ -79,7 +81,7 @@ export default function AlertsView({ canEdit, initialAlerts, initialGroups, init
       {/* Active alerts */}
       <section className="bg-surface rounded-lg border border-border">
         <header className="px-4 py-2 border-b border-border flex items-center justify-between">
-          <h2 className="text-text-primary flex items-center gap-2 text-sm font-medium uppercase tracking-wide">
+          <h2 className="text-text-primary flex items-center gap-2 text-sm font-medium">
             <BellRing size={14} className="text-accent" />
             {t('active.title')}
           </h2>
@@ -99,12 +101,12 @@ export default function AlertsView({ canEdit, initialAlerts, initialGroups, init
                   <div className="flex items-center gap-2">
                     <span className="text-body text-text-primary truncate">{rule.name}</span>
                     <span className="text-xs text-text-muted">{m.labels.instance ?? m.labels.job ?? ''}</span>
-                    <span className="text-xs px-1.5 py-0.5 rounded border border-border text-text-muted">CMD</span>
+                    <span className="text-xs px-1.5 py-0.5 rounded-sm border border-border text-text-muted">CMD</span>
                     {m.state === 'pending' && <span className="text-body text-amber-400">{t('cmd.state.pending')}</span>}
                   </div>
                   <div className="text-xs text-text-muted mt-0.5 truncate">{rule.summary || `= ${Number(m.value.toFixed(2))}`}</div>
                 </div>
-                <span className="text-xs text-text-muted tabular-nums shrink-0">{formatDuration(Math.floor(Date.now() / 1000 - m.since))}</span>
+                <span className="text-xs text-text-muted tabular-nums shrink-0">{formatDuration(Math.floor(nowMs / 1000 - m.since))}</span>
               </li>
             ))}
             {filteredAlerts.map(a => (
@@ -122,7 +124,7 @@ export default function AlertsView({ canEdit, initialAlerts, initialGroups, init
       {activeSilences.length > 0 && (
         <section className="bg-surface rounded-lg border border-border">
           <header className="px-4 py-2 border-b border-border flex items-center justify-between">
-            <h2 className="text-text-primary flex items-center gap-2 text-sm font-medium uppercase tracking-wide">
+            <h2 className="text-text-primary flex items-center gap-2 text-sm font-medium">
               <VolumeX size={14} className="text-amber-400" />
               {t('silences.title')}
             </h2>
@@ -145,7 +147,7 @@ export default function AlertsView({ canEdit, initialAlerts, initialGroups, init
       {/* Prometheus rules */}
       <section className="bg-surface rounded-lg border border-border">
         <header className="px-4 py-2 border-b border-border flex items-center justify-between">
-          <h2 className="text-text-primary text-sm font-medium uppercase tracking-wide">{t('rules.title')}</h2>
+          <h2 className="text-text-primary text-sm font-medium">{t('rules.title')}</h2>
           <span className="text-xs text-text-muted">
             {t('rules.count', {
               rules: groups.reduce((n, g) => n + g.rules.filter(r => r.type === 'alerting').length, 0),

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import type { Inventory } from '@/lib/inventory'
+import { registerTemplates } from '@/lib/devices'
 
 // Client hook — fetches /api/inventory once on mount and caches it in the module.
 // The first component to mount starts the fetch; the others wait for it.
@@ -13,6 +14,9 @@ let inFlight: Promise<Inventory | null> | null = null
 const listeners: Array<(inv: Inventory | null) => void> = []
 
 function notify(inv: Inventory | null) {
+  // site device templates (data/templates) — known to the drawings before anyone renders with this inventory
+  const extra = (inv as (Inventory & { siteTemplates?: unknown[] }) | null)?.siteTemplates
+  if (Array.isArray(extra)) registerTemplates(extra)
   cache = inv
   for (const l of listeners) l(inv)
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useInventory } from '@/hooks/useInventory'
+import CoreBars from './CoreBars'
 import { useTranslations } from 'next-intl'
 import { useAggEntry } from '@/lib/useAggEntry'
 import InfoHint from '@/components/InfoHint'
@@ -77,8 +78,6 @@ export default function NodeCard() {
   const nic = inv?.rack?.find(r => r.metrics?.nics?.length)?.metrics?.nics?.[0] ?? 'uplink'
   const t = useTranslations('dashboard.node')
   const tu = useTranslations('ui')
-  const cores = useAggEntry<{ cpu: number; pct: number }[]>('fast.cpuCores').data
-  const coresList = Array.isArray(cores) ? cores : []
   const hostStatus = useAggEntry<HostStatus>('normal.hostStatus')
   const netStatus  = useAggEntry<NetResp>('normal.netIo')
   const host = hostStatus.data
@@ -98,7 +97,7 @@ export default function NodeCard() {
       <div className="bg-surface border border-border rounded-xl p-4">
         <div className="flex items-center gap-2 mb-2">
           <Server size={16} className="ic-compute" />
-          <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
+          <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
         </div>
         <div className="text-xs text-text-muted py-4 text-center">
           {t('unavailable')}
@@ -108,20 +107,18 @@ export default function NodeCard() {
   }
 
   const [l1, l5, l15] = host.loadavg
-  const coreAvg = coresList.length ? coresList.reduce((a, c) => a + c.pct, 0) / coresList.length : 0
-  const coreTone = (p: number) => (p >= 85 ? 'bg-red-400' : p >= 60 ? 'bg-yellow-400' : 'bg-accent')
 
   return (
     <div className="bg-surface border border-border rounded-xl p-4">
       {/* header and node passport in one line */}
       <div className="flex items-center gap-2 mb-1.5">
         <Server size={16} className="ic-compute" />
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">
+        <span className="text-text-primary  text-sm font-medium">
           {t('title')} · {nodeName}
         </span>
         <InfoHint text={tu('hint.node')} />
         <span className="text-text-muted text-xs ml-auto flex items-center gap-1 whitespace-nowrap">
-          <Clock size={11} /> {t('up')} {formatUptime(host.uptime)}
+          <Clock size={12} /> {t('up')} {formatUptime(host.uptime)}
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-text-muted mb-3">
@@ -151,22 +148,7 @@ export default function NodeCard() {
         </div>
 
         {/* per-thread load — bars, like in btop */}
-        <div className="min-w-0">
-          <div className="flex items-center gap-2 mb-1.5">
-            <Cpu size={12} className="text-text-muted text-xs" />
-            <span className="text-text-muted text-xs">{t('cores')}</span>
-            {coresList.length > 0 && <span className="text-text-muted text-xs ml-auto font-mono">{t('coresAvg', { v: coreAvg.toFixed(0) })}</span>}
-          </div>
-          {coresList.length === 0 ? <div className="h-9 flex items-center text-xs text-text-muted">—</div> : (
-            <div className="flex items-end gap-[3px] h-9">
-              {coresList.map(c => (
-                <div key={c.cpu} title={t('coreTip', { n: c.cpu, v: c.pct.toFixed(0) })} className="flex-1 h-full bg-background rounded-sm flex items-end overflow-hidden">
-                  <div className={`w-full rounded-sm h-full origin-bottom transition-transform duration-300 ${coreTone(c.pct)}`} style={{ transform: `scaleY(${Math.min(1, (Math.max(4, c.pct)) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }} />
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+        <CoreBars className="min-w-0" />
 
         {/* network: receive and transmit on the main interface */}
         <div className="min-w-0">
@@ -177,12 +159,12 @@ export default function NodeCard() {
           </div>
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="text-accent flex items-center gap-1 text-body w-10 shrink-0"><ArrowDown size={11} /> RX</span>
+              <span className="text-accent flex items-center gap-1 text-body w-10 shrink-0"><ArrowDown size={12} /> RX</span>
               <span className="font-mono text-body w-20 shrink-0 text-text-primary">{formatBps(net?.rxNow ?? 0)}</span>
               <div className="flex-1 h-4 min-w-0"><Sparkline data={net?.rx ?? []} color="rgb(var(--accent))" /></div>
             </div>
             <div className="flex items-center gap-2">
-              <span className="text-secondary flex items-center gap-1 text-body w-10 shrink-0"><ArrowUp size={11} /> TX</span>
+              <span className="text-secondary flex items-center gap-1 text-body w-10 shrink-0"><ArrowUp size={12} /> TX</span>
               <span className="font-mono text-body w-20 shrink-0 text-text-primary">{formatBps(net?.txNow ?? 0)}</span>
               <div className="flex-1 h-4 min-w-0"><Sparkline data={net?.tx ?? []} color="rgb(var(--secondary))" /></div>
             </div>

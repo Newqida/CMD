@@ -51,7 +51,7 @@ export default function HostShutdownSection() {
 
   useEffect(() => {
     if (stage !== 'countdown') return
-    setCountdown(5)
+    queueMicrotask(() => setCountdown(5))
     let n = 5
     abortTimerRef.current = setInterval(() => {
       n -= 1
@@ -73,7 +73,7 @@ export default function HostShutdownSection() {
 
   // Streams SSE from POST /api/host/shutdown. EventSource does not fit (no headers),
   // so we read the fetch response body by hand → parse `event:` / `data:` frames.
-  const fire = async () => {
+  async function fire() {
     setStage('firing')
     setLogs([{ stream: 'sys', line: '→ POST /api/host/shutdown', ts: Date.now() }])
 
@@ -151,7 +151,7 @@ export default function HostShutdownSection() {
     setCountdown(5)
   }
 
-  const reset = () => {
+  function reset() {
     if (abortTimerRef.current) clearInterval(abortTimerRef.current)
     abortStreamRef.current?.abort()
     setStage('closed')
@@ -171,7 +171,7 @@ export default function HostShutdownSection() {
 
   return (
     <>
-      <div className="bg-surface border border-red-900/40 rounded divide-y divide-border">
+      <div className="bg-surface border border-red-900/40 rounded-sm divide-y divide-border">
         <div className="px-4 py-3 flex items-center justify-between">
           <span className="text-red-400 text-body inline-flex items-center gap-2">
             <ShieldAlert size={12} /> {tu('set.hsDanger')}
@@ -214,7 +214,7 @@ export default function HostShutdownSection() {
                 type="button"
                 onClick={ping}
                 disabled={pingState === 'checking'}
-                className="text-body px-3 py-1.5 rounded bg-background border border-border hover:bg-hover/5 inline-flex items-center gap-2"
+                className="text-body px-3 py-1.5 rounded-sm bg-background border border-border hover:bg-hover/5 inline-flex items-center gap-2"
               >
                 {pingState === 'checking' && <Loader2 size={12} className="animate-spin" />}
                 {pingState === 'ok'       && <Check size={12} className="text-accent" />}
@@ -243,13 +243,13 @@ export default function HostShutdownSection() {
                   onChange={(e) => setPhrase(e.target.value)}
                   placeholder={PHRASE}
                   disabled={stage === 'countdown'}
-                  className="w-full px-2 py-1.5 text-body font-mono bg-background border border-border rounded focus:outline-none focus:border-red-500 text-text-primary disabled:opacity-50"
+                  className="w-full px-2 py-1.5 text-body font-mono bg-background border border-border rounded-sm focus:outline-hidden focus:border-red-500 text-text-primary disabled:opacity-50"
                 />
                 <button
                   type="button"
                   disabled={phrase !== PHRASE || stage === 'countdown'}
                   onClick={() => setStage('countdown')}
-                  className="mt-2 text-body px-3 py-1.5 rounded bg-red-500/10 border border-red-500/40 text-red-400 hover:bg-red-500/20 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-2"
+                  className="mt-2 text-body px-3 py-1.5 rounded-sm bg-red-500/10 border border-red-500/40 text-red-400 hover:bg-red-500/20 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-2"
                 >
                   <Power size={12} /> {tu('set.hsArm')}
                 </button>

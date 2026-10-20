@@ -1,0 +1,39 @@
+{
+  "id": "tp-link-tl-sx3008f",
+  "kind": "switch",
+  "vendor": "TP-Link",
+  "model": "TL-SX3008F",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (TL-SX3008F.yaml)",
+  "match": "TL\\-SX3008F",
+  "ports": {
+    "count": 0,
+    "block": 1,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "label": "SFP+ 10G"
+  },
+  "sfp": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "console": "rj45"
+}

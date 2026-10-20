@@ -1,0 +1,27 @@
+{
+  "id": "netapp-ds4246",
+  "kind": "shelf",
+  "vendor": "NetApp",
+  "model": "DS4246",
+  "units": 4,
+  "source": "checked against NetBox devicetype-library (DS4246.yaml)",
+  "match": "DS4246",
+  "front": {
+    "bays": {
+      "count": 24,
+      "cols": 4,
+      "rows": 6,
+      "first": 0,
+      "orientation": "horizontal"
+    }
+  },
+  "back": {
+    "fans": 2,
+    "psus": 4,
+    "ioModules": [
+      "IOM6 A",
+      "IOM6 B"
+    ],
+    "portsPerModule": 2
+  }
+}

@@ -95,7 +95,7 @@ export default function AvailabilityCard() {
     <div className="bg-surface border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 mb-3">
         <Radar size={16} className="ic-network" />
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
+        <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
         <InfoHint text={tuH('hint.avail')} />
         <span className="ml-auto flex items-center gap-3">
           <DataStatus status={status} compact />
@@ -137,12 +137,12 @@ export default function AvailabilityCard() {
                     </td>
                     <td className="py-1.5 px-2 text-center font-mono text-text-muted text-xs">{ms(p.durationSec)}</td>
                     <td className={`py-1.5 px-2 text-center font-mono ${
-                      p.sslDaysLeft === null ? 'text-text-muted/50' : p.sslDaysLeft < 7 ? 'text-red-400' : p.sslDaysLeft < 21 ? 'text-yellow-400' : 'text-text-muted'
+                      p.sslDaysLeft === null ? 'text-text-muted' : p.sslDaysLeft < 7 ? 'text-red-400' : p.sslDaysLeft < 21 ? 'text-yellow-400' : 'text-text-muted'
                     }`}>
                       {p.sslDaysLeft === null ? '—' : t('sslDays', { d: p.sslDaysLeft })}
                     </td>
                     <td className={`py-1.5 px-2 text-center font-mono ${
-                      p.avail24h === null ? 'text-text-muted/50' : p.avail24h < 0.99 ? 'text-red-400' : p.avail24h < 0.999 ? 'text-yellow-400' : 'text-accent'
+                      p.avail24h === null ? 'text-text-muted' : p.avail24h < 0.99 ? 'text-red-400' : p.avail24h < 0.999 ? 'text-yellow-400' : 'text-accent'
                     }`}>
                       {p.avail24h === null ? '—' : `${(p.avail24h * 100).toFixed(p.avail24h === 1 ? 0 : 2)}%`}
                     </td>

@@ -1,0 +1,38 @@
+{
+  "id": "ubiquiti-unifi-usw-aggregation",
+  "kind": "switch",
+  "vendor": "Ubiquiti",
+  "model": "UniFi USW-Aggregation",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (USW-Aggregation.yaml)",
+  "match": "UniFi\\ USW\\-Aggregation",
+  "ports": {
+    "count": 0,
+    "block": 1,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "label": "SFP+ 10G"
+  },
+  "sfp": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ]
+}

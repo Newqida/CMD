@@ -4,14 +4,15 @@ import { useInventory, useModules } from '@/hooks/useInventory'
 import { useState, useCallback, type ComponentType } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Waypoints, Globe, Flame, Shield, type LucideProps } from 'lucide-react'
+import { Waypoints, Share2, Globe, Flame, Shield, type LucideProps } from 'lucide-react'
 import FlowsTab from './tabs/FlowsTab'
 import DomainTab from './tabs/DomainTab'
 import VpnTab from './tabs/VpnTab'
+import MapTab from './tabs/MapTab'
 import FirewallView from '../firewall/FirewallView'
 
 // /network: Flows (flows through the gateway + security) · Domain · Firewall · VPN.
-export type NetworkTab = 'flows' | 'domain' | 'firewall' | 'vpn'
+export type NetworkTab = 'map' | 'flows' | 'domain' | 'firewall' | 'vpn'
 
 interface Zerotier {
   network: string
@@ -21,6 +22,7 @@ interface Zerotier {
 }
 
 const TABS: { id: NetworkTab; icon: ComponentType<LucideProps> }[] = [
+  { id: 'map',      icon: Share2    },
   { id: 'flows',    icon: Waypoints },
   { id: 'domain',   icon: Globe     },
   { id: 'firewall', icon: Flame     },
@@ -33,7 +35,8 @@ export default function NetworkTabs({ initialTab, zerotier }: { initialTab: Netw
   const inv = useInventory()
   // a tab is shown only if the site has its data source (site.json → modules)
   const visible = TABS.filter(x =>
-    x.id === 'flows' ? mod('flows') || mod('gateway') || mod('security')
+    x.id === 'map' ? true
+      : x.id === 'flows' ? mod('flows') || mod('gateway') || mod('security')
       : x.id === 'domain' ? mod('cloudflare')
         : x.id === 'vpn' ? mod('zerotier')
           : !inv || !!inv.gateway.sshHost)
@@ -52,7 +55,7 @@ export default function NetworkTabs({ initialTab, zerotier }: { initialTab: Netw
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-1 border-b border-hover/10">
+      <div className="flex gap-1 border-b border-hover/10 overflow-x-auto [scrollbar-width:none]">
         {visible.map(x => {
           const Icon = x.icon
           const active = tab === x.id
@@ -60,7 +63,7 @@ export default function NetworkTabs({ initialTab, zerotier }: { initialTab: Netw
             <button
               key={x.id}
               onClick={() => switchTo(x.id)}
-              className={`px-4 py-2 text-body flex items-center gap-2 border-b-2 -mb-px transition-colors ${
+              className={`px-4 py-2 text-body flex items-center gap-2 whitespace-nowrap shrink-0 border-b-2 -mb-px transition-colors ${
                 active
                   ? 'border-emerald-400 text-emerald-300'
                   : 'border-transparent text-text-muted hover:text-text-primary'
@@ -73,6 +76,7 @@ export default function NetworkTabs({ initialTab, zerotier }: { initialTab: Netw
         })}
       </div>
 
+      {tab === 'map'      && <MapTab />}
       {tab === 'flows'    && <FlowsTab />}
       {tab === 'domain'   && <DomainTab />}
       {tab === 'firewall' && <FirewallView />}

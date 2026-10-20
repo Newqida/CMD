@@ -1,0 +1,31 @@
+{
+  "id": "dell-poweredge-t620",
+  "kind": "tower",
+  "vendor": "Dell",
+  "model": "PowerEdge T620",
+  "units": 5,
+  "source": "checked on the web: Dell support page (up to 12 LFF / 32 SFF)",
+  "match": "PowerEdge\\ T620",
+  "front": {
+    "bays": {
+      "count": 12,
+      "cols": 3,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 2
+    },
+    "slots": 7,
+    "bmc": "iDRAC7"
+  }
+}

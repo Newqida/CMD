@@ -16,7 +16,7 @@ const KEY = 'dash.server'
 export function ServerProvider({ children }: { children: ReactNode }) {
   const servers = useAggEntry<ServerInfo[]>('normal.servers').data ?? []
   const [chosen, setChosen] = useState<string | null>(null)
-  useEffect(() => { try { setChosen(localStorage.getItem(KEY)) } catch { /* no storage — the first server */ } }, [])
+  useEffect(() => { queueMicrotask(() => { try { setChosen(localStorage.getItem(KEY)) } catch { /* no storage — the first server */ } }) }, [])
   const select = (device: string) => {
     setChosen(device)
     try { localStorage.setItem(KEY, device) } catch { /* ignore */ }

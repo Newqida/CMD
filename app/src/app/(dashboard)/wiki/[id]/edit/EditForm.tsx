@@ -92,7 +92,7 @@ export default function EditForm({ article }: { article: Article }) {
       </div>
 
       <form onSubmit={save} className="space-y-4">
-        <div className="bg-surface border border-border rounded p-6 space-y-4">
+        <div className="bg-surface border border-border rounded-sm p-6 space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div className="col-span-2">
               <label className="text-text-muted text-xs block mb-1">{tu('form.title')}</label>
@@ -100,7 +100,7 @@ export default function EditForm({ article }: { article: Article }) {
                 value={form.title}
                 onChange={e => setForm({ ...form, title: e.target.value })}
                 required
-                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded-sm px-3 py-2 text-body text-text-primary focus:outline-hidden focus:border-accent"
               />
             </div>
 
@@ -109,7 +109,7 @@ export default function EditForm({ article }: { article: Article }) {
               <select
                 value={form.category}
                 onChange={e => setForm({ ...form, category: e.target.value })}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded-sm px-3 py-2 text-body text-text-primary focus:outline-hidden focus:border-accent"
               >
                 {ARTICLE_CATEGORIES.map(c => <option key={c}>{c}</option>)}
               </select>
@@ -120,7 +120,7 @@ export default function EditForm({ article }: { article: Article }) {
               <input
                 value={form.tags}
                 onChange={e => setForm({ ...form, tags: e.target.value })}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded-sm px-3 py-2 text-body text-text-primary focus:outline-hidden focus:border-accent"
               />
             </div>
 
@@ -132,11 +132,11 @@ export default function EditForm({ article }: { article: Article }) {
                   onClick={() => setPreview(v => !v)}
                   className="text-xs text-text-muted hover:text-accent flex items-center gap-1"
                 >
-                  <Eye size={11} /> {preview ? tu('form.editor') : tu('form.preview')}
+                  <Eye size={12} /> {preview ? tu('form.editor') : tu('form.preview')}
                 </button>
               </div>
               {preview ? (
-                <div className="bg-background border border-border rounded px-4 py-3 min-h-[400px]">
+                <div className="bg-background border border-border rounded-sm px-4 py-3 min-h-[400px]">
                   <WikiContent content={form.content} />
                 </div>
               ) : (
@@ -145,7 +145,7 @@ export default function EditForm({ article }: { article: Article }) {
                   onChange={e => setForm({ ...form, content: e.target.value })}
                   rows={22}
                   required
-                  className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary font-mono focus:outline-none focus:border-accent resize-none"
+                  className="w-full bg-background border border-border rounded-sm px-3 py-2 text-body text-text-primary font-mono focus:outline-hidden focus:border-accent resize-none"
                 />
               )}
             </div>
@@ -153,7 +153,7 @@ export default function EditForm({ article }: { article: Article }) {
         </div>
 
         {error && (
-          <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-body rounded px-4 py-2">
+          <div className="bg-red-500/10 border border-red-500/30 text-red-400 text-body rounded-sm px-4 py-2">
             {error}
           </div>
         )}
@@ -162,14 +162,14 @@ export default function EditForm({ article }: { article: Article }) {
           <button
             type="submit"
             disabled={saving || !dirty}
-            className="px-4 py-2 bg-accent/10 border border-accent/30 text-accent text-body rounded hover:bg-accent/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
+            className="px-4 py-2 bg-accent/10 border border-accent/30 text-accent text-body rounded-sm hover:bg-accent/20 transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-2"
           >
-            <Save size={13} /> {saving ? tu('saving') : tu('save')}
+            <Save size={14} /> {saving ? tu('saving') : tu('save')}
           </button>
           <button
             type="button"
             onClick={() => router.back()}
-            className="px-4 py-2 border border-border text-text-muted text-xs rounded hover:text-text-primary transition-colors"
+            className="px-4 py-2 border border-border text-text-muted text-xs rounded-sm hover:text-text-primary transition-colors"
           >
             {tu('cancel')}
           </button>
@@ -178,9 +178,9 @@ export default function EditForm({ article }: { article: Article }) {
             type="button"
             onClick={del}
             disabled={deleting}
-            className="px-4 py-2 border border-red-500/30 text-red-400 text-body rounded hover:bg-red-500/10 transition-colors disabled:opacity-40 flex items-center gap-2"
+            className="px-4 py-2 border border-red-500/30 text-red-400 text-body rounded-sm hover:bg-red-500/10 transition-colors disabled:opacity-40 flex items-center gap-2"
           >
-            <Trash2 size={13} /> {deleting ? tu('deleting') : tu('delete')}
+            <Trash2 size={14} /> {deleting ? tu('deleting') : tu('delete')}
           </button>
         </div>
       </form>

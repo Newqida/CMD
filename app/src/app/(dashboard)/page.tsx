@@ -2,12 +2,14 @@ import { get } from '@/lib/collect/store'
 import type { ProxmoxGuest } from '@/lib/proxmox'
 import DashSection from '@/components/dashboard/DashSection'
 import CustomTiles from '@/components/dashboard/CustomTiles'
+import ModuleTiles from '@/components/dashboard/ModuleTiles'
 import DiskTempChart from '@/components/dashboard/DiskTempChart'
 import { DashRangeProvider, RangePicker } from '@/components/dashboard/RangeContext'
 import { loadInventory, moduleOn, gatewayInstance, type ModuleName } from '@/lib/inventory'
 import GuestsTable from '@/components/dashboard/GuestsTable'
 import KpiCards from '@/components/dashboard/KpiCards'
 import NodeCard from '@/components/dashboard/NodeCard'
+import DashGreeting from '@/components/dashboard/DashGreeting'
 import OverviewStatus from '@/components/dashboard/OverviewStatus'
 import { ServerProvider, ServerPicker } from '@/components/dashboard/ServerContext'
 import TemperatureCard from '@/components/dashboard/TemperatureCard'
@@ -39,8 +41,11 @@ export default async function Dashboard() {
   return (
     <DashRangeProvider>
     <div className="space-y-4">
-      {/* shared chart range */}
-      <div className="flex justify-end"><RangePicker label={tUi('dash.range')} /></div>
+      {/* greeting (Graphite only) and the shared chart range */}
+      <div className="flex items-end justify-between gap-3 flex-wrap">
+        <DashGreeting />
+        <span className="ml-auto"><RangePicker label={tUi('dash.range')} /></span>
+      </div>
 
       <DashSection id="overview" title={tUi('dash.secOverview')}>
         {/* the node on the left; on the right — metric collection and alerts (links to Events) */}
@@ -81,6 +86,7 @@ export default async function Dashboard() {
       )}
 
       <CustomTiles />
+      <ModuleTiles />
 
       {/* the gateway: the basics from any Linux gateway with node_exporter; nginx with its logs — only with the gateway module */}
       {(gatewayInstance(site) || on('gateway')) && (

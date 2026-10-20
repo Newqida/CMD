@@ -8,8 +8,8 @@ import { Upload } from 'lucide-react'
 import Modal from '@/components/Modal'
 import { call } from '@/components/registry/api'
 
-const BTN = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-border text-xs text-text-muted hover:text-text-primary hover:border-accent/40 transition-colors'
-const INPUT = 'w-full bg-background border border-border rounded px-2.5 py-1.5 text-body text-text-primary mt-1'
+const BTN = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border text-xs text-text-muted hover:text-text-primary hover:border-accent/40 transition-colors'
+const INPUT = 'w-full bg-background border border-border rounded-sm px-2.5 py-1.5 text-body text-text-primary mt-1'
 
 interface Result { created: number; updated: number; errors?: string[]; skipped?: string[] }
 
@@ -48,12 +48,12 @@ export default function RegistryImport({ isAdmin, onDone, onMessage }: { isAdmin
   return (
     <>
       <input ref={file} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void csv(f) }} />
-      <button disabled={busy} onClick={() => file.current?.click()} className={BTN}><Upload size={13} /> {busy ? t('importing') : t('importCsv')}</button>
+      <button disabled={busy} onClick={() => file.current?.click()} className={BTN}><Upload size={14} /> {busy ? t('importing') : t('importCsv')}</button>
       {isAdmin && <button disabled={busy} onClick={() => setNb({ url: '', token: '' })} className={BTN}>{t('importNetbox')}</button>}
       {nb && (
-        <Modal onClose={busy ? undefined : () => setNb(null)} label={t('importNetbox')} className="w-full max-w-md bg-surface border border-border rounded-lg p-5">
+        <Modal onClose={busy ? undefined : () => setNb(null)} label={t('importNetbox')} className="w-full max-w-md bg-surface border border-border rounded-lg p-4 sm:p-5">
           <form onSubmit={netbox} className="space-y-3">
-            <h2 className="text-text-primary text-base">{t('importNetbox')}</h2>
+            <h2 className="text-text-primary text-base font-medium">{t('importNetbox')}</h2>
             <label className="block text-xs text-text-muted">{t('netboxUrl')}
               <input value={nb.url} onChange={(e) => setNb({ ...nb, url: e.target.value })} placeholder="https://netbox.example.com" className={INPUT} required />
             </label>
@@ -61,8 +61,8 @@ export default function RegistryImport({ isAdmin, onDone, onMessage }: { isAdmin
               <input type="password" value={nb.token} onChange={(e) => setNb({ ...nb, token: e.target.value })} autoComplete="off" className={`${INPUT} font-mono`} required />
             </label>
             <div className="flex gap-2 justify-end">
-              <button type="button" disabled={busy} onClick={() => setNb(null)} className="px-3 py-1.5 border border-border text-text-muted text-xs rounded hover:text-text-primary">{t('cancel')}</button>
-              <button type="submit" disabled={busy} className="px-3 py-1.5 bg-accent/10 border border-accent/30 text-accent text-body rounded hover:bg-accent/20 disabled:opacity-50">{busy ? t('importing') : t('importNetbox')}</button>
+              <button type="button" disabled={busy} onClick={() => setNb(null)} className="px-3 py-1.5 border border-border text-text-muted text-xs rounded-sm hover:text-text-primary">{t('cancel')}</button>
+              <button type="submit" disabled={busy} className="px-3 py-1.5 bg-accent/10 border border-accent/30 text-accent text-body rounded-sm hover:bg-accent/20 disabled:opacity-50">{busy ? t('importing') : t('importNetbox')}</button>
             </div>
           </form>
         </Modal>

@@ -1,0 +1,31 @@
+{
+  "id": "juniper-ex2300-24t",
+  "kind": "switch",
+  "vendor": "Juniper",
+  "model": "EX2300-24T",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (EX2300-24T.yaml)",
+  "match": "EX2300\\-24T",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26,
+      27,
+      28
+    ],
+    "label": "SFP+ 10G"
+  },
+  "sfp": [
+    25,
+    26,
+    27,
+    28
+  ],
+  "console": "rj45"
+}

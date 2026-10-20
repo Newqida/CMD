@@ -1,0 +1,188 @@
+{
+  "id": "dell-poweredge-r410",
+  "kind": "server",
+  "vendor": "Dell",
+  "model": "PowerEdge R410",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (PowerEdge-R410.yml)",
+  "match": "PowerEdge\\ R410",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 4,
+      "cols": 4,
+      "rows": 1,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1
+    ],
+    "bmc": {
+      "label": "iDRAC",
+      "name": "iDRAC6"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "button",
+        "x": 3.5,
+        "y": 8,
+        "w": 3,
+        "h": 24,
+        "label": "power"
+      },
+      {
+        "type": "vga",
+        "x": 9,
+        "y": 8,
+        "w": 8,
+        "h": 24
+      },
+      {
+        "type": "panel",
+        "x": 20.5,
+        "y": 4,
+        "w": 16.5,
+        "h": 34
+      },
+      {
+        "type": "usb",
+        "x": 39.5,
+        "y": 8,
+        "w": 8,
+        "h": 20,
+        "count": 2
+      },
+      {
+        "type": "vent",
+        "x": 48.5,
+        "y": 6,
+        "w": 14.5,
+        "h": 30
+      },
+      {
+        "type": "optical",
+        "x": 65,
+        "y": 4,
+        "w": 30.5,
+        "h": 34,
+        "label": "DVD"
+      },
+      {
+        "type": "bays",
+        "x": 0.5,
+        "y": 40,
+        "w": 96,
+        "h": 52,
+        "count": 4,
+        "cols": 4,
+        "rows": 1,
+        "first": 0,
+        "orientation": "horizontal"
+      }
+    ],
+    "rear": [
+      {
+        "type": "serial",
+        "x": 0.5,
+        "y": 50,
+        "w": 8,
+        "h": 44
+      },
+      {
+        "type": "vga",
+        "x": 8.5,
+        "y": 50,
+        "w": 8.5,
+        "h": 44
+      },
+      {
+        "type": "bmc",
+        "x": 17.5,
+        "y": 46,
+        "w": 7.5,
+        "h": 48,
+        "label": "iDRAC"
+      },
+      {
+        "type": "usb",
+        "x": 30,
+        "y": 44,
+        "w": 4,
+        "h": 42,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "nic",
+        "x": 35,
+        "y": 12,
+        "w": 6,
+        "h": 80,
+        "count": 2,
+        "rows": 2,
+        "label": "Gb",
+        "first": 1
+      },
+      {
+        "type": "slot",
+        "x": 45,
+        "y": 6,
+        "w": 23,
+        "h": 26,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "vent",
+        "x": 45,
+        "y": 36,
+        "w": 23,
+        "h": 40
+      },
+      {
+        "type": "button",
+        "x": 63,
+        "y": 84,
+        "w": 2,
+        "h": 12,
+        "label": "ID"
+      },
+      {
+        "type": "psu",
+        "x": 73,
+        "y": 4,
+        "w": 12.5,
+        "h": 92,
+        "label": "PSU 1"
+      },
+      {
+        "type": "psu",
+        "x": 86,
+        "y": 4,
+        "w": 13,
+        "h": 92,
+        "label": "PSU 2"
+      }
+    ]
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "id": "lenovo-system-x3650-m5",
+  "kind": "server",
+  "vendor": "Lenovo",
+  "model": "System x3650 M5",
+  "units": 2,
+  "source": "checked against NetBox devicetype-library (system-x3650-M5.yaml)",
+  "match": "System\\ x3650\\ M5",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 8,
+      "cols": 4,
+      "rows": 2,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6
+    ],
+    "bmc": {
+      "label": "IMM",
+      "name": "IMM2"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 4,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  }
+}

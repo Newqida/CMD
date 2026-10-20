@@ -1,0 +1,40 @@
+{
+  "id": "mikrotik-crs309-1g-8s-in",
+  "kind": "switch",
+  "vendor": "MikroTik",
+  "model": "CRS309-1G-8S+IN",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (CRS309-1G-8S-Plus-IN.yaml); fixed: console",
+  "match": "CRS309\\-1G\\-8S\\+IN",
+  "ports": {
+    "count": 1,
+    "block": 1,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9
+    ],
+    "label": "SFP+ 10G"
+  },
+  "sfp": [
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "desktop": true,
+  "console": "serial"
+}

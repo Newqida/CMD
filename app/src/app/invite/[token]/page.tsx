@@ -30,7 +30,7 @@ export default function InviteAcceptPage() {
       }
       setInfo(await r.json())
     })()
-  }, [token])
+  }, [token, t])
 
   async function submit(e: React.FormEvent) {
     e.preventDefault()
@@ -65,7 +65,7 @@ export default function InviteAcceptPage() {
   if (loadError) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background p-6">
-        <div className="bg-surface border border-border rounded p-6 max-w-md w-full">
+        <div className="bg-surface border border-border rounded-sm p-6 max-w-md w-full">
           <h1 className="text-lg text-text-primary mb-2">{t('invalid')}</h1>
           <p className="text-text-muted text-xs">{loadError}</p>
           <p className="text-text-muted text-xs mt-4">{t('expired')}</p>
@@ -86,7 +86,7 @@ export default function InviteAcceptPage() {
     <div className="min-h-screen flex items-center justify-center bg-background p-6">
       <form
         onSubmit={submit}
-        className="bg-surface border border-border rounded p-6 max-w-md w-full space-y-4"
+        className="bg-surface border border-border rounded-sm p-6 max-w-md w-full space-y-4"
       >
         <div>
           <h1 className="text-lg text-text-primary">{t('title')}</h1>
@@ -101,7 +101,7 @@ export default function InviteAcceptPage() {
             pattern="^[a-z][a-z0-9_-]{2,31}$"
             value={username}
             onChange={(e) => setUsername(e.target.value.toLowerCase())}
-            className="w-full bg-background border border-border rounded px-3 py-2 text-body mt-1"
+            className="w-full bg-background border border-border rounded-sm px-3 py-2 text-body mt-1"
             placeholder={t('usernamePh')}
           />
           <p className="text-text-muted text-xs mt-1">{t('usernameHint')}</p>
@@ -113,7 +113,7 @@ export default function InviteAcceptPage() {
             type="text"
             value={name}
             onChange={(e) => setName(e.target.value)}
-            className="w-full bg-background border border-border rounded px-3 py-2 text-body mt-1"
+            className="w-full bg-background border border-border rounded-sm px-3 py-2 text-body mt-1"
             placeholder={t('optional')}
           />
         </div>
@@ -126,7 +126,7 @@ export default function InviteAcceptPage() {
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full bg-background border border-border rounded px-3 py-2 text-body mt-1"
+            className="w-full bg-background border border-border rounded-sm px-3 py-2 text-body mt-1"
           />
         </div>
 
@@ -138,7 +138,7 @@ export default function InviteAcceptPage() {
             minLength={8}
             value={password2}
             onChange={(e) => setPassword2(e.target.value)}
-            className="w-full bg-background border border-border rounded px-3 py-2 text-body mt-1"
+            className="w-full bg-background border border-border rounded-sm px-3 py-2 text-body mt-1"
           />
         </div>
 
@@ -147,7 +147,7 @@ export default function InviteAcceptPage() {
         <button
           type="submit"
           disabled={submitting}
-          className="w-full bg-accent text-background py-2 rounded text-body hover:opacity-90 disabled:opacity-50"
+          className="w-full bg-accent text-background py-2 rounded-sm text-body hover:opacity-90 disabled:opacity-50"
         >
           {submitting ? t('creating') : t('create')}
         </button>

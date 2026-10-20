@@ -1,0 +1,27 @@
+{
+  "id": "netapp-ds2246",
+  "kind": "shelf",
+  "vendor": "NetApp",
+  "model": "DS2246",
+  "units": 2,
+  "source": "checked on the web: NetApp docs (24 SFF, 2U, 2 × IOM6, 2 PSU)",
+  "match": "DS2246",
+  "front": {
+    "bays": {
+      "count": 24,
+      "cols": 24,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    }
+  },
+  "back": {
+    "fans": 2,
+    "psus": 2,
+    "ioModules": [
+      "IOM6 A",
+      "IOM6 B"
+    ],
+    "portsPerModule": 2
+  }
+}

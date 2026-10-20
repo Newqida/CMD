@@ -1,0 +1,30 @@
+{
+  "id": "ubiquiti-unifi-usw-48",
+  "kind": "switch",
+  "vendor": "Ubiquiti",
+  "model": "UniFi USW-48",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (USW-48.yaml)",
+  "match": "UniFi\\ USW\\-48",
+  "ports": {
+    "count": 48,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      49,
+      50,
+      51,
+      52
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    49,
+    50,
+    51,
+    52
+  ]
+}

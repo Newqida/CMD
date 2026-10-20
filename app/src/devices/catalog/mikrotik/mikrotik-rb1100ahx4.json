@@ -1,0 +1,25 @@
+{
+  "id": "mikrotik-rb1100ahx4",
+  "kind": "router",
+  "vendor": "MikroTik",
+  "model": "RB1100AHx4",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (RB1100AHx4.yaml); fixed: console",
+  "match": "RB1100AHx4",
+  "ports": {
+    "count": 13,
+    "block": 5,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [],
+    "label": "SFP"
+  },
+  "sfp": [],
+  "wan": [
+    1
+  ],
+  "wanLabel": "WAN",
+  "console": "serial"
+}

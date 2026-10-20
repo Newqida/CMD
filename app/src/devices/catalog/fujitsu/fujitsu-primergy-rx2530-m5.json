@@ -1,0 +1,46 @@
+{
+  "id": "fujitsu-primergy-rx2530-m5",
+  "kind": "server",
+  "vendor": "Fujitsu",
+  "model": "PRIMERGY RX2530 M5",
+  "units": 1,
+  "source": "checked on the web: Fujitsu datasheet (10 SFF / 4 LFF, 2 × GbE)",
+  "match": "PRIMERGY\\ RX2530\\ M5",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 10,
+      "cols": 10,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3
+    ],
+    "bmc": {
+      "label": "iRMC",
+      "name": "iRMC S5"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  }
+}

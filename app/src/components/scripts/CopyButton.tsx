@@ -19,7 +19,7 @@ export default function CopyButton({ content }: { content: string }) {
   return (
     <button
       onClick={handleCopy}
-      className="absolute top-2 right-2 p-1.5 rounded bg-surface border border-border text-text-muted hover:text-text-primary transition-colors text-xs"
+      className="absolute top-2 right-2 p-1.5 rounded-sm bg-surface border border-border text-text-muted hover:text-text-primary transition-colors text-xs"
       title={copied ? tu('copied') : tu('copy')}
     >
       {copied ? <Check size={12} className="text-accent" /> : <Copy size={12} />}

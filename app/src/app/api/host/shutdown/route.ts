@@ -4,7 +4,7 @@ import { authOptions, requireRole } from '@/lib/auth'
 import { loadInventory } from '@/lib/inventory'
 import { spawn } from 'child_process'
 import { logger } from '@/lib/logger'
-import { sshArgs, sshDestination, sshRun } from '@/lib/ssh'
+import { sshArgs, sshDestination, sshRun, hostShutdownEnabled } from '@/lib/ssh'
 
 // POST /api/host/shutdown — triggers /usr/local/bin/zfs-off on the Proxmox host
 // with the SSH key /host-shutdown-key/id_ed25519 (bind mount). The key is authorised
@@ -24,6 +24,7 @@ import { sshArgs, sshDestination, sshRun } from '@/lib/ssh'
 const phrase = () => `SHUTDOWN ${loadInventory().host.name}`
 
 async function requireSession() {
+  if (!hostShutdownEnabled()) return { error: NextResponse.json({ error: 'host shutdown is not enabled on this install' }, { status: 404 }) }
   // host shutdown — admin only
   const { session, error } = await requireRole('admin')
   if (error) return { error }

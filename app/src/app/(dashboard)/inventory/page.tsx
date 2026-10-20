@@ -12,7 +12,7 @@ export default async function InventoryPage() {
   const role = (await getServerSession(authOptions))?.user?.role ?? 'viewer'
   return (
     <>
-      <PageHeading english={t('inventory')} hint={t('hint.inventory')} kanji="設備" />
+      <PageHeading english={t('inventory')} hint={t('hint.inventory')} guide="inventory" kanji="設備" />
       <RegistryView role={role} />
     </>
   )

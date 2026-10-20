@@ -50,7 +50,7 @@ export default function SilenceModal({
   return (
     <Modal onClose={onClose} label={t('title')} className="bg-surface border border-border rounded-lg max-w-md w-full">
         <header className="px-4 py-3 border-b border-border flex items-center justify-between">
-          <h2 className="text-text-primary flex items-center gap-2 text-sm font-medium uppercase tracking-wide">
+          <h2 className="text-text-primary flex items-center gap-2 text-sm font-medium">
             <VolumeX size={14} className="text-amber-400" /> {t('title')}
           </h2>
           <button aria-label={tc('close')} onClick={onClose} className="text-text-muted hover:text-text-primary text-xs"><X size={16} /></button>
@@ -60,7 +60,7 @@ export default function SilenceModal({
             <div className="text-xs text-text-muted mb-1.5">{t('matchers')}</div>
             <div className="flex flex-wrap gap-1.5">
               {matchers.map((m, i) => (
-                <code key={i} className="text-body text-text-primary bg-background px-2 py-1 rounded border border-border">
+                <code key={i} className="text-body text-text-primary bg-background px-2 py-1 rounded-sm border border-border">
                   {`${m.name}="${m.value}"`}
                 </code>
               ))}
@@ -92,7 +92,7 @@ export default function SilenceModal({
               value={comment}
               onChange={e => setComment(e.target.value)}
               placeholder={t('commentPlaceholder')}
-              className="w-full bg-background border border-border rounded px-2 py-1.5 text-body text-text-primary"
+              className="w-full bg-background border border-border rounded-sm px-2 py-1.5 text-body text-text-primary"
             />
           </div>
 
@@ -103,13 +103,13 @@ export default function SilenceModal({
             type="button"
             onClick={onClose}
             disabled={busy}
-            className="px-3 py-1.5 text-xs rounded border border-border text-text-muted hover:text-text-primary transition-colors disabled:opacity-50"
+            className="px-3 py-1.5 text-xs rounded-sm border border-border text-text-muted hover:text-text-primary transition-colors disabled:opacity-50"
           >{t('cancel')}</button>
           <button
             type="button"
             onClick={submit}
             disabled={busy}
-            className="px-3 py-1.5 text-body rounded border border-accent/40 bg-accent/20 text-accent hover:bg-accent/30 transition-colors disabled:opacity-70 flex items-center gap-1.5"
+            className="px-3 py-1.5 text-body rounded-sm border border-accent/40 bg-accent/20 text-accent hover:bg-accent/30 transition-colors disabled:opacity-70 flex items-center gap-1.5"
           >
             {busy ? t('submitting') : t('submit')}
           </button>

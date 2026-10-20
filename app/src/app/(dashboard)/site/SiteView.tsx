@@ -19,7 +19,7 @@ function Card({ icon, title, right, children }: { icon: ReactNode; title: string
     <div className="bg-surface border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 mb-3">
         <span className="text-text-muted text-xs">{icon}</span>
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{title}</span>
+        <span className="text-text-primary  text-sm font-medium">{title}</span>
         {right && <span className="ml-auto">{right}</span>}
       </div>
       {children}
@@ -41,7 +41,7 @@ export default function SiteView() {
       setD(await r.json()); setErr(null)
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(false) }
   }
-  useEffect(() => { void load() }, [])
+  useEffect(() => { queueMicrotask(() => { void load() }) }, [])
 
   if (!d) return <div className="text-xs text-text-muted py-16 text-center">{err ? `${t('error')}: ${err}` : t('loading')}</div>
 
@@ -55,7 +55,7 @@ export default function SiteView() {
       <div className="bg-surface border border-border rounded-xl p-4 flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-2">
           {[0, 1, 2].map(n => (
-            <span key={n} className={`h-8 w-8 rounded-full border flex items-center justify-center font-mono text-body ${d.level >= n ? 'border-accent/60 bg-accent/10 text-accent' : 'border-border text-text-muted/50'}`}>{n}</span>
+            <span key={n} className={`h-8 w-8 rounded-full border flex items-center justify-center font-mono text-body ${d.level >= n ? 'border-accent/60 bg-accent/10 text-accent' : 'border-border text-text-muted'}`}>{n}</span>
           ))}
         </div>
         <div className="min-w-0">
@@ -90,7 +90,7 @@ export default function SiteView() {
                   <span className="mt-0.5">{x.done ? <CheckCircle2 size={14} className="text-accent" /> : <CircleDashed size={14} className="text-yellow-400" />}</span>
                   <div>
                     <div className={x.done ? 'text-text-muted' : 'text-text-primary'}>{t(`todo.${x.id}.title`)}</div>
-                    {!x.done && <div className="text-text-muted/80 text-xs">{t(`todo.${x.id}.hint`)}</div>}
+                    {!x.done && <div className="text-text-muted text-xs">{t(`todo.${x.id}.hint`)}</div>}
                   </div>
                 </div>
               ))}
@@ -104,7 +104,7 @@ export default function SiteView() {
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
-              <tr className="text-left text-text-muted/70 text-xs">
+              <tr className="text-left text-text-muted text-xs">
                 <th className="font-normal pb-2 pr-3">{t('mod.col.module')}</th>
                 <th className="font-normal pb-2 pr-3">{t('mod.col.gives')}</th>
                 <th className="font-normal pb-2 pr-3">{t('mod.col.state')}</th>

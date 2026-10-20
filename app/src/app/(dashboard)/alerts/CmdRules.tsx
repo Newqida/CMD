@@ -6,10 +6,12 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import FieldLabel from '@/components/FieldLabel'
 import { Plus, Pencil, Trash2, Play, X, Loader2, CircleDot, Sparkles } from 'lucide-react'
 import InfoHint from '@/components/InfoHint'
 import { useAggEntry } from '@/lib/useAggEntry'
 import type { AlertRule, CmdAlertsSnapshot, Op, RuleStatus, Severity } from '@/lib/alertRules'
+import { TOPICS, topicOf, type Topic } from '@/lib/alertTopics'
 import Modal from '@/components/Modal'
 
 const OPS: Op[] = ['>', '>=', '<', '<=', '==', '!=']
@@ -27,7 +29,7 @@ const TEMPLATES: (Omit<AlertRule, 'id' | 'enabled' | 'name'> & { key: string })[
 const EMPTY: AlertRule = { id: '', name: '', query: '', op: '>', threshold: 0, forSec: 300, severity: 'warning', enabled: true }
 
 const STATE_COLOR: Record<RuleStatus['state'], string> = {
-  firing: 'text-red-400', pending: 'text-amber-400', inactive: 'text-emerald-400', error: 'text-red-400', disabled: 'text-text-muted/50',
+  firing: 'text-red-400', pending: 'text-amber-400', inactive: 'text-emerald-400', error: 'text-red-400', disabled: 'text-text-muted',
 }
 
 function formatFor(sec: number): string {
@@ -65,26 +67,36 @@ export default function CmdRules({ canEdit }: { canEdit: boolean }) {
   return (
     <section className="bg-surface rounded-lg border border-border">
       <header className="px-4 py-2 border-b border-border flex items-center gap-2">
-        <h2 className="text-text-primary text-sm font-medium uppercase tracking-wide">{t('title')}</h2>
+        <h2 className="text-text-primary text-sm font-medium">{t('title')}</h2>
         <InfoHint text={t('hint')} />
         <span className="text-xs text-text-muted ml-auto">{rules ? t('count', { n: rules.length }) : ''}</span>
         {canEdit && (
           <button type="button" onClick={() => setEdit({ index: -1, rule: { ...EMPTY } })}
-            className="px-2 py-1 text-body rounded border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 flex items-center gap-1">
+            className="px-2 py-1 text-body rounded-sm border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 flex items-center gap-1">
             <Plus size={12} /> {t('add')}
           </button>
         )}
       </header>
       {err && <div className="px-4 py-3 text-body text-red-400">{err}</div>}
       {rules?.length === 0 && <div className="px-4 py-5 text-center text-xs text-text-muted">{t(canEdit ? 'emptyEdit' : 'empty')}</div>}
+      {rules && TOPICS.map((topic) => {
+        const group = rules.map((r, i) => ({ r, i })).filter(({ r }) => topicOf(r) === topic)
+        if (!group.length) return null
+        const firing = group.filter(({ r }) => status(r.id)?.state === 'firing').length
+        return (
+          <div key={topic}>
+            <h3 className="px-4 pt-3 pb-1 text-xs uppercase tracking-wide text-text-muted flex items-center gap-2">
+              {t(`topic.${topic}`)} <span className="normal-case tracking-normal">· {group.length}</span>
+              {firing > 0 && <span className="normal-case tracking-normal text-red-400">· {t('firingN', { n: firing })}</span>}
+            </h3>
       <ul className="divide-y divide-border">
-        {rules?.map((r, i) => {
+        {group.map(({ r, i }) => {
           const s = status(r.id)
           const state = r.enabled ? s?.state ?? 'inactive' : 'disabled'
           return (
             <li key={r.id} className="px-4 py-2.5 group">
               <div className="flex items-center gap-2 text-body">
-                <CircleDot size={11} className={`${STATE_COLOR[state]} shrink-0 ${state === 'firing' ? 'motion-safe:animate-pulse' : ''}`} />
+                <CircleDot size={12} className={`${STATE_COLOR[state]} shrink-0 ${state === 'firing' ? 'motion-safe:animate-pulse' : ''}`} />
                 <span className={`text-body ${r.enabled ? 'text-text-primary' : 'text-text-muted line-through'}`}>{r.name}</span>
                 <span className={r.severity === 'critical' ? 'text-red-400' : 'text-amber-400'}>{r.severity}</span>
                 <span className="text-text-muted text-xs">· {t(`state.${state}`)}</span>
@@ -113,6 +125,9 @@ export default function CmdRules({ canEdit }: { canEdit: boolean }) {
           )
         })}
       </ul>
+          </div>
+        )
+      })}
       {edit && rules && (
         <RuleModal
           initial={edit.rule}
@@ -154,42 +169,49 @@ function RuleModal({ initial, onClose, onSave }: { initial: AlertRule; onClose: 
     const e = await onSave(r)
     if (e) { setErr(e); setBusy(false) }
   }
-  const input = 'w-full bg-background border border-border rounded px-2 py-1.5 text-body text-text-primary'
+  const input = 'w-full bg-background border border-border rounded-sm px-2 py-1.5 text-body text-text-primary placeholder:text-text-muted placeholder:opacity-60'
 
   return (
     <Modal onClose={onClose} label={isNew ? t('newTitle') : t('editTitle')} className="bg-surface border border-border rounded-lg max-w-xl w-full max-h-[90vh] overflow-y-auto">
         <header className="px-4 py-3 border-b border-border flex items-center justify-between">
-          <h2 className="text-text-primary text-sm font-medium uppercase tracking-wide">{isNew ? t('newTitle') : t('editTitle')}</h2>
+          <h2 className="text-text-primary text-sm font-medium">{isNew ? t('newTitle') : t('editTitle')}</h2>
           <button aria-label={tc('close')} type="button" onClick={onClose} className="text-text-muted hover:text-text-primary"><X size={16} /></button>
         </header>
         <div className="p-4 space-y-3">
           {isNew && (
             <div className="flex flex-wrap items-center gap-1.5 text-body">
-              <span className="text-text-muted flex items-center gap-1 text-xs"><Sparkles size={11} />{t('templates')}</span>
+              <span className="text-text-muted flex items-center gap-1 text-xs"><Sparkles size={12} />{t('templates')}</span>
               {TEMPLATES.map(({ key, ...tp }) => (
                 <button key={key} type="button" onClick={() => { setR({ ...EMPTY, ...tp, name: t(`tpl.${key}`) }); setTest(null) }}
-                  className="px-2 py-0.5 rounded border border-border text-text-muted hover:text-text-primary text-xs">{t(`tpl.${key}`)}</button>
+                  className="px-2 py-0.5 rounded-sm border border-border text-text-muted hover:text-text-primary text-xs">{t(`tpl.${key}`)}</button>
               ))}
             </div>
           )}
           <label className="block">
-            <span className="text-xs text-text-muted mb-1 block">{t('name')}</span>
-            <input className={input} value={r.name} maxLength={80} onChange={e => set('name', e.target.value)} />
+            <FieldLabel label={t('name')} hint={t('h.name')} required />
+            <input className={input} value={r.name} maxLength={80} placeholder={t('ph.name')} onChange={e => set('name', e.target.value)} />
           </label>
           <label className="block">
-            <span className="text-xs text-text-muted mb-1 flex items-center gap-1">{t('query')} <InfoHint text={t('queryHint')} /></span>
-            <textarea className={`${input} font-mono text-body h-20`} value={r.query} maxLength={500} onChange={e => { set('query', e.target.value); setTest(null) }} />
+            <FieldLabel label={t('topicLabel')} />
+            <select className={input} value={r.topic ?? ''} onChange={e => set('topic', (e.target.value || undefined) as Topic | undefined)}>
+              <option value="">{t('topicAuto', { topic: t(`topic.${topicOf({ query: r.query })}`) })}</option>
+              {TOPICS.map(tp => <option key={tp} value={tp}>{t(`topic.${tp}`)}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="flex items-center gap-1"><FieldLabel label={t('query')} hint={t('h.query')} required /><InfoHint text={t('queryHint')} /></span>
+            <textarea className={`${input} font-mono text-body h-20`} placeholder={t('ph.query')} value={r.query} maxLength={500} onChange={e => { set('query', e.target.value); setTest(null) }} />
           </label>
           <div className="flex items-center gap-2">
             <button type="button" onClick={runTest} disabled={!r.query.trim() || testing}
-              className="px-2 py-1 text-xs rounded border border-border text-text-muted hover:text-text-primary disabled:opacity-50 flex items-center gap-1">
-              {testing ? <Loader2 size={11} className="animate-spin" /> : <Play size={11} />} {t('check')}
+              className="px-2 py-1 text-xs rounded-sm border border-border text-text-muted hover:text-text-primary disabled:opacity-50 flex items-center gap-1">
+              {testing ? <Loader2 size={12} className="animate-spin" /> : <Play size={12} />} {t('check')}
             </button>
             {test?.error && <span className="text-body text-red-400 font-mono truncate" title={test.error}>{test.error}</span>}
             {test && !test.error && <span className="text-xs text-text-muted">{t('series', { n: test.count ?? 0 })}</span>}
           </div>
           {test?.series && test.series.length > 0 && (
-            <ul className="bg-background/50 rounded border border-border p-2 space-y-0.5 max-h-32 overflow-y-auto">
+            <ul className="bg-background/50 rounded-sm border border-border p-2 space-y-0.5 max-h-32 overflow-y-auto">
               {test.series.map((s, i) => (
                 <li key={i} className="text-body font-mono flex gap-2">
                   <span className="text-text-muted truncate flex-1 text-xs">{labelText(s.labels) || '—'}</span>
@@ -200,23 +222,23 @@ function RuleModal({ initial, onClose, onSave }: { initial: AlertRule; onClose: 
           )}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <label className="block">
-              <span className="text-xs text-text-muted mb-1 block">{t('condition')}</span>
+              <FieldLabel label={t('condition')} hint={t('h.condition')} />
               <select className={input} value={r.op} onChange={e => set('op', e.target.value as Op)}>
                 {OPS.map(o => <option key={o} value={o}>{o}</option>)}
               </select>
             </label>
             <label className="block">
-              <span className="text-xs text-text-muted mb-1 block">{t('threshold')}</span>
+              <FieldLabel label={t('threshold')} hint={t('h.threshold')} />
               <input className={input} type="number" step="any" value={r.threshold} onChange={e => set('threshold', Number(e.target.value))} />
             </label>
             <label className="block">
-              <span className="text-xs text-text-muted mb-1 flex items-center gap-1">{t('for')} <InfoHint text={t('forHint')} /></span>
+              <span className="flex items-center gap-1"><FieldLabel label={t('for')} hint={t('h.for')} /><InfoHint text={t('forHint')} /></span>
               <select className={input} value={r.forSec} onChange={e => set('forSec', Number(e.target.value))}>
                 {Array.from(new Set([...FOR_PRESETS, r.forSec])).sort((a, b) => a - b).map(s => <option key={s} value={s}>{s === 0 ? t('immediately') : formatFor(s)}</option>)}
               </select>
             </label>
             <label className="block">
-              <span className="text-xs text-text-muted mb-1 block">{t('severity')}</span>
+              <FieldLabel label={t('severity')} hint={t('h.severity')} />
               <select className={input} value={r.severity} onChange={e => set('severity', e.target.value as Severity)}>
                 <option value="warning">warning</option>
                 <option value="critical">critical</option>
@@ -224,9 +246,19 @@ function RuleModal({ initial, onClose, onSave }: { initial: AlertRule; onClose: 
             </label>
           </div>
           <label className="block">
-            <span className="text-xs text-text-muted mb-1 block">{t('summary')}</span>
-            <input className={input} value={r.summary ?? ''} maxLength={200} onChange={e => set('summary', e.target.value)} />
+            <FieldLabel label={t('summary')} hint={t('h.summary')} />
+            <input className={input} value={r.summary ?? ''} maxLength={200} placeholder={t('ph.summary')} onChange={e => set('summary', e.target.value)} />
           </label>
+          <fieldset className="flex flex-wrap items-center gap-4">
+            <legend className="mb-1"><FieldLabel label={t('notifyTo')} hint={t('h.notify')} /></legend>
+            {(['telegram', 'discord'] as const).map(c => (
+              <label key={c} className="flex items-center gap-2 text-body text-text-primary">
+                <input type="checkbox" checked={(r.notify ?? []).includes(c)}
+                  onChange={e => set('notify', e.target.checked ? [...(r.notify ?? []), c] : (r.notify ?? []).filter(x => x !== c))} />
+                {c === 'telegram' ? 'Telegram' : 'Discord'}
+              </label>
+            ))}
+          </fieldset>
           <label className="flex items-center gap-2 text-body text-text-primary">
             <input type="checkbox" checked={r.enabled} onChange={e => set('enabled', e.target.checked)} />
             {t('enabled')}
@@ -234,9 +266,9 @@ function RuleModal({ initial, onClose, onSave }: { initial: AlertRule; onClose: 
           {err && <div className="text-body text-red-400">{err}</div>}
         </div>
         <footer className="px-4 py-3 border-t border-border flex justify-end gap-2">
-          <button type="button" onClick={onClose} disabled={busy} className="px-3 py-1.5 text-body rounded border border-border text-text-muted hover:text-text-primary disabled:opacity-50">{t('cancel')}</button>
+          <button type="button" onClick={onClose} disabled={busy} className="px-3 py-1.5 text-body rounded-sm border border-border text-text-muted hover:text-text-primary disabled:opacity-50">{t('cancel')}</button>
           <button type="button" onClick={submit} disabled={busy || !r.name.trim() || !r.query.trim()}
-            className="px-3 py-1.5 text-body rounded border border-accent/40 bg-accent/20 text-accent hover:bg-accent/30 disabled:opacity-50">{busy ? t('saving') : t('save')}</button>
+            className="px-3 py-1.5 text-body rounded-sm border border-accent/40 bg-accent/20 text-accent hover:bg-accent/30 disabled:opacity-50">{busy ? t('saving') : t('save')}</button>
         </footer>
       </Modal>
   )

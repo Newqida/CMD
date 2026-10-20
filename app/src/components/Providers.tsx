@@ -6,7 +6,7 @@ import PaletteProvider from './PaletteProvider'
 import PresetProvider from './PresetProvider'
 import PageAccentSync from './PageAccentSync'
 
-export default function Providers({ children }: { children: React.ReactNode }) {
+export default function Providers({ children, nonce }: { children: React.ReactNode; nonce?: string }) {
   return (
     <SessionProvider>
       <ThemeProvider
@@ -15,6 +15,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
         enableSystem
         themes={['dark', 'light']}
         disableTransitionOnChange
+        nonce={nonce}
       >
         <PaletteProvider>
           <PresetProvider>

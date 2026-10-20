@@ -1,0 +1,30 @@
+{
+  "id": "qnap-ts-464",
+  "kind": "tower",
+  "vendor": "QNAP",
+  "model": "TS-464",
+  "units": 0,
+  "source": "checked against NetBox devicetype-library (TS-464.yaml)",
+  "match": "TS\\-464",
+  "front": {
+    "bays": {
+      "count": 4,
+      "cols": 4,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    "optical": false,
+    "usb": 1
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 1
+    },
+    "slots": 1
+  }
+}

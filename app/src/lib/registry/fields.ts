@@ -5,7 +5,7 @@ export const ENTITIES = ['location', 'rack', 'device', 'interface', 'component',
 export type Entity = (typeof ENTITIES)[number]
 
 const LOCATION_KINDS = ['company', 'city', 'building', 'room', 'other'] as const
-export const DEVICE_ROLES = ['server', 'storage', 'switch', 'router', 'ap', 'ups', 'pdu', 'pc', 'other'] as const
+export const DEVICE_ROLES = ['server', 'storage', 'switch', 'router', 'ap', 'ups', 'pdu', 'kvm', 'patch', 'pc', 'other'] as const
 export const DEVICE_STATUSES = ['planned', 'active', 'offline', 'decommissioned'] as const
 const FACES = ['front', 'rear'] as const
 const IFACE_KINDS = ['ethernet', 'bmc', 'sfp', 'wifi', 'usb', 'sas', 'power', 'virtual'] as const
@@ -41,7 +41,7 @@ export const FIELDS: Record<Entity, Field[]> = {
   rack: [
     { name: 'name', type: 'text', max: 120, required: true },
     { name: 'locationId', type: 'ref', entity: 'location', required: true },
-    { name: 'heightU', type: 'int', min: 1, max: 60 },
+    { name: 'heightU', type: 'int', min: 1, max: 48 },
     NOTES,
   ],
   device: [
@@ -56,7 +56,7 @@ export const FIELDS: Record<Entity, Field[]> = {
     { name: 'assetTag', type: 'text', max: 80 },
     { name: 'locationId', type: 'ref', entity: 'location' },
     { name: 'rackId', type: 'ref', entity: 'rack' },
-    { name: 'positionU', type: 'int', min: 1, max: 60 },
+    { name: 'positionU', type: 'int', min: 1, max: 48 },
     { name: 'face', type: 'enum', values: ['', ...FACES], default: '' },
     { name: 'monitored', type: 'bool', default: false },
     { name: 'metrics', type: 'json' },

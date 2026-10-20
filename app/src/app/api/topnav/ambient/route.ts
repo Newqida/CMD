@@ -5,6 +5,7 @@ import { join } from 'path'
 import { unstable_cache } from 'next/cache'
 import { get } from '@/lib/collect/store'
 import { withMetrics } from '@/lib/metrics'
+import { requireReader } from '@/lib/auth'
 
 // Ambient pills for the TopNav in the Japan preset. One endpoint → one poll on the client,
 // instead of three separate requests.
@@ -71,9 +72,11 @@ const getCached = unstable_cache(
 )
 
 async function handleGet() {
+  const denied = await requireReader()
+  if (denied) return denied
   const data = await getCached()
   return NextResponse.json(data, {
-    headers: { 'Cache-Control': 'public, max-age=10, s-maxage=15, stale-while-revalidate=30' },
+    headers: { 'Cache-Control': 'private, max-age=10' },
   })
 }
 

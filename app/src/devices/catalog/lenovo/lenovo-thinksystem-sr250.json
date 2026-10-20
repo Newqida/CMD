@@ -1,0 +1,45 @@
+{
+  "id": "lenovo-thinksystem-sr250",
+  "kind": "server",
+  "vendor": "Lenovo",
+  "model": "ThinkSystem SR250",
+  "units": 1,
+  "source": "checked on the web: Lenovo pages (4 LFF / 10 SFF, 2 × GbE)",
+  "match": "ThinkSystem\\ SR250",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 4,
+      "cols": 4,
+      "rows": 1,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2
+    ],
+    "bmc": {
+      "label": "XCC",
+      "name": "XClarity Controller"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  }
+}

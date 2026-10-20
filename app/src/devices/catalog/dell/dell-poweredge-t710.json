@@ -1,0 +1,31 @@
+{
+  "id": "dell-poweredge-t710",
+  "kind": "tower",
+  "vendor": "Dell",
+  "model": "PowerEdge T710",
+  "units": 5,
+  "source": "checked on the web: reseller (up to 16 bays)",
+  "match": "PowerEdge\\ T710",
+  "front": {
+    "bays": {
+      "count": 8,
+      "cols": 2,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 4,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 2
+    },
+    "slots": 6,
+    "bmc": "iDRAC6"
+  }
+}

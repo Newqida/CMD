@@ -1,0 +1,31 @@
+{
+  "id": "dell-poweredge-t350",
+  "kind": "tower",
+  "vendor": "Dell",
+  "model": "PowerEdge T350",
+  "units": 0,
+  "source": "checked against NetBox devicetype-library (PowerEdge-T350.yaml)",
+  "match": "PowerEdge\\ T350",
+  "front": {
+    "bays": {
+      "count": 8,
+      "cols": 2,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 2
+    },
+    "slots": 4,
+    "bmc": "iDRAC9"
+  }
+}

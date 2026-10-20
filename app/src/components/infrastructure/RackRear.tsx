@@ -43,12 +43,12 @@ export function ShelfIoModules({ shelf, sas, server, shelfEntry, hover }: {
                       {/* USB-B service port */}
                       <span className="flex flex-col items-center gap-[2px]">
                         <span className={`${sq} ${usb ? 'border-amber-400/70 bg-amber-400/10' : 'border-hw-edge bg-black/50'}`}>{usb && <Usb size={15} className="text-amber-300" />}</span>
-                        <span className={`text-xs font-mono leading-none ${usb ? 'text-text-primary' : 'text-text-muted/50'}`}>USB-B</span>
+                        <span className={`text-xs font-mono leading-none ${usb ? 'text-text-primary' : 'text-text-muted'}`}>USB-B</span>
                       </span>
                       {/* SAS ports — square, in a row at the right edge */}
                       <span className="ml-auto flex gap-[6px]">
-                        <span className={`${sq} ${linked ? 'border-amber-400/50 text-amber-200/80' : p1Lost ? 'border-red-400/80 text-red-300 hw-led-fault' : 'border-hw-edge text-text-muted/50'} bg-black/50`}>P1</span>
-                        <span className={`${sq} border-hw-edge text-text-muted/50 bg-black/50 text-xs`}>P2</span>
+                        <span className={`${sq} ${linked ? 'border-amber-400/50 text-amber-200/80' : p1Lost ? 'border-red-400/80 text-red-300 hw-led-fault' : 'border-hw-edge text-text-muted'} bg-black/50`}>P1</span>
+                        <span className={`${sq} border-hw-edge text-text-muted bg-black/50 text-xs`}>P2</span>
                       </span>
                     </div>
                   )
@@ -72,23 +72,23 @@ export function ServerRear({ tpl, srv, hover, cards, sas, usbLink, nicTip, usbTa
               {/* column 1 */}
               <div className="flex flex-col gap-1.5">
                 <SlotBox n={tpl.back.slots[0]} cards={cards} sas={sas} hover={hover} />
-                <div className="flex-1 rounded-sm bg-hw-deep border border-hw-edge-dim px-3 py-2 flex items-end justify-around gap-3">
+                <div className="flex-1 rounded-xs bg-hw-deep border border-hw-edge-dim px-3 py-2 flex items-end justify-around gap-3">
                   <Jack big wide up={srv.bmc ? srv.bmc.reachable : null} activity={0} label={tpl.back.bmc.label} hover={hover} tone="bg-pink-400"
                     tip={<TipBody title={t('bmc', { name: tpl.back.bmc.name })} sub={srv.bmc ? `${srv.bmc.ip} · ${srv.bmc.nicMode}` : undefined}
                       health={srv.bmc?.reachable ? 'ok' : 'warn'} healthLabel={t(srv.bmc?.reachable ? 'online' : 'offline')}>
-                      <div className="text-xs text-text-muted/80">{t(srv.bmc?.reachable ? 'bmcUp' : 'bmcDown')}</div>
+                      <div className="text-xs text-text-muted">{t(srv.bmc?.reachable ? 'bmcUp' : 'bmcDown')}</div>
                     </TipBody>} />
                   {/* each connector has its own tip: what it is and that nothing is plugged in */}
                   <div className="flex items-end gap-3">
-                    <span {...hover(<TipBody title={t('portCom')} sub={t('notConnected')} health="empty" healthLabel={t('empty')} />)} className="flex flex-col items-center gap-[2px] cursor-default"><span className="w-[52px] h-[20px] rounded-[3px] border border-hw-edge bg-black/50" /><span className="text-xs font-mono leading-none text-text-muted/40">COM</span></span>
-                    <span {...hover(<TipBody title={t('portVga')} sub={t('notConnected')} health="empty" healthLabel={t('empty')} />)} className="flex flex-col items-center gap-[2px] cursor-default"><span className="w-[52px] h-[20px] rounded-[3px] border border-hw-edge bg-hw-lcd-bg" /><span className="text-xs font-mono leading-none text-text-muted/40">VGA</span></span>
+                    <span {...hover(<TipBody title={t('portCom')} sub={t('notConnected')} health="empty" healthLabel={t('empty')} />)} className="flex flex-col items-center gap-[2px] cursor-default"><span className="w-[52px] h-[20px] rounded-[3px] border border-hw-edge bg-black/50" /><span className="text-xs font-mono leading-none text-text-muted">COM</span></span>
+                    <span {...hover(<TipBody title={t('portVga')} sub={t('notConnected')} health="empty" healthLabel={t('empty')} />)} className="flex flex-col items-center gap-[2px] cursor-default"><span className="w-[52px] h-[20px] rounded-[3px] border border-hw-edge bg-hw-lcd-bg" /><span className="text-xs font-mono leading-none text-text-muted">VGA</span></span>
                   </div>
                 </div>
               </div>
               {/* column 2 */}
               <div className="flex flex-col gap-1.5">
                 <SlotBox n={tpl.back.slots[1]} cards={cards} sas={sas} hover={hover} />
-                <div className="flex-1 rounded-sm bg-hw-deep border border-hw-edge-dim px-3 py-2 flex items-end justify-around gap-3">
+                <div className="flex-1 rounded-xs bg-hw-deep border border-hw-edge-dim px-3 py-2 flex items-end justify-around gap-3">
                   <div className="flex flex-col items-center gap-[3px]">
                   <div className="flex gap-[6px]">
                     {Array.from({ length: tpl.back.usb }, (_, i) => i + 1).map(n => {
@@ -132,7 +132,7 @@ function SlotBox({ n, cards, sas, hover }: { n: number | undefined; cards: Serve
       if (!card || !(card.sasPorts ?? 0)) {
         return (
           <div {...hover(<TipBody title={card ? card.name : t('slotEmpty', { n })} health="empty" healthLabel={t('empty')} />)}
-            className="h-[40px] rounded-[2px] border border-hw-edge-dim bg-black/40 flex items-center px-2 text-xs font-mono text-text-muted/50 cursor-default"
+            className="h-[40px] rounded-[2px] border border-hw-edge-dim bg-black/40 flex items-center px-2 text-xs font-mono text-text-muted cursor-default"
             style={{ backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 7px, rgba(255,255,255,0.04) 7px 9px)' }}>
             PCIe {n}{card ? ` · ${card.name}` : ''}
           </div>
@@ -150,7 +150,7 @@ function SlotBox({ n, cards, sas, hover }: { n: number | undefined; cards: Serve
                   <Row k="" v={p.lanesUp ? t('sasLanes', { up: p.lanesUp, total: p.lanes, gbit: p.gbit }) : p.lostSince ? t('linkLost', { v: sinceShort(p.lostSince) }) : t('sasDown')} />
                 </TipBody>)}
                 style={{ left: `calc(50% ${i === 0 ? '-' : '+'} ${SAS_DX}px)` }}
-                className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[46px] h-[20px] rounded-[2px] border text-xs font-mono flex items-center justify-center cursor-default ${h === 'ok' ? 'border-amber-400/30 text-amber-200/70 hover:border-amber-400/80 hover:text-amber-200' : h === 'warn' ? 'border-yellow-400/70 text-yellow-300' : h === 'bad' ? 'border-red-400 text-red-300 hw-led-fault' : 'border-hw-edge text-text-muted/60'} transition-colors`}>
+                className={`absolute top-1/2 -translate-x-1/2 -translate-y-1/2 w-[46px] h-[20px] rounded-[2px] border text-xs font-mono flex items-center justify-center cursor-default ${h === 'ok' ? 'border-amber-400/30 text-amber-200/70 hover:border-amber-400/80 hover:text-amber-200' : h === 'warn' ? 'border-yellow-400/70 text-yellow-300' : h === 'bad' ? 'border-red-400 text-red-300 hw-led-fault' : 'border-hw-edge text-text-muted'} transition-colors`}>
                 {p.port}
               </span>
             )

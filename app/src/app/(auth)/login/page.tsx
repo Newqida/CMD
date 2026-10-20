@@ -37,7 +37,7 @@ export default function LoginPage() {
   return (
     <div className="min-h-screen bg-background flex items-center justify-center">
       <div className="w-full max-w-sm">
-        <div className="bg-surface border border-border rounded p-8">
+        <div className="bg-surface border border-border rounded-sm p-8">
           <div className="mb-8 text-center">
             <h1 className="text-accent font-bold text-xl tracking-wider">{t('brand')}</h1>
             <p className="text-text-muted text-xs mt-1">{t('domain')}</p>
@@ -50,7 +50,7 @@ export default function LoginPage() {
                 type="text"
                 value={username}
                 onChange={e => setUsername(e.target.value)}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded-sm px-3 py-2 text-body text-text-primary focus:outline-hidden focus:border-accent"
                 autoFocus
               />
             </div>
@@ -61,7 +61,7 @@ export default function LoginPage() {
                 type="password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
-                className="w-full bg-background border border-border rounded px-3 py-2 text-body text-text-primary focus:outline-none focus:border-accent"
+                className="w-full bg-background border border-border rounded-sm px-3 py-2 text-body text-text-primary focus:outline-hidden focus:border-accent"
               />
             </div>
 
@@ -72,7 +72,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-accent/10 border border-accent/30 text-accent rounded px-4 py-2 text-body hover:bg-accent/20 transition-colors disabled:opacity-50"
+              className="w-full bg-accent/10 border border-accent/30 text-accent rounded-sm px-4 py-2 text-body hover:bg-accent/20 transition-colors disabled:opacity-50"
             >
               {loading ? t('submitting') : t('submit')}
             </button>

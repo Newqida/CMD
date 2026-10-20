@@ -1,0 +1,31 @@
+{
+  "id": "hpe-proliant-ml110-gen9",
+  "kind": "tower",
+  "vendor": "HPE",
+  "model": "ProLiant ML110 Gen9",
+  "units": 0,
+  "source": "checked against NetBox devicetype-library (ProLiant-ML110-Gen9.yaml)",
+  "match": "ProLiant\\ ML110\\ Gen9",
+  "front": {
+    "bays": {
+      "count": 4,
+      "cols": 1,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 1
+    },
+    "slots": 5,
+    "bmc": "iLO 4"
+  }
+}

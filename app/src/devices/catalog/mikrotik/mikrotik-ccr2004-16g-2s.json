@@ -1,0 +1,31 @@
+{
+  "id": "mikrotik-ccr2004-16g-2s",
+  "kind": "router",
+  "vendor": "MikroTik",
+  "model": "CCR2004-16G-2S+",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (CCR2004-16G-2S-Plus.yaml); fixed: console; maker datasheet; 16 GbE + 2 SFP+, 1U",
+  "match": "CCR2004\\-16G\\-2S\\+",
+  "ports": {
+    "count": 16,
+    "block": 8,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      17,
+      18
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    17,
+    18
+  ],
+  "wan": [
+    1
+  ],
+  "wanLabel": "WAN",
+  "console": "serial"
+}

@@ -7,7 +7,7 @@
 // with real traffic/IOPS, fans spin by RPM. Hovering an element → tooltip. Labels come from the dictionary.
 
 import { Segmented } from '@/components/dashboard/RangeContext'
-import { useCallback, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { useCallback, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Globe, Router, Wifi, Fan, Thermometer, Disc3, Usb, MonitorSmartphone, Power } from 'lucide-react'
 import { useAggEntry } from '@/lib/useAggEntry'
@@ -31,18 +31,17 @@ export default function HardwareRack() {
 
   // The tooltip position lives in its own small store, read only by <RackTooltip>: a mouse move re-renders
   // the tooltip, not the whole rack.
-  const tips = useRef<TipStore>(null as unknown as TipStore)
-  if (!tips.current) tips.current = createTipStore()
+  const [tips] = useState<TipStore>(createTipStore)
   const hover: Hover = useCallback((node: ReactNode) => {
-    const place = (e: MouseEvent) => tips.current.set({ x: e.clientX, y: e.clientY, node })
-    return { onMouseEnter: place, onMouseMove: place, onMouseLeave: () => tips.current.set(null) }
-  }, [])
+    const place = (e: MouseEvent) => tips.set({ x: e.clientX, y: e.clientY, node })
+    return { onMouseEnter: place, onMouseMove: place, onMouseLeave: () => tips.set(null) }
+  }, [tips])
 
   if (!hw || !inv) {
     return (
       <div className="bg-surface border border-border rounded-xl p-4">
         <div className="flex items-center gap-2 mb-2">
-          <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
+          <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
           <span className="ml-auto"><DataStatus status={status} compact /></span>
         </div>
         <div className="text-xs text-text-muted py-10 text-center">{t('loading')}</div>
@@ -104,7 +103,7 @@ export default function HardwareRack() {
         {n.up && n.speedMbps !== null && <Row k={t('speed')} v={t('mbit', { v: n.speedMbps })} />}
         {n.up && <Row k={t('traffic')} v={`↓ ${fmtRate(n.rxBps)} · ↑ ${fmtRate(n.txBps)}`} tone="text-accent" />}
         {n.up && uplink && <Row k={t('connected')} v={`${sw.name} · ${t('swPort', { n: uplink.port })}`} />}
-        {n.mac && <div className="text-xs text-text-muted/60 pt-1 font-mono">{n.mac}</div>}
+        {n.mac && <div className="text-xs text-text-muted pt-1 font-mono">{n.mac}</div>}
       </TipBody>
     )
 
@@ -175,11 +174,11 @@ export default function HardwareRack() {
               <span className="h-1.5 w-1.5 rounded-full bg-black/60" />
             </div>
             <div className="shrink-0 w-[250px] flex flex-col gap-[4px]">
-              <div className="flex-1 rounded-sm bg-hw-deep border border-hw-edge-dim px-1.5 flex items-center gap-2">
-                <span className="flex gap-1 text-text-muted/70 text-xs">
+              <div className="flex-1 rounded-xs bg-hw-deep border border-hw-edge-dim px-1.5 flex items-center gap-2">
+                <span className="flex gap-1 text-text-muted text-xs">
                   {Array.from({ length: srvT.front.usb }, (_, i) => i + 1).map(n => <span key={n} {...hover(<TipBody title={t('usbN', { n, total: srvT.front.usb })} health="empty" healthLabel={t('empty')} />)} className="cursor-default rounded-[2px] border border-hw-edge bg-black/50 p-[2px]"><Usb size={10} /></span>)}
                 </span>
-                <span {...hover(<TipBody title="VGA" health="empty" healthLabel={t('empty')} />)} className="cursor-default text-text-muted/70 text-xs"><MonitorSmartphone size={10} /></span>
+                <span {...hover(<TipBody title="VGA" health="empty" healthLabel={t('empty')} />)} className="cursor-default text-text-muted text-xs"><MonitorSmartphone size={10} /></span>
                 {/* LCD — like on a real server: power draw and inlet temperature */}
                 <div
                   {...hover(<TipBody title={t('lcd')} sub={t('lcdSub')} health={ambientH} healthLabel={t(ambientH)}>
@@ -197,7 +196,7 @@ export default function HardwareRack() {
               </div>
               {srvT.front.optical && <div {...hover(<TipBody title={t('dvd')} sub={srvT.front.optical} health="ok" healthLabel={t('ok')} />)}
                 className="h-[12px] rounded-[2px] border border-hw-edge bg-hw-deep flex items-center px-1.5 gap-1 cursor-default">
-                <Disc3 size={8} className="text-text-muted/60 text-xs" /><span className="h-[2px] flex-1 bg-black/60 rounded" />
+                <Disc3 size={8} className="text-text-muted text-xs" /><span className="h-[2px] flex-1 bg-black/60 rounded-sm" />
               </div>}
             </div>
             {/* bays from the template, numbered by column (0/1, 2/3, 4/5) */}
@@ -208,11 +207,11 @@ export default function HardwareRack() {
           </div>
 
           {/* inside: the fan modules (each with 2 rotors A/B) stand in a row behind the drive cage */}
-          {srvT.front.fanModules > 0 && <div className="mx-7 mt-1.5 rounded border border-dashed border-border/60 bg-black/20 px-2 py-1.5 flex items-center gap-3">
+          {srvT.front.fanModules > 0 && <div className="mx-7 mt-1.5 rounded-sm border border-dashed border-border/60 bg-black/20 px-2 py-1.5 flex items-center gap-3">
             <PanelLabel>{t('inside')}</PanelLabel>
             <div className="flex-1 grid gap-2" style={{ gridTemplateColumns: `repeat(${srvT.front.fanModules}, minmax(0, 1fr))` }}>
               {Array.from({ length: srvT.front.fanModules }, (_, m) => m).map(m => (
-                <div key={m} className="flex items-center justify-center gap-1 rounded bg-hw-panel border border-hw-edge-dim py-1">
+                <div key={m} className="flex items-center justify-center gap-1 rounded-sm bg-hw-panel border border-hw-edge-dim py-1">
                   {srvD.fans.filter(f => f.name.startsWith(String(m + 1))).map(f => (
                     <span key={f.name}
                       {...hover(<TipBody title={t('fan', { n: f.name })} health={f.ok ? 'ok' : 'bad'} healthLabel={t(f.ok ? 'ok' : 'bad')}>
@@ -241,13 +240,13 @@ export default function HardwareRack() {
               <span className="h-2 w-2 rounded-full bg-sky-500/30" />
             </div>
             {shT.front.bays.orientation === 'vertical' ? (
-              <div className="flex-1 min-w-0 flex gap-[3px] rounded-sm border border-hw-edge-dim bg-black/40 p-1.5 overflow-x-auto">
+              <div className="flex-1 min-w-0 flex gap-[3px] rounded-xs border border-hw-edge-dim bg-black/40 p-1.5 overflow-x-auto">
                 {shelfBays.map(b => <Bay key={b.bay} b={b} t={t} hover={hover} vertical />)}
               </div>
             ) : (
               <div className="flex-1 min-w-0 grid gap-2" style={{ gridTemplateColumns: `repeat(${shT.front.bays.cols}, minmax(0, 1fr))` }}>
                 {Array.from({ length: shT.front.bays.cols }, (_, col) => (
-                  <div key={col} className="flex flex-col gap-[3px] rounded-sm border border-hw-edge-dim bg-black/40 p-1">
+                  <div key={col} className="flex flex-col gap-[3px] rounded-xs border border-hw-edge-dim bg-black/40 p-1">
                     {shelfBays.slice(col * shT.front.bays.rows, (col + 1) * shT.front.bays.rows).map(b => <Bay key={b.bay} b={b} t={t} hover={hover} vertical={false} />)}
                   </div>
                 ))}
@@ -257,7 +256,7 @@ export default function HardwareRack() {
           </div>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-7 pt-1.5">
             {(['raidz', 'special', 'l2arc', 'system'] as const).map(k => (
-              <span key={k} className="flex items-center gap-1.5 text-[0.625rem] text-text-muted"><span className="h-[5px] w-3 rounded-sm" style={{ background: ROLE_COLOR[k] }} />{t(`role.${k}`)}</span>
+              <span key={k} className="flex items-center gap-1.5 text-[0.625rem] text-text-muted"><span className="h-[5px] w-3 rounded-xs" style={{ background: ROLE_COLOR[k] }} />{t(`role.${k}`)}</span>
             ))}
           </div>
           </>)}
@@ -290,7 +289,7 @@ export default function HardwareRack() {
                     <path d={d} fill="none" stroke="transparent" strokeWidth="14" vectorEffect="non-scaling-stroke" style={{ pointerEvents: 'stroke', cursor: 'default' }}
                       {...hover(<TipBody title={`SAS ${p.port} · ${p.lanesUp ? `${p.lanesUp}×${p.gbit}G` : '—'}`} sub={`${srvR?.title ?? ''} · ${hbaCard?.name ?? sas.hba} · ${p.port}  →  ${shR?.title ?? ''} · ${t('ioModule', { m: mod })} · P1`} health={h} healthLabel={t(h)}>
                         <Row k="" v={p.lanesUp ? t('sasLanes', { up: p.lanesUp, total: p.lanes, gbit: p.gbit }) : p.lostSince ? t('linkLost', { v: sinceShort(p.lostSince) }) : t('sasDown')} />
-                        <div className="text-xs text-text-muted/80 pt-1">{t('sasNote')}</div>
+                        <div className="text-xs text-text-muted pt-1">{t('sasNote')}</div>
                       </TipBody>)} />
                   </g>
                 )
@@ -324,7 +323,7 @@ export default function HardwareRack() {
   return (
     <div className="bg-surface border border-border rounded-xl p-4 relative">
       <div className="flex flex-wrap items-center gap-2 mb-4">
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{t('title')}</span>
+        <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
           <Segmented options={[{ value: 'front', label: t('front') }, { value: 'back', label: t('back') }]} value={view} onChange={(v: 'front' | 'back') => setView(v)} />
           <DataStatus status={status} compact />
@@ -371,7 +370,7 @@ export default function HardwareRack() {
       {units.map(renderUnit)}
       </ScaleToFit>
 
-      <RackTooltip store={tips.current} />
+      <RackTooltip store={tips} />
     </div>
   )
 }

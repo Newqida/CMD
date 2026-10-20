@@ -1,0 +1,31 @@
+{
+  "id": "hpe-proliant-microserver-gen10-plus",
+  "kind": "tower",
+  "vendor": "HPE",
+  "model": "ProLiant MicroServer Gen10 Plus",
+  "units": 0,
+  "source": "checked against NetBox devicetype-library (ProLiant-Microserver-Gen10-Plus.yaml); maker datasheet; 4 non-hot-plug LFF bays behind the door",
+  "match": "ProLiant\\ MicroServer\\ Gen10\\ Plus",
+  "front": {
+    "bays": {
+      "count": 4,
+      "cols": 4,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    "optical": false,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 4,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 1
+    },
+    "slots": 1,
+    "bmc": "iLO 5 (option)"
+  }
+}

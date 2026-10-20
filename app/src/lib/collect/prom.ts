@@ -26,11 +26,12 @@ function prom(): AxiosInstance {
   return promHttp.http
 }
 
-export async function query(promql: string): Promise<PromInstantResult[]> {
+/** timeoutSec — Prometheus stops evaluating after that (its own `timeout` parameter), for user-written queries */
+export async function query(promql: string, timeoutSec?: number): Promise<PromInstantResult[]> {
   const start = process.hrtime.bigint()
   let status = 0
   try {
-    const res = await prom().get('/api/v1/query', { params: { query: promql } })
+    const res = await prom().get('/api/v1/query', { params: { query: promql, ...(timeoutSec ? { timeout: `${timeoutSec}s` } : {}) } })
     status = res.status
     if (res.data?.status !== 'success') {
       throw new Error(`prometheus query failed: ${res.data?.error ?? 'unknown'}`)

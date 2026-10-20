@@ -1,0 +1,31 @@
+{
+  "id": "hp-procurve-2810-24g",
+  "kind": "switch",
+  "vendor": "HP",
+  "model": "ProCurve 2810-24G",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (ProCurve-2810-24G.yaml)",
+  "match": "ProCurve\\ 2810\\-24G",
+  "ports": {
+    "count": 20,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      21,
+      22,
+      23,
+      24
+    ],
+    "label": "dual-personality SFP"
+  },
+  "sfp": [
+    21,
+    22,
+    23,
+    24
+  ],
+  "console": "serial"
+}

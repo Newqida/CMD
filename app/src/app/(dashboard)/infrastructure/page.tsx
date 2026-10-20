@@ -32,7 +32,7 @@ export default async function InfrastructurePage() {
 
   return (
     <>
-      <PageHeading english={t('infrastructure')} hint={t('hint.infrastructure')} kanji="設備" />
+      <PageHeading english={t('infrastructure')} hint={t('hint.infrastructure')} guide="infrastructure" kanji="設備" />
       <div className="space-y-4">
         <HardwareRack />
         <GuestGrid rows={rows} />

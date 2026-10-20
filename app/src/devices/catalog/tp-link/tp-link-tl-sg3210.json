@@ -1,0 +1,27 @@
+{
+  "id": "tp-link-tl-sg3210",
+  "kind": "switch",
+  "vendor": "TP-Link",
+  "model": "TL-SG3210",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (TL-SG3210.yaml)",
+  "match": "TL\\-SG3210",
+  "ports": {
+    "count": 8,
+    "block": 8,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [
+      9,
+      10
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    9,
+    10
+  ],
+  "console": "rj45"
+}

@@ -1,0 +1,31 @@
+{
+  "id": "hpe-proliant-ml350-g6",
+  "kind": "tower",
+  "vendor": "HPE",
+  "model": "ProLiant ML350 G6",
+  "units": 5,
+  "source": "checked on the web: HP spec sheet (6 LFF or 8 SFF, 2 NIC)",
+  "match": "ProLiant\\ ML350\\ G6",
+  "front": {
+    "bays": {
+      "count": 6,
+      "cols": 2,
+      "rows": 3,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "optical": true,
+    "usb": 2
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 2
+    },
+    "slots": 9,
+    "bmc": "iLO 2"
+  }
+}

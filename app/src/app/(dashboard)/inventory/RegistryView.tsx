@@ -1,7 +1,7 @@
 'use client'
 
 // Inventory — the equipment registry (docs/INVENTORY-PLAN.md): locations with their racks on the left,
-// devices on the right with filters and search (name, serial, MAC, IP), the change journal and what discovery found.
+// devices on the right with filters and search (name, serial, MAC, IP), and what discovery found.
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
@@ -9,16 +9,15 @@ import { Plus, Download, Building2, Server, Search, Pencil, Trash2, LayoutPanelT
 import EntityForm, { type RefOptions } from '@/components/registry/EntityForm'
 import { call, listUrl, useJson, type DeviceRow, type InterfaceRow, type LocationRow, type RackRow } from '@/components/registry/api'
 import { DEVICE_ROLES, DEVICE_STATUSES, type Entity } from '@/lib/registry/fields'
-import RegistryJournal from './RegistryJournal'
 import RegistryDiscovery from './RegistryDiscovery'
 import RegistryImport from './RegistryImport'
 
 type Role = 'viewer' | 'editor' | 'admin'
 type Pick = { kind: 'all' } | { kind: 'none' } | { kind: 'location'; id: number } | { kind: 'rack'; id: number }
-type Tab = 'devices' | 'journal' | 'discovered'
+type Tab = 'devices' | 'discovered'
 
-const BTN = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-border text-xs text-text-muted hover:text-text-primary hover:border-accent/40 transition-colors'
-const SEL = 'bg-background border border-border rounded px-2 py-1.5 text-xs text-text-primary'
+const BTN = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border text-xs text-text-muted hover:text-text-primary hover:border-accent/40 transition-colors'
+const SEL = 'bg-background border border-border rounded-sm px-2 py-1.5 text-xs text-text-primary'
 
 export default function RegistryView({ role }: { role: Role }) {
   const t = useTranslations('registry')
@@ -28,6 +27,7 @@ export default function RegistryView({ role }: { role: Role }) {
   const devs = useJson<DeviceRow[]>(listUrl('device'))
   const ifaces = useJson<InterfaceRow[]>(listUrl('interface'))
   const [tab, setTab] = useState<Tab>('devices')
+  const tt = useTranslations('templates')
   const [pick, setPick] = useState<Pick>({ kind: 'all' })
   const [q, setQ] = useState('')
   const [roleF, setRoleF] = useState('')
@@ -102,14 +102,14 @@ export default function RegistryView({ role }: { role: Role }) {
     locations.filter((l) => l.parentId === parent).map((l) => (
       <li key={l.id}>
         <TreeRow depth={depth} active={pick.kind === 'location' && pick.id === l.id} onClick={() => setPick({ kind: 'location', id: l.id })}
-          icon={<Building2 size={13} />} label={l.name} sub={t(`v.${l.kind}` as 'v.room')}
+          icon={<Building2 size={14} />} label={l.name} sub={t(`v.${l.kind}` as 'v.room')}
           onEdit={canEdit ? () => setForm({ entity: 'location', record: l as unknown as Record<string, unknown> & { id: number } }) : undefined}
           onDelete={isAdmin ? () => remove('location', l.id, l.name) : undefined} />
         <ul>
           {rackList.filter((r) => r.locationId === l.id).map((r) => (
             <li key={`r${r.id}`}>
               <TreeRow depth={depth + 1} active={pick.kind === 'rack' && pick.id === r.id} onClick={() => setPick({ kind: 'rack', id: r.id })}
-                icon={<Server size={13} />} label={r.name} sub={`${r.heightU}U · ${r._count.devices}`}
+                icon={<Server size={14} />} label={r.name} sub={`${r.heightU}U · ${t('devicesN', { n: r._count.devices })}`}
                 href={`/inventory/rack/${r.id}`} hrefLabel={t('rackView')}
                 onEdit={canEdit ? () => setForm({ entity: 'rack', record: r as unknown as Record<string, unknown> & { id: number } }) : undefined}
                 onDelete={isAdmin ? () => remove('rack', r.id, r.name) : undefined} />
@@ -124,33 +124,33 @@ export default function RegistryView({ role }: { role: Role }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <div role="tablist" className="flex gap-1 mr-auto">
-          {(['devices', 'journal', 'discovered'] as Tab[]).map((x) => (
+          {(['devices', 'discovered'] as Tab[]).map((x) => (
             <button key={x} role="tab" aria-selected={tab === x} onClick={() => setTab(x)}
-              className={`px-3 py-1.5 rounded text-xs transition-colors ${tab === x ? 'bg-accent/10 text-accent border border-accent/30' : 'text-text-muted hover:text-text-primary border border-transparent'}`}>
+              className={`px-3 py-1.5 rounded-sm text-xs transition-colors ${tab === x ? 'bg-accent/10 text-accent border border-accent/30' : 'text-text-muted hover:text-text-primary border border-transparent'}`}>
               {t(x)}
             </button>
           ))}
         </div>
-        <a href="/api/registry/export" download className={BTN}><Download size={13} /> {t('exportCsv')}</a>
+        <Link href="/inventory/templates" className={BTN}><LayoutPanelTop size={14} /> {tt('open')}</Link>
+        <a href="/api/registry/export" download className={BTN}><Download size={14} /> {t('exportCsv')}</a>
         {canEdit && devices.length === 0 && !loading && <button onClick={importSite} className={BTN}>{t('importSite')}</button>}
         {canEdit && <RegistryImport isAdmin={isAdmin} onDone={reloadAll} onMessage={setMsg} />}
-        {canEdit && <button onClick={() => setForm({ entity: 'location' })} className={BTN}><Plus size={13} /> {t('addLocation')}</button>}
-        {canEdit && locations.length > 0 && <button onClick={() => setForm({ entity: 'rack' })} className={BTN}><Plus size={13} /> {t('addRack')}</button>}
-        {canEdit && <button onClick={() => setForm({ entity: 'device' })} className={`${BTN} text-accent border-accent/30`}><Plus size={13} /> {t('addDevice')}</button>}
+        {canEdit && <button onClick={() => setForm({ entity: 'location' })} className={BTN}><Plus size={14} /> {t('addLocation')}</button>}
+        {canEdit && locations.length > 0 && <button onClick={() => setForm({ entity: 'rack' })} className={BTN}><Plus size={14} /> {t('addRack')}</button>}
+        {canEdit && <button onClick={() => setForm({ entity: 'device' })} className={`${BTN} text-accent border-accent/30`}><Plus size={14} /> {t('addDevice')}</button>}
       </div>
-      {msg && <div role="status" className="text-body text-text-muted bg-surface border border-border rounded px-3 py-2">{msg}</div>}
+      {msg && <div role="status" className="text-body text-text-muted bg-surface border border-border rounded-sm px-3 py-2">{msg}</div>}
       {error && <div role="alert" className="text-body text-red-400">{t('failed', { e: error })}</div>}
 
-      {tab === 'journal' && <RegistryJournal isAdmin={isAdmin} />}
       {tab === 'discovered' && <RegistryDiscovery canEdit={canEdit} isAdmin={isAdmin} onChange={reloadAll} />}
 
       {tab === 'devices' && (
-        <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4">
+        <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4">
           <aside className="bg-surface border border-border rounded-lg p-3 space-y-4 self-start">
             <div>
-              <div className="text-xs text-text-muted uppercase tracking-wide mb-2">{t('locations')}</div>
+              <div className="text-sm font-medium text-text-primary mb-2">{t('locations')}</div>
               <ul className="space-y-0.5">
-                <li><TreeRow depth={0} active={pick.kind === 'all'} onClick={() => setPick({ kind: 'all' })} label={t('allLocations')} sub={String(devices.length)} /></li>
+                <li><TreeRow depth={0} active={pick.kind === 'all'} onClick={() => setPick({ kind: 'all' })} label={t('allLocations')} sub={t('devicesN', { n: devices.length })} /></li>
                 {tree(null, 0)}
                 {devices.some((d) => d.locationId === null && d.rackId === null) && (
                   <li><TreeRow depth={0} active={pick.kind === 'none'} onClick={() => setPick({ kind: 'none' })} label={t('noLocation')} /></li>
@@ -159,7 +159,7 @@ export default function RegistryView({ role }: { role: Role }) {
             </div>
             {tags.length > 0 && (
               <div>
-                <div className="text-xs text-text-muted uppercase tracking-wide mb-2">{t('tags')}</div>
+                <div className="text-sm font-medium text-text-primary mb-2">{t('tags')}</div>
                 <div className="flex flex-wrap gap-1">
                   {tags.map((x) => (
                     <button key={x} onClick={() => setTagF(tagF === x ? '' : x)} aria-pressed={tagF === x}
@@ -173,9 +173,9 @@ export default function RegistryView({ role }: { role: Role }) {
           <section className="bg-surface border border-border rounded-lg">
             <div className="flex flex-wrap items-center gap-2 p-3 border-b border-border">
               <label className="relative flex-1 min-w-[200px]">
-                <Search size={13} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden />
+                <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden />
                 <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('search')} aria-label={t('search')}
-                  className="w-full bg-background border border-border rounded pl-7 pr-2 py-1.5 text-xs text-text-primary" />
+                  className="w-full bg-background border border-border rounded-sm pl-7 pr-2 py-1.5 text-xs text-text-primary" />
               </label>
               <select value={roleF} onChange={(e) => setRoleF(e.target.value)} aria-label={t('role')} className={SEL}>
                 <option value="">{t('role')}: {t('any')}</option>
@@ -232,8 +232,8 @@ export default function RegistryView({ role }: { role: Role }) {
                         </td>
                         {canEdit && (
                           <td className="px-3 py-2 text-right whitespace-nowrap">
-                            <button onClick={() => setForm({ entity: 'device', record: d as unknown as Record<string, unknown> & { id: number } })} className="p-1.5 text-text-muted hover:text-text-primary" aria-label={t('edit')} title={t('edit')}><Pencil size={13} /></button>
-                            {isAdmin && <button onClick={() => remove('device', d.id, d.name)} className="p-1.5 text-text-muted hover:text-red-400" aria-label={t('delete')} title={t('delete')}><Trash2 size={13} /></button>}
+                            <button onClick={() => setForm({ entity: 'device', record: d as unknown as Record<string, unknown> & { id: number } })} className="p-1.5 text-text-muted hover:text-text-primary" aria-label={t('edit')} title={t('edit')}><Pencil size={14} /></button>
+                            {isAdmin && <button onClick={() => remove('device', d.id, d.name)} className="p-1.5 text-text-muted hover:text-red-400" aria-label={t('delete')} title={t('delete')}><Trash2 size={14} /></button>}
                           </td>
                         )}
                       </tr>
@@ -260,15 +260,17 @@ function TreeRow({ depth, active, onClick, icon, label, sub, href, hrefLabel, on
 }) {
   const t = useTranslations('registry')
   return (
-    <div className={`group flex items-center gap-1 rounded ${active ? 'bg-accent/10' : 'hover:bg-hover/5'}`} style={{ paddingLeft: depth * 12 }}>
+    <div className={`group flex items-center gap-1 rounded-sm ${active ? 'bg-accent/10' : 'hover:bg-hover/5'}`} style={{ paddingLeft: depth * 12 }}>
       <button onClick={onClick} aria-pressed={active} className={`flex-1 min-w-0 flex items-center gap-1.5 px-2 py-1 text-left text-xs ${active ? 'text-accent' : 'text-text-primary'}`}>
         {icon && <span className="text-text-muted shrink-0">{icon}</span>}
-        <span className="truncate">{label}</span>
-        {sub && <span className="ml-auto text-text-muted shrink-0">{sub}</span>}
+        <span className="min-w-0 flex-1">
+          <span className="block truncate">{label}</span>
+          {sub && <span className="block truncate text-[11px] text-text-muted">{sub}</span>}
+        </span>
       </button>
       {href && <Link href={href} className="p-1 text-text-muted hover:text-text-primary opacity-60 group-hover:opacity-100" aria-label={hrefLabel} title={hrefLabel}><LayoutPanelTop size={12} /></Link>}
-      {onEdit && <button onClick={onEdit} className="p-1 text-text-muted hover:text-text-primary opacity-60 group-hover:opacity-100" aria-label={t('edit')} title={t('edit')}><Pencil size={11} /></button>}
-      {onDelete && <button onClick={onDelete} className="p-1 text-text-muted hover:text-red-400 opacity-60 group-hover:opacity-100" aria-label={t('delete')} title={t('delete')}><Trash2 size={11} /></button>}
+      {onEdit && <button onClick={onEdit} className="p-1 text-text-muted hover:text-text-primary opacity-60 group-hover:opacity-100" aria-label={t('edit')} title={t('edit')}><Pencil size={12} /></button>}
+      {onDelete && <button onClick={onDelete} className="p-1 text-text-muted hover:text-red-400 opacity-60 group-hover:opacity-100" aria-label={t('delete')} title={t('delete')}><Trash2 size={12} /></button>}
     </div>
   )
 }

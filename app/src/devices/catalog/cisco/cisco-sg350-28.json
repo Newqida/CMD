@@ -1,0 +1,31 @@
+{
+  "id": "cisco-sg350-28",
+  "kind": "switch",
+  "vendor": "Cisco",
+  "model": "SG350-28",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (SG350-28-K9.yaml)",
+  "match": "SG350\\-28",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26,
+      27,
+      28
+    ],
+    "label": "SFP (2 combo + 2)"
+  },
+  "sfp": [
+    25,
+    26,
+    27,
+    28
+  ],
+  "console": "rj45"
+}

@@ -3,61 +3,17 @@
 import { useInventory } from '@/hooks/useInventory'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { signOut } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { NAVIGATION, isNavActive } from '@/lib/navigation'
-import {
-  LogOut,
-  Database,
-  Loader2,
-  Check,
-  AlertTriangle,
-} from 'lucide-react'
-import { useBackupRun } from '@/lib/useBackupRun'
+import AccountMenu from './AccountMenu'
 
 // Localisation keys — match messages/*.json → nav.*
-
-// Backup pill — a compact call to action at the bottom of the sidebar.
-// Triggers /api/backup/run — the same logic as the BackupSection in /settings,
-// but in one click. The status (idle/running/ok/err) is shown right in the button.
-function BackupPill() {
-  const t = useTranslations('backup')
-  const { state, run } = useBackupRun()
-
-  const label = state === 'running' ? t('running')
-              : state === 'ok'      ? t('done')
-              : state === 'err'     ? t('failed')
-              : t('runNow')
-
-  const Icon = state === 'running' ? Loader2
-             : state === 'ok'      ? Check
-             : state === 'err'     ? AlertTriangle
-             : Database
-
-  const bg = state === 'ok'  ? 'bg-accent text-background'
-           : state === 'err' ? 'bg-red-500 text-white'
-           : 'bg-accent text-background hover:bg-accent/90'
-
-  return (
-    <button
-      type="button"
-      onClick={run}
-      disabled={state === 'running'}
-      className={`w-full flex items-center justify-center gap-2 px-4 py-2 rounded-full text-body transition-colors disabled:opacity-70 ${bg}`}
-    >
-      <Icon size={13} className={state === 'running' ? 'animate-spin' : ''} />
-      {label}
-    </button>
-  )
-}
 
 export default function Sidebar() {
   const invSite = useInventory()
   const siteName = invSite?.host.displayName || invSite?.host.name || ''
   const pathname = usePathname()
   const tNav = useTranslations('nav')
-  const tCommon = useTranslations('common')
-  const tBackup = useTranslations('backup')
 
   return (
     <aside className="main-sidebar w-56 sticky top-0 h-screen bg-surface border-r border-border flex flex-col overflow-y-auto shrink-0">
@@ -69,13 +25,13 @@ export default function Sidebar() {
         <span className="w-9 h-9 rounded-full bg-accent text-background flex items-center justify-center text-body shrink-0">
           {(siteName[0] ?? 'C').toUpperCase()}
         </span>
-        <span className="flex flex-col">
+        <span className="sb-text flex flex-col">
           <span className="text-text-primary text-body tracking-[0.15em]">CMD</span>
           <span className="text-text-muted text-xs">{siteName}</span>
         </span>
       </Link>
 
-      <div className="px-4 pt-3 pb-2">
+      <div className="sb-text px-4 pt-3 pb-2">
         <span className="text-text-muted text-xs">
           {tNav('main')}
         </span>
@@ -89,6 +45,8 @@ export default function Sidebar() {
             <Link
               key={item.href}
               href={item.href}
+              aria-current={isActive ? 'page' : undefined}
+              title={tNav(item.key)}
               className={`flex items-center gap-3 px-3 py-2 rounded-lg text-body transition-colors ${
                 isActive
                   ? 'bg-page-accent-10 text-page-accent border border-page-accent-30'
@@ -96,29 +54,14 @@ export default function Sidebar() {
               }`}
             >
               <Icon size={16} />
-              <span className={isActive ? 'font-medium' : ''}>{tNav(item.key)}</span>
+              <span className={`sb-text ${isActive ? 'font-medium' : ''}`}>{tNav(item.key)}</span>
             </Link>
           )
         })}
       </nav>
 
-      {/* Backup call to action + logout — pill style */}
-      <div className="p-4 space-y-3">
-        <div className="rounded-xl border border-border bg-background/50 p-3 space-y-2">
-          <div>
-            <p className="text-text-primary text-body">{tBackup('postgres')}</p>
-            <p className="text-text-muted text-xs">{tBackup('autoDaily')}</p>
-          </div>
-          <BackupPill />
-        </div>
-
-        <button
-          onClick={() => signOut({ callbackUrl: '/login' })}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-lg text-xs text-text-muted hover:text-red-400 hover:bg-red-400/5 transition-colors"
-        >
-          <LogOut size={14} />
-          {tCommon('signOut')}
-        </button>
+      <div className="p-3">
+        <AccountMenu />
       </div>
     </aside>
   )

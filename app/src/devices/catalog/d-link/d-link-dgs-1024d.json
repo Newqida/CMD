@@ -1,0 +1,20 @@
+{
+  "id": "d-link-dgs-1024d",
+  "kind": "switch",
+  "vendor": "D-Link",
+  "model": "DGS-1024D",
+  "units": 1,
+  "source": "checked on the web: retailers",
+  "match": "DGS\\-1024D",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [],
+    "label": "SFP"
+  },
+  "sfp": []
+}

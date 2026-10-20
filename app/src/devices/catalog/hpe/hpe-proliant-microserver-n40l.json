@@ -1,0 +1,30 @@
+{
+  "id": "hpe-proliant-microserver-n40l",
+  "kind": "tower",
+  "vendor": "HPE",
+  "model": "ProLiant MicroServer N40L",
+  "units": 0,
+  "source": "checked on the web: listings (4 LFF, 1 × GbE)",
+  "match": "ProLiant\\ MicroServer\\ N40L",
+  "front": {
+    "bays": {
+      "count": 4,
+      "cols": 4,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    "optical": true,
+    "usb": 4
+  },
+  "back": {
+    "nics": {
+      "count": 1,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 1
+    },
+    "slots": 2
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "id": "mikrotik-crs310-8g-2s-in",
+  "kind": "switch",
+  "vendor": "MikroTik",
+  "model": "CRS310-8G+2S+IN",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (CRS310-8G-Plus-2S-Plus-IN.yaml)",
+  "match": "CRS310\\-8G\\+2S\\+IN",
+  "ports": {
+    "count": 8,
+    "block": 8,
+    "label": "2.5 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [
+      9,
+      10
+    ],
+    "label": "SFP+ 10G"
+  },
+  "sfp": [
+    9,
+    10
+  ],
+  "desktop": true
+}

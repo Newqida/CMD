@@ -1,0 +1,45 @@
+{
+  "id": "synology-rackstation-rs3621xs",
+  "kind": "server",
+  "vendor": "Synology",
+  "model": "RackStation RS3621xs+",
+  "units": 2,
+  "source": "checked against NetBox devicetype-library (RS3621xs+.yaml); fixed: nics",
+  "match": "RackStation\\ RS3621xs\\+",
+  "front": {
+    "usb": 2,
+    "vga": false,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 12,
+      "cols": 4,
+      "rows": 3,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2
+    ],
+    "bmc": {
+      "label": "—",
+      "name": "none"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 6,
+      "prefix": "Gb",
+      "chip": "1 GbE + 2 × 10 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  }
+}

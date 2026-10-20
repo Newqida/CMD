@@ -1,0 +1,215 @@
+{
+  "id": "hpe-proliant-dl385-gen10",
+  "kind": "server",
+  "vendor": "HPE",
+  "model": "ProLiant DL385 Gen10",
+  "units": 2,
+  "source": "checked against NetBox devicetype-library (ProLiant-DL385-Gen10.yaml)",
+  "match": "ProLiant\\ DL385\\ Gen10",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 8,
+      "cols": 4,
+      "rows": 2,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8
+    ],
+    "bmc": {
+      "label": "iLO",
+      "name": "iLO 5"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 4,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug",
+      "place": "stack"
+    }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "panel",
+        "x": 0.5,
+        "y": 3,
+        "w": 4.5,
+        "h": 94
+      },
+      {
+        "type": "vent",
+        "x": 5.5,
+        "y": 3,
+        "w": 44,
+        "h": 30
+      },
+      {
+        "type": "vent",
+        "x": 50.5,
+        "y": 5,
+        "w": 28,
+        "h": 20
+      },
+      {
+        "type": "usb",
+        "x": 78,
+        "y": 20,
+        "w": 7,
+        "h": 10,
+        "count": 2
+      },
+      {
+        "type": "io",
+        "x": 87.5,
+        "y": 20,
+        "w": 4,
+        "h": 10,
+        "label": "DP",
+        "count": 1
+      },
+      {
+        "type": "bays",
+        "x": 5.5,
+        "y": 36,
+        "w": 89,
+        "h": 60,
+        "count": 8,
+        "cols": 4,
+        "rows": 2,
+        "first": 1,
+        "orientation": "horizontal",
+        "order": "column"
+      }
+    ],
+    "rear": [
+      {
+        "type": "slot",
+        "x": 5,
+        "y": 10,
+        "w": 21,
+        "h": 12,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "slot",
+        "x": 5,
+        "y": 32,
+        "w": 21,
+        "h": 12,
+        "label": "PCIe 2"
+      },
+      {
+        "type": "slot",
+        "x": 5,
+        "y": 54,
+        "w": 21,
+        "h": 12,
+        "label": "PCIe 3"
+      },
+      {
+        "type": "slot",
+        "x": 37,
+        "y": 8,
+        "w": 23,
+        "h": 12,
+        "label": "PCIe 4"
+      },
+      {
+        "type": "slot",
+        "x": 37,
+        "y": 30,
+        "w": 23,
+        "h": 12,
+        "label": "PCIe 5"
+      },
+      {
+        "type": "slot",
+        "x": 37,
+        "y": 52,
+        "w": 23,
+        "h": 12,
+        "label": "PCIe 6"
+      },
+      {
+        "type": "slot",
+        "x": 65,
+        "y": 8,
+        "w": 30,
+        "h": 28,
+        "label": "PCIe 7-8"
+      },
+      {
+        "type": "slot",
+        "x": 6,
+        "y": 80,
+        "w": 13,
+        "h": 18,
+        "label": "FlexLOM"
+      },
+      {
+        "type": "usb",
+        "x": 23.5,
+        "y": 78,
+        "w": 5.5,
+        "h": 20,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "bmc",
+        "x": 36.5,
+        "y": 78,
+        "w": 4,
+        "h": 18,
+        "label": "iLO"
+      },
+      {
+        "type": "nic",
+        "x": 42,
+        "y": 78,
+        "w": 13,
+        "h": 18,
+        "count": 4,
+        "label": "",
+        "first": 1
+      },
+      {
+        "type": "vga",
+        "x": 56,
+        "y": 76,
+        "w": 9,
+        "h": 22
+      },
+      {
+        "type": "psu",
+        "x": 82,
+        "y": 48,
+        "w": 16,
+        "h": 50,
+        "label": "PSU 1"
+      }
+    ]
+  }
+}

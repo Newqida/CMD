@@ -1,0 +1,28 @@
+{
+  "id": "tp-link-er605",
+  "kind": "router",
+  "vendor": "TP-Link",
+  "model": "ER605",
+  "units": 1,
+  "source": "checked on the web: NetBox-style listing / retailers (5 GbE); maker datasheet (v2): port 1 WAN, 2–4 WAN/LAN, 5 LAN; listings disagree, no SFP",
+  "match": "ER605",
+  "ports": {
+    "count": 5,
+    "block": 5,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [],
+    "label": "SFP"
+  },
+  "sfp": [],
+  "desktop": true,
+  "wan": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "wanLabel": "WAN (ports 2–4 WAN/LAN)"
+}

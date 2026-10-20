@@ -1,0 +1,243 @@
+{
+  "id": "dell-poweredge-r830",
+  "kind": "server",
+  "vendor": "Dell",
+  "model": "PowerEdge R830",
+  "units": 2,
+  "source": "checked on the web: reseller tech spec (16 SFF, 7 PCIe, 2U)",
+  "match": "PowerEdge\\ R830",
+  "front": {
+    "usb": 2,
+    "vga": true,
+    "lcd": true,
+    "optical": null,
+    "bays": {
+      "count": 16,
+      "cols": 16,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ],
+    "bmc": {
+      "label": "iDRAC",
+      "name": "iDRAC8"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 4,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "button",
+        "x": 1,
+        "y": 4,
+        "w": 2.5,
+        "h": 14,
+        "label": "power"
+      },
+      {
+        "type": "vga",
+        "x": 7.5,
+        "y": 4,
+        "w": 4.5,
+        "h": 12
+      },
+      {
+        "type": "panel",
+        "x": 14,
+        "y": 4,
+        "w": 5,
+        "h": 12,
+        "lcd": true
+      },
+      {
+        "type": "label",
+        "x": 20,
+        "y": 4,
+        "w": 8,
+        "h": 10,
+        "label": "PowerEdge"
+      },
+      {
+        "type": "optical",
+        "x": 0.5,
+        "y": 19,
+        "w": 30,
+        "h": 16,
+        "label": "DVD"
+      },
+      {
+        "type": "usb",
+        "x": 3,
+        "y": 40,
+        "w": 2.5,
+        "h": 50,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "vent",
+        "x": 6.5,
+        "y": 40,
+        "w": 23,
+        "h": 52
+      },
+      {
+        "type": "bays",
+        "x": 31,
+        "y": 3,
+        "w": 68.5,
+        "h": 92,
+        "count": 16,
+        "cols": 16,
+        "rows": 1,
+        "first": 0,
+        "orientation": "vertical"
+      }
+    ],
+    "rear": [
+      {
+        "type": "slot",
+        "x": 8,
+        "y": 7,
+        "w": 21,
+        "h": 10,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "slot",
+        "x": 8,
+        "y": 27,
+        "w": 21,
+        "h": 10,
+        "label": "PCIe 2"
+      },
+      {
+        "type": "slot",
+        "x": 37,
+        "y": 7,
+        "w": 14,
+        "h": 10,
+        "label": "PCIe 3"
+      },
+      {
+        "type": "slot",
+        "x": 37,
+        "y": 27,
+        "w": 14,
+        "h": 10,
+        "label": "PCIe 4"
+      },
+      {
+        "type": "slot",
+        "x": 37,
+        "y": 47,
+        "w": 14,
+        "h": 10,
+        "label": "PCIe 5"
+      },
+      {
+        "type": "slot",
+        "x": 58,
+        "y": 7,
+        "w": 21,
+        "h": 10,
+        "label": "PCIe 6"
+      },
+      {
+        "type": "slot",
+        "x": 58,
+        "y": 27,
+        "w": 21,
+        "h": 10,
+        "label": "PCIe 7"
+      },
+      {
+        "type": "usb",
+        "x": 4,
+        "y": 70,
+        "w": 4,
+        "h": 22,
+        "count": 2
+      },
+      {
+        "type": "nic",
+        "x": 9,
+        "y": 68,
+        "w": 20.5,
+        "h": 26,
+        "count": 4,
+        "label": "Gb",
+        "first": 1
+      },
+      {
+        "type": "serial",
+        "x": 29.5,
+        "y": 72,
+        "w": 7.5,
+        "h": 24
+      },
+      {
+        "type": "vga",
+        "x": 37.5,
+        "y": 72,
+        "w": 7.5,
+        "h": 24
+      },
+      {
+        "type": "bmc",
+        "x": 45.5,
+        "y": 72,
+        "w": 4.5,
+        "h": 24,
+        "label": "iDRAC"
+      },
+      {
+        "type": "button",
+        "x": 51,
+        "y": 78,
+        "w": 3.5,
+        "h": 14,
+        "label": "ID"
+      },
+      {
+        "type": "psu",
+        "x": 57.5,
+        "y": 49,
+        "w": 19.5,
+        "h": 49,
+        "label": "PSU 1"
+      },
+      {
+        "type": "psu",
+        "x": 78,
+        "y": 49,
+        "w": 20,
+        "h": 49,
+        "label": "PSU 2"
+      }
+    ]
+  }
+}

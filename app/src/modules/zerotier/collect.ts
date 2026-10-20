@@ -56,7 +56,28 @@ export function toMember(m: RawMember, now: number): ZtMember {
   }
 }
 
-async function collectZerotier(): Promise<ZtSnapshot> {
+export const NODE_ID = /^[0-9a-f]{10}$/i
+
+// Changes one member through ZeroTier Central: authorize/deauthorize, rename, or pre-authorize a new node id
+// (a POST to an unknown id adds it). `remove` deletes the member; a device that is still joined shows up again
+// unauthorized the next time it talks to the controller.
+export async function changeMember(addr: string, change: { authorized?: boolean; name?: string } | 'remove'): Promise<void> {
+  const id = process.env.ZEROTIER_NETWORK_ID ?? '', token = process.env.ZEROTIER_API_TOKEN ?? ''
+  if (!id || !token) throw new Error('not configured')
+  if (!NODE_ID.test(addr)) throw new Error('member address must be 10 hex digits')
+  const body = change === 'remove' ? undefined : JSON.stringify({
+    ...(change.name !== undefined ? { name: change.name } : {}),
+    ...(change.authorized !== undefined ? { config: { authorized: change.authorized } } : {}),
+  })
+  const r = await fetch(`${API}/network/${id}/member/${addr.toLowerCase()}`, {
+    method: change === 'remove' ? 'DELETE' : 'POST',
+    headers: { Authorization: `token ${token}`, ...(body ? { 'content-type': 'application/json' } : {}) },
+    body, signal: AbortSignal.timeout(10_000), cache: 'no-store',
+  })
+  if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'token rejected' : `HTTP ${r.status}`)
+}
+
+export async function collectZerotier(): Promise<ZtSnapshot> {
   const id = process.env.ZEROTIER_NETWORK_ID ?? '', token = process.env.ZEROTIER_API_TOKEN ?? ''
   if (!id || !token) return { configured: false, network: null, members: [], error: null }
   if (!/^[0-9a-f]{16}$/i.test(id)) return { configured: true, network: null, members: [], error: 'ZEROTIER_NETWORK_ID must be 16 hex digits' }

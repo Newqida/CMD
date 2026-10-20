@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useMounted } from '@/lib/useMounted'
 import { useTheme } from 'next-themes'
 import { Sun, Moon, Monitor } from 'lucide-react'
 
@@ -12,15 +12,11 @@ const options = [
 
 export default function ThemeToggle() {
   const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = useState(false)
-
-  // useTheme() returns undefined on the server → to avoid a hydration
-  // mismatch, render a placeholder until mount.
-  useEffect(() => setMounted(true), [])
+  const mounted = useMounted()
 
   if (!mounted) {
     return (
-      <div className="flex gap-1 bg-background border border-border rounded p-1">
+      <div className="flex gap-1 bg-background border border-border rounded-sm p-1">
         {options.map(o => (
           <div key={o.value} className="px-3 py-1.5 text-xs text-text-muted opacity-50">
             <o.icon size={14} />
@@ -31,7 +27,7 @@ export default function ThemeToggle() {
   }
 
   return (
-    <div className="flex gap-1 bg-background border border-border rounded p-1">
+    <div className="flex gap-1 bg-background border border-border rounded-sm p-1">
       {options.map(o => {
         const active = theme === o.value
         const Icon = o.icon

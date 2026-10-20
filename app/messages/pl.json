@@ -1,6 +1,6 @@
 {
   "nav": {
-    "dashboard": "Pulpit",
+    "dashboard": "Dashboard",
     "infrastructure": "Infrastruktura",
     "architecture": "Architektura",
     "inventory": "Inwentarz",
@@ -17,10 +17,12 @@
     "site": "Instalacja",
     "events": "Zdarzenia",
     "knowledge": "Wiedza",
-    "metrics": "Metryki"
+    "metrics": "Metryki",
+    "menu": "Menu",
+    "closeMenu": "Zamknij menu"
   },
   "pages": {
-    "dashboard": "Pulpit",
+    "dashboard": "Dashboard",
     "infrastructure": "Infrastruktura",
     "architecture": "Architektura",
     "inventory": "Inwentarz",
@@ -33,19 +35,23 @@
     "wiki": "Wiki",
     "site": "Instalacja",
     "hint": {
-      "infrastructure": "U góry schemat sprzętu: czerwone — połączenie lub urządzenie było i zniknęło; szare — dawno niepodłączone. Niżej — sprzęt dodany ręcznie i wszyscy kontenerów i VMe Proxmox. W normie wszystkie dyski są zielone, a oba kontrolery półki i oba kable SAS mają połączenie.",
-      "network": "Połączenia między sieciami, przepływy przez bramę, ochrona (bany i odrzucenia zapory), domeny i VPN. Obserwuj wzrost odrzuceń i banów: skok oznacza, że ktoś skanuje adresy lub hasła.",
-      "alerts": "Reguły Prometheusa, które zadziałały, i wyciszenia. W normie lista jest pusta. Czerwone — problem teraz, żółte (pending) — warunek spełniony, ale jeszcze nie dość długo.",
-      "logs": "Strumień logów kontenerów CMD na żywo. Szukaj linii z error i powtarzających się ostrzeżeń — pojedyncze ostrzeżenia przy starcie są normalne.",
-      "backups": "Kopie kontenerów i VM Proxmox (vzdump) i zrzuty bazy CMD. W normie w kalendarzu nie ma kolejnych pustych dni, a każdy kontener/VM ma świeżą kopię.",
-      "inventory": "Rejestr sprzętu: lokalizacje, szafy, urządzenia z numerami seryjnymi, interfejsy i kable, dyski w kieszeniach. To, co CMD widzi sam (dyski, kieszenie, porty przełącznika), uzupełnia się automatycznie lub trafia do przejrzenia.",
-      "wiki": "Własne artykuły i notatki o instalacji — edytowane tutaj (rola editor).",
-      "docs": "Pliki dokumentacji z podłączonych katalogów. Katalogi tylko do odczytu są oznaczone — edytuj je u źródła.",
-      "scripts": "Zapisane skrypty i playbooki Ansible. Uruchamianie — tylko admin.",
-      "site": "Co CMD znalazł w tej instalacji, jakich danych brakuje i jak je dodać; niżej — edytor opisu instalacji (admin).",
-      "metrics": "Co zbiera Prometheus oraz Twoje własne metryki. Cel „down” — eksporter nie odpowiedział przy ostatnim odczycie: sprawdź, czy działa i czy port jest otwarty. Szare cele to maszyny wyłączone celowo."
+      "infrastructure": "Schemat sprzętu na żywo oraz kontenery i VM. Czerwone — zniknęło, szare — dawno niepodłączone.",
+      "network": "Przepływy przez bramę, domeny, firewall i VPN. Skok banów — ktoś skanuje adresy.",
+      "alerts": "Co się teraz pali. Normalnie pusto. Czerwone — problem, żółte — jeszcze oczekuje.",
+      "logs": "Logi kontenerów CMD na żywo. Szukaj błędów i powtarzających się ostrzeżeń.",
+      "backups": "Kopie kontenerów i VM oraz zrzuty bazy CMD. Normalnie każdy ma kopię młodszą niż doba.",
+      "inventory": "Ewidencja sprzętu: lokalizacje, szafy, urządzenia, porty i kable. Zacznij od lokalizacji.",
+      "wiki": "Własne artykuły i przewodnik po CMD.",
+      "docs": "Pliki z podłączonych folderów. Foldery tylko do odczytu edytuje się na miejscu.",
+      "scripts": "Skrypty i playbooki Ansible. Uruchamia tylko admin.",
+      "site": "Co CMD znalazł w instalacji i czego brakuje; niżej — edytor (admin).",
+      "metrics": "Cele Prometheus i własne wskaźniki. „down” — eksporter nie odpowiedział.",
+      "templates": "Wszystkie szablony urządzeń z przodu i z tyłu — do sprawdzenia katalogu.",
+      "templateEditor": "Rozmieść porty modelu na obrazie wzorcowym: przeciągnij element, ciągnij róg, strzałki przesuwają."
     },
-    "metrics": "Metryki"
+    "metrics": "Metryki",
+    "templates": "Szablony",
+    "templateEditor": "Edytor szablonów"
   },
   "login": {
     "brand": "CMD CENTER",
@@ -84,39 +90,49 @@
     "autoDaily": "Automatycznie 22:00 · ręcznie o każdej porze",
     "calendar": {
       "title": "Kalendarz kopii",
-      "hint": "Każda komórka to dzień, kolumna — tydzień (u góry poniedziałek). Zielona — tego dnia był zrzut bazy CMD i kopie kontenerów i VM; żółta — tylko jedno z nich; pusta — żadnej. Kilka pustych dni z rzędu to powód, by sprawdzić zadanie kopii.",
-      "both": "Wszystko",
-      "one": "Częściowo",
+      "hint": "Liczba w dniu — ile maszyn dostało kopię spośród wszystkich. Zielony — wszystkie, żółty — część. Kliknij dzień, aby zobaczyć jego kopie.",
+      "both": "Wszystkie maszyny",
+      "one": "Część",
       "none": "Brak kopii",
-      "tip": "zrzutów bazy: {pg}, kopii kontenerów i VM: {vz} ({guests})"
+      "tip": "kopie: {n}, maszyny: {covered} z {total}"
+    },
+    "dbName": "Baza CMD",
+    "dayFilter": "Filtr dnia",
+    "sum": {
+      "last": "Ostatnia kopia",
+      "copies": "Kopie i miejsce",
+      "machines": "Maszyny z kopiami",
+      "stale": "Kopia starsza niż 2 dni",
+      "allFresh": "Brak — wszystko świeże"
+    },
+    "col": {
+      "machine": "Maszyna",
+      "last": "Ostatnia kopia",
+      "copies": "Kopie",
+      "size": "Rozmiar"
     }
   },
   "settings": {
     "title": "Ustawienia",
     "tabs": {
-      "installed": "Zainstalowane",
-      "installedHint": "Wszystko już podpięte — motywy, język, kopie, integracje.",
       "access": "Dostęp",
-      "accessHint": "Kontrola admina — użytkownicy, zaproszenia, tryb demo.",
-      "configure": "Dodatki",
-      "configureHint": "Opcjonalne moduły — włącz aby pokazać ich ustawienia."
+      "account": "Konto",
+      "appearance": "Wygląd",
+      "modules": "Moduły",
+      "system": "System"
     },
     "sections": {
       "appearance": "Wygląd",
-      "language": "Język",
-      "accessAdmin": "Dostęp · tylko administrator",
-      "proxmox": "Proxmox",
-      "stack": "Stos",
-      "infrastructure": "Infrastruktura",
-      "faq": "FAQ"
+      "risky": "Ryzykowne ustawienia",
+      "modules": "Moduły dodatkowe"
     },
     "appearance": {
       "themeMode": "Motyw",
-      "themeModeHint": "Jasny / ciemny / systemowy",
+      "themeModeHint": "Jasny, ciemny lub jak w systemie",
       "palette": "Paleta",
-      "paletteHint": "Kolory akcentu — niezależne od motywu",
-      "preset": "Preset układu",
-      "presetHint": "Main — sidebar + solidne karty · Japan — Fuji bg + glassmorphism, top nav · Standart — przenośna baza, top nav + solidne karty, bez tła"
+      "paletteHint": "Kolory dla motywu Main",
+      "preset": "Motyw",
+      "presetHint": "Main — menu boczne, gęste ciemne karty · Graphite — jasne karty i menu-pigułki u góry · Japan — szkło, minimum detali, kompaktowo"
     },
     "language": {
       "label": "Język interfejsu",
@@ -129,11 +145,11 @@
     },
     "demoMode": {
       "label": "Tryb demo",
-      "hint": "Globalnie wyłącza NextAuth — każdy z linkiem może przeglądać i modyfikować dane. Używaj tylko na krótką demonstrację, potem wyłącz."
+      "hint": "Logowanie wyłączone: każdy z adresem może oglądać i zmieniać dane. Tylko na krótką prezentację."
     },
     "notifications": {
       "title": "Powiadomienia (Telegram + Discord)",
-      "hint": "Ansible alert-notify na Proxmox host pyta Alertmanager i wysyła firing alerts do Telegram i/lub Discord. Gdy wyłączone — panel konfiguracji poniżej jest ukryty, systemd timer na serwerze działa niezależnie.",
+      "hint": "Timer na hoście wysyła alerty do Telegram i Discord. Wyłączenie tutaj tylko ukrywa ustawienia.",
       "toggleLabel": "Włącz moduł powiadomień",
       "botToken": "Token bota",
       "chatId": "ID czatu",
@@ -151,29 +167,28 @@
         "step2Body": "Wyślij dowolną wiadomość do bota, potem otwórz api.telegram.org/bot<TOKEN>/getUpdates i skopiuj chat.id z JSON-a.",
         "step3Title": "Zapisz dane",
         "step3Body": "Wpisz TELEGRAM_BOT_TOKEN i TELEGRAM_CHAT_ID do pliku .env w katalogu instalacji CMD, potem uruchom docker compose up -d --force-recreate app i naciśnij „Test”.",
-        "step4Title": "Automatyczne polling",
-        "step4Body": "Aby Alertmanager był pytany co 2 minuty, uruchom Ansible playbook scripts/ansible/alert-notify/deploy-alert-notify.yml na Proxmox host.",
+        "step4Title": "Automatyczne odpytywanie",
+        "step4Body": "Aby Alertmanager był odpytywany co 2 minuty, uruchom na hoście Proxmox playbook Ansible scripts/ansible/alert-notify/deploy-alert-notify.yml.",
         "step5Title": "Discord (opcjonalnie)",
         "step5Body": "W Discord: Server Settings → Integrations → Webhooks → New Webhook → skopiuj URL. Wpisz go do DISCORD_WEBHOOK_URL w .env i odtwórz kontener app."
       }
-    },
-    "faq": {
-      "q1": "Skąd biorą się temperatury i RPM wentylatorów?",
-      "a1": "CMD czyta odczyty BMC z Prometheusa (ipmi_exporter na serwerze). Sterowanie wentylatorami i wyłączanie hosta idą przez SSH z ograniczonym kluczem — patrz INSTALL.md, „Klucze SSH”.",
-      "q2": "Gdzie idą pliki backupów?",
-      "a2": "Kopie kontenerów i VM robi Proxmox (vzdump) według własnego harmonogramu. Kopia bazy CMD to pg_dump do katalogu CMD_BACKUP_DIR z .env; przycisk „Utwórz kopię teraz” jest w ustawieniach.",
-      "q3": "Jak deploy trafia na serwer?",
-      "a3": "Ręcznie: git pull && docker compose up -d --build w katalogu instalacji. Automatycznie: workflow „Deploy” w GitHub Actions przez self-hosted runner.",
-      "q4": "Co robić gdy dashboard zwraca 502?",
-      "a4": "Zwykle wewnętrzny nginx trzyma stary adres kontenera aplikacji po przebudowie. Pomaga: docker restart cc-nginx.",
-      "q5": "Co robić po reboocie Proxmox jeśli wszystko wolne?",
-      "a5": "Sprawdź reguły na bramie i zrestartuj jej usługę zapory. Network → Firewall pokazuje aktywne reguły."
     },
     "footer": "© {year} command-center · ",
     "terminalAccess": {
       "title": "Terminal WWW",
       "toggleLabel": "Zezwól na terminal wszystkim użytkownikom",
-      "hint": "Wyłączone — terminal jest dostępny tylko dla administratora. Terminal daje dostęp root przez SSH do bramy i hosta; włączaj świadomie."
+      "hint": "Wyłączone — terminal tylko dla admina. Daje root przez SSH, włączaj świadomie."
+    },
+    "system": {
+      "host": "Adres Proxmox",
+      "node": "Węzeł",
+      "token": "Token API",
+      "address": "Adres CMD"
+    },
+    "presets": {
+      "main": "Konsola: ciemna, monospace, menu boczne, palety",
+      "graphite": "Jasne karty, menu-pigułki u góry, pomarańczowy akcent",
+      "japan": "Ciche szkło: stonowane kolory, kompaktowo, menu ikon otwiera się po najechaniu"
     }
   },
   "dashboard": {
@@ -184,9 +199,9 @@
     },
     "node": {
       "title": "Węzeł",
-      "unavailable": "Status Proxmox host niedostępny.",
+      "unavailable": "Status hosta Proxmox niedostępny.",
       "loading": "Ładowanie hosta…",
-      "up": "Uptime",
+      "up": "Czas pracy",
       "threads": "Wątki",
       "freq": "Częst.",
       "kernel": "Jądro",
@@ -232,8 +247,8 @@
       "title": "Temperatura",
       "loading": "Ładowanie temperatur…",
       "noData": "Brak danych czujników. Sprawdź ipmi_exporter i node_exporter hwmon na hoście.",
-      "sensor": "Sensor",
-      "sensors": "Sensorów"
+      "sensor": "Czujnik",
+      "sensors": "Czujników"
     },
     "sections": {
       "now": "Teraz",
@@ -246,7 +261,7 @@
     },
     "now": {
       "targetsDown": "Cele down",
-      "guestsRunning": "Uruchomieni kontenerów i VMe",
+      "guestsRunning": "Uruchomione kontenery i VM",
       "zfs": "ZFS",
       "ambient": "Ambient",
       "power": "Pobór mocy",
@@ -310,7 +325,14 @@
       "noDrops": "Nic nie odrzucono",
       "noErrors": "Brak błędów",
       "byVhost": "Według domen (24 h)",
-      "note": "Patrz na 5xx — to błędy samych usług; 4xx to zwykle skanery i złe linki. Tablica połączeń powyżej 70 % oznacza, że brama jest blisko limitu. Nieznany kraj lub adres na górze listy klientów to powód, by zajrzeć do Network → Przepływy."
+      "note": "5xx — błędy usług, 4xx — zwykle skanery. Tabela połączeń powyżej 70 % — brama blisko limitu.",
+      "domainsN": "Domen",
+      "topDomain": "Najwięcej",
+      "countriesN": "Krajów",
+      "topCountry": "Najczęściej",
+      "errorPathsN": "Adresów z błędami",
+      "dropsN": "Odrzucone przez firewall",
+      "details": "Szczegóły"
     },
     "tasks": {
       "title": "Historia zadań",
@@ -362,13 +384,13 @@
     },
     "guests": {
       "title": "Maszyny węzła",
-      "hint": "Wszystkie kontenery i VM tego węzła, dane wprost z Proxmoxa. CPU to udział rdzeni przydzielonych maszynie, linia obok — ostatnia godzina. Sieć i dysk — średnia prędkość z ostatniej minuty. Kliknij nazwę, aby otworzyć maszynę; nagłówek kolumny — aby posortować.",
+      "hint": "Kontenery i VM węzła z Proxmox. CPU — udział przydzielonych rdzeni. Klik w nazwę — otwórz, w kolumnę — sortuj.",
       "count": "Uruchomione: {running} z {total}",
       "name": "Usługa",
       "disk": "Dysk",
       "net": "Sieć",
-      "io": "Disk I/O",
-      "cores": "Cores",
+      "io": "I/O dysku",
+      "cores": "Rdzenie",
       "stopped": "Zatrzymana"
     },
     "storage": {
@@ -399,14 +421,14 @@
         "import": "import"
       },
       "io": "Obciążenie dysków",
-      "ioHint": "Odczyt i zapis dysków hosta w wybranym zakresie. „Pule” — katalog główny i każda pula w całości, „vdev” — każda grupa wewnątrz pul (raidz, special, log, cache). Skala w wybranych jednostkach (k — kilobajty, M — megabajty).",
+      "ioHint": "Odczyt i zapis dysków hosta. „Pule” — każda pula w całości, „vdev” — grupy wewnątrz pul.",
       "viewPools": "Pule",
       "viewVdevs": "vdev",
       "noIo": "Brak danych o dyskach w Prometheusie (node_exporter hosta)"
     },
     "gwBase": {
       "none": "Brama nie występuje w Prometheusie: ustaw gateway.vmid na stronie Instalacja i zainstaluj na bramie node_exporter",
-      "hint": "To, co ma każda brama Linux z node_exporter: obciążenie, tablica połączeń i ruch na interfejsach (nazwy sieci — z site.json → gateway.zones). Niżej — jakie narzędzia znaleziono na bramie; ich bloki są pokazywane tylko, gdy istnieją.",
+      "hint": "Obciążenie, połączenia i ruch bramy według sieci (nazwy z site.json). Niżej — narzędzia znalezione na bramie.",
       "load": "Load 1m",
       "conntrack": "Połączenia",
       "uptime": "Czas pracy",
@@ -421,8 +443,16 @@
       "zone": "Sieć",
       "in": "Wejście",
       "out": "Wyjście",
-      "coresLabel": "Cores",
+      "coresLabel": "Rdzenie",
       "conntrackN": "Wpisy w tabeli"
+    },
+    "greeting": {
+      "night": "Dobranoc, {name}",
+      "morning": "Dzień dobry, {name}",
+      "day": "Dzień dobry, {name}",
+      "evening": "Dobry wieczór, {name}",
+      "calm": "Wszystko spokojnie — brak alertów",
+      "alerts": "Aktywne alerty: {n} — zobacz Zdarzenia"
     }
   },
   "infrastructure": {
@@ -528,7 +558,7 @@
       "temps": "Czujniki półki",
       "guestsTitle": "Kontenery i VM",
       "open": "Otwórz",
-      "uptime": "Uptime {v}",
+      "uptime": "Czas pracy {v}",
       "noVlan": "Main",
       "back": "Tył",
       "netRole": {
@@ -591,7 +621,7 @@
     "guest": {
       "loading": "Ładowanie…",
       "error": "Błąd",
-      "notFound": "Nie znaleziono kontenerów i VMa {vmid}",
+      "notFound": "Nie znaleziono kontenera ani VM {vmid}",
       "back": "Wróć do infrastruktury",
       "running": "Działa",
       "stopped": "Zatrzymany",
@@ -626,13 +656,14 @@
       "internet": "Internet",
       "gw": "Brama",
       "control": "Sterowanie",
-      "controlLocked": "Zasilaniem tego kontenerów i VMa nie można sterować z CMD — panel od niego zależy.",
+      "controlLocked": "Zasilaniem tego kontenera lub VM nie można sterować z CMD — panel od niego zależy.",
       "network": "Sieć",
-      "flowsHint": "Widać tylko połączenia przechodzące przez bramę: między sieciami i do internetu. Ruch wewnątrz jednej sieci nie jest tu widoczny."
+      "flowsHint": "Widać tylko połączenia przechodzące przez bramę: między sieciami i do internetu. Ruch wewnątrz jednej sieci nie jest tu widoczny.",
+      "backupOpen": "Otwórz kopie tej maszyny"
     },
     "manual": {
       "title": "Dodane ręcznie",
-      "hint": "Tu trafia sprzęt, którego CMD sam nie widzi: UPS, router, patch panel, KVM, zapasowe dyski. Te wpisy nie są sprawdzane automatycznie — CMD nie zna ich stanu.",
+      "hint": "Sprzęt, którego CMD sam nie widzi: UPS, router, patch panel. Jego stan nie jest sprawdzany.",
       "add": "Dodaj",
       "empty": "Nic jeszcze nie dodano",
       "confirmDelete": "Usunąć „{name}”?",
@@ -660,20 +691,20 @@
   },
   "alerts": {
     "filters": {
-      "allSeverity": "Wszystkie severity",
-      "critical": "Critical",
-      "warning": "Warning",
+      "allSeverity": "Wszystkie ważności",
+      "critical": "Krytyczne",
+      "warning": "Ostrzeżenia",
       "allState": "Wszystkie stany",
-      "firing": "Firing"
+      "firing": "Aktywne"
     },
     "active": {
       "title": "Aktywne alerty",
-      "empty": "Brak aktywnych alertów — infra zdrowa."
+      "empty": "Brak aktywnych alertów — wszystko w porządku."
     },
     "silences": {
-      "title": "Aktywne silences",
-      "silenced": "Silenced",
-      "silence": "Silence",
+      "title": "Aktywne wyciszenia",
+      "silenced": "Wyciszony",
+      "silence": "Wycisz",
       "silenceTitle": "Wycisz ten alert",
       "unsilence": "Odcisz",
       "endsIn": "Kończy się za {duration}",
@@ -686,17 +717,17 @@
     },
     "modal": {
       "title": "Wycisz alert",
-      "matchers": "Matchers",
+      "matchers": "Dopasowania",
       "duration": "Czas trwania",
       "commentLabel": "Komentarz (opcjonalnie)",
       "commentPlaceholder": "Dlaczego to jest wyciszone?",
       "cancel": "Anuluj",
-      "submit": "Silence",
-      "submitting": "Silencing…"
+      "submit": "Wycisz",
+      "submitting": "Wyciszanie…"
     },
     "cmd": {
       "title": "Reguły CMD",
-      "hint": "Własne reguły: zapytanie PromQL i próg. CMD sprawdza je samo co 15 sekund, pliki Prometheusa się nie zmieniają. Warunek trwa dłużej niż „Czas trwania” — alert jest aktywny; krócej — oczekuje.",
+      "hint": "Własne reguły: PromQL i próg, sprawdzane co 15 s. Trwa dłużej niż „Czas trwania” — alert się pali.",
       "count": "Reguł: {n}",
       "add": "Reguła",
       "empty": "Brak własnych reguł",
@@ -723,7 +754,7 @@
       },
       "name": "Nazwa",
       "query": "Zapytanie PromQL",
-      "queryHint": "Każda seria wyniku jest porównywana z progiem osobno — np. jedna na maszynę. Kliknij „Sprawdź”, aby zobaczyć wynik zapytania.",
+      "queryHint": "Każdy wiersz wyniku porównywany jest z progiem osobno. „Sprawdź” pokaże wynik.",
       "check": "Sprawdź",
       "series": "Zwróconych serii: {n}",
       "condition": "Warunek",
@@ -736,7 +767,35 @@
       "enabled": "Włączona",
       "cancel": "Anuluj",
       "save": "Zapisz",
-      "saving": "Zapisuję…"
+      "saving": "Zapisuję…",
+      "h": {
+        "name": "jak alert jest podpisany w Zdarzeniach",
+        "query": "co mierzyć, wyrażenie Prometheus",
+        "condition": "jak porównać z progiem",
+        "threshold": "poziom zadziałania",
+        "for": "jak długo musi trwać",
+        "severity": "ważność dla powiadomień",
+        "summary": "tekst w powiadomieniu",
+        "notify": "wiadomość, gdy reguła zaczyna i przestaje być aktywna"
+      },
+      "ph": {
+        "name": "Mało miejsca na Data",
+        "query": "100 * (1 - node_filesystem_avail_bytes / node_filesystem_size_bytes)",
+        "summary": "Dysk zapełniony w ponad 85%"
+      },
+      "notifyTo": "Powiadamiaj",
+      "topicLabel": "Temat",
+      "topicAuto": "Automatycznie ({topic})",
+      "firingN": "aktywne {n}",
+      "topic": {
+        "availability": "Dostępność",
+        "host": "Hosty",
+        "hardware": "Sprzęt",
+        "storage": "Dyski i pamięć",
+        "network": "Sieć",
+        "containers": "Kontenery i VM",
+        "other": "Inne"
+      }
     },
     "sum": {
       "rules": "reguły: {n}",
@@ -747,7 +806,7 @@
   },
   "network": {
     "domainList": {
-      "registry": "Registry",
+      "registry": "Rejestrator",
       "records": "Rekordy",
       "cfNotConfigured": "Cloudflare API nieskonfigurowane",
       "table": {
@@ -772,13 +831,8 @@
     },
     "vpn": {
       "active": "Aktywne",
-      "threatMitigation": "Ochrona przed zagrożeniami",
       "zerotier": "ZeroTier",
       "copy": "Kopiuj",
-      "curve25519": "Curve25519 handshake",
-      "salsa20": "Salsa20/Poly1305 payload",
-      "p2p": "P2P gdzie możliwe",
-      "manualAuth": "Autoryzacja ręczna",
       "managedMesh": "Zarządzana sieć mesh",
       "overlay": "Nakładka VPN",
       "manageCentral": "Zarządzaj w ZeroTier Central",
@@ -803,11 +857,47 @@
       "notAuthorized": "nieautoryzowany",
       "ago": "{v} temu",
       "never": "nigdy",
-      "curveSub": "Wymiana kluczy na krzywych eliptycznych, poufność przyszła",
-      "salsaSub": "Szyfrowanie symetryczne każdego pakietu",
-      "p2pSub": "Bezpośrednio przez UDP; przekaźniki ZeroTier awaryjnie",
-      "manualAuthSub": "Nowi członkowie czekają na zgodę w Central",
-      "noMembers": "Brak członków"
+      "noMembers": "Brak członków",
+      "limitWarn": "W sieci jest {n} urządzeń — darmowy plan ZeroTier pozwala na {limit}",
+      "actionFailed": "Nie udało się: {e}",
+      "addMember": "Dodaj uczestnika",
+      "addAddr": "Adres urządzenia",
+      "addAddrHint": "10 znaków, polecenie zerotier-cli info na urządzeniu",
+      "addNameHint": "jak podpisać na liście",
+      "addNamePh": "laptop-biuro",
+      "addSubmit": "Dodaj i autoryzuj",
+      "colActions": "Akcje",
+      "authorize": "Autoryzuj",
+      "deauthorize": "Cofnij autoryzację",
+      "remove": "Usuń z sieci",
+      "confirmRemove": "Usunąć {name} z sieci ZeroTier? Urządzenie, które nadal jest połączone, pojawi się ponownie i będzie czekać na autoryzację.",
+      "fromSiteShort": "Uczestnicy z site.json",
+      "invite": {
+        "title": "Zaproś urządzenie",
+        "copyId": "Kopiuj ID sieci",
+        "copyCmd": "Kopiuj polecenie",
+        "os": {
+          "desktop": "Windows i macOS",
+          "linux": "Linux",
+          "mobile": "Telefon"
+        },
+        "steps": {
+          "desktop": {
+            "install": "Pobrać ZeroTier One z zerotier.com/download i zainstalować",
+            "join": "W ikonie zasobnika: Join New Network → wkleić ID sieci"
+          },
+          "linux": {
+            "install": "Zainstalować ZeroTier poleceniem poniżej",
+            "join": "Polecenie od razu dołącza do sieci"
+          },
+          "mobile": {
+            "install": "Zainstalować aplikację ZeroTier One z App Store lub Google Play",
+            "join": "Nacisnąć „+”, wpisać ID sieci i włączyć połączenie"
+          }
+        },
+        "authorize": "Urządzenie pojawi się na liście jako nieautoryzowane — nacisnąć Autoryzuj",
+        "waiting": "Czekają na autoryzację: {n}"
+      }
     },
     "security": {
       "title": "Bezpieczeństwo · fail2ban i firewall",
@@ -852,7 +942,8 @@
       "flows": "Przepływy",
       "domain": "Domena",
       "firewall": "Zapora",
-      "vpn": "VPN"
+      "vpn": "VPN",
+      "map": "Mapa"
     },
     "zones": {
       "lan": "Sieć domowa (LAN)",
@@ -877,6 +968,16 @@
       "zonesTitle": "Ruch według sieci",
       "internet": "Internet",
       "gw": "Brama"
+    },
+    "globe": {
+      "title": "Żądania do stron · 23 h",
+      "sub": "Krajów: {c}",
+      "zoomIn": "Przybliż",
+      "zoomOut": "Oddal",
+      "recenter": "Do serwera",
+      "server": "Serwer",
+      "notConfigured": "Cloudflare nie jest podłączony",
+      "noHome": "Podaj położenie serwera: site.json → geo { lat, lon }"
     }
   },
   "architecture": {
@@ -906,7 +1007,7 @@
     "fwSub": "iptables · zbanowanych: {n}",
     "direct": "Bezpośrednio: PromQL / LogQL",
     "grafanaSub": "Osobny widok tych samych danych",
-    "pipelineNote": "CMD czyta dane bezpośrednio z Prometheus i Loki — Grafana nie jest częścią tego łańcucha, pokazuje te same dane równolegle. Stan kontenerów i VM CMD czyta dodatkowo z API Proxmox.",
+    "pipelineNote": "CMD czyta Prometheus, Loki i API Proxmox bezpośrednio. Grafana pokazuje te same dane równolegle.",
     "router": "Router",
     "unknownBackend": "Cel nieopisany",
     "unknownSub": "Dodaj do site.json → services",
@@ -963,20 +1064,34 @@
       "resCpu": "CPU %, wg kontenerów i VM",
       "resMem": "Zajęta pamięć, wg kontenerów i VM",
       "diskIo": "Dyskowe we/wy",
-      "secCustom": "Własne wskaźniki"
+      "secCustom": "Własne wskaźniki",
+      "secModules": "Moduły"
     },
     "ct": {
       "created": "CT {vmid} utworzony. UPID: {upid}…",
-      "vmidHint": "Unikalny ID, 100–9999. Zaproponowano kolejny wolny.",
-      "hostnameHint": "Litery, cyfry i myślnik, do 63 znaków.",
-      "templatesHint": "Szablony leżą w magazynie Data. Nowy: pveam update && pveam download Data debian-13-standard.",
-      "resources": "Zasoby",
-      "network": "Sieć",
       "gateway": "Brama",
       "ipPlaceholder": "dhcp lub 10.0.40.50/24",
       "rootPassword": "Hasło root",
       "startAfter": "Uruchom po utworzeniu",
-      "autostart": "→ uruchomi się zaraz po utworzeniu"
+      "autostart": "→ uruchomi się zaraz po utworzeniu",
+      "intro": "Nowy kontener LXC na Proxmox.",
+      "introHint": "Tworzony przez token API cc-power (rola CMDPower). Kontener nieuprzywilejowany, bez nesting. Po utworzeniu pojawi się w Infrastrukturze i w interfejsie Proxmox. Nowe szablony: pveam update && pveam download Data debian-13-standard.",
+      "summary": "Podsumowanie",
+      "create": "Utwórz kontener",
+      "creating": "Tworzenie…",
+      "ip": "Adres IP",
+      "h": {
+        "vmid": "numer w Proxmox, 100–9999, podpowiadany wolny",
+        "hostname": "nazwa w sieci: litery, cyfry, myślnik",
+        "template": "obraz systemu z magazynu Data",
+        "storage": "gdzie leży dysk kontenera",
+        "cores": "rdzenie CPU",
+        "ram": "pamięć, MB",
+        "disk": "rozmiar dysku, GB",
+        "ip": "dhcp lub adres z maską",
+        "gateway": "router tej sieci",
+        "password": "tylko w Proxmox, CMD go nie przechowuje, min. 5 znaków"
+      }
     },
     "pw": {
       "shutdown": "Wyłącz (łagodnie)",
@@ -995,8 +1110,8 @@
       },
       "desc": {
         "start": "Uruchom kontener / VM.",
-        "shutdown": "Łagodnie wyłącza system kontenerów i VMa. Usługi wewnątrz będą niedostępne do ponownego uruchomienia.",
-        "reboot": "Restartuje system kontenerów i VMa. Usługi będą chwilowo niedostępne."
+        "shutdown": "Łagodnie wyłącza system kontenera lub VM. Usługi wewnątrz będą niedostępne do ponownego uruchomienia.",
+        "reboot": "Restartuje system kontenera lub VM. Usługi będą chwilowo niedostępne."
       },
       "destroyFailed": "Nie udało się usunąć: {e}"
     },
@@ -1022,7 +1137,24 @@
       "cachedPct": "Procent z cache",
       "served": "Łącznie wysłano",
       "cachedData": "Wysłano z cache",
-      "topology": "Ładowanie mapy…"
+      "topology": "Ładowanie mapy…",
+      "recordsN": "rekordów: {n}",
+      "sync": "Odśwież",
+      "export": "Eksport",
+      "register": "Dodaj domenę",
+      "noRecords": "Brak rekordów DNS w strefie",
+      "noneInScope": "Brak domen w tym filtrze",
+      "scope": "Które domeny pokazać",
+      "scopes": {
+        "all": "Wszystkie",
+        "external": "Zewnętrzne",
+        "internal": "Wewnętrzne"
+      },
+      "scopeHint": {
+        "external": "Dostępne z internetu: przez proxy Cloudflare lub adres publiczny",
+        "internal": "Wskazują tylko na adresy sieci domowej lub ZeroTier — z zewnątrz niedostępne"
+      },
+      "proxyCf": "Przez proxy Cloudflare"
     },
     "vpn": {
       "networkId": "ID sieci",
@@ -1052,7 +1184,9 @@
       "applyN": "Zastosuj włączone: {n}",
       "rollback": "Wycofaj",
       "noRules": "Brak reguł. Dodaj pierwszą w formularzu poniżej.",
-      "addRule": "Dodaj regułę"
+      "addRule": "Dodaj regułę",
+      "ban": "Zablokuj",
+      "tabEvents": "Zdarzenia"
     },
     "cancel": "Anuluj",
     "save": "Zapisz",
@@ -1106,7 +1240,9 @@
       "none": "Brak artykułów",
       "addFirst": "Dodaj pierwszy artykuł",
       "all": "Wszystkie artykuły",
-      "created": "Utworzono: {d}"
+      "created": "Utworzono: {d}",
+      "guide": "Przewodnik",
+      "newArticle": "Nowy artykuł"
     },
     "scr": {
       "custom": "Własne skrypty",
@@ -1119,23 +1255,32 @@
       "loadingPb": "Ładowanie playbooków…",
       "refresh": "Odśwież",
       "cancel": "Anuluj",
-      "runLc": "Uruchom"
+      "runLc": "Uruchom",
+      "new": "Nowy skrypt",
+      "sec": "s",
+      "journal": "Dziennik uruchomień",
+      "journalHint": "Kto i kiedy uruchamiał skrypty i playbooki Ansible, jak długo trwały i jak się zakończyły. Przechowywane jest ostatnie 500 uruchomień.",
+      "noRuns": "Brak uruchomień",
+      "cancelled": "Przerwano",
+      "exit": "Kod {code}",
+      "kind": {
+        "script": "Skrypt",
+        "ansible": "Playbook"
+      },
+      "col": {
+        "when": "Kiedy",
+        "who": "Kto",
+        "what": "Co",
+        "duration": "Czas trwania",
+        "result": "Wynik"
+      }
     },
     "toggleDemo": "Przełącz tryb demo",
     "toggleNotif": "Przełącz moduł powiadomień",
     "set": {
-      "bkTitle": "Kopia zapasowa bazy",
+      "bkTitle": "Kopia bazy CMD",
       "bkRunning": "Tworzenie kopii…",
       "bkNow": "Utwórz kopię teraz",
-      "bkAutoA": "Automatycznie: codziennie o",
-      "bkAutoB": "(systemd na hoście Proxmox).",
-      "bkCatchup": "Jeśli host był wyłączony — kopia powstanie po następnym uruchomieniu.",
-      "bkRetA": "Przechowywane:",
-      "bkRetN": "ostatnie 2",
-      "bkRetB": "zrzuty.",
-      "bkRetC": "Trzeci usuwa najstarszy.",
-      "bkPath": "Ścieżka na hoście:",
-      "bkList": "Istniejące zrzuty",
       "bkNone": "Brak kopii.",
       "bkLog": "Dziennik wykonania",
       "hsDanger": "Strefa zagrożenia — zasilanie hosta",
@@ -1176,13 +1321,7 @@
       "uActive": "Aktywne zaproszenia",
       "uExpires": "Wygasa",
       "uRevoke": "Cofnij",
-      "host": "Host",
-      "connected": "Połączono",
-      "apiToken": "Token API",
-      "node": "Węzeł",
-      "stack": "Stos",
-      "infra": "Infrastruktura",
-      "domain": "Domena"
+      "bkInfo": "Codziennie o 22:00 timer na hoście Proxmox robi zrzut bazy; jeśli host był wyłączony — przy następnym starcie. Przechowywane są dwie ostatnie kopie. Folder — CMD_BACKUP_DIR w .env."
     },
     "inv": {
       "loadingList": "Ładowanie migawek…",
@@ -1246,17 +1385,17 @@
     "saved": "Zapisano",
     "termNote": "SSH do wybranej maszyny przez most cc-terminal. Sesja zamyka się po opuszczeniu strony.",
     "hint": {
-      "temp": "Ambient to powietrze na wlocie serwera: do 27 °C w normie, powyżej 32 °C w pomieszczeniu jest za ciepło. Rdzenie: do 65 °C spokojnie, 65–80 °C to duże obciążenie lub słaby przepływ, powyżej 80 °C trzeba reagować. Jeśli jeden rdzeń jest wyraźnie cieplejszy — sprawdź, który kontener/VM obciąża procesor.",
-      "fans": "Obroty powinny być zbliżone w każdej sekcji. Wentylator wyraźnie wolniejszy lub na zerze jest do wymiany. Wzrost obrotów bez wzrostu obciążenia oznacza rosnącą temperaturę na wlocie.",
-      "power": "Pobór rośnie z obciążeniem — nagły skok bez powodu warto sprawdzić. Balans zasilaczy bliski 100 % oznacza równy podział; jeśli jeden bierze prawie wszystko, drugi jest wyłączony lub uszkodzony.",
-      "diskTemp": "Dyski żyją najdłużej przy 25–40 °C. Powyżej 45 °C to ostrzeżenie, powyżej 55 °C jest groźnie. Dysk stale cieplejszy od sąsiadów ma słaby przepływ powietrza lub się zużywa.",
-      "avail": "Sondy działają z wnętrza sieci co 30 sekund. Zwracaj uwagę na czerwone wiersze i dostępność dobową poniżej 99 %. „SSL” to dni do końca certyfikatu: mniej niż 21 — czas odnowić.",
-      "node": "Load average to liczba zadań czekających na procesor: wartość powyżej liczby wątków oznacza przeciążenie. Porównaj 1, 5 i 15 minut: rośnie od lewej do prawej — obciążenie spada, odwrotnie — narasta."
+      "temp": "Powietrze na wlocie do 27 °C — norma. Rdzenie do 65 °C spokojnie, powyżej 80 °C — sprawdzić.",
+      "fans": "Obroty w sekcji powinny być zbliżone. Odstający lub stojący wentylator — do wymiany.",
+      "power": "Pobór rośnie z obciążeniem. Balans zasilaczy ok. 100 % — dzielą obciążenie po równo.",
+      "diskTemp": "Norma 25–40 °C. Powyżej 45 °C — ostrzeżenie, powyżej 55 °C — niebezpiecznie.",
+      "avail": "Sprawdzane co 30 s. Źle: czerwone wiersze, dostępność poniżej 99 %, SSL poniżej 21 dni.",
+      "node": "Load powyżej liczby wątków — przeciążenie. Rośnie od 15 do 1 minuty — obciążenie narasta."
     },
     "sensors": "Czujniki",
     "term": {
       "hosts": "Maszyny terminala",
-      "hostsHint": "Do jakich maszyn terminal może się łączyć. Maszyny „Z pliku” ustawiono przy instalacji w .env, pozostałe dodaje się tutaj i działają w ciągu 30 sekund. Na nowej maszynie umieść klucz publiczny terminala (terminal-keys/id_ed25519.pub) w ~/.ssh/authorized_keys wybranego użytkownika.",
+      "hostsHint": "Maszyny dla terminala. Na nowej umieść terminal-keys/id_ed25519.pub w ~/.ssh/authorized_keys.",
       "add": "Dodaj",
       "alias": "Nazwa",
       "address": "Adres",
@@ -1276,8 +1415,18 @@
       "min": "min",
       "open": "Trwa",
       "key": "Klucz",
-      "keyHint": "Plik klucza prywatnego w terminal-keys/ dla tej maszyny; puste — wspólny id_ed25519",
-      "keyShared": "wspólny"
+      "keyShared": "wspólny",
+      "h": {
+        "alias": "jak maszyna jest podpisana w terminalu",
+        "address": "IP lub nazwa dla SSH",
+        "port": "port SSH",
+        "user": "jako kto się logować",
+        "key": "własny klucz z terminal-keys/, puste — wspólny",
+        "note": "dla siebie, widoczna na liście"
+      },
+      "ph": {
+        "note": "host Proxmox"
+      }
     },
     "msg": {
       "demoBanner": "Tryb demo: każdy z adresem może przeglądać bez logowania; zmiany nadal wymagają logowania.",
@@ -1331,7 +1480,9 @@
       "protected": "chroniona",
       "never": "nigdy",
       "moreActions": "Więcej działań"
-    }
+    },
+    "more": "Więcej w przewodniku →",
+    "wikiBack": "Wiki"
   },
   "site": {
     "loading": "Sprawdzam instalację…",
@@ -1340,7 +1491,7 @@
     "level": {
       "0": {
         "title": "Poziom 0 — tylko Proxmox",
-        "next": "Działają kontenerów i VMe, zasilanie i kopie. Dalej: podaj adres Prometheusa z node_exporter — pojawią się wykresy i Dashboard."
+        "next": "Działają kontenery i VM, zasilanie i kopie. Dalej: podaj adres Prometheusa z node_exporter — pojawią się wykresy i Dashboard."
       },
       "1": {
         "title": "Poziom 1 — Proxmox i Prometheus",
@@ -1359,10 +1510,10 @@
       "alertmanager": "Alertmanager"
     },
     "notSet": "Nie ustawiono",
-    "guestsFound": "Kontenerów i VM w inwentarzu: {n}. Odśwież: scripts/audit.sh",
+    "guestsFound": "Kontenerów i VM w spisie: {n}. Odśwież: scripts/audit.sh",
     "todoTitle": "Co uzupełnić ręcznie",
     "todoLeft": "Pozostało: {n}",
-    "todoNote": "Tego CMD sam nie ustali. Wszystko wpisuje się do site.json; zmiany są wczytywane w 30 sekund. Sprawdzenie: ./install.sh --check",
+    "todoNote": "Tego CMD sam nie ustali. Dopisz do site.json — zostanie wczytane w 30 s.",
     "todo": {
       "rack": {
         "title": "Urządzenia na schemacie (rack)",
@@ -1443,14 +1594,14 @@
     },
     "edit": {
       "title": "Edytor instalacji",
-      "hint": "Zmiany są zapisywane w bazie i nakładane na plik site.json — sam plik się nie zmienia. Działają od razu: kolektory uwzględnią je przy następnym odpytaniu. Kropka przy sekcji oznacza, że zmieniono ją tutaj; „Przywróć z pliku” cofa zmiany sekcji.",
+      "hint": "Zmiany nakładają się na site.json i działają od razu. „Przywróć z pliku” cofa sekcję.",
       "sec": {
         "modules": "Moduły",
         "services": "Strony",
         "devices": "Urządzenia sieciowe",
         "rack": "Urządzenia na schemacie",
         "gateway": "Brama",
-        "stack": "Kontenery i VM usługowi",
+        "stack": "Kontenery i VM usługowe",
         "portNames": "Nazwy portów",
         "customTiles": "Własne wskaźniki",
         "electricity": "Prąd"
@@ -1504,7 +1655,7 @@
         "price": "Cena za kWh",
         "currency": "Waluta",
         "fanControl": "Sterowanie wentylatorami z CMD",
-        "fanControlHint": "Tylko dla serwera-hosta Proxmox: zainstalowano na nim cc-host-cmd, a klucz host-shutdown jest w authorized_keys (zob. INSTALL.md). Wtedy na Pulpicie pojawią się przyciski prędkości."
+        "fanControlHint": "Tylko dla hosta Proxmox z cc-host-cmd (zob. INSTALL.md). Wtedy Dashboard pokaże przyciski prędkości."
       },
       "m": {
         "instance": "Etykieta instance (node_exporter)",
@@ -1532,6 +1683,59 @@
         "server": "Serwer",
         "shelf": "Półka",
         "switch": "Przełącznik"
+      },
+      "h": {
+        "domain": "adres usługi w internecie",
+        "title": "podpis na karcie",
+        "backend": "dokąd kierować żądania",
+        "guest": "kontener lub VM z usługą",
+        "port": "port usługi wewnątrz",
+        "id": "krótka nazwa łacinką, do linków",
+        "name": "jak pokazywać na stronie",
+        "kind": "czym jest urządzenie",
+        "ip": "adres w sieci domowej",
+        "macs": "po przecinku, do wykrywania w sieci",
+        "device": "krótka nazwa łacinką",
+        "template": "model z szablonów",
+        "caption": "tekst obok na schemacie szafy",
+        "raid": "kontroler i poziom",
+        "attachedTo": "do którego serwera podłączona jest półka",
+        "pool": "pula na tej półce",
+        "unit": "po liczbie na kafelku",
+        "warn": "od jakiej wartości żółty",
+        "bad": "od jakiej wartości czerwony",
+        "query": "liczba z Prometheus dla kafelka",
+        "price": "do wyliczenia kosztu",
+        "currency": "znak po kwocie",
+        "m": {
+          "instance": "etykieta serwera w node_exporter",
+          "ipmiJob": "job ipmi_exporter",
+          "ipmiInstance": "etykieta serwera w ipmi_exporter",
+          "enclosure": "nazwa półki w metrykach",
+          "switch": "nazwa przełącznika w metrykach"
+        }
+      },
+      "ph": {
+        "domain": "cloud.example.com",
+        "title": "Nextcloud",
+        "id": "router",
+        "name": "Router w przedpokoju",
+        "ip": "10.0.0.1",
+        "macs": "aa:bb:cc:dd:ee:ff, …",
+        "device": "server1",
+        "caption": "Dell R630",
+        "raid": "PERC H730 · RAID 1",
+        "pool": "Data",
+        "unit": "°C, %, W…",
+        "query": "node_load1{instance=\"server\"}",
+        "currency": "€, zł, $",
+        "m": {
+          "instance": "10.0.0.8:9100",
+          "ipmiJob": "ipmi",
+          "ipmiInstance": "server",
+          "enclosure": "md1200",
+          "switch": "core"
+        }
       }
     }
   },
@@ -1547,7 +1751,7 @@
     "error": "Błąd",
     "stopped": "Wyłączony",
     "own": "Moje metryki",
-    "ownHint": "Dowolna liczba z Prometheusa według zapytania PromQL. Progi kolorują wartość na żółto i czerwono. Te same metryki są kafelkami na Pulpicie.",
+    "ownHint": "Dowolna liczba z Prometheus przez PromQL. Progi barwią wartość; kafelek na Dashboard.",
     "ownEmpty": "Brak własnych metryk",
     "ownEmptyEdit": "Brak własnych metryk — kliknij „Edytuj”, aby dodać",
     "edit": "Edytuj",
@@ -1573,7 +1777,7 @@
     "create": "Utwórz konto"
   },
   "registry": {
-    "title": "Sprzęt",
+    "title": "Inwentarz",
     "locations": "Lokalizacje",
     "allLocations": "Wszystkie lokalizacje",
     "noLocation": "Bez lokalizacji",
@@ -1601,7 +1805,7 @@
     "cancel": "Anuluj",
     "close": "Zamknij",
     "empty": "Nic jeszcze nie wpisano",
-    "emptyHint": "Dodaj lokalizację i szafę, potem urządzenia w niej. Dopóki rejestr jest pusty, schemat szafy pochodzi z site.json.",
+    "emptyHint": "Dodaj lokalizację i szafę, potem urządzenia w niej. Dopóki inwentarz jest pusty, schemat szafy pochodzi z site.json.",
     "count": "{n} z {total}",
     "confirmDelete": "Usunąć {what}?",
     "failed": "Nie udało się: {e}",
@@ -1623,7 +1827,7 @@
     "rear": "Tył",
     "freeU": "wolne",
     "unplaced": "W szafie bez pozycji",
-    "backToList": "Sprzęt",
+    "backToList": "Inwentarz",
     "liveData": "Dane na żywo",
     "source": "Źródło",
     "when": "Kiedy",
@@ -1632,7 +1836,7 @@
     "pickDevice": "Urządzenie",
     "pickInterface": "Interfejs",
     "cableFor": "Kabel z {iface}",
-    "discoveryHint": "Co CMD widzi, a czego nie ma w rejestrze lub jest zapisane inaczej. Zaakceptuj lub pomiń.",
+    "discoveryHint": "Co CMD widzi, a czego nie ma w inwentarzu lub jest zapisane inaczej. Zaakceptuj lub pomiń.",
     "accept": "Akceptuj",
     "ignore": "Pomiń",
     "acceptAll": "Akceptuj wszystko",
@@ -1701,7 +1905,7 @@
       "room": "pomieszczenie",
       "other": "inne",
       "server": "serwer",
-      "storage": "magazyn danych",
+      "storage": "pamięć masowa",
       "switch": "przełącznik",
       "router": "router",
       "ap": "punkt dostępowy",
@@ -1738,7 +1942,294 @@
       "discovered": "wykryty",
       "create": "utworzono",
       "update": "zmieniono",
-      "delete": "usunięto"
+      "delete": "usunięto",
+      "kvm": "KVM",
+      "patch": "patch panel"
+    },
+    "h": {
+      "location": {
+        "name": "podpis w drzewie po lewej",
+        "slug": "łacinką, bez spacji; dla importu i linków",
+        "kind": "tylko do grupowania i podpisu",
+        "parentId": "puste = najwyższy poziom; inaczej zagnieździć",
+        "address": "dla siebie, nigdzie indziej",
+        "notes": "cokolwiek: dostęp, klucze, kontakty"
+      },
+      "rack": {
+        "name": "podpis szafy w drzewie i na schemacie",
+        "locationId": "gdzie stoi szafa",
+        "heightU": "ile jednostek U, 1–48",
+        "notes": "model szafy, głębokość, PDU"
+      },
+      "device": {
+        "name": "podpis na schemacie szafy i w tabeli",
+        "slug": "unikalny, łacinką; po nim dopasowuje wykrywanie",
+        "role": "rodzaj urządzenia: filtr i podpis",
+        "status": "„wycofane” ukrywa je z miejsca obok szafy",
+        "templateId": "rysunek z przodu i z tyłu oraz wysokość w U; puste = prosty blok",
+        "manufacturer": "do karty urządzenia",
+        "model": "po modelu wykrywanie dobiera szablon",
+        "serial": "Service Tag / S/N z naklejki; po nim dopasowuje wykrywanie",
+        "assetTag": "własny numer ewidencyjny, jeśli jest",
+        "locationId": "gdzie stoi; bez szafy — na miejscu obok szafy",
+        "rackId": "w której szafie; puste = poza szafą (Tower, PC)",
+        "positionU": "najniższa jednostka; łatwiej przeciągnąć na schemacie szafy",
+        "face": "puste = na całą głębokość (widać z przodu i z tyłu)",
+        "monitored": "pokazywać na Dashboard i w Infrastrukturze",
+        "tags": "po przecinku, do filtra po lewej",
+        "notes": "cokolwiek: gwarancja, gdzie kupione"
+      },
+      "interface": {
+        "name": "nazwa portu na obudowie lub w systemie",
+        "kind": "ethernet, BMC, SFP, SAS…: ikona i kable",
+        "mac": "po MAC wykrywanie łączy port ze switchem",
+        "ips": "po przecinku, można z /maską; działa w wyszukiwaniu",
+        "vlan": "VLAN portu, 0–4094"
+      },
+      "component": {
+        "kind": "dysk, zasilacz, karta sieciowa…",
+        "slot": "kieszeń lub slot jak na obudowie",
+        "serial": "po numerze seryjnym wykrywanie znajduje dysk",
+        "wwn": "ID dysku z lsblk / smartctl",
+        "sizeBytes": "pojemność w bajtach",
+        "status": "„zapas” — na półce, „uszkodzony” — podświetlony"
+      },
+      "cable": {
+        "kind": "miedź, światłowód, SAS…",
+        "label": "napis na kablu",
+        "lengthM": "długość w metrach",
+        "status": "„planowany” — jeszcze nie podłączony"
+      }
+    },
+    "ph": {
+      "location": {
+        "name": "Mieszkanie, Biuro, Pokój 2",
+        "slug": "home, office-2",
+        "address": "Bochum, Musterstr. 1",
+        "notes": "Szafa za drzwiami"
+      },
+      "rack": {
+        "name": "Rack, Szafa 1",
+        "heightU": "22",
+        "notes": "Lanberg 22U open frame, głęb. 800"
+      },
+      "device": {
+        "name": "Dell R610, Office-PC",
+        "slug": "r610, office-pc",
+        "manufacturer": "Dell, HPE, MikroTik",
+        "model": "PowerEdge R610",
+        "serial": "ABC1234",
+        "assetTag": "INV-0042",
+        "positionU": "3",
+        "tags": "prod, lab",
+        "notes": "Kupiony 2024, gwarancja do 2027"
+      },
+      "interface": {
+        "name": "eno1, Gb1, iDRAC",
+        "mac": "aa:bb:cc:dd:ee:ff",
+        "ips": "10.0.0.8/24",
+        "vlan": "40"
+      },
+      "component": {
+        "slot": "Bay 3, PCIe 1",
+        "manufacturer": "Seagate, Kingston",
+        "model": "ST4000NM0035",
+        "serial": "ZC1A2B3C",
+        "wwn": "5000c500a1b2c3d4",
+        "sizeBytes": "4000787030016"
+      },
+      "cable": {
+        "label": "C-12",
+        "lengthM": "1.5"
+      }
+    },
+    "rackClash": "Tam już stoi inne urządzenie",
+    "rackDragHint": "Przeciągnij urządzenie na inną jednostkę, z miejsca obok do szafy lub z powrotem. Dwuklik otwiera kartę urządzenia.",
+    "platform": "Obok szafy",
+    "platformHint": "Serwery Tower i PC tej lokalizacji bez szafy oraz urządzenia szafy bez pozycji.",
+    "devicesN": "{n, plural, one {# urządzenie} few {# urządzenia} other {# urządzeń}}",
+    "noTemplate": "— bez szablonu (prosty blok) —",
+    "moreFields": "Więcej pól (opcjonalnie)",
+    "vendor": "Producent",
+    "tplTower": "wolnostojący (Tower)",
+    "tplDesktop": "biurkowy",
+    "mon": {
+      "title": "Monitoring",
+      "icmp": "Ping (ICMP):",
+      "up": "dostępny",
+      "down": "nie odpowiada",
+      "avail": "{v}% w ciągu doby",
+      "waiting": "sprawdzanie dodane, czekamy na pierwsze dane (do minuty)",
+      "none": "nie sprawdzany",
+      "target": "Adres do pingowania",
+      "addCheck": "Włącz ping",
+      "changeCheck": "Zmień adres",
+      "removeCheck": "Wyłącz",
+      "checkSaved": "Zapisano — Prometheus pobierze adres w ciągu minuty",
+      "checkRemoved": "Ping wyłączony",
+      "alerts": "Alerty:",
+      "preset": {
+        "down": "{device} nie odpowiada na ping",
+        "slow": "{device}: ping powyżej 100 ms"
+      },
+      "presetBtn": {
+        "down": "Gdy nie odpowiada",
+        "slow": "Gdy ping > 100 ms"
+      },
+      "allAlerts": "Wszystkie alerty →",
+      "noRules": "Brak alertów dla urządzenia",
+      "noRulesHint": "Najpierw włącz ping — potem alert to jedno kliknięcie",
+      "removeRule": "Usuń alert",
+      "confirmRemoveRule": "Usunąć alert „{name}”?"
     }
+  },
+  "account": {
+    "open": "Moje konto",
+    "role": {
+      "admin": "Administrator",
+      "editor": "Edytor",
+      "viewer": "Obserwator"
+    },
+    "lastLogin": "logowanie {v}",
+    "name": "Imię",
+    "email": "E-mail",
+    "language": "Język interfejsu",
+    "password": "Hasło",
+    "pwCurrent": "Obecne hasło",
+    "pwNew": "Nowe hasło",
+    "pwRepeat": "Powtórz",
+    "pwChange": "Zmień hasło",
+    "pwShort": "min. {n} znaków",
+    "pwMismatch": "Hasła się różnią",
+    "h": {
+      "name": "jak widać cię w dziennikach",
+      "email": "do zaproszeń i odzyskiwania",
+      "language": "Zapisywany w koncie"
+    },
+    "ph": {
+      "name": "Adam"
+    }
+  },
+  "ambient": {
+    "backup": "Kopia bazy CMD: {v} temu",
+    "ambient": "Powietrze na wlocie serwera: {v} °C",
+    "cpu": "Średnie obciążenie CPU: {v}%"
+  },
+  "rail": {
+    "label": "Szybkie akcje",
+    "light": "Jasny motyw",
+    "dark": "Ciemny motyw",
+    "guide": "Przewodnik",
+    "settings": "Ustawienia"
+  },
+  "fwEvents": {
+    "hint": "Pakiety odrzucone i zapisane przez bramę (reguły LOG w rc.firewall). Broadcast i multicast są odfiltrowane. Źródło — Loki, przechowywanie 90 dni.",
+    "kind": "Rodzaj zdarzenia",
+    "period": "Okres",
+    "days": "{n, plural, one {# dzień} other {# dni}}",
+    "summary": "{n} zdarzeń · {src} źródeł",
+    "empty": "W tym okresie brama niczego nie odrzuciła",
+    "k": {
+      "all": "Wszystkie",
+      "in": "Przychodzące",
+      "fwd": "Tranzyt",
+      "ban": "Ban",
+      "scan": "Skan"
+    },
+    "col": {
+      "when": "Kiedy",
+      "kind": "Co",
+      "from": "Skąd",
+      "to": "Dokąd",
+      "port": "Protokół i port",
+      "iface": "Interfejs"
+    }
+  },
+  "netmap": {
+    "title": "Mapa sieci",
+    "hint": "Budowana automatycznie: urządzenia inwentarza i ich kable, porty przełącznika, kontenery i VM na hoście, internet, Cloudflare i ZeroTier. Przeciągnij węzeł — miejsce zostanie zapamiętane dla wszystkich; kliknięcie otwiera jego stronę. Linia przerywana — połączenie zakładane (brak kabla w inwentarzu).",
+    "known": "Znane połączenie",
+    "assumed": "Zakładane",
+    "reset": "Przywróć układ",
+    "resetConfirm": "Przywrócić wszystkie węzły na domyślne miejsca?",
+    "saveFailed": "Nie udało się zapisać pozycji",
+    "loading": "Budowanie mapy…"
+  },
+  "switchPorts": {
+    "title": "Porty przełącznika",
+    "hint": "Dane switcha na żywo przez SNMP: link, prędkość, co jest podłączone, nazwa portu i VLAN. Zmienia tylko admin, każda akcja z potwierdzeniem.",
+    "notConfigured": "Sterowanie portami nie jest skonfigurowane",
+    "setup": "Na przełączniku: snmp-server community <nazwa> manager unrestricted. W .env CMD: SWITCH_SNMP_WRITE=<nazwa> (opcjonalnie SWITCH_SNMP_READ do odczytu), potem odtworzyć kontener app.",
+    "failed": "Nie udało się: {e}",
+    "port": "Port",
+    "name": "Nazwa",
+    "on": "Włączony",
+    "off": "Wyłączony",
+    "rename": "Zmień nazwę",
+    "namePh": "PC w gabinecie",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "turnOff": "Wyłącz port",
+    "turnOn": "Włącz port",
+    "confirmOff": "Wyłączyć port {n} ({name})? Wszystko, co jest do niego podłączone, straci sieć.",
+    "vlanFor": "VLAN portu {n}",
+    "newVlan": "Nowy VLAN",
+    "vlanId": "Numer VLAN",
+    "vlanName": "Nazwa VLAN",
+    "vlanNamePh": "Serwery",
+    "vlanHint": "Port jest bez tagu w jednym VLAN i z tagiem w dowolnej liczbie (trunk — dla serwerów, punktów dostępowych, innych switchy). Najpierw utwórz VLAN, potem przypisz go portom.",
+    "link": "Link",
+    "connected": "Podłączone",
+    "up": "jest",
+    "down": "brak",
+    "untagged": "Bez tagu",
+    "tagged": "Z tagiem",
+    "untaggedHint": "główna sieć portu (access)",
+    "taggedHint": "sieci przesyłane z tagiem (trunk)",
+    "none": "— brak —",
+    "confirmVlans": "Port {n} ({name}): {v}. Urządzenie na porcie może stracić połączenie. Zastosować?",
+    "deleteVlan": "Usuń VLAN {v}",
+    "confirmDeleteVlan": "Usunąć VLAN {v} ze switcha? Porty z niego wyjdą."
+  },
+  "moduleTiles": {
+    "zerotier": {
+      "online": "Online",
+      "waiting": "Czekają na autoryzację"
+    }
+  },
+  "templates": {
+    "front": "Przód",
+    "rear": "Tył",
+    "allVendors": "Wszyscy producenci",
+    "search": "Szukaj modelu",
+    "showRefs": "Porównaj z wzorcem",
+    "shown": "Pokazano: {n}",
+    "open": "Szablony",
+    "edit": "Edytuj",
+    "notFound": "Nie znaleziono szablonu {id}",
+    "saved": "Zapisano",
+    "saveFailed": "Nie zapisano: {error}",
+    "resetConfirm": "Usunąć własny układ i wrócić do standardowego?",
+    "resetDone": "Przywrócono układ standardowy",
+    "opacity": "Przezroczystość wzorca",
+    "noRef": "Brak obrazu wzorcowego",
+    "editorKeys": "Strzałki przesuwają, Shift — większy krok, Delete usuwa",
+    "addElement": "Dodaj:",
+    "save": "Zapisz",
+    "autoLayout": "Układ standardowy",
+    "reset": "Usuń zapisany",
+    "copyJson": "Kopiuj JSON",
+    "adminOnly": "Zapisywać może tylko admin",
+    "element": "Element",
+    "remove": "Usuń element",
+    "type": "Typ",
+    "label": "Podpis",
+    "count": "Liczba",
+    "first": "Pierwszy numer",
+    "cols": "Kolumn",
+    "rows": "Rzędów",
+    "orientation": "Dyski",
+    "horizontal": "leżą",
+    "vertical": "stoją"
   }
 }

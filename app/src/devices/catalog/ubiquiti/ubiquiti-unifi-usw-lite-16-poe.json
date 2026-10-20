@@ -1,0 +1,31 @@
+{
+  "id": "ubiquiti-unifi-usw-lite-16-poe",
+  "kind": "switch",
+  "vendor": "Ubiquiti",
+  "model": "UniFi USW-Lite-16-PoE",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (USW-Lite-16-PoE.yaml); maker datasheet; retailer listings",
+  "match": "UniFi\\ USW\\-Lite\\-16\\-PoE",
+  "ports": {
+    "count": 16,
+    "block": 8,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [],
+    "label": "SFP"
+  },
+  "sfp": [],
+  "poe": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8
+  ],
+  "desktop": true
+}

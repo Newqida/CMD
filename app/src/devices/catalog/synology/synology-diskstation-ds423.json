@@ -1,0 +1,30 @@
+{
+  "id": "synology-diskstation-ds423",
+  "kind": "tower",
+  "vendor": "Synology",
+  "model": "DiskStation DS423+",
+  "units": 0,
+  "source": "checked on the web: retailers (4 bays, 2 × 1 GbE)",
+  "match": "DiskStation\\ DS423\\+",
+  "front": {
+    "bays": {
+      "count": 4,
+      "cols": 4,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    "optical": false,
+    "usb": 1
+  },
+  "back": {
+    "nics": {
+      "count": 2,
+      "prefix": "NIC"
+    },
+    "psus": {
+      "count": 1
+    },
+    "slots": 0
+  }
+}

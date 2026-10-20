@@ -87,15 +87,15 @@ export default function DomainCard({ group, probe, onEdit, onRefresh }: {
   return (
     // the status colour sits on the icon tile and the status dot; no side stripe (UI audit P3)
     <div className="glass-card rounded-xl p-4 flex flex-col md:flex-row md:items-center gap-6 group transition-colors hover:bg-hover/5">
-      <div className="flex items-center gap-4 min-w-[280px]">
+      <div className="flex items-center gap-4 min-w-0 md:min-w-[280px]">
         <div
           className="w-12 h-12 rounded-xl flex items-center justify-center"
           style={{ background: `color-mix(in srgb, ${color} 8%, transparent)`, border: `1px solid color-mix(in srgb, ${color} 20%, transparent)`, color }}
         >
-          <Icon size={20} />
+          <Icon size={16} />
         </div>
         <div className="min-w-0">
-          <h3 className="lg-heading text-base text-text-primary truncate">{group.name}</h3>
+          <h3 className="text-sm font-medium text-text-primary truncate">{group.name}</h3>
           {/* the service title from the site description (site.json → services), otherwise just "DNS records" */}
           <p className="lg-mono text-xs text-text-muted mt-0.5">{inv?.services.find(s => s.domain === group.name)?.title ?? tu('msg.dnsGroup')}</p>
         </div>
@@ -176,9 +176,9 @@ export default function DomainCard({ group, probe, onEdit, onRefresh }: {
             <>
               {/* Backdrop: clicking outside closes the menu. z-[9998], the menu is z-[9999]. */}
               {/* click outside closes the menu (Escape too — see the effect above) */}
-              <div aria-hidden="true" className="fixed inset-0 z-[9998]" onClick={() => setMenuOpen(false)} />
+              <div aria-hidden="true" className="fixed inset-0 z-9998" onClick={() => setMenuOpen(false)} />
               <div
-                className="fixed z-[9999] glass-card rounded-lg py-1 min-w-[180px] shadow-2xl"
+                className="fixed z-9999 glass-card rounded-lg py-1 min-w-[180px] shadow-2xl"
                 style={{
                   top: menuPos.top,
                   right: menuPos.right,
@@ -192,7 +192,7 @@ export default function DomainCard({ group, probe, onEdit, onRefresh }: {
                     onClick={() => { setMenuOpen(false); onEdit(r) }}
                     className="w-full text-left px-3 py-1.5 text-body text-text-primary/80 hover:bg-hover/5 flex items-center gap-2"
                   >
-                    <Pencil size={11} /> Edit {r.type}
+                    <Pencil size={12} /> Edit {r.type}
                   </button>
                 ))}
                 {isPrimaryEditable && (
@@ -200,7 +200,7 @@ export default function DomainCard({ group, probe, onEdit, onRefresh }: {
                     onClick={del}
                     className="w-full text-left px-3 py-1.5 text-body text-rose-400 hover:bg-hover/5 flex items-center gap-2"
                   >
-                    <Trash2 size={11} /> Delete record
+                    <Trash2 size={12} /> Delete record
                   </button>
                 )}
               </div>

@@ -1,0 +1,45 @@
+{
+  "id": "qnap-ts-1673au-rp",
+  "kind": "server",
+  "vendor": "QNAP",
+  "model": "TS-1673AU-RP",
+  "units": 3,
+  "source": "checked on the web: retailers (16 bays, 2 × 2.5 GbE, 2 PCIe); fixed: nics",
+  "match": "TS\\-1673AU\\-RP",
+  "front": {
+    "usb": 2,
+    "vga": false,
+    "lcd": false,
+    "optical": null,
+    "bays": {
+      "count": 16,
+      "cols": 4,
+      "rows": 4,
+      "first": 0,
+      "orientation": "horizontal"
+    },
+    "fanModules": 0
+  },
+  "back": {
+    "slots": [
+      1,
+      2
+    ],
+    "bmc": {
+      "label": "—",
+      "name": "none"
+    },
+    "serial": true,
+    "vga": true,
+    "usb": 2,
+    "nics": {
+      "count": 2,
+      "prefix": "Gb",
+      "chip": "1 GbE"
+    },
+    "psus": {
+      "count": 2,
+      "spec": "hot-plug"
+    }
+  }
+}

@@ -35,7 +35,7 @@ export default function GatewayOverview() {
     <div className="bg-surface border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 mb-3 flex-wrap">
         <Router size={16} className="ic-network" />
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">{g.name}</span>
+        <span className="text-text-primary  text-sm font-medium">{g.name}</span>
         <InfoHint text={t('hint')} />
         <span className="ml-auto"><DataStatus status={status} compact /></span>
       </div>
@@ -54,8 +54,8 @@ export default function GatewayOverview() {
               <div key={k} className="flex items-center gap-2 text-body">
                 <span className="text-text-muted w-24 shrink-0 text-xs">{t(`found.${k}`)}</span>
                 {list.length
-                  ? list.map(x => <span key={x} className="px-1.5 py-0.5 rounded border border-accent/30 bg-accent/5 text-accent font-mono text-xs">{x}</span>)
-                  : <span className="text-text-muted/60 text-xs">{t('notFound')}</span>}
+                  ? list.map(x => <span key={x} className="px-1.5 py-0.5 rounded-sm border border-accent/30 bg-accent/5 text-accent font-mono text-xs">{x}</span>)
+                  : <span className="text-text-muted text-xs">{t('notFound')}</span>}
               </div>
             ))}
           </div>

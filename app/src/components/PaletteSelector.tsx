@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useMounted } from '@/lib/useMounted'
 import { Palette as PaletteIcon } from 'lucide-react'
 import { usePalette, PALETTES, Palette } from './PaletteProvider'
 
@@ -19,15 +19,11 @@ const PREVIEW: Record<Palette, { a: string; b: string }> = {
 
 export default function PaletteSelector() {
   const { palette, setPalette } = usePalette()
-  const [mounted, setMounted] = useState(false)
-
-  // usePalette() returns the default before hydration → render a placeholder
-  // to avoid a hydration mismatch (same as ThemeToggle).
-  useEffect(() => setMounted(true), [])
+  const mounted = useMounted()
 
   if (!mounted) {
     return (
-      <div className="flex flex-wrap gap-1 bg-background border border-border rounded p-1 opacity-50">
+      <div className="flex flex-wrap gap-1 bg-background border border-border rounded-sm p-1 opacity-50">
         {PALETTES.map(p => (
           <div key={p.value} className="px-3 py-1.5 text-body">
             <PaletteIcon size={14} />
@@ -38,7 +34,7 @@ export default function PaletteSelector() {
   }
 
   return (
-    <div className="flex flex-wrap gap-1 bg-background border border-border rounded p-1">
+    <div className="flex flex-wrap gap-1 bg-background border border-border rounded-sm p-1">
       {PALETTES.map(p => {
         const active = palette === p.value
         const preview = PREVIEW[p.value]

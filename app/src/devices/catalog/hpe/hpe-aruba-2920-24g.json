@@ -1,0 +1,31 @@
+{
+  "id": "hpe-aruba-2920-24g",
+  "kind": "switch",
+  "vendor": "HPE",
+  "model": "Aruba 2920-24G",
+  "units": 1,
+  "source": "checked against NetBox devicetype-library (Aruba-2920-24G.yaml)",
+  "match": "Aruba\\ 2920\\-24G",
+  "ports": {
+    "count": 20,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      21,
+      22,
+      23,
+      24
+    ],
+    "label": "dual-personality SFP"
+  },
+  "sfp": [
+    21,
+    22,
+    23,
+    24
+  ],
+  "console": "rj45"
+}

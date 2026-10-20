@@ -119,12 +119,12 @@ export default function TemperatureCard() {
     <div className="bg-surface border border-border rounded-xl p-4 h-full flex flex-col">
       <div className="flex items-center gap-2 mb-3">
         <Thermometer size={16} className="ic-thermal" />
-        <span className="text-text-muted text-sm font-medium uppercase tracking-wide">
+        <span className="text-text-primary  text-sm font-medium">
           {t('title')}
         </span>
         <InfoHint text={tu('hint.temp')} />
         {maxTemp >= 65 && (
-          <AlertTriangle size={11} className="text-yellow-400 ml-1" />
+          <AlertTriangle size={12} className="text-yellow-400 ml-1" />
         )}
       </div>
 
@@ -144,9 +144,9 @@ export default function TemperatureCard() {
             <div key={`ipmi-${t.name}`}>
               <div className="flex items-center justify-between mb-1">
                 <span className="text-text-muted text-xs flex items-center gap-1.5">
-                  <Thermometer size={13} /> {t.name}
+                  <Thermometer size={14} /> {t.name}
                 </span>
-                <span className={`text-2xl font-mono font-semibold ${tempColor(t.value)}`}>
+                <span className={`text-xl font-mono font-semibold ${tempColor(t.value)}`}>
                   {t.value}°C
                 </span>
               </div>
@@ -183,6 +183,7 @@ export default function TemperatureCard() {
           </div>
         </div>
       )}
+
       </div>
     </div>
   )

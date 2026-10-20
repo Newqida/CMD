@@ -1,0 +1,26 @@
+{
+  "id": "netgear-gs324t",
+  "kind": "switch",
+  "vendor": "Netgear",
+  "model": "GS324T",
+  "units": 1,
+  "source": "checked on the web: reseller (24 + 2 SFP)",
+  "match": "GS324T",
+  "ports": {
+    "count": 24,
+    "block": 12,
+    "label": "1 GbE",
+    "rows": 2
+  },
+  "uplinks": {
+    "ports": [
+      25,
+      26
+    ],
+    "label": "SFP"
+  },
+  "sfp": [
+    25,
+    26
+  ]
+}

@@ -1,10 +1,11 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import { useState, useTransition, useEffect } from 'react'
+import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Play, Power, RotateCw, Loader2, AlertTriangle, X, Trash2 } from 'lucide-react'
 import Modal from '@/components/Modal'
+import { useRole } from '@/hooks/useRole'
 
 type Action = 'start' | 'shutdown' | 'reboot'
 
@@ -65,6 +66,7 @@ export default function PowerActions({ vmid, hostname, status, blocked, labeled 
   const [pendingDestroy, setPendingDestroy] = useState(false)
   const [destroyBusy, setDestroyBusy] = useState(false)
   const [, startTransition] = useTransition()
+  const { isAdmin } = useRole()   // start/stop/reboot/destroy are admin-only in the API
 
   const ask = (action: Action) => {
     if (action === 'start') {
@@ -96,16 +98,9 @@ export default function PowerActions({ vmid, hostname, status, blocked, labeled 
     }
   }
 
-  useEffect(() => {
-    if (!pendingAction) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setPendingAction(null)
-      if (e.key === 'Enter') void run(pendingAction)
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pendingAction])
+  // Escape is handled by Modal; Enter presses the focused confirm button — no own key handler, or the action ran twice
+
+  if (!isAdmin) return null
 
   if (blocked) {
     return <span className="text-text-muted text-xs italic">{tu('pw.locked')}</span>
@@ -115,7 +110,7 @@ export default function PowerActions({ vmid, hostname, status, blocked, labeled 
   const disabled = busy !== null
   const btn = labeled
     ? 'flex items-center justify-center gap-2 rounded-lg border border-border bg-background/40 px-3 py-2 text-body hover:border-current hover:bg-hover/5 disabled:opacity-30 disabled:cursor-not-allowed transition-colors'
-    : 'p-1.5 rounded hover:bg-hover/5 disabled:opacity-30 disabled:cursor-not-allowed transition-colors'
+    : 'p-1.5 rounded-sm hover:bg-hover/5 disabled:opacity-30 disabled:cursor-not-allowed transition-colors'
 
   const stop = (e: React.MouseEvent) => {
     e.stopPropagation()
@@ -242,7 +237,7 @@ function DestroyModal({ vmid, hostname, onCancel, onConfirm }: DestroyProps) {
     <Modal onClose={onCancel} label={tu('msg.powerDialog')} backdrop="bg-black/70" className="bg-surface border border-red-500/40 rounded-lg shadow-2xl w-full max-w-md mx-4 overflow-hidden">
         <div className="flex items-start justify-between px-5 py-4 border-b border-border">
           <div className="flex items-center gap-3">
-            <AlertTriangle size={20} className="text-red-400" />
+            <AlertTriangle size={16} className="text-red-400" />
             <h3 className="text-text-primary font-medium">
               {tu('pw.l.destroy')} <span className="text-text-muted font-mono text-xs">{hostname}</span>?
             </h3>
@@ -253,17 +248,17 @@ function DestroyModal({ vmid, hostname, onCancel, onConfirm }: DestroyProps) {
             className="text-text-muted hover:text-text-primary transition-colors text-xs"
             aria-label={tu('close')}
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
         <div className="px-5 py-4 space-y-3 text-body">
           <p className="text-red-400 text-body">{tu('pw.destroyWarn')}</p>
-          <div className="bg-background border border-border rounded px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
+          <div className="bg-background border border-border rounded-sm px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
             <span>VMID</span>
             <span className="text-text-primary">{vmid}</span>
           </div>
-          <div className="bg-background border border-border rounded px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
+          <div className="bg-background border border-border rounded-sm px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
             <span>{tu('msg.hostname')}</span>
             <span className="text-text-primary">{hostname}</span>
           </div>
@@ -277,7 +272,7 @@ function DestroyModal({ vmid, hostname, onCancel, onConfirm }: DestroyProps) {
               onPaste={e => e.preventDefault()}
               autoFocus
               placeholder={expected}
-              className="w-full mt-1 bg-background border border-border rounded px-3 py-2 text-body text-text-primary font-mono focus:outline-none focus:border-red-500/50"
+              className="w-full mt-1 bg-background border border-border rounded-sm px-3 py-2 text-body text-text-primary font-mono focus:outline-hidden focus:border-red-500/50"
               aria-label={tu('pw.confirmPhrase')}
             />
           </label>
@@ -287,7 +282,7 @@ function DestroyModal({ vmid, hostname, onCancel, onConfirm }: DestroyProps) {
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-1.5 text-body rounded border border-border text-text-primary hover:bg-hover/5 transition-colors"
+            className="px-4 py-1.5 text-body rounded-sm border border-border text-text-primary hover:bg-hover/5 transition-colors"
           >
             {tu('cancel')}
           </button>
@@ -295,7 +290,7 @@ function DestroyModal({ vmid, hostname, onCancel, onConfirm }: DestroyProps) {
             type="button"
             onClick={onConfirm}
             disabled={!matches}
-            className="px-4 py-1.5 text-body rounded border transition-colors bg-red-500/20 text-red-400 border-red-500/40 hover:bg-red-500/30 disabled:opacity-30 disabled:cursor-not-allowed"
+            className="px-4 py-1.5 text-body rounded-sm border transition-colors bg-red-500/20 text-red-400 border-red-500/40 hover:bg-red-500/30 disabled:opacity-30 disabled:cursor-not-allowed"
           >
             {tu('pw.l.destroy')}
           </button>
@@ -319,7 +314,7 @@ function ConfirmModal({ action, vmid, hostname, onCancel, onConfirm }: ModalProp
     <Modal onClose={onCancel} label={tu('msg.powerDialog')} backdrop="bg-black/70" className="bg-surface border border-border rounded-lg shadow-2xl w-full max-w-md mx-4 overflow-hidden">
         <div className="flex items-start justify-between px-5 py-4 border-b border-border">
           <div className="flex items-center gap-3">
-            <AlertTriangle size={20} className={TONE_ICON[meta.tone]} />
+            <AlertTriangle size={16} className={TONE_ICON[meta.tone]} />
             <h3 className="text-text-primary font-medium">
               {tu(`pw.l.${action}`)} <span className="text-text-muted font-mono text-xs">{hostname}</span>?
             </h3>
@@ -330,21 +325,21 @@ function ConfirmModal({ action, vmid, hostname, onCancel, onConfirm }: ModalProp
             className="text-text-muted hover:text-text-primary transition-colors text-xs"
             aria-label={tu('close')}
           >
-            <X size={18} />
+            <X size={16} />
           </button>
         </div>
 
         <div className="px-5 py-4 space-y-3 text-body">
           <p className="text-text-primary">{tu(`pw.desc.${action}`)}</p>
-          <div className="bg-background border border-border rounded px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
+          <div className="bg-background border border-border rounded-sm px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
             <span>VMID</span>
             <span className="text-text-primary">{vmid}</span>
           </div>
-          <div className="bg-background border border-border rounded px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
+          <div className="bg-background border border-border rounded-sm px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
             <span>{tu('msg.hostname')}</span>
             <span className="text-text-primary">{hostname}</span>
           </div>
-          <div className="bg-background border border-border rounded px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
+          <div className="bg-background border border-border rounded-sm px-3 py-2 font-mono text-xs text-text-muted flex justify-between">
             <span>{tu('action')}</span>
             <span className={TONE_ICON[meta.tone]}>{action}</span>
           </div>
@@ -354,7 +349,7 @@ function ConfirmModal({ action, vmid, hostname, onCancel, onConfirm }: ModalProp
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-1.5 text-body rounded border border-border text-text-primary hover:bg-hover/5 transition-colors"
+            className="px-4 py-1.5 text-body rounded-sm border border-border text-text-primary hover:bg-hover/5 transition-colors"
           >
             {tu('cancel')}
           </button>
@@ -362,7 +357,7 @@ function ConfirmModal({ action, vmid, hostname, onCancel, onConfirm }: ModalProp
             type="button"
             onClick={onConfirm}
             autoFocus
-            className={`px-4 py-1.5 text-body rounded border transition-colors ${TONE_BTN[meta.tone]}`}
+            className={`px-4 py-1.5 text-body rounded-sm border transition-colors ${TONE_BTN[meta.tone]}`}
           >
             {tu(`pw.l.${action}`)}
           </button>

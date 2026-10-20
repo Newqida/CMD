@@ -43,7 +43,8 @@ export interface FaceElement {
   lcd?: boolean
 }
 
-export interface FaceLayout { front: FaceElement[]; rear: FaceElement[] }
+/** `aspect` — width / height of a tower's face (rack devices take theirs from the units) */
+export interface FaceLayout { front: FaceElement[]; rear: FaceElement[]; aspect?: number; aspectRear?: number }
 
 export const ELEMENT_TYPES: ElementType[] = [
   'bays', 'psu', 'power', 'nic', 'sfp', 'bmc', 'mgmt', 'console', 'usb', 'vga', 'serial', 'slot', 'fan', 'vent',
@@ -72,5 +73,8 @@ export function cleanLayout(raw: unknown): FaceLayout | undefined {
   const r = raw as Record<string, unknown>
   const side = (v: unknown) => (Array.isArray(v) ? v.slice(0, 200).map(cleanElement).filter((x): x is FaceElement => !!x) : [])
   const front = side(r.front), rear = side(r.rear)
-  return front.length || rear.length ? { front, rear } : undefined
+  if (!front.length && !rear.length) return undefined
+  const aspect = typeof r.aspect === 'number' && r.aspect >= 0.2 && r.aspect <= 4 ? +r.aspect.toFixed(3) : undefined
+  const ar = typeof r.aspectRear === 'number' && r.aspectRear >= 0.2 && r.aspectRear <= 4 ? +r.aspectRear.toFixed(3) : undefined
+  return { front, rear, ...(aspect ? { aspect } : {}), ...(ar ? { aspectRear: ar } : {}) }
 }

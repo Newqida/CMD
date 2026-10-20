@@ -1,17 +1,1 @@
-{"front":[
- {"type":"panel","x":0.5,"y":2,"w":11.5,"h":34},
- {"type":"vga","x":13,"y":4,"w":4.5,"h":30},
- {"type":"label","x":25,"y":4,"w":10,"h":30,"label":"PowerEdge R230"},
- {"type":"usb","x":36,"y":6,"w":7.5,"h":24,"count":2},
- {"type":"optical","x":66.5,"y":2,"w":30,"h":32,"label":"DVD"},
- {"type":"bays","x":0.5,"y":40,"w":99,"h":58,"count":4,"cols":4,"rows":1,"first":0,"orientation":"horizontal"}
-],"rear":[
- {"type":"serial","x":2,"y":8,"w":6.5,"h":34},
- {"type":"vga","x":2,"y":46,"w":6.5,"h":40},
- {"type":"button","x":9,"y":58,"w":3,"h":28,"label":"ID"},
- {"type":"nic","x":13.5,"y":42,"w":9,"h":46,"count":2,"label":"Gb","first":1},
- {"type":"usb","x":23.5,"y":34,"w":3.5,"h":42,"count":2,"orientation":"vertical"},
- {"type":"slot","x":32,"y":10,"w":38,"h":34,"label":"PCIe 1"},
- {"type":"slot","x":30,"y":54,"w":40,"h":40,"label":"PCIe 2"},
- {"type":"psu","x":76,"y":8,"w":22,"h":84,"label":"PSU"}
-]}
+{"front": [{"type": "panel", "x": 0.5, "y": 2, "w": 11.5, "h": 34}, {"type": "vga", "x": 13, "y": 4, "w": 4.5, "h": 30}, {"type": "label", "x": 25, "y": 4, "w": 10, "h": 30, "label": "PowerEdge R230"}, {"type": "usb", "x": 36, "y": 6, "w": 7.5, "h": 24, "count": 2}, {"type": "optical", "x": 66.5, "y": 2, "w": 30, "h": 32, "label": "DVD"}, {"type": "bays", "x": 0.5, "y": 40, "w": 99, "h": 58, "count": 4, "cols": 4, "rows": 1, "first": 0, "orientation": "horizontal"}], "rear": [{"type": "serial", "x": 2, "y": 8, "w": 6.5, "h": 34}, {"type": "vga", "x": 2, "y": 46, "w": 6.5, "h": 40}, {"type": "button", "x": 9, "y": 58, "w": 3, "h": 28, "label": "ID"}, {"type": "nic", "x": 13.5, "y": 42, "w": 9, "h": 46, "count": 2, "label": "Gb", "first": 1}, {"type": "usb", "x": 23.5, "y": 34, "w": 3.5, "h": 42, "count": 2, "orientation": "vertical"}, {"type": "slot", "x": 32, "y": 10, "w": 38, "h": 34, "label": "PCIe 1"}, {"type": "slot", "x": 30, "y": 54, "w": 40, "h": 40, "label": "PCIe 2"}, {"type": "psu", "x": 76, "y": 8, "w": 22, "h": 84, "label": "PSU"}]}

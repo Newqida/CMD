@@ -7,8 +7,8 @@
   "source": "checked on the web: seller listings (GPON, 4 GbE); seller listings (no official datasheet found): GPON SC/APC, 4 GbE LAN, 1 FXS, Wi-Fi 6",
   "match": "HL\\-4GXV\\-F",
   "ports": {
-    "count": 5,
-    "block": 5,
+    "count": 4,
+    "block": 4,
     "label": "1 GbE",
     "rows": 1
   },

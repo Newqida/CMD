@@ -27,5 +27,138 @@
     },
     "slots": 8,
     "bmc": "iLO 5"
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "panel",
+        "x": 20,
+        "y": 1,
+        "w": 60,
+        "h": 4
+      },
+      {
+        "type": "bays",
+        "x": 22,
+        "y": 7,
+        "w": 56,
+        "h": 30,
+        "count": 8,
+        "cols": 1,
+        "rows": 8,
+        "first": 1,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "vent",
+        "x": 22,
+        "y": 40,
+        "w": 56,
+        "h": 55
+      }
+    ],
+    "rear": [
+      {
+        "type": "psu",
+        "x": 20,
+        "y": 1,
+        "w": 55,
+        "h": 10,
+        "label": "PSU"
+      },
+      {
+        "type": "vga",
+        "x": 60,
+        "y": 40,
+        "w": 10,
+        "h": 8
+      },
+      {
+        "type": "nic",
+        "x": 60,
+        "y": 49,
+        "w": 10,
+        "h": 10,
+        "count": 4,
+        "rows": 2,
+        "label": "",
+        "first": 1
+      },
+      {
+        "type": "usb",
+        "x": 60,
+        "y": 60,
+        "w": 10,
+        "h": 8,
+        "count": 4,
+        "rows": 2
+      },
+      {
+        "type": "bmc",
+        "x": 60,
+        "y": 69,
+        "w": 6,
+        "h": 4,
+        "label": "iLO"
+      },
+      {
+        "type": "fan",
+        "x": 20,
+        "y": 38,
+        "w": 35,
+        "h": 30,
+        "label": "Fan"
+      },
+      {
+        "type": "slot",
+        "x": 20,
+        "y": 75.0,
+        "w": 55,
+        "h": 2.5,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "slot",
+        "x": 20,
+        "y": 78.8,
+        "w": 55,
+        "h": 2.5,
+        "label": "PCIe 2"
+      },
+      {
+        "type": "slot",
+        "x": 20,
+        "y": 82.6,
+        "w": 55,
+        "h": 2.5,
+        "label": "PCIe 3"
+      },
+      {
+        "type": "slot",
+        "x": 20,
+        "y": 86.4,
+        "w": 55,
+        "h": 2.5,
+        "label": "PCIe 4"
+      },
+      {
+        "type": "slot",
+        "x": 20,
+        "y": 90.2,
+        "w": 55,
+        "h": 2.5,
+        "label": "PCIe 5"
+      },
+      {
+        "type": "slot",
+        "x": 20,
+        "y": 94.0,
+        "w": 55,
+        "h": 2.5,
+        "label": "PCIe 6"
+      }
+    ],
+    "aspect": 0.637,
+    "aspectRear": 0.637
   }
 }

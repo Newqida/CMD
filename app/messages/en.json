@@ -2230,6 +2230,37 @@
     "rows": "Rows",
     "orientation": "Drives",
     "horizontal": "lying",
-    "vertical": "standing"
+    "vertical": "standing",
+    "role": "Role",
+    "allRoles": "All roles",
+    "kind": {
+      "server": "Server",
+      "shelf": "Disk shelf",
+      "switch": "Switch",
+      "router": "Router",
+      "tower": "Tower / PC",
+      "blade": "Blade chassis",
+      "ap": "Access point"
+    },
+    "where": {
+      "rack": {
+        "u": "Rack: in its place by units",
+        "platform": "Rack: on the platform next to the rack"
+      },
+      "infra": {
+        "switchSnmp": "Infrastructure: ports, link and traffic over SNMP (turn on SNMP v2c on the switch and sw-textfile)",
+        "switchNoSnmp": "Infrastructure: drawn, but no data — unmanaged switch without SNMP",
+        "serverFull": "Infrastructure: sensors (ipmi_exporter), disks (smartctl), bays and RAID through MegaCli (PERC/LSI)",
+        "serverHpe": "Infrastructure: sensors (ipmi_exporter) and disks (smartctl); HPE Smart Array RAID is not read yet",
+        "serverBasic": "Infrastructure: sensors (ipmi_exporter) and disks (smartctl); RAID state is not read",
+        "shelfSes": "Infrastructure: bays and modules through SES (shelf on a server SAS controller)",
+        "chain": "Infrastructure: in the connection chain at the top, state by ping only",
+        "none": "Infrastructure: not shown",
+        "nas": "Infrastructure: drawn without data — a NAS has no IPMI, reading it over SNMP is not built yet"
+      }
+    },
+    "showFile": "Template file",
+    "hideFile": "Hide file",
+    "preview": "How it will look"
   }
 }

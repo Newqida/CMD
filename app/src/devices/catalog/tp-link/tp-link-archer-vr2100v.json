@@ -1,0 +1,25 @@
+{
+  "id": "tp-link-archer-vr2100v",
+  "kind": "router",
+  "vendor": "TP-Link",
+  "model": "Archer VR2100v",
+  "units": 1,
+  "source": "TP-Link datasheet: VDSL/ADSL RJ11 WAN, 4 × 1 GbE LAN (LAN 4 can be Ethernet WAN), 1 × USB 2.0, Wi-Fi 5 AC2100",
+  "match": "Archer\\ VR2100v",
+  "ports": {
+    "count": 4,
+    "block": 4,
+    "label": "1 GbE",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [],
+    "label": "SFP"
+  },
+  "sfp": [],
+  "desktop": true,
+  "wan": [
+    5
+  ],
+  "wanLabel": "DSL (RJ11)"
+}

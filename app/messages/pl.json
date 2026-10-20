@@ -2230,6 +2230,37 @@
     "rows": "Rzędów",
     "orientation": "Dyski",
     "horizontal": "leżą",
-    "vertical": "stoją"
+    "vertical": "stoją",
+    "role": "Rola",
+    "allRoles": "Wszystkie role",
+    "kind": {
+      "server": "Serwer",
+      "shelf": "Półka dyskowa",
+      "switch": "Przełącznik",
+      "router": "Router",
+      "tower": "Wieża / PC",
+      "blade": "Obudowa kasetowa",
+      "ap": "Punkt dostępowy"
+    },
+    "where": {
+      "rack": {
+        "u": "Szafa: na swoim miejscu wg jednostek",
+        "platform": "Szafa: na półce obok szafy"
+      },
+      "infra": {
+        "switchSnmp": "Infrastruktura: porty, łącze i ruch przez SNMP (włącz SNMP v2c na przełączniku i sw-textfile)",
+        "switchNoSnmp": "Infrastruktura: rysowany, ale bez danych — przełącznik niezarządzalny bez SNMP",
+        "serverFull": "Infrastruktura: czujniki (ipmi_exporter), dyski (smartctl), kieszenie i RAID przez MegaCli (PERC/LSI)",
+        "serverHpe": "Infrastruktura: czujniki (ipmi_exporter) i dyski (smartctl); RAID HPE Smart Array nie jest jeszcze odczytywany",
+        "serverBasic": "Infrastruktura: czujniki (ipmi_exporter) i dyski (smartctl); stan RAID nie jest odczytywany",
+        "shelfSes": "Infrastruktura: kieszenie i moduły przez SES (półka na kontrolerze SAS serwera)",
+        "chain": "Infrastruktura: w łańcuchu połączeń u góry, stan tylko przez ping",
+        "none": "Infrastruktura: nie jest pokazywany",
+        "nas": "Infrastruktura: rysowany bez danych — NAS nie ma IPMI, odczyt przez SNMP nie jest jeszcze gotowy"
+      }
+    },
+    "showFile": "Plik szablonu",
+    "hideFile": "Ukryj plik",
+    "preview": "Jak będzie wyglądać"
   }
 }

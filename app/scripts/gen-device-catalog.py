@@ -163,6 +163,7 @@ CATALOG = [
     switch('TP-Link', 'TL-SG3452', 48, 4, console='rj45'),
     switch('TP-Link', 'TL-SX3008F', 0, 8, block=1, uplink_label='SFP+ 10G', rows=1, console='rj45'),
     router('TP-Link', 'ER605', 5, [1, 2, 3, 4], wan_label='WAN (ports 2–4 WAN/LAN)', note=SRC + ' (v2): port 1 WAN, 2–4 WAN/LAN, 5 LAN; listings disagree, no SFP'),
+    router('TP-Link', 'Archer VR2100v', 4, [5], wan_label='DSL (RJ11)', note='TP-Link datasheet: VDSL/ADSL RJ11 WAN, 4 × 1 GbE LAN (LAN 4 can be Ethernet WAN), 1 × USB 2.0, Wi-Fi 5 AC2100'),
 
     # ── D-Link ──────────────────────────────────────────────────────────
     switch('D-Link', 'DGS-1005D', 5, block=5, rows=1, desktop=True),
@@ -175,7 +176,7 @@ CATALOG = [
     switch('D-Link', 'DGS-1210-52', 48, 4, uplink_label='SFP (combo)'),
 
     # ── ISP routers / ONT ───────────────────────────────────────────────
-    router('Halny', 'HL-4GXV-F', 5, [5], wan_label='GPON', note='seller listings (no official datasheet found): GPON SC/APC, 4 GbE LAN, 1 FXS, Wi-Fi 6'),
+    router('Halny', 'HL-4GXV-F', 4, [5], wan_label='GPON', note='seller listings (no official datasheet found): GPON SC/APC, 4 GbE LAN, 1 FXS, Wi-Fi 6'),
 
     # ── Dell — newer generations ────────────────────────────────────────
     server('Dell', 'PowerEdge R250', 1, bays(4, 4, 1, 'horizontal'), nics=2, psus=1, slots=(1, 2), bmc=('iDRAC', 'iDRAC9')),

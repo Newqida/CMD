@@ -7,7 +7,8 @@ import { useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import Modal from '@/components/Modal'
 import { FIELDS, type Entity, type Field } from '@/lib/registry/fields'
-import { TEMPLATES } from '@/lib/devices'
+import { TEMPLATES, type DeviceTemplate } from '@/lib/devices'
+import { placeOf } from '@/lib/devicePlace'
 import DeviceFace, { TowerFace, U_PX } from './DeviceFace'
 import { call } from './api'
 
@@ -185,13 +186,26 @@ function TemplatePicker({ id, value, onChange, none, vendorLabel, towerLabel, de
 /** front and rear of the chosen model, so the user sees it is the right one */
 function TemplatePreview({ id }: { id: string }) {
   const tpl = TEMPLATES[id]
-  if (tpl.kind === 'tower') return <div className="col-span-2 flex justify-center pt-1"><TowerFace name={tpl.model} sub="" templateId={id} /></div>
+  if (tpl.kind === 'tower') return <div className="col-span-2 flex flex-col items-center gap-1 pt-1"><TowerFace name={tpl.model} sub="" templateId={id} /><WhereShown tpl={tpl} /></div>
   const h = Math.max(1, tpl.units) * U_PX
   return (
     <div className="col-span-2 space-y-1 pt-1">
       <div style={{ height: h }}><DeviceFace templateId={id} side="front" name={tpl.model} sub={tpl.vendor} /></div>
       <div style={{ height: h }}><DeviceFace templateId={id} side="rear" name={tpl.model} sub={tpl.vendor} /></div>
+      <WhereShown tpl={tpl} />
       <p className="text-[11px] text-text-muted">{tpl.source}</p>
     </div>
+  )
+}
+
+/** where the chosen model will appear: in the rack and on the Infrastructure page */
+function WhereShown({ tpl }: { tpl: DeviceTemplate }) {
+  const t = useTranslations('templates')
+  const p = placeOf(tpl)
+  return (
+    <ul className="text-[11px] text-text-muted space-y-0.5">
+      <li>{t(`where.rack.${p.rack}`)}</li>
+      <li>{t(`where.infra.${p.infra}`)}</li>
+    </ul>
   )
 }

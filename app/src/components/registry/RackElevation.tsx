@@ -1,4 +1,5 @@
 'use client'
+import { useInventory } from '@/hooks/useInventory'
 
 // The rack view (/inventory/rack/<id>): an open-frame rack drawn with its U numbers, front and rear side by side,
 // each device from its template. Next to it — the platform: tower machines and rack devices without a position.
@@ -29,6 +30,7 @@ function clashes(all: RackDevice[], d: RackDevice, bottom: number): boolean {
 }
 
 export default function RackElevation({ rack, devices, canEdit }: Props) {
+  useInventory()   // registers the site's own templates (data/templates), e.g. a provider router
   const t = useTranslations('registry')
   const router = useRouter()
   const [drag, setDrag] = useState<Drag | null>(null)

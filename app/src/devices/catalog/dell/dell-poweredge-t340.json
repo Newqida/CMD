@@ -27,5 +27,169 @@
     },
     "slots": 4,
     "bmc": "iDRAC9"
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "button",
+        "x": 20,
+        "y": 1.5,
+        "w": 4,
+        "h": 3,
+        "label": "power"
+      },
+      {
+        "type": "panel",
+        "x": 40,
+        "y": 1.5,
+        "w": 20,
+        "h": 3
+      },
+      {
+        "type": "usb",
+        "x": 67,
+        "y": 1.5,
+        "w": 5,
+        "h": 3,
+        "count": 1
+      },
+      {
+        "type": "optical",
+        "x": 18,
+        "y": 9,
+        "w": 66,
+        "h": 4,
+        "label": "DVD"
+      },
+      {
+        "type": "vent",
+        "x": 18,
+        "y": 14,
+        "w": 66,
+        "h": 30
+      },
+      {
+        "type": "bays",
+        "x": 18,
+        "y": 45,
+        "w": 66,
+        "h": 53,
+        "count": 8,
+        "cols": 4,
+        "rows": 2,
+        "first": 0,
+        "orientation": "vertical"
+      }
+    ],
+    "rear": [
+      {
+        "type": "psu",
+        "x": 55,
+        "y": 3,
+        "w": 15,
+        "h": 22,
+        "label": "PSU 1"
+      },
+      {
+        "type": "psu",
+        "x": 75,
+        "y": 3,
+        "w": 15,
+        "h": 22,
+        "label": "PSU 2"
+      },
+      {
+        "type": "slot",
+        "x": 32,
+        "y": 37,
+        "w": 58,
+        "h": 3,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "slot",
+        "x": 32,
+        "y": 42,
+        "w": 58,
+        "h": 3,
+        "label": "PCIe 2"
+      },
+      {
+        "type": "slot",
+        "x": 32,
+        "y": 47,
+        "w": 58,
+        "h": 3,
+        "label": "PCIe 3"
+      },
+      {
+        "type": "slot",
+        "x": 32,
+        "y": 52,
+        "w": 58,
+        "h": 3,
+        "label": "PCIe 4"
+      },
+      {
+        "type": "usb",
+        "x": 75,
+        "y": 59,
+        "w": 17,
+        "h": 4,
+        "count": 4
+      },
+      {
+        "type": "nic",
+        "x": 79,
+        "y": 69,
+        "w": 6,
+        "h": 9,
+        "count": 2,
+        "rows": 2,
+        "label": "Gb",
+        "first": 1
+      },
+      {
+        "type": "usb",
+        "x": 86,
+        "y": 69,
+        "w": 4,
+        "h": 9,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "bmc",
+        "x": 85,
+        "y": 80,
+        "w": 6,
+        "h": 4,
+        "label": "iDRAC"
+      },
+      {
+        "type": "serial",
+        "x": 73,
+        "y": 86,
+        "w": 9,
+        "h": 10
+      },
+      {
+        "type": "vga",
+        "x": 82,
+        "y": 86,
+        "w": 9,
+        "h": 10
+      },
+      {
+        "type": "fan",
+        "x": 8,
+        "y": 66,
+        "w": 60,
+        "h": 30,
+        "label": "Fan"
+      }
+    ],
+    "aspect": 0.506,
+    "aspectRear": 0.506
   }
 }

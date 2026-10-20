@@ -36,22 +36,65 @@ const Fan = () => <span className="w-[14px] h-[14px] rounded-full border border-
 const Console = () => <span className="w-[9px] h-[7px] rounded-[1px] bg-sky-900/70 border border-sky-300/40" title="console" />
 
 type Panel = Extract<DeviceTemplate, { kind: 'switch' | 'router' }>
+
+const PORT = 'rounded-[1px] bg-black/60 border border-white/15 min-w-0 min-h-0'
+const PORT_TONE: Record<string, string> = { poe: 'border-amber-400! bg-amber-950/60!', wan: 'border-sky-400! bg-sky-950/70!', sfp: 'border-white/35! bg-black/80! rounded-[2px]!' }
+
+/** one block of ports that fills its share of the panel (rows × columns of equal cells) */
+function PortBlock({ n, rows, from, tone }: { n: number; rows: number; from: number; tone: (port: number) => Tone }) {
+  const cols = Math.max(1, Math.ceil(n / rows))
+  return (
+    <div className="grid gap-[8%_6%] h-full rounded-[2px] bg-hw-deep border border-hw-edge-dim p-[1.5%]" style={{ flex: cols, gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0,1fr))`, gridAutoFlow: rows > 1 ? 'column' : 'row' }}>
+      {Array.from({ length: n }, (_, i) => { const t = tone(from + i); return <span key={i} className={`${PORT} ${t ? PORT_TONE[t] : ''}`} /> })}
+    </div>
+  )
+}
+
+// a port cell about 1.3 times wider than tall: the share of the panel width follows from the number of columns,
+// the rows and the height of the case, so 48 ports fill most of a 1U front and 5 ports a quarter of it.
+// One row of ports is a lower strip than two rows, or a 5-port box gets huge jacks.
+const panelH = (rows: number) => (rows > 1 ? 0.6 : 0.34)
+function portShare(cols: number, rows: number, units: number, blocks: number): number {
+  const aspect = (Math.max(1, units) * 44.45) / 482.6
+  return Math.min(0.86, (cols * 1.3 * panelH(rows) * aspect) / rows + blocks * 0.012)
+}
+
 /** the front port panel of a switch or router: copper blocks, SFP cages, console; PoE amber, WAN blue */
 function PortPanel({ tpl }: { tpl: Panel }) {
-  const rows = tpl.ports.rows ?? 2
+  const rows = Math.max(1, tpl.ports.rows ?? 2)
   const block = Math.max(1, tpl.ports.block)
   const blocks = Math.ceil(tpl.ports.count / block)
+  const sfpRows = tpl.sfp.length > 2 && rows > 1 ? 2 : 1
   const poe = new Set(tpl.poe ?? [])
   const wan = new Set(tpl.kind === 'router' ? tpl.wan : [])
   const tone = (p: number): Tone => (wan.has(p) ? 'wan' : poe.has(p) ? 'poe' : undefined)
+  const cols = Array.from({ length: blocks }, (_, b) => Math.ceil(Math.min(block, tpl.ports.count - b * block) / rows)).reduce((a, c) => a + c, 0)
+    + (tpl.sfp.length ? Math.ceil(tpl.sfp.length / sfpRows) * (rows / sfpRows) : 0)
+  const share = portShare(cols, rows, tpl.units, blocks + (tpl.sfp.length ? 1 : 0))
   return (
-    <div className="flex items-center gap-3 flex-1 justify-end pr-1">
+    <div className="flex items-center gap-3 flex-1 justify-end pr-1 h-full">
       {tpl.console && <Console />}
-      {tpl.kind === 'router' && tpl.wanLabel && !tpl.wan.some((p) => p <= tpl.ports.count + tpl.sfp.length) && <span className="w-[10px] h-[10px] rounded-full border-2 border-sky-400/70" title={tpl.wanLabel} />}
-      {Array.from({ length: blocks }, (_, b) => (
-        <Jacks key={b} n={Math.min(block, tpl.ports.count - b * block)} rows={rows} from={1 + b * block} tone={tone} />
-      ))}
-      {tpl.sfp.length > 0 && <Jacks n={tpl.sfp.length} rows={tpl.sfp.length > 2 && rows > 1 ? 2 : 1} from={tpl.sfp[0]} tone={() => 'sfp'} />}
+      {tpl.kind === 'router' && tpl.wanLabel && !tpl.wan.some((p) => p <= tpl.ports.count + tpl.sfp.length) && <span className="w-[10px] h-[10px] rounded-full border-2 border-sky-400/70 shrink-0" title={tpl.wanLabel} />}
+      <div className="flex items-stretch gap-[1.2%] shrink-0" style={{ width: `${(share * 100).toFixed(1)}%`, height: `${panelH(rows) * 100}%` }}>
+        {Array.from({ length: blocks }, (_, b) => (
+          <PortBlock key={b} n={Math.min(block, tpl.ports.count - b * block)} rows={rows} from={1 + b * block} tone={tone} />
+        ))}
+        {tpl.sfp.length > 0 && <PortBlock n={tpl.sfp.length} rows={sfpRows} from={tpl.sfp[0]} tone={() => 'sfp'} />}
+      </div>
+    </div>
+  )
+}
+
+/** the maker's plate on a switch or router face: maker and model, power and fault lights */
+function Nameplate({ vendor, model }: { vendor: string; model: string }) {
+  return (
+    <div className="shrink-0 self-center h-[86%] max-h-[64px] w-[120px] max-w-[26%] rounded-[2px] bg-hw-deep border border-hw-edge-dim px-1.5 flex flex-col items-center justify-center gap-[2px] text-center overflow-hidden" style={{ containerType: 'size' }}>
+      <span className="text-[clamp(6px,22cqh,11px)] leading-tight text-text-primary truncate max-w-full">{vendor}</span>
+      <span className="text-[clamp(6px,18cqh,10px)] leading-[1.1] text-text-muted max-w-full line-clamp-2 break-words">{model}</span>
+      <span className="flex items-center gap-1.5 text-[clamp(5px,14cqh,8px)] font-mono text-text-muted">
+        <span className="flex items-center gap-[2px]"><span className="h-[4px] w-[4px] rounded-full bg-accent" />PWR</span>
+        <span className="flex items-center gap-[2px]"><span className="h-[4px] w-[4px] rounded-full bg-white/10" />FAULT</span>
+      </span>
     </div>
   )
 }
@@ -82,8 +125,35 @@ function Front({ tpl }: { tpl: DeviceTemplate }) {
   )
 }
 
+/** the back of a switch or router: a rack box has fans and an AC inlet (a PoE box a bigger supply), a desktop box a
+ * DC jack and a reset hole; a router with a WAN that is not an Ethernet port shows that port (DSL, coax, fibre) */
+function PanelRear({ tpl }: { tpl: Panel }) {
+  const desktop = 'desktop' in tpl && !!tpl.desktop
+  const otherWan = tpl.kind === 'router' && tpl.wanLabel && !tpl.wan.some((p) => p <= tpl.ports.count + tpl.sfp.length)
+  return (
+    <div className="flex items-center gap-3 flex-1 h-full py-[6%] pr-1">
+      {desktop ? (
+        <>
+          <span className="flex-1" />
+          {otherWan && <span className="flex flex-col items-center gap-[2px]"><span className="w-[14px] h-[10px] rounded-[2px] border border-sky-400/70 bg-sky-950/60" /><span className="text-[7px] text-sky-300/80 leading-none">{tpl.wanLabel}</span></span>}
+          <span className="flex flex-col items-center gap-[2px]"><span className="w-[5px] h-[5px] rounded-full border border-white/30" /><span className="text-[7px] text-text-muted leading-none">RESET</span></span>
+          <span className="flex flex-col items-center gap-[2px]"><span className="w-[10px] h-[10px] rounded-full border-2 border-white/25 bg-black/60" /><span className="text-[7px] text-text-muted leading-none">DC</span></span>
+        </>
+      ) : (
+        <>
+          <span className="h-full flex-1 max-w-[40%] rounded-[2px] bg-[radial-gradient(rgba(0,0,0,0.6)_30%,transparent_31%)] bg-size-[5px_5px] border border-white/5" />
+          <span className="flex-1" />
+          {otherWan && <span className="text-[8px] text-sky-300/80">{tpl.wanLabel}</span>}
+          <Fan /><Fan />
+          <span className={`h-[80%] ${tpl.poe?.length ? 'w-[12%]' : 'w-[7%]'} min-w-7 rounded-[2px] bg-black/40 border border-white/10 flex items-center justify-center`}><span className="w-[10px] h-[8px] rounded-[1px] border border-white/30 bg-black/70" /></span>
+        </>
+      )}
+    </div>
+  )
+}
+
 function Rear({ tpl }: { tpl: DeviceTemplate }) {
-  if (tpl.kind === 'switch' || tpl.kind === 'router') return <div className="flex items-center gap-2 flex-1 justify-end">{tpl.kind === 'router' && tpl.wanLabel && <span className="text-[8px] text-sky-300/80">{tpl.wanLabel}</span>}<Psu /></div>
+  if (tpl.kind === 'switch' || tpl.kind === 'router') return <PanelRear tpl={tpl} />
   if (tpl.kind === 'shelf') {
     return (
       <div className="flex items-center gap-2 flex-1">
@@ -180,6 +250,16 @@ export default function DeviceFace({ templateId, side, name, sub, tone, role }: 
       <span className={EARS} />
     </div>
   )
+  // switches and routers: a nameplate tile like the real faceplate (maker, model, PWR/FAULT), the ports in framed blocks
+  if (tpl && (tpl.kind === 'switch' || tpl.kind === 'router') && side === 'front') return (
+    <div className={`relative h-full flex items-stretch gap-1.5 px-1 py-[2px] ${CHASSIS} ${ring}`} title={`${name} · ${tpl.vendor} ${tpl.model}`}>
+      <span className={EARS} />
+      <Nameplate vendor={tpl.vendor} model={tpl.model} />
+      <PortPanel tpl={tpl} />
+      <span className={EARS} />
+      {name !== tpl.model && <span className="absolute left-3 top-0 max-w-[30%] truncate rounded-b-[2px] bg-black/60 px-1 text-[8px] leading-[11px] text-text-primary pointer-events-none">{name}</span>}
+    </div>
+  )
   return (
     <div className={`h-full flex items-stretch gap-1.5 px-1 py-[2px] ${CHASSIS} ${ring}`}>
       <span className={EARS} />
@@ -196,9 +276,24 @@ export default function DeviceFace({ templateId, side, name, sub, tone, role }: 
 
 /** A tower (floor-standing) machine — drawn next to the rack, not in it. With a tower template its drive bays,
  *  optical drive and USB are drawn from the model; without one — a generic case. */
-export function TowerFace({ name, sub, tone, templateId }: { name: string; sub: string; tone?: 'drag'; templateId?: string | null }) {
+/** height of a tower face: in the rack platform and forms (sm) or in the template gallery (lg) */
+const TOWER_H = { sm: 150, lg: 360 } as const
+
+export function TowerFace({ name, sub, tone, templateId, side = 'front', size = 'sm', caption = true }: { name: string; sub: string; tone?: 'drag'; templateId?: string | null; side?: 'front' | 'rear'; size?: 'sm' | 'lg'; caption?: boolean }) {
   const tpl = templateId ? TEMPLATES[templateId] : undefined
   const tw = tpl?.kind === 'tower' ? tpl : null
+  // drawn element by element after the vendor drawing (layout with its own aspect)
+  const drawn = tw?.layout?.[side]
+  if (tw && drawn?.length) {
+    const h = TOWER_H[size], w = Math.round(h * ((side === 'rear' ? tw.layout?.aspectRear : undefined) ?? tw.layout?.aspect ?? 0.48))
+    return (
+      <div className={`flex flex-col items-center gap-1 ${tone === 'drag' ? 'opacity-60' : ''}`} style={{ width: Math.max(w, 88) }}>
+        <div className={CHASSIS} style={{ width: w, height: h }}><Face elements={drawn} units={Math.max(4, Math.round(h / 40))} /></div>
+        {caption && <span className="text-[10px] text-text-primary text-center leading-tight line-clamp-2">{name}</span>}
+        {caption && <span className="text-[9px] text-text-muted">{`${tw.vendor} ${tw.model}`}</span>}
+      </div>
+    )
+  }
   return (
     <div className={`w-[88px] flex flex-col items-center gap-1 ${tone === 'drag' ? 'opacity-60' : ''}`}>
       <div className={`w-[72px] h-[150px] ${CHASSIS} p-1.5 flex flex-col gap-1`}>

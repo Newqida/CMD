@@ -36,6 +36,7 @@ export default function TemplateEditor({ id, canSave }: { id: string; canSave: b
   const [refShown, setRefShown] = useState(true)
   const [opacity, setOpacity] = useState(0.45)
   const [refOk, setRefOk] = useState(true)
+  const [refAspect, setRefAspect] = useState<number | null>(null)   // a tower takes the proportions of its reference picture
   const [msg, setMsg] = useState('')
   const [dirty, setDirty] = useState(false)
   const canvas = useRef<HTMLDivElement>(null)
@@ -83,12 +84,14 @@ export default function TemplateEditor({ id, canSave }: { id: string; canSave: b
   })
 
   if (!tpl) return <p className="text-sm text-text-muted">{t('notFound', { id })}</p>
-  const units = Math.max(1, tpl.units)
+  const tower = tpl.kind === 'tower'
+  const units = tower ? 8 : Math.max(1, tpl.units)
+  const towerAspect = shown?.aspect ?? refAspect ?? 0.48
   const cur = sel !== null ? els[sel] : null
 
   const save = async () => {
     setMsg('')
-    const r = await fetch(`/api/templates/${id}/layout`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layout: shown }) })
+    const r = await fetch(`/api/templates/${id}/layout`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layout: tower ? { ...shown, aspect: towerAspect } : shown }) })
     const j = await r.json().catch(() => ({}))
     if (r.ok) { setDirty(false); setMsg(t('saved')) } else setMsg(t('saveFailed', { error: j.error ?? r.status }))
   }
@@ -125,14 +128,14 @@ export default function TemplateEditor({ id, canSave }: { id: string; canSave: b
 
       <div
         ref={canvas}
-        className={`relative w-full max-w-[1200px] select-none ${CHASSIS}`}
-        style={{ aspectRatio: `482.6 / ${44.45 * units}` }}
+        className={`relative select-none ${CHASSIS} ${tower ? '' : 'w-full max-w-[1200px]'}`}
+        style={tower ? { height: 600, width: Math.round(600 * towerAspect) } : { aspectRatio: `482.6 / ${44.45 * units}` }}
         onPointerMove={onMove} onPointerUp={onUp} onPointerDown={() => setSel(null)}
       >
         <Face elements={els} units={units} />
         {refShown && refOk && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={`/api/templates/ref?id=${encodeURIComponent(id)}&side=${side}`} alt="" onError={() => setRefOk(false)}
+          <img src={`/api/templates/ref?id=${encodeURIComponent(id)}&side=${side}`} alt="" onError={() => setRefOk(false)} onLoad={(e) => { if (tower && side === 'front' && !refAspect) { const im = e.currentTarget; setRefAspect(+(im.naturalWidth / im.naturalHeight).toFixed(3)) } }}
             className="absolute inset-0 w-full h-full object-fill pointer-events-none" style={{ opacity }} />
         )}
         {els.map((e, i) => (

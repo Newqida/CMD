@@ -27,5 +27,149 @@
     },
     "slots": 4,
     "bmc": "iDRAC9"
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "button",
+        "x": 5,
+        "y": 1.5,
+        "w": 6,
+        "h": 3,
+        "label": "power"
+      },
+      {
+        "type": "panel",
+        "x": 40,
+        "y": 1.5,
+        "w": 18,
+        "h": 3
+      },
+      {
+        "type": "usb",
+        "x": 70,
+        "y": 1.5,
+        "w": 6,
+        "h": 3,
+        "count": 1
+      },
+      {
+        "type": "optical",
+        "x": 12,
+        "y": 6,
+        "w": 76,
+        "h": 3.5,
+        "label": "DVD"
+      },
+      {
+        "type": "vent",
+        "x": 10,
+        "y": 11,
+        "w": 80,
+        "h": 87
+      }
+    ],
+    "rear": [
+      {
+        "type": "psu",
+        "x": 10,
+        "y": 3,
+        "w": 32,
+        "h": 22,
+        "label": "PSU"
+      },
+      {
+        "type": "vga",
+        "x": 8,
+        "y": 29,
+        "w": 9,
+        "h": 10
+      },
+      {
+        "type": "serial",
+        "x": 20,
+        "y": 29,
+        "w": 9,
+        "h": 10
+      },
+      {
+        "type": "bmc",
+        "x": 8,
+        "y": 41,
+        "w": 8,
+        "h": 5,
+        "label": "iDRAC"
+      },
+      {
+        "type": "usb",
+        "x": 8,
+        "y": 47,
+        "w": 5,
+        "h": 9,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "nic",
+        "x": 17,
+        "y": 47,
+        "w": 6,
+        "h": 9,
+        "count": 2,
+        "rows": 2,
+        "label": "Gb",
+        "first": 1
+      },
+      {
+        "type": "usb",
+        "x": 8,
+        "y": 66,
+        "w": 18,
+        "h": 5,
+        "count": 4
+      },
+      {
+        "type": "fan",
+        "x": 38,
+        "y": 40,
+        "w": 55,
+        "h": 27,
+        "label": "Fan"
+      },
+      {
+        "type": "slot",
+        "x": 12,
+        "y": 76,
+        "w": 58,
+        "h": 5,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "slot",
+        "x": 12,
+        "y": 82,
+        "w": 58,
+        "h": 5,
+        "label": "PCIe 2"
+      },
+      {
+        "type": "slot",
+        "x": 12,
+        "y": 88,
+        "w": 58,
+        "h": 5,
+        "label": "PCIe 3"
+      },
+      {
+        "type": "slot",
+        "x": 12,
+        "y": 94,
+        "w": 58,
+        "h": 5,
+        "label": "PCIe 4"
+      }
+    ],
+    "aspect": 0.481,
+    "aspectRear": 0.486
   }
 }

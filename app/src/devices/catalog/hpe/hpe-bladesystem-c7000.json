@@ -18,5 +18,208 @@
     "fans": 10,
     "ioBays": 8,
     "managers": 2
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "bays",
+        "x": 0.5,
+        "y": 2,
+        "w": 99,
+        "h": 82,
+        "count": 16,
+        "cols": 8,
+        "rows": 2,
+        "first": 1,
+        "orientation": "vertical"
+      },
+      {
+        "type": "psu",
+        "x": 0.5,
+        "y": 86,
+        "w": 15.5,
+        "h": 12,
+        "label": "PSU 1"
+      },
+      {
+        "type": "psu",
+        "x": 17.0,
+        "y": 86,
+        "w": 15.5,
+        "h": 12,
+        "label": "PSU 2"
+      },
+      {
+        "type": "psu",
+        "x": 33.5,
+        "y": 86,
+        "w": 15.5,
+        "h": 12,
+        "label": "PSU 3"
+      },
+      {
+        "type": "psu",
+        "x": 50.0,
+        "y": 86,
+        "w": 15.5,
+        "h": 12,
+        "label": "PSU 4"
+      },
+      {
+        "type": "psu",
+        "x": 66.5,
+        "y": 86,
+        "w": 15.5,
+        "h": 12,
+        "label": "PSU 5"
+      },
+      {
+        "type": "psu",
+        "x": 83.0,
+        "y": 86,
+        "w": 15.5,
+        "h": 12,
+        "label": "PSU 6"
+      }
+    ],
+    "rear": [
+      {
+        "type": "fan",
+        "x": 8,
+        "y": 1,
+        "w": 15,
+        "h": 18,
+        "label": "Fan 1"
+      },
+      {
+        "type": "fan",
+        "x": 25,
+        "y": 1,
+        "w": 15,
+        "h": 18,
+        "label": "Fan 2"
+      },
+      {
+        "type": "fan",
+        "x": 42,
+        "y": 1,
+        "w": 15,
+        "h": 18,
+        "label": "Fan 3"
+      },
+      {
+        "type": "fan",
+        "x": 59,
+        "y": 1,
+        "w": 15,
+        "h": 18,
+        "label": "Fan 4"
+      },
+      {
+        "type": "fan",
+        "x": 76,
+        "y": 1,
+        "w": 15,
+        "h": 18,
+        "label": "Fan 5"
+      },
+      {
+        "type": "fan",
+        "x": 8,
+        "y": 65,
+        "w": 15,
+        "h": 19,
+        "label": "Fan 6"
+      },
+      {
+        "type": "fan",
+        "x": 25,
+        "y": 65,
+        "w": 15,
+        "h": 19,
+        "label": "Fan 7"
+      },
+      {
+        "type": "fan",
+        "x": 42,
+        "y": 65,
+        "w": 15,
+        "h": 19,
+        "label": "Fan 8"
+      },
+      {
+        "type": "fan",
+        "x": 59,
+        "y": 65,
+        "w": 15,
+        "h": 19,
+        "label": "Fan 9"
+      },
+      {
+        "type": "fan",
+        "x": 76,
+        "y": 65,
+        "w": 15,
+        "h": 19,
+        "label": "Fan 10"
+      },
+      {
+        "type": "bmc",
+        "x": 6,
+        "y": 24,
+        "w": 40,
+        "h": 6,
+        "label": "OA 1"
+      },
+      {
+        "type": "bmc",
+        "x": 54,
+        "y": 24,
+        "w": 40,
+        "h": 6,
+        "label": "OA 2"
+      },
+      {
+        "type": "io",
+        "x": 10,
+        "y": 38,
+        "w": 80,
+        "h": 5,
+        "label": "Interconnect 1-2",
+        "count": 8
+      },
+      {
+        "type": "io",
+        "x": 10,
+        "y": 45,
+        "w": 80,
+        "h": 5,
+        "label": "Interconnect 3-4",
+        "count": 8
+      },
+      {
+        "type": "io",
+        "x": 10,
+        "y": 52,
+        "w": 80,
+        "h": 5,
+        "label": "Interconnect 5-8",
+        "count": 4
+      },
+      {
+        "type": "power",
+        "x": 5,
+        "y": 88,
+        "w": 30,
+        "h": 10
+      },
+      {
+        "type": "power",
+        "x": 60,
+        "y": 88,
+        "w": 30,
+        "h": 10
+      }
+    ]
   }
 }

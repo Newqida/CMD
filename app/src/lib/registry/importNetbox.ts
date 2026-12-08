@@ -18,7 +18,7 @@ const val = (o: unknown) => ((o as { value?: string } | null)?.value ?? '')
 const ROLE: Record<string, string> = { server: 'server', storage: 'storage', switch: 'switch', router: 'router', 'access-point': 'ap', ap: 'ap', ups: 'ups', pdu: 'pdu', pc: 'pc', workstation: 'pc', kvm: 'kvm', 'kvm-switch': 'kvm', 'patch-panel': 'patch', patch: 'patch' }
 const STATUS: Record<string, string> = { active: 'active', planned: 'planned', staged: 'planned', offline: 'offline', failed: 'offline', decommissioning: 'decommissioned', inventory: 'planned' }
 
-export function checkNetboxUrl(raw: string): URL {
+function checkNetboxUrl(raw: string): URL {
   let u: URL
   try { u = new URL(raw) } catch { throw new RegistryError('NetBox URL is not a URL', 400) }
   if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new RegistryError('NetBox URL must be http(s)', 400)

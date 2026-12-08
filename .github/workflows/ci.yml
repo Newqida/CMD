@@ -73,30 +73,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Shell syntax
-        run: for f in install.sh deploy/install-exporter.sh scripts/*.sh app/scripts/*.sh deploy/host/cmd-backup/cmd-backup; do bash -n "$f"; done
+        run: for f in install.sh deploy/install-exporter.sh scripts/*.sh app/scripts/*.sh agent/*.sh deploy/host/cmd-backup/cmd-backup; do bash -n "$f"; done
       - name: Python syntax
         run: python3 -m py_compile scripts/*.py deploy/exporters/*/*.py app/scripts/check-i18n.py
-      - name: JSON — device templates and example configs
-        run: |
-          python3 - <<'PY'
-          import glob, json, sys
-          ids = set()
-          for f in sorted(glob.glob('app/src/devices/templates/*.json')):
-              t = json.load(open(f))
-              for k in ('id', 'kind', 'vendor', 'model', 'units', 'source'):
-                  assert k in t, f'{f}: missing field {k}'
-              assert t['kind'] in ('server', 'shelf', 'switch'), f'{f}: kind'
-              assert f.endswith('/' + t['id'] + '.json'), f'{f}: id must match the file name'
-              ids.add(t['id'])
-          src = open('app/src/lib/devices.ts').read()
-          for i in ids:
-              assert f"templates/{i}.json" in src, f'template {i} is not imported in app/src/lib/devices.ts'
-          for f in ('site.example.json', 'inventory.example.json'):
-              json.load(open(f))
-          for r in json.load(open('site.example.json')).get('rack', []):
-              assert r['template'] in ids, f"site.example.json: no template {r['template']}"
-          print('templates:', len(ids))
-          PY
+      - name: Device templates and example configs
+        run: python3 scripts/check-templates.py
       - name: No private keys or env files in the tree
         run: |
           ! git ls-files | grep -E '(^|/)\.env$|id_ed25519$|id_rsa$|^site\.json$|^inventory\.json$'

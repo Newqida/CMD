@@ -167,8 +167,13 @@ python3 scripts/check-i18n.py --strict     # каждая строка инте�
 текст интерфейса — ключ в `app/messages/{en,ru,pl}.json`; новые маршруты API проверяют роль сами
 (`requireRole`).
 
-CI (`.github/workflows/ci.yml`) прогоняет те же проверки. По тегу `vX.Y.Z` (`release.yml`) образы Docker
-публикуются в GitHub Container Registry.
+`scripts/preflight.sh` прогоняет локально всё то же, что CI, и именно по закоммиченному дереву — около двух
+минут, и если здесь зелено, то и на GitHub будет зелено. `scripts/install-hooks.sh` включает эту проверку
+перед каждым пушем.
+
+CI (`.github/workflows/ci.yml`) прогоняет те же проверки на `main` и `dev`. По тегу `vX.Y.Z` (`release.yml`)
+образы Docker публикуются в GitHub Container Registry. Ветки, проверки и правила, которым должно отвечать
+изменение, — [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Как добавить модуль
 

@@ -163,7 +163,12 @@ database creates a migration in `prisma/migrations/`. The app applies pending mi
 Rules: no addresses, names or IDs of a particular site in the code — only in `site.json`; every UI text is a key in `app/messages/{en,ru,pl}.json`;
 new API routes check the role themselves (`requireRole`).
 
-CI (`.github/workflows/ci.yml`) runs the same checks. On a `vX.Y.Z` tag (`release.yml`) Docker images are published to GitHub Container Registry.
+`scripts/preflight.sh` runs everything CI runs, locally, on the committed tree — about two minutes, and a
+green result means CI will be green too. `scripts/install-hooks.sh` makes it run before every push.
+
+CI (`.github/workflows/ci.yml`) runs the same checks on `main` and `dev`. On a `vX.Y.Z` tag (`release.yml`)
+Docker images are published to GitHub Container Registry. Branches, checks and the rules a change has to
+keep: [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Adding a module
 

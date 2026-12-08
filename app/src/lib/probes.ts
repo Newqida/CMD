@@ -6,7 +6,6 @@ import { logger } from '@/lib/logger'
 export interface IcmpProbe { deviceId: number; device: string; target: string }
 
 const KEY = 'icmpProbes'
-export const PROBE_JOB = 'blackbox-icmp-cmd'
 // an IPv4 address or a host name — nothing that could reach the shell or the URL of the probe
 const TARGET_RE = /^(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)(?:\.(?:25[0-5]|2[0-4]\d|1?\d?\d)){3}|[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?)*)$/i
 

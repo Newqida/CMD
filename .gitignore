@@ -31,6 +31,10 @@ terminal-keys/
 firewall-key/
 # Site description (manual, per-host). Template: site.example.json.
 site.json
+# and any local copy of the site files — they hold addresses and names of one particular site
+site.json.bak*
+inventory.json.bak*
+*.bak-pre-flat
 # Runtime data (backups, docs) created by install.sh
 data/
 # Site-local Ansible inventory

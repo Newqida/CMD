@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+# Runs scripts/preflight.sh before a push: the same checks GitHub Actions runs, on the committed tree.
+# A failing check refuses the push. Deliberately past it: git push --no-verify.
+# Turn it on with scripts/install-hooks.sh (sets core.hooksPath to this folder).
+set -e
+root="$(git rev-parse --show-toplevel)"
+[ -x "$root/scripts/preflight.sh" ] || exit 0
+echo "pre-push: running scripts/preflight.sh (about two minutes; --no-verify skips it)"
+"$root/scripts/preflight.sh"

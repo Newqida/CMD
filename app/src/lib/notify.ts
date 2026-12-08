@@ -7,7 +7,7 @@ export type Channel = (typeof CHANNELS)[number]
 
 const TIMEOUT_MS = 10_000
 
-export function channelReady(c: Channel): boolean {
+function channelReady(c: Channel): boolean {
   return c === 'telegram' ? !!(process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) : !!process.env.DISCORD_WEBHOOK_URL
 }
 

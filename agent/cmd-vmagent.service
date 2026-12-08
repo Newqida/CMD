@@ -1,0 +1,39 @@
+[Unit]
+Description=CMD metrics — vmagent scrapes the local exporters and pushes them to the CMD hub
+Documentation=file:/opt/command-center/agent/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Not root: vmagent only reads http on 127.0.0.1 and writes its own queue. The supplementary group is
+# what lets it read the agent's token file — the same secret, in one place, not a second copy.
+User=cmd-vmagent
+Group=cmd-vmagent
+SupplementaryGroups=cmd-agent
+EnvironmentFile=/etc/default/cmd-vmagent
+# $CMD_METRICS_EXTRA is deliberately unbraced: systemd splits it into separate arguments.
+ExecStart=/usr/local/bin/vmagent \
+  -promscrape.config=/etc/cmd-vmagent/scrape.yml \
+  -remoteWrite.url=${CMD_HUB_URL}/api/agent/metrics \
+  -remoteWrite.bearerTokenFile=${CMD_AGENT_TOKEN_FILE} \
+  -remoteWrite.tmpDataPath=/var/lib/cmd-vmagent/queue \
+  -remoteWrite.maxDiskUsagePerURL=${CMD_METRICS_QUEUE} \
+  -httpListenAddr=127.0.0.1:8429 \
+  -loggerTimezone=UTC \
+  $CMD_METRICS_EXTRA
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/cmd-vmagent
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+CapabilityBoundingSet=
+LockPersonality=yes
+
+[Install]
+WantedBy=multi-user.target

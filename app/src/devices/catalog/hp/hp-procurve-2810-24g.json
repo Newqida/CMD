@@ -27,5 +27,59 @@
     23,
     24
   ],
-  "console": "serial"
+  "console": "serial",
+  "layout": {
+    "front": [
+      {
+        "type": "plate",
+        "x": 0.5,
+        "y": 8,
+        "w": 9,
+        "h": 84,
+        "label": "ProCurve",
+        "names": [
+          "2810-24G"
+        ]
+      },
+      {
+        "type": "console",
+        "x": 2,
+        "y": 55,
+        "w": 4,
+        "h": 35,
+        "label": "Console"
+      },
+      {
+        "type": "nic",
+        "x": 10,
+        "y": 14,
+        "w": 20,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 1
+      },
+      {
+        "type": "nic",
+        "x": 31,
+        "y": 14,
+        "w": 20,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 13
+      },
+      {
+        "type": "sfp",
+        "x": 52,
+        "y": 14,
+        "w": 7,
+        "h": 74,
+        "count": 4,
+        "rows": 2,
+        "first": 21
+      }
+    ],
+    "rear": []
+  }
 }

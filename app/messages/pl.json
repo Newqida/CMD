@@ -116,6 +116,7 @@
     "title": "Ustawienia",
     "tabs": {
       "access": "Dostęp",
+      "agents": "Agenci",
       "account": "Konto",
       "appearance": "Wygląd",
       "modules": "Moduły",
@@ -410,7 +411,7 @@
       "daysAgo": "{n} dn. temu",
       "read": "Odczyt",
       "write": "Zapis",
-      "vdevProblem": "Nie wszystkie dyski puli są ONLINE lub są błędy odczytu/zapisu — szczegóły w zpool status",
+      "vdevProblem": "Pula nie jest kompletna — nie wszystkie dyski są ONLINE",
       "content": {
         "images": "dyski VM",
         "rootdir": "dyski CT",
@@ -424,7 +425,10 @@
       "ioHint": "Odczyt i zapis dysków hosta. „Pule” — każda pula w całości, „vdev” — grupy wewnątrz pul.",
       "viewPools": "Pule",
       "viewVdevs": "vdev",
-      "noIo": "Brak danych o dyskach w Prometheusie (node_exporter hosta)"
+      "noIo": "Brak danych o dyskach w Prometheusie (node_exporter hosta)",
+      "wholePool": "cała pula",
+      "freeSpace": "Wolne",
+      "rawSize": "Pojemność surowa"
     },
     "gwBase": {
       "none": "Brama nie występuje w Prometheusie: ustaw gateway.vmid na stronie Instalacja i zainstaluj na bramie node_exporter",
@@ -616,7 +620,12 @@
       "bmcUp": "Odpowiada w sieci — zdalne zarządzanie działa.",
       "bmcDown": "Nie odpowiada w sieci. Odczyty czujników są pobierane lokalnie na hoście.",
       "portCom": "Port szeregowy (COM)",
-      "portVga": "VGA — wyjście wideo"
+      "portVga": "VGA — wyjście wideo",
+      "styleDetail": "Szczegółowo",
+      "styleScheme": "Schemat",
+      "preview": "Podgląd",
+      "previewTitle": "Jak szablony wyglądają w Infrastrukturze",
+      "fanOne": "Wentylator"
     },
     "guest": {
       "loading": "Ładowanie…",
@@ -2104,11 +2113,16 @@
     "h": {
       "name": "jak widać cię w dziennikach",
       "email": "do zaproszeń i odzyskiwania",
-      "language": "Zapisywany w koncie"
+      "language": "Zapisywany w koncie",
+      "view": "Motyw, paleta, zwinięte sekcje, wybrany serwer, styl rysunku sprzętu i twoje pozycje węzłów na mapie sieci należą tylko do ciebie i podążają za tobą między przeglądarkami. Własnych wartości teraz: {n}."
     },
     "ph": {
       "name": "Adam"
-    }
+    },
+    "view": "Twój widok",
+    "viewReset": "Wróć do widoku wspólnego",
+    "viewCommon": "Ustaw mój widok jako wspólny",
+    "viewFailed": "Nie udało się zmienić widoku"
   },
   "ambient": {
     "backup": "Kopia bazy CMD: {v} temu",
@@ -2147,13 +2161,17 @@
   },
   "netmap": {
     "title": "Mapa sieci",
-    "hint": "Budowana automatycznie: urządzenia inwentarza i ich kable, porty przełącznika, kontenery i VM na hoście, internet, Cloudflare i ZeroTier. Przeciągnij węzeł — miejsce zostanie zapamiętane dla wszystkich; kliknięcie otwiera jego stronę. Linia przerywana — połączenie zakładane (brak kabla w inwentarzu).",
+    "hint": "Budowana automatycznie: urządzenia inwentarza i ich kable, porty przełącznika, kontenery i VM na hoście, internet, Cloudflare i ZeroTier. Przeciągnij węzeł — miejsce zostanie zapamiętane tylko dla ciebie; kliknięcie otwiera jego stronę. Linia przerywana — połączenie zakładane (brak kabla w inwentarzu).",
     "known": "Znane połączenie",
     "assumed": "Zakładane",
-    "reset": "Przywróć układ",
-    "resetConfirm": "Przywrócić wszystkie węzły na domyślne miejsca?",
+    "reset": "Przywróć mój układ",
+    "resetConfirm": "Zapomnieć miejsca, do których przeniesiono węzły, i wrócić do układu wspólnego?",
     "saveFailed": "Nie udało się zapisać pozycji",
-    "loading": "Budowanie mapy…"
+    "loading": "Budowanie mapy…",
+    "resetHint": "Zapomnij, gdzie przeniosłem węzły, i wróć do układu wspólnego",
+    "common": "Zapisz jako wspólny",
+    "commonHint": "Ustaw ten układ dla wszystkich, którzy nie przenosili węzłów",
+    "commonConfirm": "Ustawić ten układ jako wspólny dla wszystkich, którzy sami nie przenosili węzłów?"
   },
   "switchPorts": {
     "title": "Porty przełącznika",
@@ -2261,6 +2279,84 @@
     },
     "showFile": "Plik szablonu",
     "hideFile": "Ukryj plik",
-    "preview": "Jak będzie wyglądać"
-  }
+    "preview": "Jak będzie wyglądać",
+    "measure": "Rozmiar",
+    "toBorders": "Do krawędzi",
+    "gapTo": "Odstęp do",
+    "mm": "mm",
+    "deviceSize": "Rozmiar urządzenia",
+    "units": "Jednostki",
+    "aspect": "Proporcja",
+    "palette": "Elementy",
+    "props": "Właściwości",
+    "variant": "Wariant",
+    "sideOf": "Strona gniazda",
+    "left": "z lewej",
+    "right": "z prawej",
+    "names": "Nazwy portów",
+    "namesHint": "po przecinku: Mfg, DP-1, DP-2, DISP",
+    "fans": "Wentylatory",
+    "selectHint": "Wybierz element na panelu",
+    "gapHint": "Najedź na inny element, aby zobaczyć odstęp",
+    "rotate": "Obrót, °",
+    "title": "Podpis",
+    "picture": "Własny obrazek (PNG)",
+    "copied": "Skopiowano",
+    "undo": "Cofnij",
+    "ownShape": "własny kształt",
+    "widthMm": "Szerokość, mm",
+    "widthUnknown": "rzeczywista szerokość tej strony nie jest ustawiona — brak milimetrów",
+    "font": "Tekst, ×",
+    "explode": "Rozłóż",
+    "explodeHint": "Rozłóż element na osobne części: każdą można przesuwać i zmieniać oddzielnie",
+    "capSide": "Podpis",
+    "capTop": "u góry",
+    "capBottom": "u dołu",
+    "resizeHint": "róg — rozmiar części, Shift+róg — rozciągnij ramkę"
+  },
+    "agents": {
+      "title": "Agenci",
+      "intro": "Serwer raportuje do CMD sam: agent zbiera inwentarz i wysyła go wychodzącym HTTPS. CMD nie łączy się z serwerem, więc nie trzeba niczego otwierać do środka.",
+      "listTitle": "Serwery",
+      "hostname": "Nazwa hosta",
+      "version": "Wersja",
+      "os": "System",
+      "site": "Lokalizacja",
+      "device": "Urządzenie",
+      "lastSeen": "Ostatni raport",
+      "enrolled": "Dołączył",
+      "ip": "Adres",
+      "never": "nigdy",
+      "state": "Stan",
+      "stateOk": "raportuje",
+      "stateQuiet": "milczy",
+      "stateRevoked": "odwołany",
+      "quietHint": "Od ponad {h} h nic nie przyszło — serwer jest wyłączony albo nie dosięga CMD.",
+      "revokedByX": "odwołał {by}",
+      "revoke": "Odwołaj",
+      "revokeConfirm": "Przestać przyjmować raporty od {host}? Jego token przestanie działać; serwer może dołączyć ponownie z nowym zaproszeniem.",
+      "noAgents": "Żaden serwer jeszcze nie raportuje. Utwórz zaproszenie poniżej i uruchom instalator na serwerze.",
+      "tokensTitle": "Zaproszenia",
+      "tokensHint": "Jednorazowy token, który nowy serwer wymienia na własny. Przechowywany jest tylko skrót, więc sam token pokazujemy raz.",
+      "label": "Po co",
+      "labelPlaceholder": "druga szafa",
+      "sitePlaceholder": "warsaw",
+      "maxUses": "Serwerów",
+      "hours": "Ważne, h",
+      "create": "Utwórz zaproszenie",
+      "uses": "Użyte",
+      "expires": "Do",
+      "createdBy": "Kto",
+      "tokenRevoke": "Odwołaj",
+      "tokenRevokeConfirm": "Odwołać to zaproszenie? Serwery, które już dołączyły, działają dalej.",
+      "noTokens": "Brak zaproszeń.",
+      "tokenExpired": "wygasło",
+      "tokenUsedUp": "wyczerpane",
+      "tokenRevoked": "odwołane",
+      "tokenLive": "ważne",
+      "secretTitle": "Token — pokazany tylko teraz",
+      "secretHint": "Skopiuj go: CMD trzyma tylko skrót i nie pokaże go ponownie.",
+      "installTitle": "Na serwerze",
+      "installHint": "Skopiuj tam katalog agent/ (binarkę z agent/dist i install.sh) i uruchom jako root. Dalej serwer sam przysyła zrzut raz na godzinę."
+    }
 }

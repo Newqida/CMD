@@ -108,6 +108,8 @@ At the top — what CMD found and what is missing. Below — the editor (admin).
     id: 'settings', title: 'Settings and roles',
     md: `Theme, style, palette, language (stored per user). Users and invitations, Telegram and Discord notifications.
 
+**Agents** (admin) — the servers that report to CMD by themselves. The invitation for a new server is here too: the token is shown once, with the ready install command beside it.
+
 **Roles:** viewer — read only; editor — edits inventory, wiki, alerts; admin — everything, including delete, power, scripts, terminal.`,
   },
   {

@@ -25,6 +25,10 @@ export type ElementType =
   | 'antenna'   // antenna connector (wireless routers)
   | 'label'     // text on the panel
   | 'button'    // a single button or switch (reset, UID)
+  | 'switch'    // a rocker power switch
+  | 'plate'     // the maker's nameplate: label = maker, names[0] = model; PWR / FAULT lights
+  | 'leds'      // a row of status LEDs: count (power, fault, activity…)
+  | 'sas'       // SAS ports (mini-SAS SFF-8088 / HD SFF-8644): count, names = their captions (IN, OUT…)
 
 export interface FaceElement {
   type: ElementType
@@ -41,6 +45,12 @@ export interface FaceElement {
   /** bays: number down the columns first (Dell 1U: 0 over 1) instead of along the rows */
   order?: 'row' | 'column'
   lcd?: boolean
+  /** psu: fans in it (0 — no grille); fan: blades drawn */
+  fans?: number
+  /** psu: has a rocker power switch */
+  rocker?: boolean
+  /** io / sas / nic: caption of each port, e.g. IN, OUT */
+  names?: string[]
 }
 
 /** `aspect` — width / height of a tower's face (rack devices take theirs from the units) */
@@ -48,7 +58,7 @@ export interface FaceLayout { front: FaceElement[]; rear: FaceElement[]; aspect?
 
 export const ELEMENT_TYPES: ElementType[] = [
   'bays', 'psu', 'power', 'nic', 'sfp', 'bmc', 'mgmt', 'console', 'usb', 'vga', 'serial', 'slot', 'fan', 'vent',
-  'panel', 'optical', 'io', 'antenna', 'label', 'button',
+  'panel', 'optical', 'io', 'antenna', 'label', 'button', 'switch', 'leds', 'sas', 'plate',
 ]
 
 const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
@@ -65,6 +75,9 @@ export function cleanElement(raw: unknown): FaceElement | null {
   if (e.orientation === 'horizontal' || e.orientation === 'vertical') out.orientation = e.orientation
   if (e.order === 'row' || e.order === 'column') out.order = e.order
   if (e.lcd === true) out.lcd = true
+  if (num(e.fans, 0, 4) && Number.isInteger(e.fans)) out.fans = e.fans as number
+  if (e.rocker === true) out.rocker = true
+  if (Array.isArray(e.names)) out.names = e.names.filter((n): n is string => typeof n === 'string').map((n) => n.trim().slice(0, 12)).slice(0, 16)
   return out
 }
 

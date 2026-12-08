@@ -1,0 +1,229 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { tokenState, when, type EnrolTokenRow, type TokenState } from './agents'
+
+// Settings → Agents, the second card: invitations for servers that have not joined yet.
+// A token is shown exactly once, right after it is created — the database keeps only its hash.
+// Along with it comes the ready command for the server, so nothing has to be typed by hand.
+
+const DEFAULT_USES = 1
+const DEFAULT_HOURS = 24
+const MAX_USES = 500
+const MAX_HOURS = 24 * 30
+
+const STATE_KEY: Record<TokenState, 'tokenLive' | 'tokenExpired' | 'tokenUsedUp' | 'tokenRevoked'> = {
+  live: 'tokenLive',
+  expired: 'tokenExpired',
+  usedUp: 'tokenUsedUp',
+  revoked: 'tokenRevoked',
+}
+
+export default function EnrolTokensSection() {
+  const t = useTranslations('agents')
+  const tu = useTranslations('ui')
+  const [tokens, setTokens] = useState<EnrolTokenRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  // the new token form
+  const [label, setLabel] = useState('')
+  const [site, setSite] = useState('')
+  const [maxUses, setMaxUses] = useState(DEFAULT_USES)
+  const [hours, setHours] = useState(DEFAULT_HOURS)
+  const [secret, setSecret] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+
+  async function refresh() {
+    setLoading(true)
+    setError(null)
+    try {
+      const r = await fetch('/api/agents/tokens', { cache: 'no-store' })
+      if (!r.ok) throw new Error(`tokens ${r.status}`)
+      const j = await r.json()
+      setTokens(j.tokens ?? [])
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    queueMicrotask(() => { void refresh() })
+  }, [])
+
+  async function create(e: React.FormEvent) {
+    e.preventDefault()
+    setSecret(null)
+    setBusy(true)
+    try {
+      const r = await fetch('/api/agents/tokens', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ label: label || undefined, site: site || undefined, maxUses, hours }),
+      })
+      if (!r.ok) {
+        const j = await r.json().catch(() => ({}))
+        alert(tu('errorX', { e: String(j.error ?? r.status) }))
+        return
+      }
+      const j = await r.json()
+      setSecret(j.token)
+      setLabel('')
+      setSite('')
+      await refresh()
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function revoke(id: string) {
+    if (!confirm(t('tokenRevokeConfirm'))) return
+    const r = await fetch(`/api/agents/tokens/${id}`, { method: 'DELETE' })
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}))
+      alert(tu('errorX', { e: String(j.error ?? r.status) }))
+      return
+    }
+    await refresh()
+  }
+
+  const hub = typeof window === 'undefined' ? '' : window.location.origin
+  const command = secret ? `./install.sh --hub ${hub} --token ${secret}` : ''
+
+  return (
+    <div className="bg-surface border border-border rounded-sm divide-y divide-border">
+      <div className="px-4 py-3 flex items-center justify-between">
+        <span className="text-text-muted text-xs">{t('tokensTitle')}</span>
+        <button onClick={() => void refresh()} className="text-xs text-text-muted hover:text-text-primary">
+          {tu('refresh')}
+        </button>
+      </div>
+
+      <div className="px-4 py-3">
+        <p className="text-text-muted text-xs mb-2">{t('tokensHint')}</p>
+        <form onSubmit={create} className="flex gap-2 items-end flex-wrap">
+          <Field label={t('label')} className="flex-1 min-w-[160px]">
+            <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={64}
+              placeholder={t('labelPlaceholder')} className={INPUT} />
+          </Field>
+          <Field label={t('site')} className="min-w-[120px]">
+            <input value={site} onChange={(e) => setSite(e.target.value)} maxLength={64}
+              placeholder={t('sitePlaceholder')} className={INPUT} />
+          </Field>
+          <Field label={t('maxUses')}>
+            <input type="number" min={1} max={MAX_USES} value={maxUses}
+              onChange={(e) => setMaxUses(Number(e.target.value))} className={`${INPUT} w-20`} />
+          </Field>
+          <Field label={t('hours')}>
+            <input type="number" min={1} max={MAX_HOURS} value={hours}
+              onChange={(e) => setHours(Number(e.target.value))} className={`${INPUT} w-20`} />
+          </Field>
+          <button type="submit" disabled={busy}
+            className="bg-accent text-background px-3 py-1 rounded-sm text-body hover:opacity-90 disabled:opacity-50">
+            {busy ? tu('saving') : t('create')}
+          </button>
+        </form>
+
+        {secret && (
+          <div className="mt-3 p-3 bg-background border border-yellow-400/40 rounded-sm space-y-3">
+            <div>
+              <p className="text-text-primary text-body">{t('secretTitle')}</p>
+              <p className="text-text-muted text-xs mt-0.5">{t('secretHint')}</p>
+              <Copyable value={secret} />
+            </div>
+            <div>
+              <p className="text-text-primary text-body">{t('installTitle')}</p>
+              <p className="text-text-muted text-xs mt-0.5">{t('installHint')}</p>
+              <Copyable value={command} />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {loading && <div className="px-4 py-3 text-text-muted text-xs">{tu('loading')}</div>}
+      {error && <div className="px-4 py-3 text-red-500 text-body">{tu('errorX', { e: error })}</div>}
+
+      {!loading && !error && tokens.length === 0 && (
+        <div className="px-4 py-3 text-text-muted text-xs">{t('noTokens')}</div>
+      )}
+
+      {!loading && !error && tokens.length > 0 && (
+        <div className="px-4 py-3 overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-text-muted text-xs">
+                <th className="text-left py-2">{t('label')}</th>
+                <th className="text-left py-2">{t('site')}</th>
+                <th className="text-left py-2">{t('uses')}</th>
+                <th className="text-left py-2">{t('expires')}</th>
+                <th className="text-left py-2">{t('state')}</th>
+                <th className="text-left py-2">{t('createdBy')}</th>
+                <th className="py-2"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {tokens.map((x) => {
+                const state = tokenState(x)
+                return (
+                  <tr key={x.id}>
+                    <td className="py-2 text-text-primary">{x.label ?? '—'}</td>
+                    <td className="py-2 text-text-muted text-xs">{x.site ?? '—'}</td>
+                    <td className="py-2 text-text-muted text-xs font-mono">{x.uses}/{x.maxUses}</td>
+                    <td className="py-2 text-text-muted text-xs">{when(x.expiresAt)}</td>
+                    <td className={`py-2 text-xs ${state === 'live' ? 'text-text-primary' : 'text-text-muted'}`}>
+                      {t(STATE_KEY[state])}
+                    </td>
+                    <td className="py-2 text-text-muted text-xs">{x.createdBy ?? '—'}</td>
+                    <td className="py-2 text-right">
+                      {state === 'live' && (
+                        <button onClick={() => void revoke(x.id)} className="text-body text-red-500 hover:text-red-400">
+                          {t('tokenRevoke')}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const INPUT = 'w-full bg-background border border-border rounded-sm px-2 py-1 text-body mt-1'
+
+function Field({ label, className, children }: { label: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={className}>
+      <label className="text-text-muted text-xs">{label}</label>
+      {children}
+    </div>
+  )
+}
+
+/** One line of text with a Copy button — used for the token and for the command. */
+function Copyable({ value }: { value: string }) {
+  const tu = useTranslations('ui')
+  const [done, setDone] = useState(false)
+  return (
+    <div className="flex gap-2 items-center mt-1">
+      <code className="text-body text-accent break-all flex-1">{value}</code>
+      <button
+        onClick={() => {
+          void navigator.clipboard.writeText(value).then(() => {
+            setDone(true)
+            setTimeout(() => setDone(false), 1500)
+          })
+        }}
+        className="text-xs text-text-muted hover:text-text-primary shrink-0"
+      >
+        {done ? tu('copied') : tu('copy')}
+      </button>
+    </div>
+  )
+}

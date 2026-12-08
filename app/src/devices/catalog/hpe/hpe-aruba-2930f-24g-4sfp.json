@@ -27,5 +27,59 @@
     27,
     28
   ],
-  "console": "rj45"
+  "console": "rj45",
+  "layout": {
+    "front": [
+      {
+        "type": "sfp",
+        "x": 1,
+        "y": 14,
+        "w": 9,
+        "h": 74,
+        "count": 4,
+        "rows": 2,
+        "first": 25
+      },
+      {
+        "type": "nic",
+        "x": 50,
+        "y": 14,
+        "w": 20,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 1
+      },
+      {
+        "type": "nic",
+        "x": 70,
+        "y": 14,
+        "w": 22,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 13
+      },
+      {
+        "type": "plate",
+        "x": 87,
+        "y": 8,
+        "w": 10,
+        "h": 84,
+        "label": "Aruba",
+        "names": [
+          "2930F"
+        ]
+      },
+      {
+        "type": "console",
+        "x": 92,
+        "y": 60,
+        "w": 4,
+        "h": 35,
+        "label": "Console"
+      }
+    ],
+    "rear": []
+  }
 }

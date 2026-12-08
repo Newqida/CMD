@@ -1,0 +1,12 @@
+[Unit]
+Description=CMD agent — send an inventory snapshot regularly
+
+[Timer]
+# soon after boot, then hourly: hardware does not change often, and a change also shows up on the next run
+OnBootSec=3min
+OnUnitActiveSec=1h
+RandomizedDelaySec=2min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

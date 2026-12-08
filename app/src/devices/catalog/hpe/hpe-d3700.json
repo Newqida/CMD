@@ -72,7 +72,10 @@
         "w": 47,
         "h": 46,
         "label": "I/O A",
-        "count": 2
+        "names": [
+          "1",
+          "2"
+        ]
       },
       {
         "type": "io",
@@ -81,7 +84,10 @@
         "w": 47,
         "h": 46,
         "label": "I/O B",
-        "count": 2
+        "names": [
+          "1",
+          "2"
+        ]
       },
       {
         "type": "fan",
@@ -97,7 +103,8 @@
         "y": 3,
         "w": 20,
         "h": 46,
-        "label": "PSU 1"
+        "label": "PSU 1",
+        "fans": 1
       },
       {
         "type": "psu",
@@ -105,7 +112,8 @@
         "y": 51,
         "w": 20,
         "h": 46,
-        "label": "PSU 2"
+        "label": "PSU 2",
+        "fans": 1
       }
     ]
   }

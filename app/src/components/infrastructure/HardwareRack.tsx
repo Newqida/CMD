@@ -6,6 +6,7 @@
 // There may be several devices of each kind (rack is a list); data — the normal.hardware collector. Everything is "live": LEDs blink
 // with real traffic/IOPS, fans spin by RPM. Hovering an element → tooltip. Labels come from the dictionary.
 
+import Link from 'next/link'
 import { Segmented } from '@/components/dashboard/RangeContext'
 import { useCallback, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
@@ -16,6 +17,7 @@ import { rackOfKind } from '@/lib/devices'
 import DataStatus from '@/components/DataStatus'
 import ScaleToFit from '@/components/ScaleToFit'
 import RackSwitch from './RackSwitch'
+import LiveFace, { faceStateServer, faceStateShelf, faceStateSwitch, hasFace } from './LiveFace'
 import { ShelfIoModules, ServerRear } from './RackRear'
 import { GrafanaLink } from '@/components/dashboard/SectionHeader'
 import type { HardwareSnapshot, HwNic, HwShelf, HwSas } from '@/lib/collect/collectors/hardware'
@@ -27,6 +29,9 @@ export default function HardwareRack() {
   const status = useAggEntry<HardwareSnapshot>('normal.hardware')
   const hw = status.data && 'servers' in status.data && 'switches' in status.data && 'peerNames' in status.data ? status.data : null
   const [view, setView] = useState<'front' | 'back'>('front')
+  // detailed — every device drawn from its template like the real panel (LiveFace); scheme — the classic diagram with SAS cables
+  const [style, setStyleState] = useState<'detail' | 'scheme'>(() => { try { return (localStorage.getItem('hw-style') as 'detail' | 'scheme') || 'detail' } catch { return 'detail' } })
+  const setStyle = (v: 'detail' | 'scheme') => { setStyleState(v); try { localStorage.setItem('hw-style', v) } catch { /* private window */ } }
   const inv = useInventory()
 
   // The tooltip position lives in its own small store, read only by <RackTooltip>: a mouse move re-renders
@@ -325,7 +330,9 @@ export default function HardwareRack() {
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
         <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3 gap-y-2">
+          <Segmented options={[{ value: 'detail', label: t('styleDetail') }, { value: 'scheme', label: t('styleScheme') }]} value={style} onChange={(v: 'detail' | 'scheme') => setStyle(v)} />
           <Segmented options={[{ value: 'front', label: t('front') }, { value: 'back', label: t('back') }]} value={view} onChange={(v: 'front' | 'back') => setView(v)} />
+          <Link href="/infrastructure/preview" className="text-xs text-accent hover:underline">{t('preview')}</Link>
           <DataStatus status={status} compact />
           <GrafanaLink dashboard="smart" label="SMART" />
           <GrafanaLink dashboard="ipmi" label={tu('sensors')} />
@@ -364,10 +371,19 @@ export default function HardwareRack() {
         {routerPort && <Tag>{t('toSwitchPort', { n: routerPort.port })}</Tag>}
       </div>
 
+      {style === 'detail' ? (
+        <div className="space-y-4">
+          {swList.map(x => hasFace(x.r.tpl, view === 'front' ? 'front' : 'rear')
+            ? <LiveFace key={x.d.key} tpl={x.r.tpl} side={view === 'front' ? 'front' : 'rear'} state={faceStateSwitch(x.d)} name={x.r.title} />
+            : <RackSwitch key={x.d.key} entry={x.r} sw={x.d} net={net} hover={hover} peerName={peerName} />)}
+          {srvList.map(x => <LiveFace key={x.d.key} tpl={x.r.tpl} side={view === 'front' ? 'front' : 'rear'} state={faceStateServer(x.d)} name={x.r.title} />)}
+          {shList.map(x => <LiveFace key={x.d.key} tpl={x.r.tpl} side={view === 'front' ? 'front' : 'rear'} state={faceStateShelf(x.d)} name={x.r.title} />)}
+        </div>
+      ) : (<>
       {swList.map(x => <RackSwitch key={x.d.key} entry={x.r} sw={x.d} net={net} hover={hover} peerName={peerName} />)}
 
-
       {units.map(renderUnit)}
+      </>)}
       </ScaleToFit>
 
       <RackTooltip store={tips} />

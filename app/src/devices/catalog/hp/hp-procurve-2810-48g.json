@@ -27,5 +27,79 @@
     47,
     48
   ],
-  "console": "serial"
+  "console": "serial",
+  "layout": {
+    "front": [
+      {
+        "type": "plate",
+        "x": 0.5,
+        "y": 8,
+        "w": 9,
+        "h": 84,
+        "label": "ProCurve",
+        "names": [
+          "2810-48G"
+        ]
+      },
+      {
+        "type": "console",
+        "x": 2,
+        "y": 55,
+        "w": 4,
+        "h": 35,
+        "label": "Console"
+      },
+      {
+        "type": "nic",
+        "x": 10,
+        "y": 14,
+        "w": 20,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 1
+      },
+      {
+        "type": "nic",
+        "x": 30,
+        "y": 14,
+        "w": 20,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 13
+      },
+      {
+        "type": "nic",
+        "x": 50,
+        "y": 14,
+        "w": 21,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 25
+      },
+      {
+        "type": "nic",
+        "x": 71,
+        "y": 14,
+        "w": 20,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 37
+      },
+      {
+        "type": "sfp",
+        "x": 91,
+        "y": 14,
+        "w": 8,
+        "h": 74,
+        "count": 4,
+        "rows": 2,
+        "first": 45
+      }
+    ],
+    "rear": []
+  }
 }

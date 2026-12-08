@@ -1,0 +1,49 @@
+// Shared by the two agent cards in Settings → Agents: the shapes the API returns and how a date is shown.
+
+export interface AgentRow {
+  id: string
+  hostname: string
+  version: string | null
+  os: string | null
+  site: string | null
+  deviceId: number | null
+  enrolledAt: string
+  lastSeenAt: string | null
+  lastIp: string | null
+  revokedAt: string | null
+  revokedBy: string | null
+}
+
+export interface EnrolTokenRow {
+  id: string
+  label: string | null
+  site: string | null
+  maxUses: number
+  uses: number
+  expiresAt: string
+  createdBy: string | null
+  createdAt: string
+  revokedAt: string | null
+}
+
+/** The agent sends a snapshot every hour, so a longer silence than this is worth seeing. */
+export const QUIET_HOURS = 3
+
+export type AgentState = 'revoked' | 'quiet' | 'ok'
+
+export function agentState(a: AgentRow): AgentState {
+  if (a.revokedAt) return 'revoked'
+  if (!a.lastSeenAt) return 'quiet'
+  return Date.now() - new Date(a.lastSeenAt).getTime() > QUIET_HOURS * 3600_000 ? 'quiet' : 'ok'
+}
+
+export type TokenState = 'revoked' | 'expired' | 'usedUp' | 'live'
+
+export function tokenState(t: EnrolTokenRow): TokenState {
+  if (t.revokedAt) return 'revoked'
+  if (new Date(t.expiresAt).getTime() < Date.now()) return 'expired'
+  return t.uses >= t.maxUses ? 'usedUp' : 'live'
+}
+
+/** A moment as the reader's own locale writes it; null means it never happened. */
+export const when = (iso: string | null): string | null => (iso ? new Date(iso).toLocaleString() : null)

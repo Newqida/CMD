@@ -8,6 +8,7 @@ networks:
 
 volumes:
   postgres_data:
+  victoria_data:
 
 services:
 
@@ -232,6 +233,33 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     security_opt: [no-new-privileges:true]
 
+  # VictoriaMetrics: metrics the agents push (Prometheus remote-write). ONE node, not a cluster.
+  # Retention 13 months — a year of year-on-year comparison plus a margin (platform/protocols.md).
+  # No port is published: the only way in is nginx → /api/agent/metrics, which checks the agent's token
+  # first and stamps the agent's own labels on the data. nginx deliberately does NOT depend on this
+  # container: if metrics storage is down the site must still open.
+  victoria:
+    image: victoriametrics/victoria-metrics:v1.157.0
+    container_name: cc-victoria
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    networks:
+      - cc-network
+    volumes:
+      - victoria_data:/victoria-metrics-data
+    command:
+      - -storageDataPath=/victoria-metrics-data
+      - -httpListenAddr=:8428
+      - -retentionPeriod=${CMD_METRICS_RETENTION:-13}
+      - -search.maxQueryDuration=30s
+      - -loggerTimezone=UTC
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8428/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
   nginx:
     image: nginx:alpine
     container_name: cc-nginx
@@ -242,6 +270,9 @@ services:
     security_opt: [no-new-privileges:true]
     networks:
       - cc-network
+    environment:
+      # reverse proxies allowed to set X-Forwarded-For (nginx/realip.sh); empty — every private network
+      CMD_TRUSTED_PROXY: ${CMD_TRUSTED_PROXY:-}
     ports:
       - "${CMD_PORT:-8080}:80"
     depends_on:
@@ -250,3 +281,4 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
+      - ./nginx/realip.sh:/docker-entrypoint.d/40-realip.sh:ro

@@ -2,12 +2,12 @@
 
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-import { UserRound, Palette, ShieldCheck, Puzzle, Server } from 'lucide-react'
+import { UserRound, Palette, ShieldCheck, RadioTower, Puzzle, Server } from 'lucide-react'
 
 import { TABS, type SettingsTab } from './tabs'
 
 // Settings tabs as links (?tab=…) — page.tsx reads searchParams and renders the matching section.
-const ICONS: Record<SettingsTab, typeof UserRound> = { account: UserRound, appearance: Palette, access: ShieldCheck, modules: Puzzle, system: Server }
+const ICONS: Record<SettingsTab, typeof UserRound> = { account: UserRound, appearance: Palette, access: ShieldCheck, agents: RadioTower, modules: Puzzle, system: Server }
 
 export default function SettingsTabs({ current, isAdmin }: { current: SettingsTab; isAdmin: boolean }) {
   const t = useTranslations('settings.tabs')

@@ -245,7 +245,7 @@ export default function DeviceFace({ templateId, side, name, sub, tone, role }: 
       <span className={EARS} />
       <div className="relative flex-1 min-w-0">
         <Face elements={elements} units={Math.max(1, tpl.units)} />
-        <span className="absolute left-[0.3%] top-0 max-w-[30%] truncate rounded-b-[2px] bg-black/60 px-1 text-[8px] leading-[11px] text-text-primary pointer-events-none">{name}</span>
+        <span className={`absolute ${elements.some((e) => e.type === 'plate' && e.x < 20) ? 'right-[0.3%]' : 'left-[0.3%]'} top-0 max-w-[30%] truncate rounded-b-[2px] bg-black/60 px-1 text-[8px] leading-[11px] text-text-primary pointer-events-none`}>{name}</span>
       </div>
       <span className={EARS} />
     </div>
@@ -288,7 +288,7 @@ export function TowerFace({ name, sub, tone, templateId, side = 'front', size = 
     const h = TOWER_H[size], w = Math.round(h * ((side === 'rear' ? tw.layout?.aspectRear : undefined) ?? tw.layout?.aspect ?? 0.48))
     return (
       <div className={`flex flex-col items-center gap-1 ${tone === 'drag' ? 'opacity-60' : ''}`} style={{ width: Math.max(w, 88) }}>
-        <div className={CHASSIS} style={{ width: w, height: h }}><Face elements={drawn} units={Math.max(4, Math.round(h / 40))} /></div>
+        <div className={CHASSIS} style={{ width: w, height: h }}><Face elements={drawn} units={(h / w) * 482.6 / 44.45} /></div>
         {caption && <span className="text-[10px] text-text-primary text-center leading-tight line-clamp-2">{name}</span>}
         {caption && <span className="text-[9px] text-text-muted">{`${tw.vendor} ${tw.model}`}</span>}
       </div>

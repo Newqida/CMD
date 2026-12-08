@@ -27,5 +27,59 @@
     27,
     28
   ],
-  "console": "rj45"
+  "console": "rj45",
+  "layout": {
+    "front": [
+      {
+        "type": "plate",
+        "x": 0.5,
+        "y": 8,
+        "w": 9,
+        "h": 84,
+        "label": "Aruba",
+        "names": [
+          "2530-24G"
+        ]
+      },
+      {
+        "type": "console",
+        "x": 9,
+        "y": 70,
+        "w": 4,
+        "h": 35,
+        "label": "Console"
+      },
+      {
+        "type": "nic",
+        "x": 50,
+        "y": 14,
+        "w": 20,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 1
+      },
+      {
+        "type": "nic",
+        "x": 70,
+        "y": 14,
+        "w": 20,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 13
+      },
+      {
+        "type": "sfp",
+        "x": 90,
+        "y": 14,
+        "w": 8,
+        "h": 74,
+        "count": 4,
+        "rows": 2,
+        "first": 25
+      }
+    ],
+    "rear": []
+  }
 }

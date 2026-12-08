@@ -60,7 +60,8 @@
         "y": 3,
         "w": 25,
         "h": 94,
-        "label": "PSU 1"
+        "label": "PSU 1",
+        "fans": 1
       },
       {
         "type": "io",
@@ -69,7 +70,12 @@
         "w": 46,
         "h": 40,
         "label": "Controller A",
-        "count": 4
+        "names": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
       },
       {
         "type": "io",
@@ -78,7 +84,12 @@
         "w": 46,
         "h": 22,
         "label": "Controller B",
-        "count": 4
+        "names": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
       },
       {
         "type": "psu",
@@ -86,7 +97,8 @@
         "y": 3,
         "w": 25,
         "h": 94,
-        "label": "PSU 2"
+        "label": "PSU 2",
+        "fans": 1
       }
     ]
   }

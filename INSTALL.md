@@ -8,7 +8,7 @@ whatever is missing is switched off in `site.json` and its block is simply hidde
 
 | What | Why | Required |
 |---|---|---|
-| A machine or container with Docker and `docker compose` v2, `python3`, `openssl` | CMD runs here (4 containers) | yes |
+| A machine or container with Docker and `docker compose` v2, `python3`, `openssl` | CMD runs here (seven containers) | yes |
 | Proxmox VE and an API token with the `PVEAuditor` role | list of containers and VMs, node state | yes |
 | Prometheus with the server's `node_exporter` and `pve-exporter` | almost every chart and card | yes |
 | A second Proxmox token with `VM.PowerMgmt` | start / stop buttons for containers and VMs | no |
@@ -139,9 +139,76 @@ cards) and cables between interfaces. Every change is journaled and can be rolle
   changes a manual cable.
 - **Rack view** — `/inventory/rack/<id>`: front and rear by U; heights come from the device templates.
 
-### Host snapshots (module `host-snapshot`)
+### Host snapshots: the agent (recommended)
 
-`deploy/host/cmd-sync/` reports a server's interfaces and disks to CMD once an hour (needs `jq`, `lsblk`, `ip`, `curl`):
+`agent/` is one static binary that reports a server to CMD: the chassis as the firmware describes it
+(vendor, model, serial, SMBIOS UUID), the network cards with their MACs, the disks with serials, WWNs and
+SMART health. It needs nothing installed on the host, gets a token of its own instead of sharing one, and
+keeps a snapshot on disk while CMD is unreachable. It reports only — it has no code that receives a command.
+
+In CMD, **Settings → Agents** (admin) is the whole management side: the invitation form, the token shown once
+with the ready command beside it, and the list of servers — version, system, site, when each last reported,
+whether it has gone quiet, and a Revoke button. Over the API the same thing is
+`POST /api/agents/tokens`, `GET /api/agents` and `DELETE /api/agents/<id>`.
+
+```bash
+# on the server
+cd agent && ./build.sh                             # once: dist/cmd-agent-<version>-linux-amd64
+sudo ./install.sh --hub https://cmd.example.com --token cmd-enrol-…
+```
+
+That writes `/etc/default/cmd-agent`, enrols the server, sends the first snapshot, enables an hourly
+timer — and, if `dist/` holds a vmagent, sets up metrics as well (next section). Running it again is safe.
+Details and settings: [agent/README.md](agent/README.md).
+
+### Metrics from a server: vmagent → VictoriaMetrics
+
+Inventory travels in the agent's own snapshot; **metrics travel as Prometheus remote-write**, because that
+problem is solved: `vmagent` already keeps an on-disk queue, retries and relabels, and CMD ships
+`cc-victoria` (VictoriaMetrics, one node) as the receiver. Nothing of ours sits in the metrics path.
+
+`agent/install.sh` does this part too. On the CMD host, fetch the binary once:
+
+```bash
+cd agent && ./fetch-vmagent.sh     # dist/vmagent-<version>-linux-amd64, out of the image CMD already pulls
+```
+
+After that every `sudo ./install.sh --hub … --token …` also sets metrics up on the server:
+
+| What it does | Where |
+|---|---|
+| vmagent as a service under its own unprivileged user | `cmd-vmagent.service`, user `cmd-vmagent` |
+| what to scrape — `127.0.0.1` only, so no port is opened to the network | `/etc/cmd-vmagent/scrape.yml` |
+| hub address, token file, how much queue may sit on disk | `/etc/default/cmd-vmagent` |
+| the queue while the hub is unreachable | `/var/lib/cmd-vmagent/queue` |
+
+The token is not copied: the file becomes `640 root:cmd-agent` and vmagent reads that one secret through the
+group. Re-enrolling the server keeps those permissions and restarts vmagent with the new token.
+
+Flags: `--no-metrics` (inventory only), `--scrape host:port` (one more local exporter, repeatable),
+`--metrics-queue 2GB` (the default is 1GB).
+
+`node_exporter` is not part of CMD: install it from your distribution's package (`prometheus-node-exporter`
+on Debian/Ubuntu) and leave it on `127.0.0.1:9100` — vmagent finds it there. CMD's own extra collectors
+(disk shelf, switch over SNMP, flows) are textfiles for the same node_exporter, see `deploy/`.
+
+What the hub does with that request:
+
+1. nginx asks `cc-app` whether the Bearer token belongs to a live, unrevoked agent (`/api/agent/authz`).
+2. On yes, the body goes to VictoriaMetrics **with the agent's own identity stamped on every series**
+   (`cmd_agent`, `cmd_host`), taken from the database row behind the token — never from the body.
+   A server cannot write metrics as another server, even if it tries to set those labels itself.
+3. Revoking the agent stops its metrics at once, with the same button that stops its snapshots.
+
+Retention is 13 months (`CMD_METRICS_RETENTION`). VictoriaMetrics accepts samples with past timestamps, which
+is the point: while the hub is unreachable vmagent queues on disk, and when the link comes back the history
+fills in **for the whole outage**, not from the moment of return. Back it up with `vmbackup` alongside the
+database backup.
+
+### Host snapshots: the older shell script
+
+`deploy/host/cmd-sync/` does the same with one token shared by every host (needs `jq`, `lsblk`, `ip`, `curl`).
+It keeps working, so nothing has to be migrated at once; new servers should get the agent instead:
 
 ```bash
 install -m 755 cmd-sync /usr/local/bin/cmd-sync

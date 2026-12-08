@@ -1,5 +1,7 @@
 # Command Center (CMD)
 
+*По-русски: [README.ru.md](README.ru.md)*
+
 A dashboard for a Proxmox server: containers and VMs and their power, hardware state drawn "as in the rack", network and flows, monitoring, backups and a web terminal.
 CMD does not measure anything by itself — it reads the **Proxmox API** and **Prometheus** and puts everything on one page.
 
@@ -14,18 +16,48 @@ CMD does not measure anything by itself — it reads the **Proxmox API** and **P
 - **Security** — viewer / editor / admin roles checked against the database on every request, brute-force login protection, cross-origin requests refused, security headers, admin scripts run in a separate container without the app's secrets, verified TLS to Proxmox.
 - UI in English, Russian and Polish; seven layouts and seven colour palettes, light and dark theme.
 
-## Quick start
+## Installation
 
-You need Docker with `docker compose` v2, `python3`, `openssl` and a Proxmox API token with the `PVEAuditor` role.
+### 1. What you need
+
+| On the machine that will run CMD | Why |
+|---|---|
+| Docker with `docker compose` v2, `python3`, `openssl` | CMD runs as seven containers; nothing is installed on the host itself |
+| 2 GB RAM, 10 GB disk | the app, PostgreSQL and the metric store |
+
+| On your site | Why | Required |
+|---|---|---|
+| Proxmox VE and an API token with the `PVEAuditor` role | containers and VMs, node state | yes |
+| Prometheus with `node_exporter` and `pve-exporter` | charts, Dashboard, alerts | for level 1 |
+| A second Proxmox token with `VM.PowerMgmt` | the start / stop buttons | no |
+| Loki, Alertmanager, Grafana | gateway logs, alerts, "details" links | no |
+
+### 2. Install
 
 ```bash
 git clone https://github.com/<owner>/<repository>.git command-center
 cd command-center
-./install.sh
+sudo ./install.sh
 ```
 
-The wizard asks for the Proxmox address and token and the Prometheus address (optional), detects the server, shelf, switches and available modules,
-writes the configuration and starts the containers. Details — [INSTALL.md](INSTALL.md); naming and configuration rules — [CONVENTIONS.md](CONVENTIONS.md).
+The wizard checks the environment, asks for the Proxmox address and tokens, the admin login and the port, and
+writes `.env` with generated secrets (mode 600). Then it asks for the Prometheus address (optional) and runs
+auto-discovery: from Proxmox and Prometheus it works out the server and its template by model, the network
+ports, the disk shelf, the switches and which modules to enable, and drafts `site.json`. Finally it builds and
+starts the containers.
+
+```bash
+./install.sh --no-start     # prepare the files, start nothing
+./install.sh --check        # check an existing installation: configs, templates, Proxmox, Prometheus, modules
+```
+
+Running it again is safe: `.env`, `site.json` and the SSH keys are never overwritten.
+
+### 3. First sign-in
+
+CMD listens on `http://<host>:8080` (`CMD_PORT`). Sign in with the admin login from the wizard, then **delete
+`ADMIN_PASSWORD` from `.env`** — it only exists to create the first user. Expose CMD to the outside only
+through your own HTTPS reverse proxy.
 
 Three levels — useful from the first minute, the rest is added following the hints on the **Site** page:
 
@@ -35,6 +67,37 @@ Three levels — useful from the first minute, the rest is added following the h
 | 1 | + Prometheus with node_exporter | charts, Dashboard, alerts |
 | 2 | + collectors from `deploy/` | hardware diagram, flows, switch, shelf |
 
+### 4. Adding servers: the agent
+
+A server outside Proxmox — a bare-metal box, a VM somewhere else, another site — reports itself with
+`cmd-agent`: one static binary that sends what the server is (chassis, serial, network cards, disks, SMART)
+and nothing else. It has no code that receives a command.
+
+In CMD, **Settings → Agents** (admin) creates an invitation and shows the ready command once. On the server:
+
+```bash
+cd agent
+./build.sh                 # once: dist/cmd-agent-<version>-linux-amd64
+./fetch-vmagent.sh         # once, if you want metrics from this server as well
+sudo ./install.sh --hub https://cmd.example.com --token cmd-enrol-…
+```
+
+That enrols the server (its own token, revocable on its own), sends the first snapshot, enables an hourly
+timer — and sets up `vmagent`, which scrapes the server's local exporters and pushes them to CMD's own
+VictoriaMetrics. Nothing has to be opened on the server: the agent and vmagent both dial outwards, and the hub
+stamps every metric with the identity behind the token, so one server cannot report as another. Revoking the
+server in **Settings → Agents** stops its snapshots and its metrics at once.
+See [agent/README.md](agent/README.md).
+
+### 5. Updating
+
+```bash
+git pull && docker compose up -d --build
+./install.sh --check
+```
+
+Details — [INSTALL.md](INSTALL.md); naming and configuration rules — [CONVENTIONS.md](CONVENTIONS.md).
+
 ## Project layout
 
 | Folder | Contents |
@@ -42,6 +105,7 @@ Three levels — useful from the first minute, the rest is added following the h
 | `app/` | the application (Next.js 16, React 19, TypeScript, Tailwind, Prisma + PostgreSQL; Node 24) |
 | `app/src/devices/templates/` | device templates: what a server, shelf or switch model looks like |
 | `app/src/modules/` | modules: one folder each — description (`module.json`) and collectors (`collect.ts`) |
+| `agent/` | `cmd-agent`: one static Go binary a server runs to report itself (inventory, report-only, its own token) |
 | `terminal/` | web terminal (WebSocket → SSH) |
 | `runner/` | `cc-runner`: runs admin scripts and Ansible playbooks with a clean environment |
 | `deploy/` | metric collectors for the server and the gateway, host scripts (`cc-host-cmd`, `cc-firewall-cmd`, `cmd-backup`, `cmd-sync`), example settings |
@@ -61,6 +125,7 @@ and `inventory.json` (containers and VMs from Proxmox).
 | `cc-docker-proxy` | read-only Docker API for the log viewer (no exec, start/stop or images) |
 | `cc-nginx` | reverse proxy, HSTS over HTTPS, login rate limit, real client address behind Cloudflare |
 | `cc-postgres` | PostgreSQL 16 |
+| `cc-victoria` | VictoriaMetrics: the metrics agents push (one node, 13 months); no published port |
 
 No container keeps extra kernel capabilities (`cap_drop: ALL`, `no-new-privileges`).
 

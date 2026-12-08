@@ -1,0 +1,131 @@
+'use client'
+
+import { useEffect, useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { agentState, when, QUIET_HOURS, type AgentRow, type AgentState } from './agents'
+
+// Settings → Agents, the first card: the servers that report to the hub by themselves.
+// Read-only plus one action — revoke, which refuses the server's token from now on.
+// The hub never calls a server, so there is nothing else to do from here.
+
+const TONE: Record<AgentState, string> = {
+  ok: 'bg-green-500',
+  quiet: 'bg-yellow-400',
+  revoked: 'bg-text-muted',
+}
+
+export default function AgentsSection() {
+  const t = useTranslations('agents')
+  const tu = useTranslations('ui')
+  const [agents, setAgents] = useState<AgentRow[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  async function refresh() {
+    setLoading(true)
+    setError(null)
+    try {
+      const r = await fetch('/api/agents', { cache: 'no-store' })
+      if (!r.ok) throw new Error(`agents ${r.status}`)
+      const j = await r.json()
+      setAgents(j.agents ?? [])
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    queueMicrotask(() => { void refresh() })
+  }, [])
+
+  async function revoke(a: AgentRow) {
+    if (!confirm(t('revokeConfirm', { host: a.hostname }))) return
+    const r = await fetch(`/api/agents/${a.id}`, { method: 'DELETE' })
+    if (!r.ok) {
+      const j = await r.json().catch(() => ({}))
+      alert(tu('errorX', { e: String(j.error ?? r.status) }))
+      return
+    }
+    await refresh()
+  }
+
+  return (
+    <div className="bg-surface border border-border rounded-sm divide-y divide-border">
+      <div className="px-4 py-3 flex items-center justify-between">
+        <span className="text-text-muted text-xs">{t('listTitle')}</span>
+        <button onClick={() => void refresh()} className="text-xs text-text-muted hover:text-text-primary">
+          {tu('refresh')}
+        </button>
+      </div>
+
+      {loading && <div className="px-4 py-3 text-text-muted text-xs">{tu('loading')}</div>}
+      {error && <div className="px-4 py-3 text-red-500 text-body">{tu('errorX', { e: error })}</div>}
+
+      {!loading && !error && agents.length === 0 && (
+        <div className="px-4 py-3 text-text-muted text-xs">{t('noAgents')}</div>
+      )}
+
+      {!loading && !error && agents.length > 0 && (
+        <div className="px-4 py-3 overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-text-muted text-xs">
+                <th className="text-left py-2">{t('hostname')}</th>
+                <th className="text-left py-2">{t('state')}</th>
+                <th className="text-left py-2">{t('version')}</th>
+                <th className="text-left py-2">{t('site')}</th>
+                <th className="text-left py-2">{t('lastSeen')}</th>
+                <th className="py-2"></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {agents.map((a) => {
+                const state = agentState(a)
+                return (
+                  <tr key={a.id}>
+                    <td className="py-2 text-text-primary font-mono align-top">
+                      {a.hostname}
+                      {a.lastIp && <div className="text-text-muted text-xs">{a.lastIp}</div>}
+                    </td>
+                    <td className="py-2 align-top">
+                      <span className="flex items-center gap-1.5 whitespace-nowrap">
+                        <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${TONE[state]}`} />
+                        <span className={state === 'ok' ? 'text-text-primary' : 'text-text-muted'}>
+                          {state === 'ok' ? t('stateOk') : state === 'quiet' ? t('stateQuiet') : t('stateRevoked')}
+                        </span>
+                      </span>
+                      {state === 'quiet' && (
+                        <div className="text-text-muted text-xs mt-0.5">{t('quietHint', { h: QUIET_HOURS })}</div>
+                      )}
+                      {state === 'revoked' && a.revokedBy && (
+                        <div className="text-text-muted text-xs mt-0.5">{t('revokedByX', { by: a.revokedBy })}</div>
+                      )}
+                    </td>
+                    <td className="py-2 text-text-muted text-xs align-top">
+                      {a.version ?? '—'}
+                      {a.os && <div>{a.os}</div>}
+                    </td>
+                    <td className="py-2 text-text-muted text-xs align-top">{a.site ?? '—'}</td>
+                    <td className="py-2 text-text-muted text-xs align-top">
+                      {when(a.lastSeenAt) ?? t('never')}
+                      <div>{t('enrolled')}: {when(a.enrolledAt)}</div>
+                    </td>
+                    <td className="py-2 text-right align-top">
+                      {!a.revokedAt && (
+                        <button onClick={() => void revoke(a)} className="text-body text-red-500 hover:text-red-400">
+                          {t('revoke')}
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  )
+}

@@ -116,6 +116,7 @@
     "title": "Settings",
     "tabs": {
       "access": "Access",
+      "agents": "Agents",
       "account": "Account",
       "appearance": "Appearance",
       "modules": "Modules",
@@ -410,7 +411,7 @@
       "daysAgo": "{n} d ago",
       "read": "Read",
       "write": "Write",
-      "vdevProblem": "Not every disk of the pool is ONLINE or there are read/write errors — see zpool status",
+      "vdevProblem": "The pool is not whole — not every disk is ONLINE",
       "content": {
         "images": "VM disks",
         "rootdir": "CT disks",
@@ -424,7 +425,10 @@
       "ioHint": "Host disk reads and writes. \"Pools\" — each pool as a whole, \"vdev\" — groups inside pools.",
       "viewPools": "Pools",
       "viewVdevs": "vdev",
-      "noIo": "No disk data in Prometheus (host node_exporter)"
+      "noIo": "No disk data in Prometheus (host node_exporter)",
+      "wholePool": "whole pool",
+      "freeSpace": "Free",
+      "rawSize": "Raw capacity"
     },
     "gwBase": {
       "none": "The gateway is not in Prometheus: set gateway.vmid on the Site page and install node_exporter on the gateway",
@@ -616,7 +620,12 @@
       "bmcUp": "Reachable over the network — remote management works.",
       "bmcDown": "Not reachable over the network. Sensor readings are taken locally on the host.",
       "portCom": "Serial port (COM)",
-      "portVga": "VGA — video output"
+      "portVga": "VGA — video output",
+      "styleDetail": "Detailed",
+      "styleScheme": "Scheme",
+      "preview": "Preview",
+      "previewTitle": "How templates look on Infrastructure",
+      "fanOne": "Fan"
     },
     "guest": {
       "loading": "Loading…",
@@ -2104,11 +2113,16 @@
     "h": {
       "name": "how you appear in logs",
       "email": "for invites and recovery",
-      "language": "Saved in your account"
+      "language": "Saved in your account",
+      "view": "Preset, palette, collapsed sections, the chosen server, the hardware drawing style and your node positions on the network map are yours alone and follow you between browsers. Your own values now: {n}."
     },
     "ph": {
       "name": "Alex"
-    }
+    },
+    "view": "Your view",
+    "viewReset": "Back to the common view",
+    "viewCommon": "Make my view the common one",
+    "viewFailed": "Could not change the view"
   },
   "ambient": {
     "backup": "CMD database copy: {v} ago",
@@ -2147,13 +2161,17 @@
   },
   "netmap": {
     "title": "Network map",
-    "hint": "Built automatically: inventory devices and their cables, switch ports, containers and VMs on the host, the internet, Cloudflare and ZeroTier. Drag a node — its place is kept for everyone; a click opens its page. Dashed — the link is assumed (no cable in the inventory).",
+    "hint": "Built automatically: inventory devices and their cables, switch ports, containers and VMs on the host, the internet, Cloudflare and ZeroTier. Drag a node — its place is kept for you alone; a click opens its page. Dashed — the link is assumed (no cable in the inventory).",
     "known": "Known link",
     "assumed": "Assumed",
-    "reset": "Reset layout",
-    "resetConfirm": "Move every node back to its default place?",
+    "reset": "Reset my layout",
+    "resetConfirm": "Forget the places you moved the nodes to and go back to the common layout?",
     "saveFailed": "Could not save the position",
-    "loading": "Building the map…"
+    "loading": "Building the map…",
+    "resetHint": "Forget where I moved the nodes and go back to the common layout",
+    "common": "Save as common",
+    "commonHint": "Make this layout the one everybody who has not moved anything sees",
+    "commonConfirm": "Make this layout the common one for everybody who has not moved any node themselves?"
   },
   "switchPorts": {
     "title": "Switch ports",
@@ -2261,6 +2279,84 @@
     },
     "showFile": "Template file",
     "hideFile": "Hide file",
-    "preview": "How it will look"
-  }
+    "preview": "How it will look",
+    "measure": "Size",
+    "toBorders": "To the edges",
+    "gapTo": "Gap to",
+    "mm": "mm",
+    "deviceSize": "Device size",
+    "units": "Units",
+    "aspect": "Aspect",
+    "palette": "Elements",
+    "props": "Properties",
+    "variant": "Variant",
+    "sideOf": "Inlet side",
+    "left": "left",
+    "right": "right",
+    "names": "Port names",
+    "namesHint": "comma separated: Mfg, DP-1, DP-2, DISP",
+    "fans": "Fans",
+    "selectHint": "Pick an element on the panel",
+    "gapHint": "Hover another element to see the gap",
+    "rotate": "Rotate, °",
+    "title": "Caption",
+    "picture": "Your own picture (PNG)",
+    "copied": "Copied",
+    "undo": "Undo",
+    "ownShape": "own shape",
+    "widthMm": "Width, mm",
+    "widthUnknown": "the real width of this face is not set — no millimetres to show",
+    "font": "Text, ×",
+    "explode": "Take apart",
+    "explodeHint": "Lay the element out as separate parts: each one moves and changes on its own",
+    "capSide": "Caption",
+    "capTop": "above",
+    "capBottom": "below",
+    "resizeHint": "corner — size of the part, Shift+corner — stretch the box"
+  },
+    "agents": {
+      "title": "Agents",
+      "intro": "A server reports to CMD by itself: the agent collects its inventory and sends it over outgoing HTTPS. CMD never connects to the server, so nothing has to be opened inwards.",
+      "listTitle": "Servers",
+      "hostname": "Hostname",
+      "version": "Version",
+      "os": "System",
+      "site": "Site",
+      "device": "Device",
+      "lastSeen": "Last report",
+      "enrolled": "Joined",
+      "ip": "Address",
+      "never": "never",
+      "state": "State",
+      "stateOk": "reporting",
+      "stateQuiet": "silent",
+      "stateRevoked": "revoked",
+      "quietHint": "Nothing has arrived for more than {h} h — the server may be off or cannot reach CMD.",
+      "revokedByX": "revoked by {by}",
+      "revoke": "Revoke",
+      "revokeConfirm": "Refuse reports from {host}? Its token stops working; the server can join again with a new invitation.",
+      "noAgents": "No server reports yet. Create an invitation below and run the installer on the server.",
+      "tokensTitle": "Invitations",
+      "tokensHint": "A one-time token a new server exchanges for its own. Only the hash is kept, so the token itself is shown once.",
+      "label": "What for",
+      "labelPlaceholder": "second rack",
+      "sitePlaceholder": "warsaw",
+      "maxUses": "Servers",
+      "hours": "Valid, h",
+      "create": "Create invitation",
+      "uses": "Used",
+      "expires": "Until",
+      "createdBy": "By",
+      "tokenRevoke": "Revoke",
+      "tokenRevokeConfirm": "Revoke this invitation? Servers that have already joined keep working.",
+      "noTokens": "No invitations.",
+      "tokenExpired": "expired",
+      "tokenUsedUp": "used up",
+      "tokenRevoked": "revoked",
+      "tokenLive": "valid",
+      "secretTitle": "The token — shown only now",
+      "secretHint": "Copy it: CMD keeps only a hash and cannot show it again.",
+      "installTitle": "On the server",
+      "installHint": "Copy the agent/ folder there (the binary from agent/dist and install.sh) and run it as root. After that the server sends a snapshot every hour by itself."
+    }
 }

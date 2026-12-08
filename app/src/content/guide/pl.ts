@@ -108,6 +108,8 @@ Na górze — co CMD znalazł i czego brakuje. Niżej — edytor (admin). Zmiany
     id: 'settings', title: 'Ustawienia i role',
     md: `Motyw, styl, paleta, język (zapisywany dla użytkownika). Użytkownicy i zaproszenia, powiadomienia Telegram i Discord.
 
+**Agenci** (admin) — serwery, które raportują do CMD same. Tu także zaproszenie dla nowego serwera: token pokazujemy raz, obok gotowa komenda instalacji.
+
 **Role:** viewer — tylko podgląd; editor — edytuje inwentarz, wiki, alerty; admin — wszystko, łącznie z usuwaniem, zasilaniem, skryptami, terminalem.`,
   },
   {

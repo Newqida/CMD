@@ -85,13 +85,14 @@ export default function TemplateEditor({ id, canSave }: { id: string; canSave: b
 
   if (!tpl) return <p className="text-sm text-text-muted">{t('notFound', { id })}</p>
   const tower = tpl.kind === 'tower'
-  const units = tower ? 8 : Math.max(1, tpl.units)
-  const towerAspect = shown?.aspect ?? refAspect ?? 0.48
+  const towerAspect = (side === 'rear' ? shown?.aspectRear : undefined) ?? shown?.aspect ?? refAspect ?? 0.48
+  // a tower has no rack units: pick the number that gives its panel the right proportions
+  const units = tower ? 482.6 / 44.45 / towerAspect : Math.max(1, tpl.units)
   const cur = sel !== null ? els[sel] : null
 
   const save = async () => {
     setMsg('')
-    const r = await fetch(`/api/templates/${id}/layout`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layout: tower ? { ...shown, aspect: towerAspect } : shown }) })
+    const r = await fetch(`/api/templates/${id}/layout`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ layout: tower ? { ...shown, aspect: shown?.aspect ?? refAspect ?? 0.48 } : shown }) })
     const j = await r.json().catch(() => ({}))
     if (r.ok) { setDirty(false); setMsg(t('saved')) } else setMsg(t('saveFailed', { error: j.error ?? r.status }))
   }

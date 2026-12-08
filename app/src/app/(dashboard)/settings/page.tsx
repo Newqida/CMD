@@ -1,6 +1,8 @@
 import BackupSection from './BackupSection'
 import HostShutdownSection from './HostShutdownSection'
 import UsersSection from './UsersSection'
+import AgentsSection from './AgentsSection'
+import EnrolTokensSection from './EnrolTokensSection'
 import NotificationsSection from './NotificationsSection'
 import AccountSection from './AccountSection'
 import SettingsTabs from './SettingsTabs'
@@ -20,7 +22,7 @@ import { isNotificationsEnabled } from '@/lib/appSettings'
 import { hostShutdownEnabled } from '@/lib/ssh'
 import { redirect } from 'next/navigation'
 
-// Settings: Account (everyone) · Appearance (everyone) · Access, Modules, System (admin).
+// Settings: Account (everyone) · Appearance (everyone) · Access, Agents, Modules, System (admin).
 export const dynamic = 'force-dynamic'
 
 function normalizeTab(raw: string | undefined, isAdmin: boolean): SettingsTab {
@@ -44,6 +46,7 @@ export default async function SettingsPage(props: { searchParams: Promise<{ tab?
       {tab === 'account' && <AccountTab id={session.user.id} />}
       {tab === 'appearance' && <AppearanceTab t={t} />}
       {tab === 'access' && <AccessTab t={t} />}
+      {tab === 'agents' && <AgentsTab />}
       {tab === 'modules' && <ModulesTab t={t} />}
       {tab === 'system' && <SystemTab t={t} />}
     </div>
@@ -77,6 +80,18 @@ function AccessTab({ t }: { t: T }) {
           <SettingToggle endpoint="/api/settings/demo-mode" labelKey="toggleDemo" onClass="bg-yellow-500/70" />
         </Row>
       </Card>
+    </div>
+  )
+}
+
+// Agents: the servers that report by themselves, and the invitations for the ones that have not joined yet.
+async function AgentsTab() {
+  const ta = await getTranslations('agents')
+  return (
+    <div className="space-y-4">
+      <p className="text-text-muted text-xs px-1">{ta('intro')}</p>
+      <AgentsSection />
+      <EnrolTokensSection />
     </div>
   )
 }

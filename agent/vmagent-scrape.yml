@@ -1,0 +1,20 @@
+# What vmagent scrapes on THIS server. Only 127.0.0.1: nothing has to be opened to the network,
+# because vmagent pushes the result out to CMD itself.
+# Add a target and restart: systemctl restart cmd-vmagent
+global:
+  scrape_interval: 30s
+  scrape_timeout: 10s
+
+scrape_configs:
+  # node_exporter — the usual Linux metrics. Install it from your distribution's package
+  # (prometheus-node-exporter on Debian/Ubuntu, node_exporter on RHEL) and leave it on 127.0.0.1.
+  # CMD's own extra collectors (disk shelves, switches over SNMP, flows) are textfiles for the same
+  # node_exporter: deploy/install-exporter.sh puts them in place.
+  - job_name: node
+    static_configs:
+      - targets: ['127.0.0.1:9100']
+
+  # vmagent's own health, so a queue that keeps growing is visible in CMD and not only in the logs.
+  - job_name: vmagent
+    static_configs:
+      - targets: ['127.0.0.1:8429']

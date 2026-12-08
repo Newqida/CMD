@@ -1,0 +1,16 @@
+[Unit]
+Description=CMD agent — reports this server to the CMD hub (report-only)
+Documentation=file:/opt/command-center/agent/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/cmd-agent
+ExecStart=/usr/local/bin/cmd-agent once
+# the agent reads hardware facts (dmidecode, SMART) and writes only its own spool and token
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+ReadWritePaths=/var/lib/cmd-agent
+NoNewPrivileges=yes

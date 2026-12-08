@@ -61,7 +61,10 @@
         "w": 30,
         "h": 28,
         "label": "EMM 0",
-        "count": 2
+        "names": [
+          "IN",
+          "OUT"
+        ]
       },
       {
         "type": "psu",
@@ -69,7 +72,9 @@
         "y": 44,
         "w": 46,
         "h": 52,
-        "label": "PSU 1"
+        "label": "PSU 1",
+        "fans": 2,
+        "rocker": true
       },
       {
         "type": "io",
@@ -78,7 +83,10 @@
         "w": 36,
         "h": 28,
         "label": "EMM 1",
-        "count": 2
+        "names": [
+          "IN",
+          "OUT"
+        ]
       },
       {
         "type": "psu",
@@ -86,7 +94,9 @@
         "y": 44,
         "w": 46,
         "h": 52,
-        "label": "PSU 2"
+        "label": "PSU 2",
+        "fans": 2,
+        "rocker": true
       }
     ]
   }

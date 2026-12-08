@@ -13,12 +13,16 @@ const PUBLIC_RE =
 // Changing requests allowed without login
 const PUBLIC_WRITE_RE = /^\/(?:login|invite|api\/invite|api\/auth)(?:\/|$)/
 // Machine-to-machine: the handler checks its own secret
-//   POST /api/sync/snapshot — Bearer CMD_SYNC_TOKEN (host script)
-//   /api/sync/terminal      — x-cmd-internal HMAC (cc-terminal)
-//   GET /api/sync/probes    — Bearer CMD_PROBES_TOKEN (Prometheus http_sd, ICMP checks)
+//   POST /api/sync/snapshot  — Bearer CMD_SYNC_TOKEN (host script)
+//   /api/sync/terminal       — x-cmd-internal HMAC (cc-terminal)
+//   GET /api/sync/probes     — Bearer CMD_PROBES_TOKEN (Prometheus http_sd, ICMP checks)
+//   POST /api/agent/enrol    — a one-time enrolment token in the body (agent/)
+//   GET  /api/agent/authz    — Bearer the agent's own token (nginx auth_request before remote-write)
+//   POST /api/agent/snapshot — Bearer the agent's own token (agent/)
+const MACHINE_POST = new Set(['/api/sync/snapshot', '/api/agent/enrol', '/api/agent/snapshot'])
 function machineCall(req: NextRequest, path: string): boolean {
-  return (req.method === 'POST' && path === '/api/sync/snapshot') || path === '/api/sync/terminal'
-    || (req.method === 'GET' && path === '/api/sync/probes')
+  return (req.method === 'POST' && MACHINE_POST.has(path)) || path === '/api/sync/terminal'
+    || (req.method === 'GET' && (path === '/api/sync/probes' || path === '/api/agent/authz'))
 }
 
 // In demo mode these sections are not served without login, not even read-only.

@@ -21,6 +21,7 @@ const MUTATING = /export (?:async function|const) (POST|PUT|PATCH|DELETE)\b/
 const OWN_GUARD: Record<string, string> = {
   'invite/[token]': 'accepting an invitation: the one-time token is the credential',
   'locale': 'any visitor may switch the UI language (stored on the user only when signed in)',
+  'agent/enrol': 'a server joining: the one-time enrolment token in the body is the credential',
 }
 
 describe('API route guards', () => {
@@ -35,6 +36,7 @@ describe('API route guards', () => {
         f.src.includes('requireRole(') ||
         f.src.includes('isInternal(') ||               // cc-terminal: x-cmd-internal HMAC
         f.src.includes('requireBearer(') ||            // host snapshot: CMD_SYNC_TOKEN
+        f.src.includes('agentByToken(') ||             // agent: the server's own token, checked in the database
         (f.src.includes('getServerSession(') && /role (?:!==|===) 'admin'/.test(f.src))
       expect(guarded, 'no requireRole / role check / own secret in a route that changes state').toBe(true)
     })
@@ -51,11 +53,12 @@ describe('API route guards', () => {
     'invite/[token]': 'one-time token is the credential',
     'sync/snapshot': 'host timer, CMD_SYNC_TOKEN',
     'sync/terminal': 'cc-terminal, internal HMAC',
+    'sync/probes': 'Prometheus http_sd, CMD_PROBES_TOKEN (and 404 until it is set)',
   }
   for (const f of files.filter((x) => /export (?:async function|const) GET\b/.test(x.src))) {
     it(`${f.route}: reads check the session against the database`, () => {
       if (PUBLIC_READ[f.route]) return
-      const checked = /requireRole\(|requireReader\(|getServerSession\(|isInternal\(|requireBearer\(/.test(f.src)
+      const checked = /requireRole\(|requireReader\(|getServerSession\(|isInternal\(|requireBearer\(|agentByToken\(/.test(f.src)
       expect(checked, 'GET without requireReader / requireRole').toBe(true)
     })
   }

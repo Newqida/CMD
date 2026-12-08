@@ -36,6 +36,9 @@ data/
 # Site-local Ansible inventory
 ansible-inventory.yml
 
+# Agent build output: binaries from agent/build.sh and agent/fetch-vmagent.sh
+agent/dist/
+
 # Python
 __pycache__/
 *.pyc

@@ -8,9 +8,15 @@
 #   ./install.sh --no-start prepare the files, do not start the containers
 #
 # Existing files are NOT overwritten: .env, site.json and keys are created only if missing.
+#
+# Nothing outside this machine is required. CMD runs with no virtualisation platform at all: servers
+# report themselves through the agent (agent/, Settings → Agents), and Proxmox is one source among
+# them, asked for only if you have it. Answer "none" to the first question and add a source later.
+#
 # Non-interactive (for automation): pass the answers as environment variables and CMD_NONINTERACTIVE=1 —
-#   PROXMOX_HOST PROXMOX_NODE PROXMOX_TOKEN_ID PROXMOX_TOKEN_SECRET PROMETHEUS_URL ADMIN_USERNAME ADMIN_PASSWORD
-#   and optionally PROXMOX_PORT LOKI_URL ALERTMANAGER_URL NEXTAUTH_URL CMD_PORT
+#   ADMIN_USERNAME ADMIN_PASSWORD PROMETHEUS_URL and, for a Proxmox site,
+#   PROXMOX_HOST PROXMOX_NODE PROXMOX_TOKEN_ID PROXMOX_TOKEN_SECRET (PROXMOX_HOST alone switches
+#   CMD_SOURCE to proxmox); optionally PROXMOX_PORT LOKI_URL ALERTMANAGER_URL NEXTAUTH_URL CMD_PORT
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 ROOT="$PWD"
@@ -43,18 +49,34 @@ if [[ -e .env ]]; then
   note ".env already exists — leaving it alone"
   set -a; . ./.env; set +a
 else
-  ask PROXMOX_HOST "Proxmox address (IP or name)" ""
-  ask PROXMOX_PORT "Proxmox API port" "8006"
-  ask PROXMOX_NODE "Proxmox node name (as in the web UI)" ""
-  ask PROXMOX_TOKEN_ID "Read-only token ID (PVEAuditor role), like user@pam!name" ""
-  ask PROXMOX_TOKEN_SECRET "Secret of this token" "" secret
-  ask PROXMOX_POWER_TOKEN_ID "Token ID for starting/stopping containers and VMs (empty — no power control)" ""
-  [[ -n "$PROXMOX_POWER_TOKEN_ID" ]] && ask PROXMOX_POWER_TOKEN_SECRET "Secret of the power token" "" secret
+  # A platform to read is optional. "none" is a complete installation: the servers themselves report
+  # through the agent, and a source can be added later (Settings, then ./install.sh --check).
+  [[ -n "${PROXMOX_HOST:-}" ]] && CMD_SOURCE="proxmox"      # automation that passes the Proxmox answers means it
+  ask CMD_SOURCE "Virtualisation CMD reads on this site: proxmox, or none — servers report themselves through the agent" "none"
+  case "$CMD_SOURCE" in
+    proxmox)
+      ask PROXMOX_HOST "Proxmox address (IP or name)" ""
+      ask PROXMOX_PORT "Proxmox API port" "8006"
+      ask PROXMOX_NODE "Proxmox node name (as in the web UI)" ""
+      ask PROXMOX_TOKEN_ID "Read-only token ID (PVEAuditor role), like user@pam!name" ""
+      ask PROXMOX_TOKEN_SECRET "Secret of this token" "" secret
+      ask PROXMOX_POWER_TOKEN_ID "Token ID for starting/stopping containers and VMs (empty — no power control)" ""
+      [[ -n "$PROXMOX_POWER_TOKEN_ID" ]] && ask PROXMOX_POWER_TOKEN_SECRET "Secret of the power token" "" secret
+      ;;
+    none|'')
+      CMD_SOURCE="none"
+      PROXMOX_HOST=""; PROXMOX_PORT="8006"; PROXMOX_NODE=""; PROXMOX_TOKEN_ID=""; PROXMOX_TOKEN_SECRET=""
+      ;;
+    *) die "CMD_SOURCE: proxmox or none (other platforms arrive through the agent — agent/README.md)" ;;
+  esac
   ask ADMIN_USERNAME "CMD admin login" "admin"
   ask ADMIN_PASSWORD "Admin password (empty — generate one)" "" secret
   ask CMD_PORT "CMD port on this machine" "8080"
   ask NEXTAUTH_URL "Address CMD is opened at in the browser" "http://$(hostname -I 2>/dev/null | awk '{print $1}'):${CMD_PORT}"
-  [[ -n "$PROXMOX_HOST" && -n "$PROXMOX_NODE" && -n "$PROXMOX_TOKEN_ID" && -n "$PROXMOX_TOKEN_SECRET" ]] || die "the Proxmox address, node and token are required"
+  if [[ "$CMD_SOURCE" == "proxmox" ]]; then
+    [[ -n "$PROXMOX_HOST" && -n "$PROXMOX_NODE" && -n "$PROXMOX_TOKEN_ID" && -n "$PROXMOX_TOKEN_SECRET" ]] \
+      || die "for a Proxmox site the address, node and token are all required (or answer none)"
+  fi
   GEN_ADMIN=""
   if [[ -z "$ADMIN_PASSWORD" ]]; then ADMIN_PASSWORD="$(openssl rand -base64 18 | tr -d '/+=')"; GEN_ADMIN=1; fi
   PG_PASS="$(openssl rand -hex 24)"
@@ -67,6 +89,9 @@ POSTGRES_PASSWORD=${PG_PASS}
 DATABASE_URL="postgresql://ccuser:${PG_PASS}@postgres:5432/command_center"
 NEXTAUTH_SECRET=$(openssl rand -base64 32)
 NEXTAUTH_URL=${NEXTAUTH_URL}
+# What CMD reads on this site besides the agents: proxmox or none. Empty Proxmox values = none;
+# filling them in and restarting is all it takes to add Proxmox later.
+CMD_SOURCE=${CMD_SOURCE}
 PROXMOX_HOST=${PROXMOX_HOST}
 PROXMOX_PORT=${PROXMOX_PORT}
 PROXMOX_NODE=${PROXMOX_NODE}
@@ -120,7 +145,7 @@ say "4. Site description (site.json)"
 if [[ -e site.json ]]; then
   note "site.json already exists — leaving it alone"
 else
-  ask PROMETHEUS_URL "Prometheus address (empty — none for now: only Proxmox data will be shown)" ""
+  ask PROMETHEUS_URL "Prometheus address (empty — none for now: charts stay empty until a source of metrics exists)" ""
   ask LOKI_URL "Loki address (empty — none)" ""
   ask ALERTMANAGER_URL "Alertmanager address (empty — none)" ""
   # auto-discovery: the server and its template, ports, shelf, switches, modules — from Proxmox and Prometheus
@@ -128,8 +153,11 @@ else
   note "what was found and what is missing — above; the same is on the Site page in CMD"
 fi
 
-say "5. Topology from Proxmox (inventory.json)"
+say "5. Containers and VMs (inventory.json)"
 if [[ -e inventory.json ]]; then note "inventory.json already exists — refresh it with scripts/audit.sh"
+elif [[ "${CMD_SOURCE:-none}" != "proxmox" ]]; then
+  echo '{}' > inventory.json
+  note "no platform to read yet — empty inventory.json; servers appear as their agents report (Settings → Agents)"
 elif scripts/audit.sh >/dev/null 2>&1; then note "inventory.json created: $(python3 -c "import json;print(len(json.load(open('inventory.json')).get('nodes',[])))") containers and VMs"
 else echo '{}' > inventory.json; note "Proxmox did not answer — an empty inventory.json was created; run scripts/audit.sh later"; fi
 
@@ -160,4 +188,9 @@ for _ in $(seq 1 60); do
 done
 set -a; . ./.env; set +a
 say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-8080}}   login: ${ADMIN_USERNAME}   (password — in .env)"
-note "Next: INSTALL.md — metric collectors (deploy/), SSH keys, Prometheus."
+if [[ "${CMD_SOURCE:-none}" == "proxmox" ]]; then
+  note "Next: INSTALL.md — metric collectors (deploy/), SSH keys, Prometheus."
+else
+  note "Next: add your first server — Settings → Agents creates the invitation, then run agent/install.sh there."
+  note "A platform to read (Proxmox now, others through the agent) can be added at any time: INSTALL.md."
+fi

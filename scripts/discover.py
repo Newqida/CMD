@@ -96,7 +96,7 @@ MODULE_METRIC = {m['id']: m['check'] for m in DEFS if m.get('check')}
 HINT = {m['id']: m['hint'] for m in DEFS}
 NO_CHECK = [m['id'] for m in DEFS if not m.get('check')]   # .env modules (cloudflare, zerotier)
 if not PROM:
-    missing.append("Prometheus is not set — only Proxmox data will work (containers and VMs, power, backups)")
+    missing.append("Prometheus is not set — charts stay empty; the servers' own metrics can come through the agent instead (INSTALL.md)")
     site['modules'] = {m: False for m in list(MODULE_METRIC) + NO_CHECK}
 elif not q('up'):
     missing.append(f"Prometheus does not answer ({PROM})")

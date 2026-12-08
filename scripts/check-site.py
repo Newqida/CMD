@@ -33,10 +33,17 @@ def get(url, headers=None, timeout=6):
 print("1. Files")
 env = load_env(os.path.join(ROOT, '.env'))
 if not env: err(".env not found or empty — run ./install.sh")
-for k in ('POSTGRES_PASSWORD', 'NEXTAUTH_SECRET', 'ADMIN_USERNAME', 'ADMIN_PASSWORD', 'PROXMOX_HOST', 'PROXMOX_TOKEN_ID', 'PROXMOX_TOKEN_SECRET', 'PROXMOX_NODE'):
+# Required everywhere. A platform to read is NOT required: CMD runs on agents alone, and Proxmox
+# is one source among them (CMD_SOURCE in .env) — its keys are checked only once some are filled in.
+PROXMOX_KEYS = ('PROXMOX_HOST', 'PROXMOX_TOKEN_ID', 'PROXMOX_TOKEN_SECRET', 'PROXMOX_NODE')
+required = ['POSTGRES_PASSWORD', 'NEXTAUTH_SECRET', 'ADMIN_USERNAME']
+if any(env.get(k) for k in PROXMOX_KEYS):
+    required += list(PROXMOX_KEYS)      # half-filled Proxmox settings are a mistake, not a choice
+for k in required:
     v = env.get(k, '')
     if not v: err(f".env: {k} is not set")
     elif any(x in v.lower() for x in ('changeme', 'your-', 'generate_with')): err(f".env: {k} — still the placeholder from the example")
+if env.get('ADMIN_PASSWORD'): warn("ADMIN_PASSWORD is still in .env — delete the line after the first sign-in")
 if env and not errors: ok(".env: required values are set")
 mode = oct(os.stat(os.path.join(ROOT, '.env')).st_mode & 0o777) if os.path.exists(os.path.join(ROOT, '.env')) else ''
 if mode and mode != '0o600': warn(f".env is readable by other users ({mode}) — chmod 600 .env")
@@ -89,6 +96,7 @@ if env.get('PROXMOX_HOST') and env.get('PROXMOX_TOKEN_SECRET'):
         names = [n['node'] for n in r.get('data', [])]
         (ok if env.get('PROXMOX_NODE') in names else err)(f"API answers, nodes: {', '.join(names)}; PROXMOX_NODE={env.get('PROXMOX_NODE')}")
     except Exception as e: err(f"API unavailable or the token does not fit: {str(e)[:120]}")
+elif env.get('CMD_SOURCE', 'none') == 'none': ok("not configured on purpose (CMD_SOURCE=none) — servers report through the agent")
 else: warn("skipped — no PROXMOX_HOST / token")
 
 print("4. Prometheus and modules")
@@ -106,7 +114,10 @@ def q(expr):
 _MODS = os.path.join(ROOT, 'app/src/modules')
 MODULE_METRIC = {m['id']: m['check'] for m in (json.load(open(os.path.join(_MODS, d, 'module.json'))) for d in sorted(os.listdir(_MODS)) if os.path.isfile(os.path.join(_MODS, d, 'module.json'))) if m.get('check')}
 mods = site.get('modules', {})
-if not prom: err("prometheus.url is not set (site.json or inventory.json)")
+if not prom:
+    # Not an error: a site may have no Prometheus at all. Charts stay empty until a source of metrics
+    # exists — either Prometheus here, or the agents pushing into CMD's own store (INSTALL.md).
+    warn("prometheus.url is not set — charts and the Dashboard stay empty until a source of metrics is added")
 else:
     try:
         up = q('up'); ok(f"Prometheus answers: {len(up)} targets, {sum(1 for r in up if r['value'][1] == '0')} down")

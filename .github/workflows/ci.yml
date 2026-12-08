@@ -135,13 +135,12 @@ jobs:
     needs: [docker]
     steps:
       - uses: actions/checkout@v4
-      - name: install.sh without questions (no Proxmox or Prometheus on purpose — CMD must still start)
+      # No platform and no Prometheus on purpose: this is the plainest install there is — a machine with
+      # Docker and nothing else, the way CMD is meant to run before any server is attached to it.
+      - name: install.sh without questions (no platform, no Prometheus — CMD must still start)
         env:
           CMD_NONINTERACTIVE: '1'
-          PROXMOX_HOST: 127.0.0.1
-          PROXMOX_NODE: ci
-          PROXMOX_TOKEN_ID: ci@pam!ci
-          PROXMOX_TOKEN_SECRET: ci
+          CMD_SOURCE: none
           CMD_PORT: '8080'
         run: sudo -E bash install.sh
       - name: Health, migrations, sign-in, closed routes

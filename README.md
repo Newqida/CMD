@@ -2,8 +2,13 @@
 
 *По-русски: [README.ru.md](README.ru.md)*
 
-A dashboard for a Proxmox server: containers and VMs and their power, hardware state drawn "as in the rack", network and flows, monitoring, backups and a web terminal.
-CMD does not measure anything by itself — it reads the **Proxmox API** and **Prometheus** and puts everything on one page.
+One place to see your machines: servers and the devices around them, hardware state drawn "as in the rack",
+containers and VMs and their power, network and flows, monitoring, backups and a web terminal.
+
+CMD measures nothing by itself and runs on any machine with Docker — Linux, Windows or macOS, a mini-PC is
+plenty. Servers attach to it themselves: a one-time invitation, and from then on each server reports what it
+is and pushes its metrics with its own token (**Settings → Agents**). A virtualisation platform is a *source*
+CMD can read on top of that, not a requirement: Proxmox today, others through the same agent.
 
 - **Dashboard** — node summary (per-thread CPU load, network), containers and VMs, server sensors, ZFS, disks, gateway, site availability; one shared chart range from 30 seconds to a week, everything refreshes at least every 30 seconds.
 - **Hardware diagram** — server, disk shelf and switch drawn from device templates: bays, ports, power supplies, fans, RAID state and rebuild progress. An unplugged cable or a missing module stays on the diagram in red with the time it was lost; devices behind switch ports are identified automatically (Proxmox containers and VMs, DNS names, vendor by MAC).
@@ -20,17 +25,25 @@ CMD does not measure anything by itself — it reads the **Proxmox API** and **P
 
 ### 1. What you need
 
+Only the first table is required. Everything else is a source you add when you have it.
+
 | On the machine that will run CMD | Why |
 |---|---|
 | Docker with `docker compose` v2, `python3`, `openssl` | CMD runs as seven containers; nothing is installed on the host itself |
 | 2 GB RAM, 10 GB disk | the app, PostgreSQL and the metric store |
 
-| On your site | Why | Required |
+| Sources you may add | What it gives | Required |
 |---|---|---|
-| Proxmox VE and an API token with the `PVEAuditor` role | containers and VMs, node state | yes |
-| Prometheus with `node_exporter` and `pve-exporter` | charts, Dashboard, alerts | for level 1 |
+| Your servers themselves, through the agent | what each server is (chassis, serial, disks, SMART) and its metrics | no, but this is the point |
+| Proxmox VE and an API token with the `PVEAuditor` role | containers and VMs, node state, PVE backups | only for a Proxmox site |
 | A second Proxmox token with `VM.PowerMgmt` | the start / stop buttons | no |
+| Prometheus with `node_exporter` | the charts and the Dashboard as they are drawn today | no |
 | Loki, Alertmanager, Grafana | gateway logs, alerts, "details" links | no |
+| Collectors from `deploy/` | disk shelf, switch over SNMP, flows on the gateway | no |
+
+Other platforms (libvirt/KVM, Docker, Hyper-V, vSphere) arrive through the same agent — see
+[agent/README.md](agent/README.md). Nothing in CMD assumes Proxmox: a site without it installs, starts and
+is useful; the blocks that have no source stay hidden and the **Site** page says what is missing.
 
 ### 2. Install
 
@@ -40,11 +53,12 @@ cd command-center
 sudo ./install.sh
 ```
 
-The wizard checks the environment, asks for the Proxmox address and tokens, the admin login and the port, and
-writes `.env` with generated secrets (mode 600). Then it asks for the Prometheus address (optional) and runs
-auto-discovery: from Proxmox and Prometheus it works out the server and its template by model, the network
-ports, the disk shelf, the switches and which modules to enable, and drafts `site.json`. Finally it builds and
-starts the containers.
+The first question is what CMD should read on this site: `proxmox`, or **`none`** — a complete installation
+where the servers report themselves through the agent. Then the admin login, the port, and `.env` with
+generated secrets (mode 600). If you answered `proxmox`, it asks for the address and tokens. Then the
+Prometheus address (optional) and auto-discovery: from whatever sources exist it works out the server and its
+template by model, the network ports, the disk shelf, the switches and which modules to enable, and drafts
+`site.json`. Finally it builds and starts the containers.
 
 ```bash
 ./install.sh --no-start     # prepare the files, start nothing
@@ -59,13 +73,17 @@ CMD listens on `http://<host>:8080` (`CMD_PORT`). Sign in with the admin login f
 `ADMIN_PASSWORD` from `.env`** — it only exists to create the first user. Expose CMD to the outside only
 through your own HTTPS reverse proxy.
 
-Three levels — useful from the first minute, the rest is added following the hints on the **Site** page:
+Four levels — useful from the first minute, the rest is added following the hints on the **Site** page:
 
-| Level | What you need | What works |
+| Level | What you add | What works |
 |---|---|---|
-| 0 | a Proxmox token only | containers and VMs, power, backups |
-| 1 | + Prometheus with node_exporter | charts, Dashboard, alerts |
-| 2 | + collectors from `deploy/` | hardware diagram, flows, switch, shelf |
+| 0 | nothing but CMD | the equipment registry, documentation and wiki, the web terminal, database backups, users and roles |
+| 1 | + your servers, through the agent | what each server is — chassis, serial, network cards, disks, SMART — kept current by itself, and its metrics in CMD's own store |
+| 2 | + a platform to read (Proxmox now) | containers and VMs, their power, node state, PVE backups |
+| 3 | + Prometheus and the collectors from `deploy/` | the charts and the Dashboard, the hardware diagram, flows, switch, shelf |
+
+The charts the Dashboard draws still read Prometheus; the metrics the agents push go to CMD's own
+VictoriaMetrics, and moving the UI onto it is the next step, not a finished one.
 
 ### 4. Adding servers: the agent
 

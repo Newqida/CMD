@@ -1,18 +1,26 @@
 # Installing Command Center on a new site
 
-CMD is a dashboard for a Proxmox server: hardware, containers and VMs, network and monitoring. CMD does not measure anything itself —
-it reads the **Proxmox API** and **Prometheus** (and Loki, if present). The more collectors a site has, the more blocks the dashboard shows;
-whatever is missing is switched off in `site.json` and its block is simply hidden.
+CMD is one place to see your machines: hardware, servers, containers and VMs, network and monitoring. It measures nothing itself —
+the servers report themselves through the agent, and anything else CMD can read is a **source**: the Proxmox API, Prometheus, Loki.
+None of them is required. The more sources a site has, the more blocks the dashboard shows; whatever is missing is switched off in
+`site.json` and its block is simply hidden.
+
+CMD itself runs anywhere Docker runs — Linux, Windows or macOS. The features that reach into the host it runs on (power and firewall
+commands, the backup timer on the hypervisor) are Linux-only and stay hidden elsewhere.
 
 ## Prerequisites
 
 | What | Why | Required |
 |---|---|---|
-| A machine or container with Docker and `docker compose` v2, `python3`, `openssl` | CMD runs here (seven containers) | yes |
-| Proxmox VE and an API token with the `PVEAuditor` role | list of containers and VMs, node state | yes |
-| Prometheus with the server's `node_exporter` and `pve-exporter` | almost every chart and card | yes |
+| A machine or container with Docker and `docker compose` v2, `python3`, `openssl` | CMD runs here (seven containers) | **yes — and this is the only must** |
+| Your servers running the agent (`agent/`) | what each server is, kept current by itself, and its metrics | no, but this is what CMD is for |
+| Proxmox VE and an API token with the `PVEAuditor` role | list of containers and VMs, node state, PVE backups | only for a Proxmox site |
+| Prometheus with `node_exporter` (and `pve-exporter` on a Proxmox site) | the charts and cards as they are drawn today | no — without it they stay empty |
 | A second Proxmox token with `VM.PowerMgmt` | start / stop buttons for containers and VMs | no |
 | Loki, Alertmanager, Grafana | gateway logs, alerts, "details" links | no |
+
+Installing with no source at all is a supported choice, not a half-install: answer `none` to the first question, and add
+sources later — filling them into `.env` and restarting is enough, `./install.sh --check` says what is seen.
 
 ## Installation
 
@@ -26,11 +34,14 @@ The host itself only needs Docker, `python3` and `openssl`.
 
 What the wizard does:
 1. checks the environment;
-2. asks for the Proxmox address and tokens, the admin login and the port — writes `.env` (generates the secrets, file mode 600);
+2. asks what CMD should read on this site — `proxmox` or `none` — then the admin login and the port, and the Proxmox
+   address and tokens only if you said `proxmox`; writes `.env` (generates the secrets, file mode 600). The answer is kept
+   as `CMD_SOURCE`;
 3. creates the data folders and three SSH keys;
-4. asks for the Prometheus address (optional) and runs auto-discovery `scripts/discover.py`: from Proxmox and Prometheus it detects
+4. asks for the Prometheus address (optional) and runs auto-discovery `scripts/discover.py`: from whatever sources exist it detects
    the server and its template by model, network ports, the shelf, switches and which modules to enable — and drafts `site.json`;
-5. takes the topology from Proxmox into `inventory.json` (`scripts/audit.sh`);
+5. on a Proxmox site, takes the topology into `inventory.json` (`scripts/audit.sh`); without a platform the file starts empty and
+   fills up as the agents report;
 6. checks the site (`scripts/check-site.py`);
 7. builds and starts the containers.
 

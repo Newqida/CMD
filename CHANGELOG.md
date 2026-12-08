@@ -1,5 +1,34 @@
 # Changelog
 
+## 1.1.0 — 2026-12-08
+
+**Servers report themselves (Agents).** One static binary enrols with a one-time token, gets its own per-server token
+and sends host snapshots; the hub stores only the hash of a token and can revoke a single agent. `agent/install.sh`
+sets up `vmagent` beside the agent and shares one token file with it, so metrics go to VictoriaMetrics through
+remote-write; the hub stamps the agent and host labels itself, so an agent cannot claim to be another one. New Agents
+page: enrol, see what reported and when, revoke.
+
+**Install on any system.** A virtualisation platform is now a source, not a requirement: `CMD_SOURCE` is `proxmox` or
+`none`, and with `none` the installer asks nothing about a hypervisor — servers and devices attach themselves through
+the agent. CMD itself needs only a machine with Docker; host-level features stay marked as Linux-only.
+
+**Equipment drawings.** Device templates drawn after vendor stencils for Dell and HPE rack models, towers, switches
+and routers, and blade chassis with editable blades; template gallery and editor, panel elements with PSU fans, SAS
+IN/OUT, LEDs and nameplates; devices drawn from their templates with live state, and racks labelled by port.
+
+**Monitoring and interface.** ICMP checks and alerts from the device page, alerts grouped by topic, Tailwind 4, field
+hints, Wiki guide, backups page, copy and paste in the terminal, a phone layout, and viewers shown only what they may
+do.
+
+**Network.** Visitor globe and map tab on Domain, ZeroTier invites, firewall events.
+
+**Security.** Findings of two audits fixed; the docker proxy moved to its own network, PromQL checks bounded, example
+values in hints carry no site data.
+
+**For contributors.** `scripts/preflight.sh` runs everything GitHub Actions runs, against the committed tree, before a
+push; a pre-push hook calls it. `main` is the last release, `dev` is what comes next. `README.ru.md` is the Russian
+README; `CONTRIBUTING.md` explains how this repository is published and how a patch reaches it.
+
 ## 1.0.0 — 2026-10-19
 
 First release.

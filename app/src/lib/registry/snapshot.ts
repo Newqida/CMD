@@ -1,5 +1,7 @@
-// A host snapshot (deploy/host/cmd-sync → /api/sync/snapshot) reduced to what the equipment registry uses:
-// host name, physical interfaces with MACs, disks with serials. v4 as sent, the older v3 reduced to the same.
+// A host snapshot reduced to what the equipment registry uses: host name, physical interfaces with MACs,
+// disks with serials. Sources: the Go agent (agent/ → /api/agent/snapshot, v5, adds the system block from
+// dmidecode and SMART health per disk) and the older shell script (deploy/host/cmd-sync → /api/sync/snapshot,
+// v4). v5 and v4 are taken as sent, the older v3 is reduced to the same facts.
 // The latest one per host lives in SNAPSHOTS_DIR; discovery reads it (lib/registry/discovery.ts).
 import { readdir, readFile } from 'fs/promises'
 import { join } from 'path'
@@ -10,8 +12,12 @@ const MAX_ITEMS = 256
 export interface HostSnapshot {
   capturedAt: string
   host: { hostname: string; device: string }
+  /** the chassis as the firmware describes it (v5, dmidecode): matches a snapshot to a registry device by serial */
+  system?: { vendor: string; model: string; serial: string; uuid: string }
+  /** which agent sent it (v5) */
+  agent?: { version: string }
   interfaces: { name: string; mac: string; state: string }[]
-  disks: { name: string; model: string; serial: string; wwn: string; sizeBytes: number }[]
+  disks: { name: string; model: string; serial: string; wwn: string; sizeBytes: number; health?: string }[]
 }
 
 function sanitizeHostname(h: unknown): string | null {
@@ -25,25 +31,44 @@ const sizeOf = (v: unknown) => {
   return m ? Number(m[1]) * 1024 ** ' KMGTP'.indexOf((m[2] || ' ').toUpperCase()) : 0
 }
 
-/** v4 as is, v3 reduced to the same facts; null when the body is not a snapshot */
+const HEALTH = ['ok', 'warn', 'fail']
+
+/** v5 and v4 as sent, v3 reduced to the same facts; null when the body is not a snapshot */
 export function normalizeSnapshot(body: unknown): HostSnapshot | null {
   const s = body as Record<string, unknown> | null
   // a stored snapshot is already reduced (no version field)
   if (s && typeof s === 'object' && s.version === undefined && Array.isArray(s.interfaces) && Array.isArray(s.disks)) return normalizeSnapshot({ ...s, version: 4 })
-  if (!s || typeof s !== 'object' || (s.version !== 3 && s.version !== 4)) return null
+  if (!s || typeof s !== 'object' || (s.version !== 3 && s.version !== 4 && s.version !== 5)) return null
   const host = (s.host ?? {}) as Record<string, unknown>
   const hostname = sanitizeHostname(host.hostname)
   const capturedAt = str(s.capturedAt, 40)
   if (!hostname || !/^[0-9TZ:.+-]+$/.test(capturedAt)) return null
-  const rawIfaces = (s.version === 4 ? s.interfaces : (s.network as Record<string, unknown> | undefined)?.interfaces) as unknown[] | undefined
-  const rawDisks = (s.version === 4 ? s.disks : (s.storage as Record<string, unknown> | undefined)?.blockDevices) as unknown[] | undefined
+  const modern = s.version === 4 || s.version === 5
+  const rawIfaces = (modern ? s.interfaces : (s.network as Record<string, unknown> | undefined)?.interfaces) as unknown[] | undefined
+  const rawDisks = (modern ? s.disks : (s.storage as Record<string, unknown> | undefined)?.blockDevices) as unknown[] | undefined
   const interfaces = (Array.isArray(rawIfaces) ? rawIfaces : []).slice(0, MAX_ITEMS).map((x) => x as Record<string, unknown>)
     .filter((x) => typeof x.mac === 'string' && /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/i.test(x.mac) && x.mac !== '00:00:00:00:00:00')
     .map((x) => ({ name: str(x.name, 32), mac: (x.mac as string).toLowerCase(), state: str(x.state, 16) }))
   const disks = (Array.isArray(rawDisks) ? rawDisks : []).slice(0, MAX_ITEMS).map((x) => x as Record<string, unknown>)
     .filter((x) => str(x.serial, 120))
-    .map((x) => ({ name: str(x.name, 32), model: str(x.model, 120), serial: str(x.serial, 120), wwn: str(x.wwn, 64), sizeBytes: sizeOf(x.sizeBytes ?? x.size) }))
-  return { capturedAt, host: { hostname, device: str(host.device, 64) }, interfaces, disks }
+    .map((x) => ({
+      name: str(x.name, 32), model: str(x.model, 120), serial: str(x.serial, 120), wwn: str(x.wwn, 64),
+      sizeBytes: sizeOf(x.sizeBytes ?? x.size),
+      ...(HEALTH.includes(str(x.health, 8)) ? { health: str(x.health, 8) } : {}),
+    }))
+  const sys = (s.system ?? {}) as Record<string, unknown>
+  const system = str(sys.serial, 120) || str(sys.model, 120)
+    ? { vendor: str(sys.vendor, 120), model: str(sys.model, 120), serial: str(sys.serial, 120), uuid: str(sys.uuid, 64) }
+    : undefined
+  const agentVersion = str(((s.agent ?? {}) as Record<string, unknown>).version, 32)
+  return {
+    capturedAt,
+    host: { hostname, device: str(host.device, 64) },
+    ...(system ? { system } : {}),
+    ...(agentVersion ? { agent: { version: agentVersion } } : {}),
+    interfaces,
+    disks,
+  }
 }
 
 /** the latest snapshot of every host */

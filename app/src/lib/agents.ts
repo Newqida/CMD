@@ -9,8 +9,9 @@
 import { createHash, randomBytes } from 'crypto'
 import { prisma } from './prisma'
 
-export const ENROL_PREFIX = 'cmd-enrol-'
-export const AGENT_PREFIX = 'cmd-agent-'
+// the prefixes are what makes a token recognisable in a log or a paste; they are not a secret
+const ENROL_PREFIX = 'cmd-enrol-'
+const AGENT_PREFIX = 'cmd-agent-'
 
 const ENROL_BYTES = 16
 const AGENT_BYTES = 24
@@ -19,7 +20,7 @@ export const MAX_HOURS = 24 * 30
 export const MAX_USES = 500
 const HOSTNAME = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,63}$/
 
-export const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex')
+const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex')
 
 export type EnrolFailure = 'bad-token' | 'expired' | 'used-up' | 'revoked' | 'bad-hostname'
 

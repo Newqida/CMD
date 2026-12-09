@@ -49,7 +49,11 @@ export default function HardwareRack() {
           <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
           <span className="ml-auto"><DataStatus status={status} compact /></span>
         </div>
-        <div className="text-xs text-text-muted py-10 text-center">{t('loading')}</div>
+        {/* "loading" only while the first snapshot is on its way: a site with no rack described would
+            otherwise spin for ever, which reads as a broken page rather than an empty one */}
+        <div className="text-xs text-text-muted py-10 text-center max-w-md mx-auto">
+          {status.loading ? t('loading') : t('none')}
+        </div>
       </div>
     )
   }

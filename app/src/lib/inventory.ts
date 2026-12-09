@@ -130,6 +130,8 @@ export interface Inventory {
   stack:        StackInventory
   /** modules: which data sources exist on the site. No key = enabled. See MODULES below. */
   modules:      Record<string, boolean>
+  /** true when the site reads a platform of its own (Proxmox); the API fills it, site.json does not */
+  platform?:    boolean
   /** devices on the hardware diagram and their templates (lib/devices.ts) */
   rack:         RackEntry[]
   loki:         { url: string }

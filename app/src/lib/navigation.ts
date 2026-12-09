@@ -25,6 +25,16 @@ export const NAVIGATION: NavItem[] = [
 ]
 
 const under = (path: string, href: string) => path === href || (href !== '/' && path.startsWith(`${href}/`))
+/** The menu of this site: a module that is off takes its item away, and a hub with no platform of its own
+ *  has no "Dashboard" — its first screen is the servers, so that item would point at the servers page. */
+export function navItems(moduleOn: (m: string) => boolean, platform: boolean | undefined): NavItem[] {
+  const hub = platform === false
+  return NAVIGATION
+    .filter((item) => !item.module || moduleOn(item.module))
+    .filter((item) => !(hub && item.key === 'dashboard'))
+    .map((item) => (hub && item.key === 'servers' ? { ...item, also: [...(item.also ?? []), '/'] } : item))
+}
+
 export const isNavActive = (item: NavItem, path: string) => under(path, item.href) || (item.also ?? []).some((h) => under(path, h))
 
 // Tabs of the Events section (alerts, metrics, logs) — the same on every page of the section.

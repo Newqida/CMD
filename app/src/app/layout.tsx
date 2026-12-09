@@ -27,7 +27,10 @@ export default async function RootLayout({
     // suppressHydrationWarning is needed because next-themes sets the class
     // on <html> before React's first render, which causes a hydration mismatch
     // when the SSR markup differs from the client one.
-    <html lang={locale} suppressHydrationWarning>
+    // data-preset starts at the default theme on purpose. The real one is a personal setting and arrives
+    // after the page loads; until it does, an <html> without the attribute matches no theme rule, so BOTH the
+    // side menu and the top menu are visible for a moment on every reload.
+    <html lang={locale} data-preset="main" suppressHydrationWarning>
       <body className="bg-background text-text-primary min-h-screen">
         <NextIntlClientProvider locale={locale} messages={messages}>
           <Providers nonce={nonce}>

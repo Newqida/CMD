@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.2.1 — 2026-12-09
+
+Found by installing 1.2.0 from scratch and enrolling a real server.
+
+- **A server's page shows the iron, not only the figures.** The chassis in the heading, the drives with model,
+  serial, size and SMART state, the network cards with their MAC and link — all of it was already arriving in
+  the agent's snapshot and was simply not drawn. Temperatures, fans, power and the guest list appear when the
+  server scrapes ipmi_exporter or pve_exporter itself; nobody scraping them means no empty frames.
+- **A discovered device arrives with a drawing.** The template is matched by vendor and model, allowing for
+  "Dell Inc." against "Dell" and for variants in brackets; where a model has several variants the proposal says
+  which one it picked, so it can be changed before it is accepted.
+- **The hardware diagram no longer spins for ever** on a site that has no rack described: it says what to add.
+- **Both menus no longer flash on every reload.** The theme is a personal setting that arrives after the page,
+  and until it did, neither the side menu nor the top menu was hidden.
+- **On a hub there is no "Dashboard" item** that would point at the servers screen: the servers item owns the
+  first screen and is highlighted there.
+
 ## 1.2.0 — 2026-12-09
 
 **A site that is not built around one Proxmox host finally has a first screen of its own.** Where CMD was

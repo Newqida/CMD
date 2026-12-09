@@ -634,7 +634,8 @@
       "styleScheme": "Scheme",
       "preview": "Preview",
       "previewTitle": "How templates look on Infrastructure",
-      "fanOne": "Fan"
+      "fanOne": "Fan",
+      "none": "Nothing to draw yet: no device is in a rack. Add a rack and devices in Inventory and the diagram appears by itself."
     },
     "guest": {
       "loading": "Loading…",
@@ -2410,6 +2411,26 @@
     "lastSeen": "Last report",
     "enrolled": "Enrolled",
     "never": "never",
-    "pushNote": "The server reports by itself — CMD never connects to it."
+    "pushNote": "The server reports by itself — CMD never connects to it.",
+    "filesystems": "Filesystems",
+    "iron": {
+      "temps": "Temperatures",
+      "fans": "Fans",
+      "power": "Power",
+      "guests": "Containers and VMs · {n}",
+      "drives": "Drives",
+      "drive": "Drive",
+      "model": "Model",
+      "size": "Size",
+      "serial": "S/N",
+      "health": "Health",
+      "healthUnknown": "no data",
+      "healthState": {
+        "ok": "ok",
+        "warn": "warning",
+        "fail": "failing"
+      },
+      "nics": "Network cards"
+    }
   }
 }

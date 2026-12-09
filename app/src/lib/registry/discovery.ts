@@ -9,6 +9,7 @@
 // Mode (setting registryAutoFill): "auto" applies proposals at once (journal actor "discovery:<source>"),
 // "manual" leaves them for review. Never: deleting anything, changing a field a person edited (manualFields),
 // touching a manual cable.
+import { matchTemplate } from './matchTemplate'
 import { prisma } from '@/lib/prisma'
 import { get } from '@/lib/collect/store'
 import type { HardwareSnapshot } from '@/lib/collect/collectors/hardware'
@@ -145,12 +146,16 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
     const sys = snap.system
     const name = agentNames.get(snap.host.hostname) || snap.host.hostname
     const chassis = sys ? [sys.vendor, sys.model, sys.serial].filter(Boolean).join(' ') : ''
+    // a drawing for the model, so the device does not arrive as a blank block; the summary names it, because
+    // one model may have several variants and only the person knows which one is in the rack
+    const tpl = matchTemplate(sys?.vendor, sys?.model)
     out.push({
       key: `device|snapshot|${slug}`, type: 'new', source: 'snapshot',
-      summary: chassis ? `${name}: ${chassis}` : name,
+      summary: [chassis ? `${name}: ${chassis}` : name, tpl ? `→ ${tpl.template.model ?? tpl.id}` : ''].filter(Boolean).join(' '),
       apply: { action: 'create', entity: 'device', data: {
         slug, name, role: 'server', status: 'active', monitored: true,
         manufacturer: sys?.vendor || null, model: sys?.model || null, serial: sys?.serial || null,
+        templateId: tpl?.id ?? null,
       } },
     })
   }

@@ -1,6 +1,7 @@
 import { describe, test, expect } from 'vitest'
 import { moduleEnabled, OFF_BY_DEFAULT, MODULES } from '@/lib/modules'
 import { serverLabel } from '@/lib/agents'
+import { matchTemplate } from '@/lib/registry/matchTemplate'
 
 describe('site modules', () => {
   test('watching is on when the site says nothing', () => {
@@ -36,5 +37,23 @@ describe('what a server is called', () => {
     expect(serverLabel({ name: null, hostname: 'workstation' })).toBe('workstation')
     expect(serverLabel({ name: '   ', hostname: 'workstation' })).toBe('workstation')
     expect(serverLabel({ hostname: 'workstation' })).toBe('workstation')
+  })
+})
+
+describe('a drawing template for a discovered device', () => {
+  test('the vendor as the firmware writes it still matches the template', () => {
+    // dmidecode says "Dell Inc."; the template says "Dell"
+    const m = matchTemplate('Dell Inc.', 'PowerEdge R630')
+    expect(m?.id).toMatch(/^dell-poweredge-r630/)
+  })
+
+  test('a model with several bay variants is not called an exact match', () => {
+    expect(matchTemplate('Dell Inc.', 'PowerEdge R630')?.exact).toBe(false)
+  })
+
+  test('nothing fitting means nothing is chosen', () => {
+    expect(matchTemplate('Supermicro', 'X11SSH-F')).toBeNull()
+    expect(matchTemplate('Dell Inc.', '')).toBeNull()
+    expect(matchTemplate(null, null)).toBeNull()
   })
 })

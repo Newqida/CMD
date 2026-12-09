@@ -4,7 +4,7 @@ import { useInventory, useModules } from '@/hooks/useInventory'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { NAVIGATION, isNavActive } from '@/lib/navigation'
+import { navItems, isNavActive } from '@/lib/navigation'
 import AccountMenu from './AccountMenu'
 
 // Localisation keys — match messages/*.json → nav.*
@@ -39,7 +39,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 px-3 space-y-1">
-        {NAVIGATION.filter((item) => !item.module || mod(item.module)).map((item) => {
+        {navItems(mod, invSite?.platform).map((item) => {
           const isActive = isNavActive(item, pathname)
           const Icon = item.icon
           return (

@@ -6,11 +6,10 @@ import { createPortal } from 'react-dom'
 import { Menu, X } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { NAVIGATION, isNavActive } from '@/lib/navigation'
-import { useModules } from '@/hooks/useInventory'
+import { navItems, isNavActive } from '@/lib/navigation'
 import AmbientPills from './AmbientPills'
 import AccountMenu from './AccountMenu'
-import { useInventory } from '@/hooks/useInventory'
+import { useInventory, useModules } from '@/hooks/useInventory'
 
 // TopNav — a floating translucent top bar used by the top-menu presets.
 // Always in the DOM, shown through CSS (`.top-nav`). The sidebar
@@ -21,10 +20,10 @@ import { useInventory } from '@/hooks/useInventory'
 // Localisation keys — messages/*.json → nav.*
 
 export default function TopNav() {
+  const inv = useInventory()
   const mod = useModules()
   const pathname = usePathname()
   const tNav = useTranslations('nav')
-  const inv = useInventory()
   const site = inv?.host.displayName || inv?.host.name || 'CMD'
   // phone / narrow window: the sections open as a side panel instead of a strip that has to be scrolled
   const [open, setOpen] = useState(false)
@@ -57,7 +56,7 @@ export default function TopNav() {
       </Link>
 
       <div className="top-nav-items hidden lg:flex items-center gap-1 flex-1 min-w-0 overflow-x-auto">
-        {NAVIGATION.filter((item) => !item.module || mod(item.module)).map((item) => {
+        {navItems(mod, inv?.platform).map((item) => {
           const isActive = isNavActive(item, pathname)
           const Icon = item.icon
           return (
@@ -93,7 +92,7 @@ export default function TopNav() {
             <button type="button" onClick={() => setOpen(false)} aria-label={tNav('closeMenu')} className="p-1 text-text-muted hover:text-text-primary"><X size={18} /></button>
           </div>
           <ul className="flex-1 overflow-y-auto py-2">
-            {NAVIGATION.map((item) => {
+            {navItems(mod, inv?.platform).map((item) => {
               const active = isNavActive(item, pathname)
               const Icon = item.icon
               return (

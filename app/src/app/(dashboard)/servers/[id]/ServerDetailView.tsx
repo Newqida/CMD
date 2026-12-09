@@ -12,6 +12,7 @@ import { ArrowLeft, MapPin, Server as ServerIcon, Pencil, Check, X, HardDrive, A
 import { usePolling } from '@/lib/usePolling'
 import { useRole } from '@/hooks/useRole'
 import type { ServerDetail } from '@/lib/agentServers'
+import ServerIron, { Chassis } from './ServerIron'
 
 function bytes(b: number | null, dec = 1): string {
   if (b === null || !Number.isFinite(b)) return '—'
@@ -95,6 +96,7 @@ function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: s
         {s.location && (
           <span className="flex items-center gap-1 text-xs text-text-muted"><MapPin size={12} />{s.location}</span>
         )}
+        <Chassis chassis={s.chassis} />
         {isAdmin && (
           <button onClick={() => setEditing(true)} className="text-text-muted hover:text-accent" title={t('rename')}>
             <Pencil size={14} />
@@ -172,7 +174,7 @@ export default function ServerDetailView({ initial }: { initial: ServerDetail })
 
       {s.filesystems.length > 0 && (
         <div className="bg-surface border border-border rounded-xl p-4">
-          <div className="flex items-center gap-2 text-xs text-text-muted mb-3"><HardDrive size={14} />{t('disks')}</div>
+          <div className="flex items-center gap-2 text-xs text-text-muted mb-3"><HardDrive size={14} />{t('filesystems')}</div>
           <div className="space-y-2">
             {s.filesystems.map((f) => {
               const pct = f.sizeBytes > 0 ? (f.usedBytes / f.sizeBytes) * 100 : 0
@@ -190,6 +192,8 @@ export default function ServerDetailView({ initial }: { initial: ServerDetail })
           </div>
         </div>
       )}
+
+      <ServerIron s={s} />
 
       <div className="bg-surface border border-border rounded-xl p-4 text-xs text-text-muted grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div><div className="mb-0.5">{t('os')}</div><div className="text-text-primary">{s.os ?? '—'}</div></div>

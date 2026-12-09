@@ -7,6 +7,7 @@
 import { query, queryRange } from '@/lib/collect/prom'
 import { prometheusConfigured } from '@/lib/inventory'
 import { listAgents, serverLabel } from '@/lib/agents'
+import { readSnapshots } from '@/lib/registry/snapshot'
 
 export interface ServerSummary {
   id: string
@@ -91,6 +92,14 @@ export async function listServers(): Promise<ServerLocation[]> {
 interface ServerFilesystem { mount: string; sizeBytes: number; usedBytes: number }
 interface ServerPoint { ts: number; cpu: number | null; mem: number | null }
 
+/** the chassis as its firmware describes it: what the person sees on the sticker */
+export interface ServerChassis { vendor: string; model: string; serial: string }
+interface ServerDisk { name: string; model: string; serial: string; sizeBytes: number; health: string | null }
+interface ServerNic { name: string; mac: string; state: string }
+/** one reading of a sensor: a temperature in °C or a fan in RPM, named as the firmware names it */
+interface ServerSensor { name: string; value: number }
+interface ServerGuest { id: string; name: string; running: boolean }
+
 export interface ServerDetail extends ServerSummary {
   enrolledAt: string
   lastIp: string | null
@@ -101,6 +110,46 @@ export interface ServerDetail extends ServerSummary {
   filesystems: ServerFilesystem[]
   history: ServerPoint[]
   metricsSeen: boolean    // the store has at least one series for this server
+  // what the agent's own snapshot says about the iron — present whether or not metrics ever arrived
+  chassis: ServerChassis | null
+  disks: ServerDisk[]
+  nics: ServerNic[]
+  // sensors and guests come from exporters the server scrapes itself; empty means nobody scrapes them
+  temps: ServerSensor[]
+  fans: ServerSensor[]
+  powerW: number | null
+  guests: ServerGuest[]
+}
+
+/** rows of one metric keyed by a label, e.g. the sensor name */
+async function labelled(promql: string, label: string): Promise<ServerSensor[]> {
+  if (!prometheusConfigured()) return []
+  try {
+    return (await query(promql))
+      .map((r) => ({ name: String(r.metric[label] ?? ''), value: Number(r.value[1]) }))
+      .filter((r) => r.name !== '' && Number.isFinite(r.value))
+      .sort((a, b) => a.name.localeCompare(b.name))
+  } catch {
+    return []
+  }
+}
+
+/** The containers and VMs of a Proxmox host that scrapes pve_exporter itself; empty when nobody does. */
+async function guestsOf(host: string): Promise<ServerGuest[]> {
+  if (!prometheusConfigured()) return []
+  try {
+    const [info, up] = await Promise.all([
+      query(`pve_guest_info{cmd_host="${host}"}`),
+      query(`pve_up{cmd_host="${host}",id=~"lxc/.*|qemu/.*"}`),
+    ])
+    const running = new Map(up.map((r) => [String(r.metric.id ?? ''), Number(r.value[1]) === 1]))
+    return info
+      .map((r) => ({ id: String(r.metric.id ?? ''), name: String(r.metric.name ?? ''), running: running.get(String(r.metric.id ?? '')) ?? false }))
+      .filter((g) => g.id !== '')
+      .sort((a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }))
+  } catch {
+    return []
+  }
 }
 
 const one = async (promql: string): Promise<number | null> => {
@@ -123,7 +172,8 @@ export async function getServer(id: string): Promise<ServerDetail | null> {
   const now = Math.floor(Date.now() / 1000)
   const start = now - 24 * 60 * 60
 
-  const [cpu, memUsed, memTotal, uptime, load1, threads, netIn, netOut, fsSize, fsAvail, cpuRange, memRange, up] = await Promise.all([
+  const [cpu, memUsed, memTotal, uptime, load1, threads, netIn, netOut, fsSize, fsAvail, cpuRange, memRange, up,
+         temps, fans, powerW, guests, snapshots] = await Promise.all([
     one(`100 - avg(rate(node_cpu_seconds_total{cmd_host="${host}",mode="idle"}[5m])) * 100`),
     one(`node_memory_MemTotal_bytes${sel} - node_memory_MemAvailable_bytes${sel}`),
     one(`node_memory_MemTotal_bytes${sel}`),
@@ -137,7 +187,22 @@ export async function getServer(id: string): Promise<ServerDetail | null> {
     range(`100 - avg(rate(node_cpu_seconds_total{cmd_host="${host}",mode="idle"}[5m])) * 100`, start, now),
     range(`node_memory_MemTotal_bytes${sel} - node_memory_MemAvailable_bytes${sel}`, start, now),
     one(`max(up${sel})`),
+    labelled(`ipmi_temperature_celsius${sel}`, 'name'),
+    labelled(`ipmi_fan_speed_rpm${sel}`, 'name'),
+    one(`ipmi_power_watts{cmd_host="${host}",name="System Level"}`),
+    guestsOf(host),
+    readSnapshots(),
   ])
+
+  // the agent's own snapshot: the iron as the firmware describes it, which arrives even with no metrics at all
+  const snap = snapshots.find((x) => x.host.hostname === a.hostname)
+  const chassis = snap?.system && (snap.system.vendor || snap.system.model)
+    ? { vendor: snap.system.vendor, model: snap.system.model, serial: snap.system.serial }
+    : null
+  const disks = (snap?.disks ?? []).map((d) => ({
+    name: d.name, model: d.model, serial: d.serial, sizeBytes: d.sizeBytes, health: d.health ?? null,
+  }))
+  const nics = (snap?.interfaces ?? []).map((n) => ({ name: n.name, mac: n.mac, state: n.state }))
 
   const avail = new Map(fsAvail.map((r) => [r.mount, r.value]))
   const filesystems = fsSize
@@ -164,6 +229,8 @@ export async function getServer(id: string): Promise<ServerDetail | null> {
     filesystems,
     history: [...byTs.values()].sort((x, y) => x.ts - y.ts),
     metricsSeen: up !== null || cpu !== null || memTotal !== null,
+    chassis, disks, nics,
+    temps, fans, powerW, guests,
   }
 }
 

@@ -634,7 +634,8 @@
       "styleScheme": "Schemat",
       "preview": "Podgląd",
       "previewTitle": "Jak szablony wyglądają w Infrastrukturze",
-      "fanOne": "Wentylator"
+      "fanOne": "Wentylator",
+      "none": "Nie ma jeszcze czego rysować: żadne urządzenie nie stoi w szafie. Dodaj szafę i urządzenia w Inwentarzu, a schemat pojawi się sam."
     },
     "guest": {
       "loading": "Ładowanie…",
@@ -2410,6 +2411,26 @@
     "lastSeen": "Ostatni raport",
     "enrolled": "Dołączony",
     "never": "nigdy",
-    "pushNote": "Serwer zgłasza się sam — CMD nigdy się do niego nie łączy."
+    "pushNote": "Serwer zgłasza się sam — CMD nigdy się do niego nie łączy.",
+    "filesystems": "Systemy plików",
+    "iron": {
+      "temps": "Temperatury",
+      "fans": "Wentylatory",
+      "power": "Zasilanie",
+      "guests": "Kontenery i VM · {n}",
+      "drives": "Dyski",
+      "drive": "Dysk",
+      "model": "Model",
+      "size": "Pojemność",
+      "serial": "S/N",
+      "health": "Kondycja",
+      "healthUnknown": "brak danych",
+      "healthState": {
+        "ok": "w porządku",
+        "warn": "uwaga",
+        "fail": "awaria"
+      },
+      "nics": "Karty sieciowe"
+    }
   }
 }

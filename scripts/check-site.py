@@ -4,7 +4,7 @@
     scripts/check-site.py            # from the project root; reads .env, site.json, inventory.json
 Exit code 0 — no errors (warnings are allowed), 1 — there are errors. Secrets are never printed.
 """
-import json, os, ssl, sys, urllib.parse, urllib.request
+import json, os, ssl, subprocess, sys, urllib.parse, urllib.request
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CTX = ssl.create_default_context(); CTX.check_hostname = False; CTX.verify_mode = ssl.CERT_NONE
@@ -107,8 +107,17 @@ def prom_auth():
     if not (u and p): return {}
     import base64
     return {'Authorization': 'Basic ' + base64.b64encode(f"{u}:{p}".encode()).decode()}
+# CMD's own store (cc-victoria, where the agents push) has no address on the host: the name "victoria"
+# only resolves inside the compose network. Such a check goes through a container that is on it.
+prom_internal = urllib.parse.urlparse(prom).hostname == 'victoria'
+def get_prom(url):
+    if not prom_internal: return get(url, headers=prom_auth())
+    r = subprocess.run(['docker', 'exec', 'cc-nginx', 'wget', '-qO-', url],
+                       capture_output=True, text=True, timeout=20)
+    if r.returncode != 0: raise RuntimeError('CMD is not running — its own store answers only from inside')
+    return json.loads(r.stdout)
 def q(expr):
-    r = get(f"{prom}/api/v1/query?" + urllib.parse.urlencode({'query': expr}), headers=prom_auth())
+    r = get_prom(f"{prom}/api/v1/query?" + urllib.parse.urlencode({'query': expr}))
     return r['data']['result']
 # module → an expression that must return at least one series (app/src/modules/<id>/module.json, shared with the app)
 _MODS = os.path.join(ROOT, 'app/src/modules')
@@ -120,7 +129,9 @@ if not prom:
     warn("prometheus.url is not set — charts and the Dashboard stay empty until a source of metrics is added")
 else:
     try:
-        up = q('up'); ok(f"Prometheus answers: {len(up)} targets, {sum(1 for r in up if r['value'][1] == '0')} down")
+        up = q('up')
+        if prom_internal: ok(f"CMD's own store answers: {len(up)} servers sending metrics" if up else "CMD's own store answers — no server is sending metrics yet (Settings → Agents)")
+        else: ok(f"Prometheus answers: {len(up)} targets, {sum(1 for r in up if r['value'][1] == '0')} down")
         for m, expr in MODULE_METRIC.items():
             on = mods.get(m, True) is not False
             try: have = len(q(expr)) > 0
@@ -134,7 +145,9 @@ else:
             if me.get('instance') and not q(f'node_uname_info{{instance="{me["instance"]}"}}'): err(f"rack {r.get('device')}: no node_exporter with instance=\"{me['instance']}\"")
             if me.get('enclosure') and mods.get('enclosure', True) and not q(f'cmd_hw_enclosure_bay{{enclosure="{me["enclosure"]}"}}'): err(f"rack {r.get('device')}: no bays with enclosure=\"{me['enclosure']}\"")
             if r.get('pool') and not q(f'node_zfs_zpool_state{{zpool="{r["pool"]}"}}'): warn(f"rack {r.get('device')}: pool \"{r['pool']}\" not found in the metrics")
-    except Exception as e: err(f"Prometheus unavailable ({prom}): {str(e)[:120]}")
+    except Exception as e:
+        if prom_internal: warn(f"CMD's own store could not be checked from the host: {str(e)[:120]} — start CMD and run ./install.sh --check again")
+        else: err(f"Prometheus unavailable ({prom}): {str(e)[:120]}")
 for name, key in (('Loki', 'loki'), ('Alertmanager', 'alertmanager')):
     url = (cfg.get(key) or {}).get('url', '')
     if not url: warn(f"{name}: address not set"); continue

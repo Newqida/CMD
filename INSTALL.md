@@ -12,7 +12,7 @@ commands, the backup timer on the hypervisor) are Linux-only and stay hidden els
 
 | What | Why | Required |
 |---|---|---|
-| A machine or container with Docker and `docker compose` v2, `python3`, `openssl` | CMD runs here (seven containers) | **yes — and this is the only must** |
+| A machine or container with Docker and `docker compose` v2, `python3`, `openssl`, `ssh-keygen` | CMD runs here (seven containers) | **yes — and this is the only must** |
 | Your servers running the agent (`agent/`) | what each server is, kept current by itself, and its metrics | no, but this is what CMD is for |
 | Proxmox VE and an API token with the `PVEAuditor` role | list of containers and VMs, node state, PVE backups | only for a Proxmox site |
 | Prometheus with `node_exporter` (and `pve-exporter` on a Proxmox site) | the charts and cards as they are drawn today | no — without it they stay empty |
@@ -30,7 +30,44 @@ git clone https://github.com/<owner>/<repository>.git command-center && cd comma
 ```
 
 You do not install the application's dependencies by hand: they are installed inside the Docker image at build time (`npm ci`).
-The host itself only needs Docker, `python3` and `openssl`.
+The host itself only needs Docker, `python3`, `openssl` and `ssh-keygen`.
+
+**Run it as yourself, not through `sudo`.** The files then belong to you and `docker compose` keeps working without
+root. `sudo` is asked for one thing only: three folders (`data/ssh`, `data/templates` and the three key folders) must
+belong to uid 1001 — the unprivileged user inside the containers — and only root can hand them over. So the machine
+needs two things besides Docker:
+
+```bash
+sudo usermod -aG docker "$USER"   # then log in again: docker without sudo
+sudo -v                           # sudo rights, used for that one chown
+```
+
+If you do run the whole wizard with `sudo`, everything will work, but `.env` and the project then belong to root — so
+every later `docker compose` command needs `sudo` too.
+
+### Windows and macOS
+
+CMD itself is seven Linux containers, so on Windows it runs under Docker Desktop with the **WSL2** backend (the Hyper-V
+backend has no shell to run the wizard in), and on macOS under Docker Desktop as it is. The host-level features (power,
+firewall, the backup timer on the hypervisor) stay hidden there — everything else is the same.
+
+On Windows 11, do all of it **inside the WSL distribution**, not in PowerShell:
+
+```bash
+sudo apt update && sudo apt install -y git python3 openssl openssh-client
+cd ~                                  # the Linux home, NOT /mnt/c
+git clone https://github.com/<owner>/<repository>.git command-center && cd command-center
+./install.sh
+```
+
+Two things to know:
+
+- **Clone inside WSL, in `~`.** On `/mnt/c` Docker cannot give the folders to uid 1001 (Windows has no such owner), and
+  a repository cloned by Git for Windows gets CRLF line endings, which `bash` does not run.
+- **The address.** Answer `http://localhost:8080` to the browser-address question: WSL2 forwards that port to Windows,
+  while the IP the wizard offers by default is the WSL one and changes at every reboot.
+- Docker Desktop's WSL integration must be on for this distribution (Settings → Resources → WSL integration);
+  the default user there is already in the `docker` group.
 
 What the wizard does:
 1. checks the environment;
@@ -163,12 +200,53 @@ whether it has gone quiet, and a Revoke button. Over the API the same thing is
 `POST /api/agents/tokens`, `GET /api/agents` and `DELETE /api/agents/<id>`.
 
 ```bash
+# on the CMD host, once: build the binary (Go is not needed — it builds in a container)
+cd agent && ./build.sh                             # dist/cmd-agent-<version>-linux-amd64
+
+# copy the folder to the server (it needs neither Go nor Docker — only the binary and systemd)
+rsync -a --exclude .git ../agent root@server:/root/cmd-agent/
+
 # on the server
-cd agent && ./build.sh                             # once: dist/cmd-agent-<version>-linux-amd64
-sudo ./install.sh --hub https://cmd.example.com --token cmd-enrol-…
+cd /root/cmd-agent && sudo ./install.sh --hub https://cmd.example.com --token cmd-enrol-…
 ```
 
-That writes `/etc/default/cmd-agent`, enrols the server, sends the first snapshot, enables an hourly
+The build happens on the hub on purpose: a server in production usually has no compiler and no Docker, and the
+binary is static — the same file runs on Debian 9 and on Trixie.
+
+#### Reaching the hub
+
+The agent pushes, so there is exactly one requirement: **the hub's address answers from the server**. The server
+itself never has to be reachable from the hub — no inbound port, no fixed address, NAT and a dynamic IP are fine.
+How to give the hub such an address depends on the site, so here is the whole set, worst case to best:
+
+| Way | What it costs | When it is the right one |
+|---|---|---|
+| **A name on your reverse proxy** — `cmd.example.com` → the hub's address, TLS terminated there | one server block; nothing already published changes | there is already an nginx / Traefik / Caddy holding 80 and 443 at that address — the usual case |
+| **HTTPS on a public address** — the hub's own name and certificate | a DNS record and a certificate | the hub lives in a data centre or on a static address |
+| **A spare port on the router** — forward e.g. 8443 to the hub, nothing else touched | one port-forward rule, and a certificate: do not send tokens over plain HTTP across the internet | 80 and 443 at that address are already taken by something you must not touch |
+| **WireGuard** — the hub has an address only inside the tunnel | a key pair per server, one `wg` interface each, one open UDP port on the hub's side | the safest of the lot: CMD is not on the internet at all. The right answer wherever somebody administers the network |
+| **ZeroTier / Tailscale** — the same idea over someone else's relays | a client on the hub and on every server; no router change at all | NAT on both sides and nobody to open a port |
+| **Reverse SSH tunnel** — `ssh -N -R` from the hub; the hub appears on the server's own localhost | nothing to install; `autossh` or a systemd unit to keep it up | a test, a demo, or a single server you already reach by SSH |
+| **Outbound tunnel** (Cloudflare Tunnel and the like) — the hub dials out, nothing is open anywhere | an account with the tunnel provider | the hub sits behind NAT you do not control |
+
+Whatever you pick, two things hold. The address is just a line in `/etc/default/cmd-agent` (`CMD_HUB_URL`) and can be
+changed later — re-enrolling is not needed. And plain HTTP belongs in a closed network or inside a tunnel only: the
+token travels in a header, so across the internet it needs TLS.
+
+The tunnel, in full, because it is the one that needs no preparation at all:
+
+```bash
+# on the hub: publish its port 8080 as 127.0.0.1:18080 on the server
+ssh -N -R 18080:127.0.0.1:8080 root@server
+# then on the server
+sudo ./install.sh --hub http://127.0.0.1:18080 --token cmd-enrol-…
+```
+
+The server's `sshd` must allow forwarding (`AllowTcpForwarding yes`, the default). Everything the agent and vmagent
+send then goes through that tunnel; while it is down, vmagent keeps the metrics in its on-disk queue and the agent
+keeps its last snapshot, so both catch up when it comes back.
+
+The install writes `/etc/default/cmd-agent`, enrols the server, sends the first snapshot, enables an hourly
 timer — and, if `dist/` holds a vmagent, sets up metrics as well (next section). Running it again is safe.
 Details and settings: [agent/README.md](agent/README.md).
 
@@ -215,6 +293,19 @@ Retention is 13 months (`CMD_METRICS_RETENTION`). VictoriaMetrics accepts sample
 is the point: while the hub is unreachable vmagent queues on disk, and when the link comes back the history
 fills in **for the whole outage**, not from the moment of return. Back it up with `vmbackup` alongside the
 database backup.
+
+#### Where the charts read from
+
+A site with no Prometheus of its own reads its own store: the installer writes `http://victoria:8428` into
+`site.json → prometheus.url`, and that is where the agents' metrics are. VictoriaMetrics answers the same query API,
+so charts, tiles and the Site page need no change. Fill in your own Prometheus address instead and CMD reads that
+one — one source at a time, not both.
+
+Two things follow from how vmagent is set up. It scrapes `127.0.0.1:9100` on every server, so the `instance` label
+reads the same on all of them, and what tells servers apart is `cmd_host`, stamped by the hub from the token. One
+server therefore charts correctly with `rack[].metrics.instance = "127.0.0.1:9100"`; drawing **several** servers from
+agent metrics alone needs the charts to filter by `cmd_host`, which they do not do yet — until then those sites need
+a Prometheus of their own.
 
 ### Host snapshots: the older shell script
 
@@ -306,6 +397,8 @@ zeros for a device mean its `rack` entry did not match the Prometheus labels.
 
 ## Known limitations
 
+- Several servers reporting through agents share the `instance` label (`127.0.0.1:9100`): the charts cannot yet
+  separate them by `cmd_host`. One server per site, or a Prometheus of your own.
 - Two shelves of the **same model** on one server cannot be told apart by the collector.
 - Disk SMART data is matched by device name (`sda`…) regardless of the server — with two servers that have disks this may mix up.
 - SAS cables are drawn to the server's first shelf; lines to additional shelves are schematic.

@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.1.1 — 2026-12-09
+
+**Installing without root.** The wizard used to hand three folders to the user inside the containers with a plain
+`chown`, so for anyone who was not root it stopped on step 3 with "Operation not permitted" — which is every laptop
+and every WSL install. Now CMD is installed as yourself and `sudo` is asked for that one `chown`; if the Docker daemon
+does not answer, the first step says so and names the `docker` group, instead of letting the wizard run to the end and
+fail at the build.
+
+**The metrics the agents send are read.** A site with no Prometheus of its own now reads CMD's own store — the
+installer writes `http://victoria:8428` into `site.json`, the address where the agents' `vmagent` pushes. Until now
+that data arrived and nothing displayed it. `./install.sh --check` understands that store too: it asks it through a
+container, because the name only resolves inside the compose network, and says whether any server is sending yet.
+
+**Documentation.** `INSTALL.md`: who runs the installer and why `sudo` is needed; Windows and macOS, with Docker
+Desktop on WSL2, the clone in the WSL home and `localhost` as the address; building the agent on the hub and copying
+it to a server that has neither Go nor Docker; seven ways to give the hub an address its servers can reach, from a
+name on an existing reverse proxy to WireGuard and a reverse SSH tunnel; where the charts read from, and why several
+servers reporting through agents cannot yet be told apart on them.
+
 ## 1.1.0 — 2026-12-08
 
 **Servers report themselves (Agents).** One static binary enrols with a one-time token, gets its own per-server token

@@ -31,6 +31,16 @@ if [[ "$MODE" == "--check" ]]; then exec python3 scripts/check-site.py; fi
 say "1. Checking the environment"
 for c in docker python3 openssl ssh-keygen; do command -v "$c" >/dev/null || die "not found: $c"; done
 docker compose version >/dev/null 2>&1 || die "the docker compose v2 plugin is required"
+docker info >/dev/null 2>&1 || die "the docker daemon does not answer. Start it, and if you are not root add yourself to the docker group: sudo usermod -aG docker \"$(id -un)\" — then log in again"
+
+# Three folders and the key folders must belong to uid 1001 — the unprivileged user inside the containers.
+# Only root can give them away, so a normal user installs CMD through sudo; everything else runs as the user.
+SUDO=""
+if [[ "$(id -u)" -ne 0 ]]; then
+  command -v sudo >/dev/null || die "run this as root, or install sudo: the key folders must be owned by uid 1001, the user inside the containers"
+  SUDO="sudo"
+  sudo -n true 2>/dev/null || note "sudo will ask for your password: the key folders have to be given to uid 1001"
+fi
 note "docker, docker compose, python3, openssl — present"
 
 # ask VAR "question" "default value" [secret]
@@ -129,7 +139,7 @@ fi
 say "3. Folders and SSH keys"
 mkdir -p data/backups data/docs/notes data/pve data/ssh data/templates
 # known_hosts and the template editor's files are written by the containers (uid 1001)
-chown 1001:1001 data/ssh data/templates && chmod 700 data/ssh
+$SUDO chown 1001:1001 data/ssh data/templates && chmod 700 data/ssh
 for k in terminal-keys host-shutdown-key firewall-key; do
   mkdir -p "$k"; chmod 700 "$k"
   if [[ ! -e "$k/id_ed25519" ]]; then
@@ -137,7 +147,7 @@ for k in terminal-keys host-shutdown-key firewall-key; do
     note "created key $k/id_ed25519"
   fi
   # cc-app and cc-terminal run as uid 1001 and read the keys (mode 600)
-  chown -R 1001:1001 "$k"
+  $SUDO chown -R 1001:1001 "$k"
 done
 note "where to put the public keys — see INSTALL.md, section \"SSH keys\""
 
@@ -145,11 +155,22 @@ say "4. Site description (site.json)"
 if [[ -e site.json ]]; then
   note "site.json already exists — leaving it alone"
 else
-  ask PROMETHEUS_URL "Prometheus address (empty — none for now: charts stay empty until a source of metrics exists)" ""
+  ask PROMETHEUS_URL "Prometheus address (empty — CMD reads its own store, where the agents push)" ""
   ask LOKI_URL "Loki address (empty — none)" ""
   ask ALERTMANAGER_URL "Alertmanager address (empty — none)" ""
   # auto-discovery: the server and its template, ports, shelf, switches, modules — from Proxmox and Prometheus
   python3 scripts/discover.py --prometheus "$PROMETHEUS_URL" --loki "$LOKI_URL" --alertmanager "$ALERTMANAGER_URL" --write 2>&1 | sed 's/^/  /'
+  if [[ -z "$PROMETHEUS_URL" ]]; then
+    # No Prometheus of your own: the source of metrics is CMD's own store (cc-victoria), the one the
+    # agents' vmagent pushes into. It answers the same query API, so the charts read it with no change.
+    python3 - <<'SETPROM'
+import json
+site = json.load(open('site.json'))
+site.setdefault('prometheus', {})['url'] = 'http://victoria:8428'
+json.dump(site, open('site.json', 'w'), indent=2, ensure_ascii=False)
+SETPROM
+    note "metrics source: CMD's own store http://victoria:8428 — what the agents send is read from there"
+  fi
   note "what was found and what is missing — above; the same is on the Site page in CMD"
 fi
 

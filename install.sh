@@ -28,6 +28,26 @@ die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 if [[ "$MODE" == "--check" ]]; then exec python3 scripts/check-site.py; fi
 
+# What this run writes. If the install breaks off — an error, or Ctrl-C in the middle of the questions —
+# these files are removed again: half-given answers must not silently become the site's configuration, and
+# the next run has to ask everything anew. Files that were already there are never touched.
+# The trap is disarmed before the containers start: from that moment the secrets in .env are the ones the
+# database volume was created with, and deleting .env would lock the site out of its own database.
+CREATED=()
+on_exit() {
+  local code=$?
+  trap - EXIT INT TERM
+  if [[ $code -ne 0 && ${#CREATED[@]} -gt 0 ]]; then
+    rm -f "${CREATED[@]}"
+    printf '\n\033[1mThe installation did not finish\033[0m\n'
+    note "removed what this run had written: ${CREATED[*]}"
+    note "your answers were not kept — run ./install.sh again and give them anew"
+  fi
+  exit $code
+}
+trap on_exit EXIT
+trap 'exit 130' INT TERM
+
 say "1. Checking the environment"
 for c in docker python3 openssl ssh-keygen; do command -v "$c" >/dev/null || die "not found: $c"; done
 docker compose version >/dev/null 2>&1 || die "the docker compose v2 plugin is required"
@@ -131,6 +151,7 @@ ZEROTIER_API_TOKEN=
 EOF
   umask 022
   chmod 600 .env
+  CREATED+=(.env)
   note ".env created (mode 600)"
   [[ -n "$GEN_ADMIN" ]] && note "the admin password was generated — it is in .env, line ADMIN_PASSWORD"
   note "after the first sign-in delete the ADMIN_PASSWORD line from .env (it is only needed to create the first admin)"
@@ -165,6 +186,7 @@ else
   ask LOKI_URL "Loki address (empty — none)" ""
   ask ALERTMANAGER_URL "Alertmanager address (empty — none)" ""
   # auto-discovery: the server and its template, ports, shelf, switches, modules — from Proxmox and Prometheus
+  CREATED+=(site.json)
   python3 scripts/discover.py --prometheus "$PROMETHEUS_URL" --loki "$LOKI_URL" --alertmanager "$ALERTMANAGER_URL" --write 2>&1 | sed 's/^/  /'
   if [[ -z "$PROMETHEUS_URL" ]]; then
     # No Prometheus of your own: the source of metrics is CMD's own store (cc-victoria), the one the
@@ -181,6 +203,7 @@ SETPROM
 fi
 
 say "5. Containers and VMs (inventory.json)"
+[[ -e inventory.json ]] || CREATED+=(inventory.json)
 if [[ -e inventory.json ]]; then note "inventory.json already exists — refresh it with scripts/audit.sh"
 elif [[ "${CMD_SOURCE:-none}" != "proxmox" ]]; then
   echo '{}' > inventory.json
@@ -189,6 +212,7 @@ elif scripts/audit.sh >/dev/null 2>&1; then note "inventory.json created: $(pyth
 else echo '{}' > inventory.json; note "Proxmox did not answer — an empty inventory.json was created; run scripts/audit.sh later"; fi
 
 if [[ ! -e docker-compose.override.yml ]]; then
+  CREATED+=(docker-compose.override.yml)
   cat > docker-compose.override.yml <<EOF
 # Created by install.sh: the site files cc-app reads. Add your own folders for the Docs section here as well:
 #       - /path/on/host:/data/wiki/Name[:ro]
@@ -207,6 +231,9 @@ python3 scripts/check-site.py || note "there are errors — CMD will start, but 
 if [[ "$MODE" == "--no-start" ]]; then say "Files are ready. Start: docker compose up -d --build"; exit 0; fi
 
 say "7. Build and start"
+# From here the files stay: the containers are about to be created with the secrets that are in .env, so
+# throwing it away would leave a database nobody can open. A failure here is fixed and the install re-run.
+trap - EXIT INT TERM
 docker compose up -d --build
 printf '  waiting for readiness'
 for _ in $(seq 1 60); do

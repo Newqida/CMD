@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.3 — 2026-12-09
+
+**An install that breaks off keeps nothing.** If the wizard stops on an error, or you press Ctrl-C in the middle of
+the questions, the files that run had written are removed again — `.env`, `site.json`, `inventory.json` and the
+compose override, and only the ones that run created. Half-given answers used to stay behind and the next run
+skipped straight past them with ".env already exists". Files that were there before are never touched, and from
+the moment the containers start everything stays: by then the secrets in `.env` are the ones the database volume
+was created with, and throwing them away would leave a database nobody can open.
+
 ## 1.1.2 — 2026-12-09
 
 **The install on a laptop, found by running it.** Three folders the containers write to were handed to uid 1001

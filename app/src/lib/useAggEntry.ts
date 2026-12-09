@@ -25,10 +25,9 @@ export interface AggEntryStatus<T> {
 // (useNow); ageSec here is the age at render time.
 const isLoading = () => { const s = getSnapshot(); return !s.connected && Object.keys(s.entries).length === 0 }
 
-export function useAggEntry<T = unknown>(key: string): AggEntryStatus<T> {
-  const entry = useSyncExternalStore(subscribe, () => getSnapshot().entries[key], () => undefined) as AggEntry<T> | undefined
-  const loading = useSyncExternalStore(subscribe, isLoading, () => true)
-
+// What a consumer gets for one entry. Pure, so the rules below are covered by test/aggEntry.test.ts
+// without a DOM: the hook only subscribes and calls this.
+export function readEntry<T>(entry: AggEntry<T> | undefined, loading: boolean, now = Date.now()): AggEntryStatus<T> {
   if (!entry) {
     return {
       data: null, ts: null, ageSec: null,
@@ -41,16 +40,17 @@ export function useAggEntry<T = unknown>(key: string): AggEntryStatus<T> {
   // data may be an object with error/configured properties — a convention
   // of the collectors in src/lib/collect (power/thermal/zerotier/hostTemps).
   const dataObj = entry.data as unknown as { error?: string | null; configured?: boolean }
-  // data itself is an error object — nothing to show; otherwise a failed run only makes it stale
+  // data itself is an error object — nothing to show; otherwise a failed run only makes it stale.
+  // A collector that never once succeeded leaves `data: { error }` in the store (lib/collect/store.ts),
+  // and that object used to reach the components: truthy, so a tile walked straight into `data.cpu.toFixed`
+  // and took the whole page down with it. An error entry carries no data, and that is what consumers get.
   const error = dataObj?.error ?? null
   const configured = dataObj?.configured !== false
   const staleReason = entry.stale && !error ? entry.error ?? null : null
 
-  // the age at render time; consumers that show a ticking age use useNow() instead of re-rendering every hook user
-  // eslint-disable-next-line react-hooks/purity -- a snapshot value, deliberately not a subscription
-  const ageSec = Math.floor((Date.now() - Date.parse(entry.ts)) / 1000)
+  const ageSec = Math.floor((now - Date.parse(entry.ts)) / 1000)
   return {
-    data: entry.data,
+    data: error ? null : entry.data,
     ts: entry.ts,
     ageSec: Number.isFinite(ageSec) ? ageSec : null,
     stale: entry.stale,
@@ -60,4 +60,12 @@ export function useAggEntry<T = unknown>(key: string): AggEntryStatus<T> {
     exists: true,
     loading: false,
   }
+}
+
+export function useAggEntry<T = unknown>(key: string): AggEntryStatus<T> {
+  const entry = useSyncExternalStore(subscribe, () => getSnapshot().entries[key], () => undefined) as AggEntry<T> | undefined
+  const loading = useSyncExternalStore(subscribe, isLoading, () => true)
+  // the age at render time; consumers that show a ticking age use useNow() instead of re-rendering every hook user
+  // eslint-disable-next-line react-hooks/purity -- a snapshot value, deliberately not a subscription
+  return readEntry<T>(entry, loading, Date.now())
 }

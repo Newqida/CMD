@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.1.5 — 2026-12-09
+
+**A fresh site's dashboard no longer goes blank.** On a site with no metrics yet the KPI collector fails — by
+design, so that CPU 0 % is never shown as a fact. A collector that has never once succeeded leaves
+`data: { error }` in the store, and the hook handed that object to the tiles as if it were data: truthy, so the
+CPU tile walked into `data.cpu.toFixed(1)`, React unmounted the whole tree and the browser showed its own crash
+page. Which means every single fresh install opened on a blank screen. An entry that carries an error now carries
+no data, exactly as the hook already claimed, and the KPI tiles show a dash unless the number is a real finite
+number.
+
+**The site has its own error page and its own 404.** A page that throws used to take the document with it, with
+nothing to read and nowhere to go. Now the frame stays, the message is centred — icon, what happened, "Try again"
+and "To the dashboard" — and it is translated into all three languages. An address that matches nothing gets the
+same treatment instead of the bare Next.js default.
+
 ## 1.1.4 — 2026-12-09
 
 **The fresh-install check in CI runs for the first time.** The job that installs CMD on a clean machine and signs

@@ -22,6 +22,12 @@ interface Props {
   stopped: number
 }
 
+// Numbers arrive from the collectors over SSE: anything that is not a finite number is shown as "—"
+// rather than formatted. A tile with no value is a tile; a tile that throws is a blank page.
+function num(v: unknown): number | null {
+  return typeof v === 'number' && Number.isFinite(v) ? v : null
+}
+
 function formatBytes(bytes: number): string {
   if (!bytes) return '0 B'
   const tb = bytes / 1024 ** 4
@@ -86,7 +92,7 @@ function KpiCard({ label, icon: Icon, value, suffix, accentClass, iconClass, met
     if (r.ok) { const j = await r.json(); if (alive()) setHist(j) }
   }, RANGE_POLL_MS[range], [range])
   // until the history of the chosen range arrives — 24 h from the collector
-  const history = hist?.range === range ? hist.history : fallback
+  const history = hist?.range === range && Array.isArray(hist.history) ? hist.history : fallback
   return (
     <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-2">
       <div className="flex items-center gap-2 flex-wrap">
@@ -108,7 +114,10 @@ export default function KpiCards({ running, stopped }: Props) {
 
   const total = running + stopped
 
-  const fallback = kpi?.history ?? []
+  const cpu      = num(kpi?.cpu)
+  const memUsed  = num(kpi?.memUsed)
+  const memTotal = num(kpi?.memTotal)
+  const fallback = Array.isArray(kpi?.history) ? kpi.history : []
 
   return (
     <div className="kpi-hero-band grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -144,7 +153,7 @@ export default function KpiCards({ running, stopped }: Props) {
         label="CPU"
         icon={Cpu}
         iconClass="ic-compute"
-        value={kpi ? `${kpi.cpu.toFixed(1)}%` : '—'}
+        value={cpu === null ? '—' : `${cpu.toFixed(1)}%`}
         accentClass="text-secondary"
         metric="cpu"
         fallback={fallback}
@@ -155,8 +164,8 @@ export default function KpiCards({ running, stopped }: Props) {
         label="RAM"
         icon={MemoryStick}
         iconClass="ic-compute"
-        value={kpi ? formatBytes(kpi.memUsed) : '—'}
-        suffix={kpi?.memTotal ? `/ ${formatBytes(kpi.memTotal)} · ${Math.round((kpi.memUsed / kpi.memTotal) * 100)}%` : undefined}
+        value={memUsed === null ? '—' : formatBytes(memUsed)}
+        suffix={memUsed !== null && memTotal ? `/ ${formatBytes(memTotal)} · ${Math.round((memUsed / memTotal) * 100)}%` : undefined}
         accentClass="text-secondary"
         metric="mem"
         fallback={fallback}

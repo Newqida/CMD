@@ -138,10 +138,16 @@ fi
 
 say "3. Folders and SSH keys"
 mkdir -p data/backups data/docs/notes data/pve data/ssh data/templates
-# known_hosts and the template editor's files are written by the containers (uid 1001)
-$SUDO chown 1001:1001 data/ssh data/templates && chmod 700 data/ssh
+# Everything the containers write belongs to uid 1001, the unprivileged user inside them: known_hosts, the
+# template editor's files, the database backups and the writable wiki folder. chmod goes through sudo as well —
+# otherwise the mode change, and a second run of the installer, trip over a folder that is already 1001's.
+$SUDO chmod 700 data/ssh
+$SUDO chown 1001:1001 data/ssh data/templates data/backups data/docs/notes
 for k in terminal-keys host-shutdown-key firewall-key; do
-  mkdir -p "$k"; chmod 700 "$k"
+  mkdir -p "$k"
+  # a repeated install: the folder already belongs to 1001, so take it back for the moment of writing the key
+  [[ -w "$k" ]] || $SUDO chown "$(id -un)" "$k"
+  chmod 700 "$k"
   if [[ ! -e "$k/id_ed25519" ]]; then
     ssh-keygen -q -t ed25519 -N '' -C "cmd-$k" -f "$k/id_ed25519"
     note "created key $k/id_ed25519"

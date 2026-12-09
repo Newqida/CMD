@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.1.2 — 2026-12-09
+
+**The install on a laptop, found by running it.** Three folders the containers write to were handed to uid 1001
+and then had their mode changed by the installing user, who no longer owned them — so a normal user's install
+stopped on step 3 with `chmod: changing permissions of 'data/ssh': Operation not permitted`. Mode and owner now
+both go through `sudo`, and a repeated install no longer trips over folders that already belong to uid 1001.
+
+**The folders the containers write to.** `data/backups` and the writable wiki folder `data/docs/notes` were left
+to whoever ran the installer, so on a fresh site the Backup button and the wiki editor could not write at all.
+They are given to uid 1001 along with `data/ssh` and `data/templates`.
+
 ## 1.1.1 — 2026-12-09
 
 **Installing without root.** The wizard used to hand three folders to the user inside the containers with a plain

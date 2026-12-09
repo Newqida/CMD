@@ -221,7 +221,8 @@ export default function StorageSection() {
   const layout = useAggEntry<StorageLayout | null>('normal.storageLayout')
   const io = useAggEntry<Record<string, PoolIo>>('normal.poolIo').data ?? {}
   const l = layout.data
-  if (!l) return <div className="bg-surface border border-border rounded-xl p-4 sm:p-5 text-xs text-text-muted text-center">{layout.error ?? t('loading')}</div>
+  // exists && no data — the collector ran and found no platform to read; only a key that never arrived is still loading
+  if (!l) return <div className="bg-surface border border-border rounded-xl p-4 sm:p-5 text-xs text-text-muted text-center">{layout.error ?? (layout.exists ? t('noData') : t('loading'))}</div>
   // storages not on the root and not on any pool (NFS, other LVM groups…) — a card of their own
   const known = (s: StorageLayout['storages'][number]) => s.on === 'root' || l.pools.some(p => s.on === `zfs:${p.name}`) || (l.root.kind === 'lvm' && s.on === `lvm:${l.root.name}`)
   const other = l.storages.filter(s => !known(s))

@@ -106,7 +106,7 @@ export default function GuestGrid({ rows }: { rows: GuestRow[] }) {
       <CreateCtModal open={showCreate} onClose={() => setShowCreate(false)} />
 
       {shown.length === 0 ? (
-        <div className="text-xs text-text-muted py-8 text-center">{t('table.empty')}</div>
+        <div className="text-xs text-text-muted py-8 text-center">{merged.length === 0 ? t('table.none') : t('table.empty')}</div>
       ) : (
         <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {shown.map(g => {

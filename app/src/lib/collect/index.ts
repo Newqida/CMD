@@ -24,6 +24,7 @@ import { evaluateRules } from '@/lib/alertRules'
 import { registryTick } from '@/lib/registry/discovery'
 import { logger } from '@/lib/logger'
 import { observeCollector, observeCollectorSkipped } from '@/lib/metrics'
+import { alertmanagerConfigured } from '@/lib/alertmanager'
 import { moduleOn, prometheusConfigured, type ModuleName } from '@/lib/inventory'
 
 import type { CollectorLevel } from '@/modules/types'
@@ -36,6 +37,8 @@ interface Collector {
   run: () => Promise<unknown>
   intervalMs?: number   // own interval instead of the level interval
   module?: ModuleName   // site.json → modules: disabled — the collector is not polled
+  // the source this collector reads is set up at all; false — not polled, exactly like a disabled module
+  needs?: () => boolean
   needsPrometheus?: boolean   // module collectors: from module.json; core: NO_PROMETHEUS
 }
 
@@ -72,7 +75,7 @@ const CORE: Collector[] = [
   { name: 'net-io', level: 'normal', storeKey: 'normal.netIo', run: collectNetIo },
   { name: 'custom-tiles', level: 'normal', storeKey: 'normal.customTiles', run: collectCustomTiles },
   { name: 'kpi', level: 'normal', storeKey: 'normal.kpi', run: collectKpi },
-  { name: 'alerts-full', level: 'normal', storeKey: 'normal.alertsFull', run: collectAlertsFull },
+  { name: 'alerts-full', level: 'normal', storeKey: 'normal.alertsFull', run: collectAlertsFull, needs: alertmanagerConfigured },
   // CMD's own alert rules (Events → Alerts): PromQL against Prometheus, the state lives in process memory
   { name: 'cmd-alerts', level: 'normal', storeKey: 'normal.cmdAlerts', run: evaluateRules },
   { name: 'snapshot-age', level: 'slow', storeKey: 'slow.snapshot', run: collectSnapshotAge },
@@ -125,7 +128,7 @@ export function startCollectors(): void {
       const t0 = process.hrtime.bigint()
       try {
         // module disabled in site.json — do not poll (checked on every tick: enabling it is picked up without a restart)
-        if ((c.module && !moduleOn(c.module)) || ((c.needsPrometheus ?? !NO_PROMETHEUS.has(c.name)) && !prometheusConfigured())) {
+        if ((c.module && !moduleOn(c.module)) || (c.needs && !c.needs()) || ((c.needsPrometheus ?? !NO_PROMETHEUS.has(c.name)) && !prometheusConfigured())) {
           h.disabled = true
           put(c.storeKey, { disabled: true }, false)
           return

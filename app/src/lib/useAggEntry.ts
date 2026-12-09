@@ -15,6 +15,7 @@ export interface AggEntryStatus<T> {
   stale:     boolean          // the collector failed on the last tick
   staleReason: string | null  // why it failed, while the last good data is still shown
   error:     string | null    // no usable data: data.error or a collector error
+  disabled:  boolean          // the collector is not polled on purpose: module off, or no source to read
   configured: boolean         // data.configured !== false
   exists:    boolean          // the key exists in the snapshot at all
   loading:   boolean          // the first snapshot has not arrived yet
@@ -32,30 +33,33 @@ export function readEntry<T>(entry: AggEntry<T> | undefined, loading: boolean, n
     return {
       data: null, ts: null, ageSec: null,
       stale: false, staleReason: null, error: null,
-      configured: true, exists: false,
+      disabled: false, configured: true, exists: false,
       loading,
     }
   }
 
   // data may be an object with error/configured properties — a convention
   // of the collectors in src/lib/collect (power/thermal/zerotier/hostTemps).
-  const dataObj = entry.data as unknown as { error?: string | null; configured?: boolean }
+  const dataObj = entry.data as unknown as { error?: string | null; configured?: boolean; disabled?: boolean }
   // data itself is an error object — nothing to show; otherwise a failed run only makes it stale.
   // A collector that never once succeeded leaves `data: { error }` in the store (lib/collect/store.ts),
   // and that object used to reach the components: truthy, so a tile walked straight into `data.cpu.toFixed`
   // and took the whole page down with it. An error entry carries no data, and that is what consumers get.
   const error = dataObj?.error ?? null
+  // a collector that is not polled on purpose writes `{ disabled: true }` — a marker, not data
+  const disabled = dataObj?.disabled === true
   const configured = dataObj?.configured !== false
   const staleReason = entry.stale && !error ? entry.error ?? null : null
 
   const ageSec = Math.floor((now - Date.parse(entry.ts)) / 1000)
   return {
-    data: error ? null : entry.data,
+    data: error || disabled ? null : entry.data,
     ts: entry.ts,
     ageSec: Number.isFinite(ageSec) ? ageSec : null,
     stale: entry.stale,
     staleReason,
     error,
+    disabled,
     configured,
     exists: true,
     loading: false,

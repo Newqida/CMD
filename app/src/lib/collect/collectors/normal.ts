@@ -262,26 +262,28 @@ export const KPI_CPU = (win = '5m') => `100 - avg(rate(node_cpu_seconds_total{mo
 export const KPI_MEM_USED = () => `node_memory_MemTotal_bytes{instance="${hostInstance()}"} - node_memory_MemAvailable_bytes{instance="${hostInstance()}"}`;
 const KPI_MEM_TOTAL = () => `node_memory_MemTotal_bytes{instance="${hostInstance()}"}`;
 
-// A KPI value must exist: an empty result (no node_exporter for the host) or a failed query fails the
-// collector instead of showing CPU 0 % / memory 0.
-async function scalarRequired(promql: string): Promise<number> {
+// A KPI value is never invented: an empty answer gives null, and the tile shows a dash instead of 0 %.
+// A query that fails outright still throws — a broken Prometheus must be visible as a broken collector,
+// while a site whose first server has not reported yet is simply a site with no data, not a fault.
+async function scalarOrNull(promql: string): Promise<number | null> {
   const rows = await query(promql);
   const v = Number(rows[0]?.value[1]);
-  if (!Number.isFinite(v)) throw new Error(`no data: ${promql.slice(0, 80)}`);
-  return v;
+  return Number.isFinite(v) ? v : null;
 }
 
-export async function collectKpi(): Promise<KpiData> {
+export async function collectKpi(): Promise<KpiData | null> {
   const end = Math.floor(Date.now() / 1000);
   const start = end - 24 * 60 * 60;
   const step = 15 * 60;
   const [cpu, memUsed, memTotal, cpuRange, memRange] = await Promise.all([
-    scalarRequired(KPI_CPU()),
-    scalarRequired(KPI_MEM_USED()),
-    scalarRequired(KPI_MEM_TOTAL()),
+    scalarOrNull(KPI_CPU()),
+    scalarOrNull(KPI_MEM_USED()),
+    scalarOrNull(KPI_MEM_TOTAL()),
     queryRange(KPI_CPU(), start, end, step),
     queryRange(KPI_MEM_USED(), start, end, step),
   ]);
+  // nobody is reporting host metrics yet (a fresh site, before the first agent): no data, no fault
+  if (cpu === null || memUsed === null || memTotal === null) return null;
   const byTs = new Map<number, KpiHistoryPoint>();
   const merge = (rows: Awaited<ReturnType<typeof queryRange>>, key: 'cpu' | 'mem') => {
     for (const [ts, v] of rows[0]?.values ?? []) {

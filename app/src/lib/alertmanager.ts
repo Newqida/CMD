@@ -12,6 +12,10 @@ const alertmanagerUrl = () => process.env.ALERTMANAGER_URL ?? loadInventory().al
 const prometheusUrl = () => process.env.PROMETHEUS_URL ?? loadInventory().prometheus.url
 const am = () => axios.create({ baseURL: alertmanagerUrl(), timeout: 8000 })
 
+// No address — no Alertmanager on this site. The collector is then not polled at all: a site that never
+// had one is not broken, and a collector failing every 15 s would keep /api/health at "degraded" forever.
+export const alertmanagerConfigured = (): boolean => Boolean(alertmanagerUrl())
+
 // AM v2 alert object — what /api/v2/alerts returns.
 export interface AmAlert {
   fingerprint: string

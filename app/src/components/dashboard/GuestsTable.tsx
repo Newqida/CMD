@@ -70,6 +70,7 @@ const NO_RRD: Record<string, RrdPoint[]> = {}
 
 export default function GuestsTable() {
   const t = useTranslations('dashboard.guests')
+  const ti = useTranslations('infrastructure')
   const guests = useAggEntry<Guest[]>('normal.guests').data
   const rrd = useAggEntry<Record<string, RrdPoint[]>>('slow.guestRrd').data ?? NO_RRD
   const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'cpu', desc: true })
@@ -134,6 +135,10 @@ export default function GuestsTable() {
           </thead>
           <tbody>
             {guests === null && <tr><td colSpan={7} className="px-4 py-4 text-text-muted text-xs">…</td></tr>}
+            {/* an empty table under its own headers reads as a glitch; say what it is waiting for */}
+            {guests !== null && sorted.length === 0 && (
+              <tr><td colSpan={7} className="px-4 py-6 text-center text-text-muted text-xs">{ti('table.none')}</td></tr>
+            )}
             {sorted.map(({ g, on, cpu, memFrac, diskFrac, netIn, netOut, ioR, ioW, spark }) => (
               <tr key={g.vmid} className={`border-b border-border/40 last:border-0 ${on ? '' : 'opacity-50'}`}>
                 <td className="px-3 py-2 pl-4">

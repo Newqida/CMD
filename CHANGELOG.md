@@ -1,5 +1,22 @@
 # Changelog
 
+## 1.1.6 — 2026-12-09
+
+**A site with nothing connected yet stops reporting itself as broken.** A collector now says whether the source it
+reads is set up at all: without an Alertmanager address the alerts collector is not polled instead of failing every
+15 seconds, and the KPI collector answers "no data" instead of failing when nobody has sent host metrics yet. A
+query that really fails still fails, loudly. So a fresh install reports `ok` rather than `degraded` on an
+installation where nothing is wrong.
+
+**A collector that is switched off no longer looks like data.** The registry writes `{ disabled: true }` for a
+module that is off, and that marker used to reach the tiles as their data — the same shape of bug that blanked
+the dashboard in 1.1.5. It is now reported as "no data" plus a flag of its own.
+
+**Empty blocks say what they are waiting for.** The node card on a site with no virtualisation platform says so,
+instead of "Proxmox host status unavailable". The storage block says storage is read from a platform and none is
+connected, instead of loading forever. An empty machine list says there are no machines yet, instead of blaming
+filters nobody set. All three in ru / en / pl.
+
 ## 1.1.5 — 2026-12-09
 
 **A fresh site's dashboard no longer goes blank.** On a site with no metrics yet the KPI collector fails — by

@@ -100,7 +100,9 @@ export default function NodeCard() {
           <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
         </div>
         <div className="text-xs text-text-muted py-4 text-center">
-          {t('unavailable')}
+          {/* the collector returns null when no platform is configured at all — that is not a failure,
+              and on a site built around agents it is the normal state */}
+          {hostStatus.exists && !hostStatus.error ? t('noPlatform') : t('unavailable')}
         </div>
       </div>
     )

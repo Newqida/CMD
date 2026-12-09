@@ -46,6 +46,14 @@ describe('readEntry', () => {
     expect(st.data).toEqual({ configured: false, items: [] })
   })
 
+  test('a collector that is switched off gives no data, only the flag', () => {
+    // the registry writes `{ disabled: true }` for a module that is off or a source that is not set up —
+    // another marker that must never reach a tile as data
+    const st = readEntry(entry({ disabled: true }), false, NOW)
+    expect(st.disabled).toBe(true)
+    expect(st.data).toBeNull()
+  })
+
   test('an unparsable timestamp gives no age instead of NaN', () => {
     const st = readEntry(entry({ cpu: 1 }, { ts: 'not a date' }), false, NOW)
     expect(st.ageSec).toBeNull()

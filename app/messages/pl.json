@@ -213,7 +213,8 @@
       "cores": "Obciążenie wątków",
       "coresAvg": "Średnio {v}%",
       "coreTip": "Wątek {n}: {v}%",
-      "networkNic": "Sieć · {nic}"
+      "networkNic": "Sieć · {nic}",
+      "noPlatform": "Do tej lokalizacji nie podłączono platformy wirtualizacji — serwery zgłaszają się agentem."
     },
     "power": {
       "title": "Zasilanie",
@@ -428,7 +429,8 @@
       "noIo": "Brak danych o dyskach w Prometheusie (node_exporter hosta)",
       "wholePool": "cała pula",
       "freeSpace": "Wolne",
-      "rawSize": "Pojemność surowa"
+      "rawSize": "Pojemność surowa",
+      "noData": "Magazyny odczytuje platforma wirtualizacji — nie jest podłączona do tej lokalizacji."
     },
     "gwBase": {
       "none": "Brama nie występuje w Prometheusie: ustaw gateway.vmid na stronie Instalacja i zainstaluj na bramie node_exporter",
@@ -487,7 +489,8 @@
       "ram": "RAM",
       "uptime24h": "Uptime 24h",
       "actions": "Akcje",
-      "empty": "Brak wyników dla bieżących filtrów"
+      "empty": "Brak wyników dla bieżących filtrów",
+      "none": "Nie ma jeszcze maszyn — pojawią się, gdy zgłosi je platforma albo agent."
     },
     "hw": {
       "title": "Sprzęt",

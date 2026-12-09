@@ -213,7 +213,8 @@
       "cores": "Per-thread load",
       "coresAvg": "Avg {v}%",
       "coreTip": "Thread {n}: {v}%",
-      "networkNic": "Network · {nic}"
+      "networkNic": "Network · {nic}",
+      "noPlatform": "No virtualisation platform on this site — servers report themselves through the agent."
     },
     "power": {
       "title": "Power",
@@ -428,7 +429,8 @@
       "noIo": "No disk data in Prometheus (host node_exporter)",
       "wholePool": "whole pool",
       "freeSpace": "Free",
-      "rawSize": "Raw capacity"
+      "rawSize": "Raw capacity",
+      "noData": "Storage is read from a virtualisation platform — none is connected to this site."
     },
     "gwBase": {
       "none": "The gateway is not in Prometheus: set gateway.vmid on the Site page and install node_exporter on the gateway",
@@ -487,7 +489,8 @@
       "ram": "RAM",
       "uptime24h": "Uptime 24h",
       "actions": "Actions",
-      "empty": "Nothing matches current filters"
+      "empty": "Nothing matches current filters",
+      "none": "No machines yet — they appear once a platform or an agent reports them."
     },
     "hw": {
       "title": "Hardware",

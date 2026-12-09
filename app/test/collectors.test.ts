@@ -45,11 +45,13 @@ describe('collectKpi', () => {
     })
   })
 
-  it('fails instead of reporting CPU 0 % when the host metric is missing', async () => {
+  it('reports no data at all, never CPU 0 %, when nobody has sent host metrics yet', async () => {
+    // a site whose first server has not reported is not a broken site: the tiles show a dash and
+    // /api/health stays "ok". A query that actually fails is a different story — the test below.
     const { collectKpi } = await import('@/lib/collect/collectors/normal')
     query.mockResolvedValue([])
     queryRange.mockResolvedValue([])
-    await expect(collectKpi()).rejects.toThrow(/no data/)
+    expect(await collectKpi()).toBeNull()
   })
 
   it('passes a Prometheus error through', async () => {

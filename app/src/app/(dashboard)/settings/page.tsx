@@ -21,6 +21,7 @@ import { getTranslations } from 'next-intl/server'
 import { isNotificationsEnabled } from '@/lib/appSettings'
 import { hostShutdownEnabled } from '@/lib/ssh'
 import { redirect } from 'next/navigation'
+import { MODULES, moduleOn, loadInventory } from '@/lib/inventory'
 
 // Settings: Account (everyone) · Appearance (everyone) · Access, Agents, Modules, System (admin).
 export const dynamic = 'force-dynamic'
@@ -98,9 +99,20 @@ async function AgentsTab() {
 
 async function ModulesTab({ t }: { t: T }) {
   const notifEnabled = await isNotificationsEnabled()
+  // what the site itself has on: site.json → modules, edited on the Site page. Shown here because this is
+  // where people come looking for it, and because a feature that is off is not a feature that is broken.
+  const site = loadInventory()
+  const on = MODULES.filter((m) => moduleOn(m, site))
+  const off = MODULES.filter((m) => !moduleOn(m, site))
   return (
     <div className="space-y-4">
       <Card title={t('sections.modules')}>
+        <Row title={t('siteModules.on')} hint={t('siteModules.hint')}>
+          <Mono>{on.join(', ') || '—'}</Mono>
+        </Row>
+        <Row title={t('siteModules.off')}>
+          <Mono>{off.join(', ') || '—'}</Mono>
+        </Row>
         <Row title={t('notifications.toggleLabel')} hint={t('notifications.hint')}>
           <SettingToggle endpoint="/api/settings/notifications-enabled" labelKey="toggleNotif" refresh />
         </Row>

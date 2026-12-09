@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { agentState, when, QUIET_HOURS, type AgentRow, type AgentState } from './agents'
+import Link from 'next/link'
 
 // Settings → Agents, the first card: the servers that report to the hub by themselves.
 // Read-only plus one action — revoke, which refuses the server's token from now on.
@@ -72,11 +73,11 @@ export default function AgentsSection() {
           <table className="w-full text-xs">
             <thead>
               <tr className="text-text-muted text-xs">
-                <th className="text-left py-2">{t('hostname')}</th>
-                <th className="text-left py-2">{t('state')}</th>
-                <th className="text-left py-2">{t('version')}</th>
-                <th className="text-left py-2">{t('site')}</th>
-                <th className="text-left py-2">{t('lastSeen')}</th>
+                <th className="text-left py-2 pr-4">{t('hostname')}</th>
+                <th className="text-left py-2 pr-4">{t('state')}</th>
+                <th className="text-left py-2 pr-4">{t('version')}</th>
+                <th className="text-left py-2 pr-4">{t('site')}</th>
+                <th className="text-left py-2 pr-4">{t('lastSeen')}</th>
                 <th className="py-2"></th>
               </tr>
             </thead>
@@ -85,11 +86,15 @@ export default function AgentsSection() {
                 const state = agentState(a)
                 return (
                   <tr key={a.id}>
-                    <td className="py-2 text-text-primary font-mono align-top">
-                      {a.hostname}
-                      {a.lastIp && <div className="text-text-muted text-xs">{a.lastIp}</div>}
+                    <td className="py-2 pr-4 text-text-primary align-top">
+                      <Link href={`/servers/${a.id}`} className="hover:text-accent">
+                        {a.name?.trim() || a.hostname}
+                      </Link>
+                      {a.name?.trim() && <div className="text-text-muted text-xs font-mono">{a.hostname}</div>}
+                      {/* where the report came from, not where the server is: through a tunnel this is the hub's own side */}
+                      {a.lastIp && <div className="text-text-muted text-xs font-mono" title={t('ipHint')}>{a.lastIp}</div>}
                     </td>
-                    <td className="py-2 align-top">
+                    <td className="py-2 pr-4 align-top">
                       <span className="flex items-center gap-1.5 whitespace-nowrap">
                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${TONE[state]}`} />
                         <span className={state === 'ok' ? 'text-text-primary' : 'text-text-muted'}>
@@ -103,12 +108,12 @@ export default function AgentsSection() {
                         <div className="text-text-muted text-xs mt-0.5">{t('revokedByX', { by: a.revokedBy })}</div>
                       )}
                     </td>
-                    <td className="py-2 text-text-muted text-xs align-top">
+                    <td className="py-2 pr-4 text-text-muted text-xs align-top">
                       {a.version ?? '—'}
                       {a.os && <div>{a.os}</div>}
                     </td>
-                    <td className="py-2 text-text-muted text-xs align-top">{a.site ?? '—'}</td>
-                    <td className="py-2 text-text-muted text-xs align-top">
+                    <td className="py-2 pr-4 text-text-muted text-xs align-top">{a.site ?? '—'}</td>
+                    <td className="py-2 pr-4 text-text-muted text-xs align-top">
                       {when(a.lastSeenAt) ?? t('never')}
                       <div>{t('enrolled')}: {when(a.enrolledAt)}</div>
                     </td>

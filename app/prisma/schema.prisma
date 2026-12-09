@@ -80,6 +80,8 @@ model NodePosition {
 model Agent {
   id         String    @id @default(cuid())
   hostname   String    @unique
+  // what people call this server; shown everywhere instead of the hostname when set
+  name       String?
   tokenHash  String    @unique
   version    String?
   os         String?

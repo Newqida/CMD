@@ -19,7 +19,8 @@
     "knowledge": "Knowledge",
     "metrics": "Metrics",
     "menu": "Menu",
-    "closeMenu": "Close menu"
+    "closeMenu": "Close menu",
+    "servers": "Servers"
   },
   "pages": {
     "dashboard": "Dashboard",
@@ -190,6 +191,11 @@
       "main": "Console: dark, monospace, side menu, palettes",
       "graphite": "Light cards, pill menu on top, orange accent",
       "japan": "Quiet glass: muted colours, compact, icon menu opens on hover"
+    },
+    "siteModules": {
+      "on": "On",
+      "off": "Off",
+      "hint": "Which parts of CMD this site uses. Changed on the Site page, in site.json → modules. Scripts, Terminal, Firewall and Security stay off until a site asks for them."
     }
   },
   "dashboard": {
@@ -1298,9 +1304,6 @@
       "hsDanger": "Danger zone — host power",
       "expand": "Expand",
       "collapse": "Collapse",
-      "hsP1a": "Runs",
-      "hsP1b": "on the Proxmox host",
-      "hsP1c": " Stops all VMs, exports the ZFS pool and powers the server off.",
       "hsP2a": "Path: cc-app → SSH (",
       "hsP2b": "→ root@<host>, forced command",
       "hsP2c": "No other commands are possible.",
@@ -1333,7 +1336,12 @@
       "uActive": "Active invites",
       "uExpires": "Expires",
       "uRevoke": "Revoke",
-      "bkInfo": "Every day at 22:00 a timer on the Proxmox host dumps the database; if the host was off — at the next start. The last two copies are kept. Folder — CMD_BACKUP_DIR in .env."
+      "bkInfo": "Every day at 22:00 a timer on the Proxmox host dumps the database; if the host was off — at the next start. The last two copies are kept. Folder — CMD_BACKUP_DIR in .env.",
+      "power": "What to do",
+      "powerOff": "Power off",
+      "powerReboot": "Restart",
+      "hsP1new": "Powers the host off or restarts it through systemd, so services and guests are stopped properly. Admins only, and only where the host allows it (POWER_CONTROL=yes).",
+      "hsArmReboot": "Arm the restart (5 s countdown)"
     },
     "inv": {
       "loadingList": "Loading snapshots…",
@@ -1581,7 +1589,10 @@
         "security": "fail2ban bans and firewall events",
         "probes": "Availability of sites and devices, SSL expiry",
         "cloudflare": "Domain tab: DNS records and analytics",
-        "zerotier": "VPN tab"
+        "zerotier": "VPN tab",
+        "scripts": "scripts and Ansible playbooks run from CMD",
+        "terminal": "a shell to this site’s machines, in the browser",
+        "firewall": "the gateway firewall: rules, ban list and what it dropped"
       }
     },
     "rackTitle": "Devices on the hardware view",
@@ -2324,7 +2335,7 @@
     "hostname": "Hostname",
     "version": "Version",
     "os": "System",
-    "site": "Site",
+    "site": "Location",
     "device": "Device",
     "lastSeen": "Last report",
     "enrolled": "Joined",
@@ -2360,7 +2371,8 @@
     "secretTitle": "The token — shown only now",
     "secretHint": "Copy it: CMD keeps only a hash and cannot show it again.",
     "installTitle": "On the server",
-    "installHint": "Copy the agent/ folder there (the binary from agent/dist and install.sh) and run it as root. After that the server sends a snapshot every hour by itself."
+    "installHint": "Copy the agent/ folder there (the binary from agent/dist and install.sh) and run it as root. After that the server sends a snapshot every hour by itself.",
+    "ipHint": "The address the report came from. A server reporting through a tunnel shows the hub side here, not the server itself."
   },
   "errors": {
     "title": "This page did not open",
@@ -2369,5 +2381,35 @@
     "home": "To the dashboard",
     "notFoundTitle": "No such page",
     "notFoundHint": "Check the address — the page may have been renamed or removed."
+  },
+  "servers": {
+    "title": "Servers",
+    "none": "No server reports yet. Create an invitation in Settings → Agents and run the installer on the server.",
+    "noLocation": "No location",
+    "count": "{n}",
+    "reporting": "reporting",
+    "quiet": "quiet",
+    "revoked": "revoked",
+    "up": "Uptime",
+    "days": "{n} d",
+    "hours": "{n} h",
+    "back": "All servers",
+    "rename": "Name and location",
+    "save": "Save",
+    "cancel": "Cancel",
+    "saveFailed": "Not saved — try again",
+    "locationPlaceholder": "location",
+    "noMetrics": "No metrics from this server yet. Install node_exporter and make sure vmagent reads it: /etc/cmd-vmagent/scrape.yml, then systemctl restart cmd-vmagent.",
+    "threads": "{n} threads",
+    "of": "of",
+    "load": "Load",
+    "network": "Network",
+    "disks": "Filesystems",
+    "os": "System",
+    "agentVersion": "Agent version",
+    "lastSeen": "Last report",
+    "enrolled": "Enrolled",
+    "never": "never",
+    "pushNote": "The server reports by itself — CMD never connects to it."
   }
 }

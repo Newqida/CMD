@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { runFirewall, parseBanlist } from '@/lib/firewall'
 import { logger } from '@/lib/logger'
+import { moduleOff } from '@/lib/moduleGuard'
 
 // GET  /api/firewall/banlist — {ips: string[]} — parsed banlist.txt (without comments).
 // POST /api/firewall/banlist — body {op: 'add'|'remove', ip: string}. Admin-only.
@@ -22,6 +23,8 @@ const IP_RE = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  const off = moduleOff('firewall')
+  if (off) return off
   if (!await requireAdmin()) {
     return NextResponse.json({ error: 'admin only' }, { status: 403 })
   }
@@ -33,6 +36,8 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const off = moduleOff('firewall')
+  if (off) return off
   const session = await getServerSession(authOptions)
   const user = session?.user?.name
   if (session?.user?.role !== 'admin') {

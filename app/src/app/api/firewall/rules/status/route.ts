@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server'
 import { runFirewall } from '@/lib/firewall'
 import { requireRole } from '@/lib/auth'
+import { moduleOff } from '@/lib/moduleGuard'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  const off = moduleOff('firewall')
+  if (off) return off
   const { error } = await requireRole('viewer')
   if (error) return error
 

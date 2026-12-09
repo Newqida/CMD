@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/auth'
 import { sshRun } from '@/lib/ssh'
+import { moduleOff } from '@/lib/moduleGuard'
 
 export const dynamic = 'force-dynamic'
 
@@ -9,6 +10,8 @@ export const dynamic = 'force-dynamic'
 // POST /api/firewall/rules/apply — collects enabled rules from the database and sends JSON as
 // base64 on stdin to cc-firewall-cmd rules-apply.
 export async function POST() {
+  const off = moduleOff('firewall')
+  if (off) return off
   // admin only: this changes the live firewall on the gateway (editors prepare rules)
   const { error } = await requireRole('admin')
   if (error) return error

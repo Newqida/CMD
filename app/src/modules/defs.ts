@@ -10,6 +10,10 @@ import securityDef from './security/module.json'
 import probesDef from './probes/module.json'
 import cloudflareDef from './cloudflare/module.json'
 import zerotierDef from './zerotier/module.json'
+// features rather than data sources: they act on machines, so a site switches them on deliberately
+import scriptsDef from './scripts/module.json'
+import terminalDef from './terminal/module.json'
+import firewallDef from './firewall/module.json'
 
 export interface ModuleJson { id: string; check: string | null; install: string; hint: string; env: string[]; needsPrometheus: boolean }
 
@@ -24,6 +28,9 @@ export const MODULE_DEFS: ModuleJson[] = [
   probesDef as ModuleJson,
   cloudflareDef as ModuleJson,
   zerotierDef as ModuleJson,
+  scriptsDef as ModuleJson,
+  terminalDef as ModuleJson,
+  firewallDef as ModuleJson,
 ]
 
 export const moduleDef = (id: string): ModuleJson | undefined => MODULE_DEFS.find((m) => m.id === id)

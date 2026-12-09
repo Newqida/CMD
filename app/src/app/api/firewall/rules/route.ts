@@ -2,11 +2,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/auth'
 import { checkRule } from '@/lib/firewallRules'
+import { moduleOff } from '@/lib/moduleGuard'
 
 export const dynamic = 'force-dynamic'
 
 // GET — everyone may read (editors may edit)
 export async function GET() {
+  const off = moduleOff('firewall')
+  if (off) return off
   const { error } = await requireRole('viewer')
   if (error) return error
   const rules = await prisma.firewallRule.findMany({
@@ -17,6 +20,8 @@ export async function GET() {
 
 // POST — editor+
 export async function POST(req: NextRequest) {
+  const off = moduleOff('firewall')
+  if (off) return off
   const { session, error } = await requireRole('editor')
   if (error) return error
 

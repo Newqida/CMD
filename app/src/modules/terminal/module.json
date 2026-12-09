@@ -1,0 +1,8 @@
+{
+  "id": "terminal",
+  "check": null,
+  "install": "nothing to install: the site decides whether CMD may open a shell",
+  "hint": "A shell to the machines of this site, in the browser",
+  "env": ["TERMINAL_ALLOWED_HOSTS"],
+  "needsPrometheus": false
+}

@@ -130,8 +130,24 @@ export async function revokeEnrolToken(id: string): Promise<boolean> {
 export async function listAgents() {
   return prisma.agent.findMany({
     orderBy: [{ revokedAt: 'asc' }, { hostname: 'asc' }],
-    select: { id: true, hostname: true, version: true, os: true, site: true, deviceId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true },
+    select: { id: true, hostname: true, name: true, version: true, os: true, site: true, deviceId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true },
   })
+}
+
+/** What this server is called: its own name when one was given, the hostname otherwise. */
+export function serverLabel(a: { name?: string | null; hostname: string }): string {
+  return a.name?.trim() || a.hostname
+}
+
+/** Rename a server or move it to another location. An empty value clears the field back to the default.
+ *  Only these two fields are editable: everything else about an agent is reported by the agent itself. */
+export async function updateAgent(id: string, patch: { name?: string | null; site?: string | null }): Promise<boolean> {
+  const data: { name?: string | null; site?: string | null } = {}
+  if (patch.name !== undefined) data.name = patch.name?.trim() || null
+  if (patch.site !== undefined) data.site = patch.site?.trim() || null
+  if (Object.keys(data).length === 0) return false
+  const r = await prisma.agent.updateMany({ where: { id }, data })
+  return r.count > 0
 }
 
 /** Tokens without their hash: what they are for, how many servers are left, when they run out. */

@@ -1,0 +1,206 @@
+'use client'
+
+// One server's own dashboard. Everything here comes from what the agent reports and from the metrics it
+// pushes, told apart by the `cmd_host` label. A server whose exporter is not set up yet shows dashes and
+// says what is missing instead of pretending the figures are zero.
+
+import Link from 'next/link'
+import { useState } from 'react'
+import { useTranslations } from 'next-intl'
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ArrowLeft, MapPin, Server as ServerIcon, Pencil, Check, X, HardDrive, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { usePolling } from '@/lib/usePolling'
+import { useRole } from '@/hooks/useRole'
+import type { ServerDetail } from '@/lib/agentServers'
+
+function bytes(b: number | null, dec = 1): string {
+  if (b === null || !Number.isFinite(b)) return '—'
+  const u = ['B', 'kB', 'MB', 'GB', 'TB']
+  let i = 0, v = b
+  while (v >= 1024 && i < u.length - 1) { v /= 1024; i++ }
+  return `${v >= 100 || i === 0 ? v.toFixed(0) : v.toFixed(dec)} ${u[i]}`
+}
+const hhmm = (ts: number) => new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+
+function Tile({ title, value, sub }: { title: string; value: string; sub?: string }) {
+  return (
+    <div className="bg-surface border border-border rounded-xl p-4">
+      <div className="text-xs text-text-muted mb-1">{title}</div>
+      <div className="text-2xl font-mono text-text-primary">{value}</div>
+      {sub && <div className="text-xs text-text-muted mt-1">{sub}</div>}
+    </div>
+  )
+}
+
+function Chart({ data, dataKey, color, format }: {
+  data: { ts: number; cpu: number | null; mem: number | null }[]
+  dataKey: 'cpu' | 'mem'; color: string; format: (v: number) => string
+}) {
+  const points = data.filter((p) => p[dataKey] !== null)
+  if (points.length === 0) return null
+  return (
+    <ResponsiveContainer width="100%" height={140}>
+      <AreaChart data={points} margin={{ top: 4, right: 4, bottom: 0, left: 0 }}>
+        <defs>
+          <linearGradient id={`g-${dataKey}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity={0.35} />
+            <stop offset="100%" stopColor={color} stopOpacity={0} />
+          </linearGradient>
+        </defs>
+        <XAxis dataKey="ts" tickFormatter={hhmm} tick={{ fontSize: 10, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} minTickGap={40} />
+        <YAxis tickFormatter={format} tick={{ fontSize: 10, fill: 'var(--text-muted)' }} axisLine={false} tickLine={false} width={48} />
+        <Tooltip
+          labelFormatter={(ts) => hhmm(Number(ts))}
+          formatter={(v) => [format(Number(v)), '']}
+          contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }} />
+        <Area type="monotone" dataKey={dataKey} stroke={color} fill={`url(#g-${dataKey})`} strokeWidth={1.5} isAnimationActive={false} />
+      </AreaChart>
+    </ResponsiveContainer>
+  )
+}
+
+/** Name and location: an admin edits them here, everyone else just reads them. */
+function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: string; site?: string }) => void }) {
+  const t = useTranslations('servers')
+  const { isAdmin } = useRole()
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(s.named ? s.name : '')
+  const [location, setLocation] = useState(s.location ?? '')
+  const [busy, setBusy] = useState(false)
+  const [failed, setFailed] = useState(false)
+
+  const save = async () => {
+    setBusy(true); setFailed(false)
+    try {
+      const r = await fetch(`/api/agents/${s.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, site: location }),
+      })
+      if (!r.ok) { setFailed(true); return }
+      onSaved({ name, site: location })
+      setEditing(false)
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  if (!editing) {
+    return (
+      <div className="flex items-center gap-2 flex-wrap">
+        <ServerIcon size={18} className="text-accent" />
+        <h1 className="text-lg font-medium text-text-primary">{s.name}</h1>
+        {s.location && (
+          <span className="flex items-center gap-1 text-xs text-text-muted"><MapPin size={12} />{s.location}</span>
+        )}
+        {isAdmin && (
+          <button onClick={() => setEditing(true)} className="text-text-muted hover:text-accent" title={t('rename')}>
+            <Pencil size={14} />
+          </button>
+        )}
+        {/* the real hostname lives here and nowhere else: it is what the agent calls itself */}
+        <span className="ml-auto text-xs text-text-muted font-mono">{s.hostname}</span>
+      </div>
+    )
+  }
+  const INPUT = 'bg-bg border border-border rounded-sm px-2 py-1 text-sm text-text-primary'
+  return (
+    <div className="flex items-center gap-2 flex-wrap">
+      <input value={name} onChange={(e) => setName(e.target.value)} placeholder={s.hostname} className={INPUT} maxLength={80} />
+      <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder={t('locationPlaceholder')} className={INPUT} maxLength={80} />
+      <button onClick={save} disabled={busy} className="text-accent hover:opacity-80 disabled:opacity-50" title={t('save')}><Check size={16} /></button>
+      <button onClick={() => { setEditing(false); setFailed(false) }} className="text-text-muted hover:text-text-primary" title={t('cancel')}><X size={16} /></button>
+      {failed && <span className="text-xs text-bad">{t('saveFailed')}</span>}
+    </div>
+  )
+}
+
+export default function ServerDetailView({ initial }: { initial: ServerDetail }) {
+  const t = useTranslations('servers')
+  const [s, setS] = useState(initial)
+
+  usePolling(async (alive) => {
+    const r = await fetch(`/api/servers/${initial.id}`, { cache: 'no-store' })
+    if (!r.ok) return
+    const data = (await r.json()) as ServerDetail
+    if (alive()) setS(data)
+  }, 15000, [initial.id])
+
+  const memPct = s.memUsed !== null && s.memTotal ? ((s.memUsed / s.memTotal) * 100).toFixed(0) : null
+  const days = s.uptimeSec === null ? null : Math.floor(s.uptimeSec / 86400)
+
+  return (
+    <div className="space-y-4">
+      <Link href="/servers" className="inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-accent">
+        <ArrowLeft size={14} />{t('back')}
+      </Link>
+
+      <Identity s={s} onSaved={(p) => setS({ ...s, name: p.name?.trim() || s.hostname, named: Boolean(p.name?.trim()), location: p.site?.trim() || null })} />
+
+      {!s.metricsSeen && (
+        <div className="bg-surface border border-border rounded-xl p-4 text-xs text-text-muted">
+          {t('noMetrics')}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Tile title="CPU" value={s.cpu === null ? '—' : `${s.cpu.toFixed(1)}%`}
+          sub={s.threads === null ? undefined : t('threads', { n: s.threads })} />
+        <Tile title="RAM" value={s.memUsed === null ? '—' : bytes(s.memUsed)}
+          sub={s.memTotal === null ? undefined : `${memPct ?? '—'}% ${t('of')} ${bytes(s.memTotal)}`} />
+        <Tile title={t('up')} value={days === null ? '—' : t('days', { n: days })}
+          sub={s.load1 === null ? undefined : `${t('load')} ${s.load1.toFixed(2)}`} />
+        <Tile title={t('network')}
+          value={s.netInBps === null ? '—' : `${bytes(s.netInBps, 0)}/s`}
+          sub={s.netOutBps === null ? undefined : `↑ ${bytes(s.netOutBps, 0)}/s`} />
+      </div>
+
+      {s.history.length > 0 && (
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="bg-surface border border-border rounded-xl p-4">
+            <div className="text-xs text-text-muted mb-2">CPU · 24h</div>
+            <Chart data={s.history} dataKey="cpu" color="rgb(var(--accent))" format={(v) => `${v.toFixed(0)}%`} />
+          </div>
+          <div className="bg-surface border border-border rounded-xl p-4">
+            <div className="text-xs text-text-muted mb-2">RAM · 24h</div>
+            <Chart data={s.history} dataKey="mem" color="var(--chart-2)" format={(v) => bytes(v, 0)} />
+          </div>
+        </div>
+      )}
+
+      {s.filesystems.length > 0 && (
+        <div className="bg-surface border border-border rounded-xl p-4">
+          <div className="flex items-center gap-2 text-xs text-text-muted mb-3"><HardDrive size={14} />{t('disks')}</div>
+          <div className="space-y-2">
+            {s.filesystems.map((f) => {
+              const pct = f.sizeBytes > 0 ? (f.usedBytes / f.sizeBytes) * 100 : 0
+              const tone = pct >= 90 ? 'bg-bad' : pct >= 75 ? 'bg-warn' : 'bg-accent'
+              return (
+                <div key={f.mount} className="text-xs">
+                  <div className="flex justify-between mb-1">
+                    <span className="font-mono text-text-primary truncate">{f.mount}</span>
+                    <span className="text-text-muted shrink-0">{bytes(f.usedBytes)} / {bytes(f.sizeBytes)}</span>
+                  </div>
+                  <div className="h-1.5 rounded-full bg-border/60 overflow-hidden"><div className={`h-full ${tone}`} style={{ width: `${Math.min(100, pct)}%` }} /></div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      <div className="bg-surface border border-border rounded-xl p-4 text-xs text-text-muted grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div><div className="mb-0.5">{t('os')}</div><div className="text-text-primary">{s.os ?? '—'}</div></div>
+        <div><div className="mb-0.5">{t('agentVersion')}</div><div className="text-text-primary font-mono">{s.version ?? '—'}</div></div>
+        <div><div className="mb-0.5">{t('lastSeen')}</div><div className="text-text-primary">{s.lastSeenAt ? new Date(s.lastSeenAt).toLocaleString() : t('never')}</div></div>
+        <div><div className="mb-0.5">{t('enrolled')}</div><div className="text-text-primary">{new Date(s.enrolledAt).toLocaleDateString()}</div></div>
+      </div>
+
+      <div className="flex items-center gap-3 text-xs text-text-muted">
+        <ArrowDownLeft size={12} /><span>{t('pushNote')}</span><ArrowUpRight size={12} className="opacity-0" />
+      </div>
+    </div>
+  )
+}

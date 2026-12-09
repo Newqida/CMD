@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { runFirewall } from '@/lib/firewall'
+import { moduleOff } from '@/lib/moduleGuard'
 
 // GET /api/firewall/live — raw `iptables -nvL` output for all chains (INPUT/FORWARD/OUTPUT/NAT).
 // Admin-only. The client parses it and renders sections.
@@ -17,6 +18,8 @@ async function requireAdmin(): Promise<boolean> {
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  const off = moduleOff('firewall')
+  if (off) return off
   if (!await requireAdmin()) {
     return NextResponse.json({ error: 'admin only' }, { status: 403 })
   }

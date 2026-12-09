@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { requireRole } from '@/lib/auth'
 import { checkRule } from '@/lib/firewallRules'
+import { moduleOff } from '@/lib/moduleGuard'
 
 export const dynamic = 'force-dynamic'
 
 export async function PATCH(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const off = moduleOff('firewall')
+  if (off) return off
   const params = await props.params
   const { error } = await requireRole('editor')
   if (error) return error
@@ -21,6 +24,8 @@ export async function PATCH(req: NextRequest, props: { params: Promise<{ id: str
 }
 
 export async function DELETE(req: NextRequest, props: { params: Promise<{ id: string }> }) {
+  const off = moduleOff('firewall')
+  if (off) return off
   const params = await props.params
   const { error } = await requireRole('editor')
   if (error) return error

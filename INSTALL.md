@@ -45,6 +45,28 @@ sudo -v                           # sudo rights, used for that one chown
 If you do run the whole wizard with `sudo`, everything will work, but `.env` and the project then belong to root — so
 every later `docker compose` command needs `sudo` too.
 
+### Install without questions
+
+For CI and for rolling CMD out to many machines: set `CMD_NONINTERACTIVE=1` and give the answers as
+environment variables. Anything you leave out takes the default the installer would have offered.
+
+```bash
+sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=8080 \
+         ADMIN_USERNAME=admin ADMIN_PASSWORD='…' bash install.sh
+```
+
+| Variable | What it answers | Default |
+|---|---|---|
+| `CMD_SOURCE` | `proxmox` or `none` (servers report through the agent) | `none` |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | the first admin account; an empty password is generated and printed | `admin` / generated |
+| `CMD_PORT` | the port CMD listens on | `8080` |
+| `NEXTAUTH_URL` | the address people open CMD at | this machine's IP and port |
+| `PROXMOX_HOST`, `PROXMOX_PORT`, `PROXMOX_NODE`, `PROXMOX_TOKEN_ID`, `PROXMOX_TOKEN_SECRET` | the platform to read, with `CMD_SOURCE=proxmox` | — |
+| `PROXMOX_POWER_TOKEN_ID`, `PROXMOX_POWER_TOKEN_SECRET` | a second token, if CMD may start and stop guests | — |
+
+`sudo -E` does not work for this on every system: the sudo on GitHub runners (sudo-rs) ignores `-E` and the
+answers never arrive. Pass them with `sudo env VAR=… bash install.sh`, as above.
+
 ### Windows and macOS
 
 CMD itself is seven Linux containers, so on Windows it runs under Docker Desktop with the **WSL2** backend (the Hyper-V
@@ -115,6 +137,15 @@ All of this can also be edited in the UI: **Site → Editor** (admin only). Edit
 
 No template for your device? Copy the closest one to a new file, adjust the numbers and add the import to `app/src/lib/devices.ts`.
 
+## Modules
+
+`site.json → modules` says which parts of CMD a site uses, and **Settings → Modules** shows the current state.
+A module that is off is not a hidden button: its pages answer 404 and its collectors do not run.
+
+Watching is on by default (`ipmi`, `smart`, `enclosure`, `switch`, `flows`, `gateway`, `probes`, `cloudflare`,
+`zerotier`). Everything that acts on a machine or shows somebody else's secrets stays off until a site asks for
+it: **`scripts`, `terminal`, `firewall`, `security`**.
+
 ## Metric collectors (`deploy/`)
 
 Installed on the target machine as root; they write a file for `node_exporter`
@@ -143,8 +174,9 @@ Both scripts read their settings from `/etc/default/<script name>` (`KEY=value`,
 what is not configured:
 
 - `cc-host-cmd` — `FAN_DRIVER=dell` enables fan control (Dell PowerEdge iDRAC, through the local BMC; other vendors: add a
-  driver function in the script), `SHUTDOWN_CMD=/path/to/your/script` enables "Shut down the host". Fan buttons appear on the
-  Dashboard only when the server has "Fan control from CMD" ticked on the Site page.
+  driver function in the script), `POWER_CONTROL=yes` lets an admin power the host off or restart it from CMD (both go
+  through systemd, so guests and services are stopped properly). Fan buttons appear on the Dashboard only when the server
+  has "Fan control from CMD" ticked on the Site page.
 - `cc-firewall-cmd` — `SCRIPTS="…"` lists your firewall files shown on the Firewall tab (default `/etc/iptables/rules.v4
   /etc/nftables.conf`), `BANLIST=` is the ban list file your boot-time firewall should load.
 
@@ -204,14 +236,32 @@ whether it has gone quiet, and a Revoke button. Over the API the same thing is
 cd agent && ./build.sh                             # dist/cmd-agent-<version>-linux-amd64
 
 # copy the folder to the server (it needs neither Go nor Docker — only the binary and systemd)
-rsync -a --exclude .git ../agent root@server:/root/cmd-agent/
+rsync -a ../agent/ root@server:/root/cmd-agent/      # the trailing slashes matter: contents, not the folder
 
 # on the server
 cd /root/cmd-agent && sudo ./install.sh --hub https://cmd.example.com --token cmd-enrol-…
 ```
 
+`rsync -a` keeps the executable bit. Copied another way (scp without `-p`, a file manager, a share) the
+installer arrives unexecutable and says `./install.sh: Permission denied` — `chmod +x install.sh` fixes it,
+or run it as `bash install.sh …`.
+
 The build happens on the hub on purpose: a server in production usually has no compiler and no Docker, and the
 binary is static — the same file runs on Debian 9 and on Trixie.
+
+#### Where the servers show up
+
+**Servers** in the menu lists every server that reports, grouped by location, and each one opens its own page:
+what it is, what it reports now and its last day. On a site installed without a virtualisation platform
+(`CMD_SOURCE=none`) that list is also the first screen after signing in — there is no node of our own to show.
+
+A server carries two things people choose: its **location** (a city, a data centre, a rack — whatever the site
+calls a place), which comes from the invitation and can be changed later, and its **name**, which an admin sets
+on the server's page. The name is what CMD shows everywhere; the hostname stays visible on the server's own
+page, because that is where it is needed when something does not add up.
+
+An enrolled server is also offered to the registry as a device, with the chassis, disks and interfaces from its
+snapshot — accept it on the Inventory page, or let the automatic mode accept it for you.
 
 #### Reaching the hub
 
@@ -394,6 +444,22 @@ git pull && docker compose up -d --build
 Shelves of different models on one server: `HW_SHELVES="MODEL=label,MODEL=label"` in `/etc/default/hw-textfile`.
 What the collector found for every device — the `cmd_hardware_items{kind,device,item}` metric in `/api/metrics`:
 zeros for a device mean its `rack` entry did not match the Prometheus labels.
+
+## Removing a site
+
+```bash
+cd ~/command-center
+docker compose down -v          # containers, network and the data volumes (the database goes with them)
+cd .. && sudo rm -rf command-center
+```
+
+`sudo` is not optional in the second command: the SSH keys CMD generates (`terminal-keys`, `host-shutdown-key`,
+`firewall-key`) belong to the user inside the container, not to the person who installed CMD, so a plain
+`rm -rf` stops on them with "Permission denied" and leaves the folder half-deleted.
+
+Agents on other servers are a separate thing and keep running: remove each with
+`sudo systemctl disable --now cmd-agent.timer cmd-vmagent` on that server. Revoking the server in
+**Settings → Agents** also stops the hub accepting anything from it.
 
 ## Known limitations
 

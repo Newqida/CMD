@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { runFirewall, parseScripts } from '@/lib/firewall'
+import { moduleOff } from '@/lib/moduleGuard'
 
 // GET /api/firewall/scripts — {path → content} for the firewall scripts the gateway lists in SCRIPTS (/etc/default/cc-firewall-cmd).
 // Admin-only, read-only. Does not show .bak files.
@@ -15,6 +16,8 @@ async function requireAdmin(): Promise<boolean> {
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
+  const off = moduleOff('firewall')
+  if (off) return off
   if (!await requireAdmin()) {
     return NextResponse.json({ error: 'admin only' }, { status: 403 })
   }

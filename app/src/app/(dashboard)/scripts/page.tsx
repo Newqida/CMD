@@ -9,6 +9,8 @@ import { getTranslations } from 'next-intl/server'
 import DeleteRowButton from '@/components/DeleteRowButton'
 import AnsiblePlaybooks from '@/components/scripts/AnsiblePlaybooks'
 import { allowed } from '@/components/RoleGate'
+import { notFound } from 'next/navigation'
+import { moduleOn } from '@/lib/inventory'
 
 export const dynamic = 'force-dynamic'
 
@@ -19,6 +21,9 @@ const langColors: Record<string, string> = {
 }
 
 export default async function ScriptsPage() {
+  // the site switched this module off: the feature is gone, not merely hidden from the menu
+  if (!moduleOn('scripts')) notFound()
+
   const tu = await getTranslations('ui')
   const t = await getTranslations('pages')
   const isAdmin = await allowed('admin')   // scripts are created, changed, deleted and run by admins only

@@ -4,6 +4,7 @@ import { authOptions } from '@/lib/auth'
 import { isValidPlaybookName } from '@/lib/ansible'
 import { runnerJob } from '@/lib/runner'
 import { startRun, finishRun, exitCodeOf } from '@/lib/scriptRuns'
+import { moduleOff } from '@/lib/moduleGuard'
 
 // POST /api/ansible/run?name=<playbook> — admin-only. SSE stream stdout/stderr.
 // The body is not read — the playbook name comes from the query string.
@@ -16,6 +17,8 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 
 export async function POST(req: NextRequest) {
+  const off = moduleOff('scripts')
+  if (off) return off
   const session = await getServerSession(authOptions)
   if (session?.user?.role !== 'admin') {
     return new Response(JSON.stringify({ error: 'admin only' }), {

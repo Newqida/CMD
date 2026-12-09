@@ -1,0 +1,8 @@
+{
+  "id": "scripts",
+  "check": null,
+  "install": "nothing to install: the site decides whether CMD may run anything",
+  "hint": "Scripts and Ansible playbooks run from CMD",
+  "env": [],
+  "needsPrometheus": false
+}

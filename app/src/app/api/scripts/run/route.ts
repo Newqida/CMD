@@ -3,10 +3,13 @@ import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { runnerJob } from '@/lib/runner'
 import { startRun, finishRun, journaled } from '@/lib/scriptRuns'
+import { moduleOff } from '@/lib/moduleGuard'
 
 // Runs a saved bash script — admin only. It runs in cc-runner, not here: the script sees none of the
 // app's secrets. Output streams to the browser as text; closing the page stops the script.
 export async function POST(req: Request) {
+  const off = moduleOff('scripts')
+  if (off) return off
   const { session, error } = await requireRole('admin')
   if (error) return error
   const { scriptId } = (await req.json().catch(() => ({}))) as { scriptId?: unknown }

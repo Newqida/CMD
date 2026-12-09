@@ -1,8 +1,11 @@
 import { prisma } from '@/lib/prisma'
 import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
+import { moduleOff } from '@/lib/moduleGuard'
 
 export async function GET() {
+  const off = moduleOff('scripts')
+  if (off) return off
   const { error } = await requireRole('viewer')
   if (error) return error
   const scripts = await prisma.script.findMany({ orderBy: { updatedAt: 'desc' } })
@@ -11,6 +14,8 @@ export async function GET() {
 
 // The script is later executed via /api/scripts/run — only an admin may create one; fields are taken from a whitelist.
 export async function POST(req: Request) {
+  const off = moduleOff('scripts')
+  if (off) return off
   const { error } = await requireRole('admin')
   if (error) return error
   const body = await req.json() as Record<string, unknown>

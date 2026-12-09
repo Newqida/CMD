@@ -1,6 +1,7 @@
 import { prisma } from '@/lib/prisma'
 import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
+import { moduleOff } from '@/lib/moduleGuard'
 
 // Per-script endpoints: GET — any logged-in user, PATCH/DELETE — admin only (the script runs on CMD).
 
@@ -9,6 +10,8 @@ export const dynamic = 'force-dynamic'
 interface Params { params: Promise<{ id: string }> }
 
 export async function GET(_req: NextRequest, props: Params) {
+  const off = moduleOff('scripts')
+  if (off) return off
   const params = await props.params
   const { error } = await requireRole('viewer')
   if (error) return error
@@ -20,6 +23,8 @@ export async function GET(_req: NextRequest, props: Params) {
 }
 
 export async function PATCH(req: NextRequest, props: Params) {
+  const off = moduleOff('scripts')
+  if (off) return off
   const params = await props.params
   const { error } = await requireRole('admin')
   if (error) return error
@@ -42,6 +47,8 @@ export async function PATCH(req: NextRequest, props: Params) {
 }
 
 export async function DELETE(_req: NextRequest, props: Params) {
+  const off = moduleOff('scripts')
+  if (off) return off
   const params = await props.params
   const { error } = await requireRole('admin')
   if (error) return error

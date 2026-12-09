@@ -3,12 +3,14 @@
 import { useInventory } from '@/hooks/useInventory'
 import { useTranslations } from 'next-intl'
 import { useState, useEffect, useRef } from 'react'
-import { Power, ShieldAlert, Loader2, Check, X } from 'lucide-react'
+import { Power, RotateCcw, ShieldAlert, Loader2, Check, X } from 'lucide-react'
 import ShutdownModal, { type Stage, type LogEntry } from './ShutdownModal'
 
 export default function HostShutdownSection() {
   const inv = useInventory()
-  const PHRASE = `SHUTDOWN ${inv?.host.name ?? ''}`
+  // what the button will do: the confirmation phrase names it, so the two can never be mixed up
+  const [action, setAction] = useState<'poweroff' | 'reboot'>('poweroff')
+  const PHRASE = `${action === 'reboot' ? 'REBOOT' : 'SHUTDOWN'} ${inv?.host.name ?? ''}`
   const tu = useTranslations('ui')
   const [stage, setStage] = useState<Stage>('closed')
   const [pingState, setPingState] = useState<'idle' | 'ok' | 'err' | 'checking'>('idle')
@@ -84,7 +86,7 @@ export default function HostShutdownSection() {
       const r = await fetch('/api/host/shutdown', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-cc-danger': 'yes' },
-        body: JSON.stringify({ confirm: PHRASE }),
+        body: JSON.stringify({ confirm: PHRASE, action }),
         signal: controller.signal,
       })
 
@@ -193,10 +195,7 @@ export default function HostShutdownSection() {
         {stage !== 'closed' && (
           <div className="px-4 py-3 space-y-3">
             <div className="text-text-muted text-xs space-y-1">
-              <p>
-                {tu('set.hsP1a')} <span className="font-mono">/usr/local/bin/zfs-off</span> {tu('set.hsP1b')}
-                {tu('set.hsP1c')}
-              </p>
+              <p>{tu('set.hsP1new')}</p>
               <p>
                 {tu('set.hsP2a')}<span className="font-mono">/host-shutdown-key/id_ed25519</span>)
                 {tu('set.hsP2b')} <span className="font-mono">cc-host-cmd</span>.
@@ -207,6 +206,24 @@ export default function HostShutdownSection() {
                 {tu('set.hsP3b')} cc-ping, cc-shutdown{tu('set.hsP3c')}
                 {tu('set.hsP3d')}
               </p>
+            </div>
+
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="text-text-muted text-xs">{tu('set.power')}</span>
+              {(['poweroff', 'reboot'] as const).map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  onClick={() => { setAction(a); setPhrase('') }}
+                  disabled={stage === 'countdown'}
+                  className={`text-body px-3 py-1.5 rounded-sm border inline-flex items-center gap-2 disabled:opacity-40 ${
+                    action === a ? 'bg-red-500/10 border-red-500/40 text-red-400' : 'bg-background border-border text-text-muted hover:text-text-primary'
+                  }`}
+                >
+                  {a === 'reboot' ? <RotateCcw size={12} /> : <Power size={12} />}
+                  {a === 'reboot' ? tu('set.powerReboot') : tu('set.powerOff')}
+                </button>
+              ))}
             </div>
 
             <div className="flex items-center gap-2">
@@ -251,7 +268,8 @@ export default function HostShutdownSection() {
                   onClick={() => setStage('countdown')}
                   className="mt-2 text-body px-3 py-1.5 rounded-sm bg-red-500/10 border border-red-500/40 text-red-400 hover:bg-red-500/20 disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center gap-2"
                 >
-                  <Power size={12} /> {tu('set.hsArm')}
+                  {action === 'reboot' ? <RotateCcw size={12} /> : <Power size={12} />}
+                  {action === 'reboot' ? tu('set.hsArmReboot') : tu('set.hsArm')}
                 </button>
               </div>
             )}

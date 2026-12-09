@@ -7,6 +7,7 @@ import { Menu, X } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { NAVIGATION, isNavActive } from '@/lib/navigation'
+import { useModules } from '@/hooks/useInventory'
 import AmbientPills from './AmbientPills'
 import AccountMenu from './AccountMenu'
 import { useInventory } from '@/hooks/useInventory'
@@ -20,6 +21,7 @@ import { useInventory } from '@/hooks/useInventory'
 // Localisation keys — messages/*.json → nav.*
 
 export default function TopNav() {
+  const mod = useModules()
   const pathname = usePathname()
   const tNav = useTranslations('nav')
   const inv = useInventory()
@@ -55,7 +57,7 @@ export default function TopNav() {
       </Link>
 
       <div className="top-nav-items hidden lg:flex items-center gap-1 flex-1 min-w-0 overflow-x-auto">
-        {NAVIGATION.map((item) => {
+        {NAVIGATION.filter((item) => !item.module || mod(item.module)).map((item) => {
           const isActive = isNavActive(item, pathname)
           const Icon = item.icon
           return (

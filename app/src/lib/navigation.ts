@@ -1,22 +1,24 @@
 // Navigation items — shared by the side menu (Sidebar) and the top menu (TopNav).
 // also — other sections opened as tabs inside the item (the item is highlighted on them too).
 import {
-  LayoutDashboard, Server, GitBranch, Camera, Network, BellRing, Archive, SquareTerminal,
+  LayoutDashboard, Server, Boxes, GitBranch, Camera, Network, BellRing, Archive, SquareTerminal,
   Terminal as TerminalIcon, BookOpen, MapPinned, Settings, type LucideIcon,
 } from 'lucide-react'
 
-export interface NavItem { key: string; href: string; icon: LucideIcon; also?: string[] }
+// module — the item is in the menu only while the site has that module on
+export interface NavItem { key: string; href: string; icon: LucideIcon; also?: string[]; module?: string }
 
 export const NAVIGATION: NavItem[] = [
   { key: 'dashboard',      href: '/',               icon: LayoutDashboard },
+  { key: 'servers',        href: '/servers',        icon: Boxes },
   { key: 'infrastructure', href: '/infrastructure', icon: Server },
   { key: 'architecture',   href: '/architecture',   icon: GitBranch },
   { key: 'inventory',      href: '/inventory',      icon: Camera },
   { key: 'network',        href: '/network',        icon: Network },
   { key: 'events',         href: '/alerts',         icon: BellRing, also: ['/metrics', '/logs'] },
   { key: 'backups',        href: '/backups',        icon: Archive },
-  { key: 'terminal',       href: '/terminal',       icon: SquareTerminal },
-  { key: 'scripts',        href: '/scripts',        icon: TerminalIcon },
+  { key: 'terminal',       href: '/terminal',       icon: SquareTerminal, module: 'terminal' },
+  { key: 'scripts',        href: '/scripts',        icon: TerminalIcon, module: 'scripts' },
   { key: 'knowledge',      href: '/wiki',           icon: BookOpen, also: ['/docs'] },
   { key: 'site',           href: '/site',           icon: MapPinned },
   { key: 'settings',       href: '/settings',       icon: Settings },

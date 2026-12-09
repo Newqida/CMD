@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { lokiLogs } from '@/lib/collect/prom'
+import { moduleOff } from '@/lib/moduleGuard'
 
 // GET /api/firewall/events?days=7 — the gateway firewall feed: packets the gateway dropped and logged
 // (rc.firewall LOG rules "[DROP-IN]", "[DROP-FWD]", "DROP-BAN:", scans). The lines come from Loki, job="gw_firewall"
@@ -13,6 +14,8 @@ const field = (line: string, k: string) => new RegExp(`\\b${k}=(\\S*)`).exec(lin
 export interface FwEvent { ts: number; event: string; src: string; dst: string; proto: string; dport: string; inIf: string; outIf: string }
 
 export async function GET(req: Request) {
+  const off = moduleOff('firewall')
+  if (off) return off
   const { error } = await requireRole('viewer')
   if (error) return error
   const days = Math.min(30, Math.max(1, Number(new URL(req.url).searchParams.get('days')) || 7))

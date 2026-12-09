@@ -19,7 +19,8 @@
     "knowledge": "Wiedza",
     "metrics": "Metryki",
     "menu": "Menu",
-    "closeMenu": "Zamknij menu"
+    "closeMenu": "Zamknij menu",
+    "servers": "Serwery"
   },
   "pages": {
     "dashboard": "Dashboard",
@@ -190,6 +191,11 @@
       "main": "Konsola: ciemna, monospace, menu boczne, palety",
       "graphite": "Jasne karty, menu-pigułki u góry, pomarańczowy akcent",
       "japan": "Ciche szkło: stonowane kolory, kompaktowo, menu ikon otwiera się po najechaniu"
+    },
+    "siteModules": {
+      "on": "Włączone",
+      "off": "Wyłączone",
+      "hint": "Których części CMD używa ta lokalizacja. Zmienia się na stronie „Lokalizacja\", w site.json → modules. Skrypty, Terminal, Firewall i Security są wyłączone, dopóki lokalizacja ich nie włączy."
     }
   },
   "dashboard": {
@@ -1298,9 +1304,6 @@
       "hsDanger": "Strefa zagrożenia — zasilanie hosta",
       "expand": "Rozwiń",
       "collapse": "Zwiń",
-      "hsP1a": "Uruchamia",
-      "hsP1b": "na hoście Proxmox",
-      "hsP1c": " Zatrzymuje wszystkie VM, eksportuje pulę ZFS i wyłącza serwer.",
       "hsP2a": "Ścieżka: cc-app → SSH (",
       "hsP2b": "→ root@<host>, wymuszone polecenie",
       "hsP2c": "Inne polecenia nie są możliwe.",
@@ -1333,7 +1336,12 @@
       "uActive": "Aktywne zaproszenia",
       "uExpires": "Wygasa",
       "uRevoke": "Cofnij",
-      "bkInfo": "Codziennie o 22:00 timer na hoście Proxmox robi zrzut bazy; jeśli host był wyłączony — przy następnym starcie. Przechowywane są dwie ostatnie kopie. Folder — CMD_BACKUP_DIR w .env."
+      "bkInfo": "Codziennie o 22:00 timer na hoście Proxmox robi zrzut bazy; jeśli host był wyłączony — przy następnym starcie. Przechowywane są dwie ostatnie kopie. Folder — CMD_BACKUP_DIR w .env.",
+      "power": "Co zrobić",
+      "powerOff": "Wyłącz",
+      "powerReboot": "Uruchom ponownie",
+      "hsP1new": "Wyłącza host albo uruchamia go ponownie przez systemd, więc usługi i goście zatrzymują się poprawnie. Tylko administrator i tylko gdy host na to pozwala (POWER_CONTROL=yes).",
+      "hsArmReboot": "Przygotuj restart (odliczanie 5 s)"
     },
     "inv": {
       "loadingList": "Ładowanie migawek…",
@@ -1581,7 +1589,10 @@
         "security": "Bany fail2ban i zdarzenia zapory",
         "probes": "Dostępność stron i urządzeń, ważność SSL",
         "cloudflare": "Zakładka Domain: rekordy DNS i analityka",
-        "zerotier": "Zakładka VPN"
+        "zerotier": "Zakładka VPN",
+        "scripts": "skrypty i playbooki uruchamiane z CMD",
+        "terminal": "konsola do maszyn lokalizacji w przeglądarce",
+        "firewall": "zapora bramy: reguły, lista banów i co odrzuciła"
       }
     },
     "rackTitle": "Urządzenia na schemacie",
@@ -2360,7 +2371,8 @@
     "secretTitle": "Token — pokazany tylko teraz",
     "secretHint": "Skopiuj go: CMD trzyma tylko skrót i nie pokaże go ponownie.",
     "installTitle": "Na serwerze",
-    "installHint": "Skopiuj tam katalog agent/ (binarkę z agent/dist i install.sh) i uruchom jako root. Dalej serwer sam przysyła zrzut raz na godzinę."
+    "installHint": "Skopiuj tam katalog agent/ (binarkę z agent/dist i install.sh) i uruchom jako root. Dalej serwer sam przysyła zrzut raz na godzinę.",
+    "ipHint": "Adres, z którego przyszedł raport. Serwer zgłaszający się przez tunel pokaże tu stronę huba, a nie siebie."
   },
   "errors": {
     "title": "Strona się nie otworzyła",
@@ -2369,5 +2381,35 @@
     "home": "Do pulpitu",
     "notFoundTitle": "Nie ma takiej strony",
     "notFoundHint": "Sprawdź adres — strona mogła zostać przeniesiona lub usunięta."
+  },
+  "servers": {
+    "title": "Serwery",
+    "none": "Żaden serwer jeszcze się nie zgłasza. Utwórz zaproszenie w Ustawienia → Agenci i uruchom instalator na serwerze.",
+    "noLocation": "Bez lokalizacji",
+    "count": "{n}",
+    "reporting": "zgłasza się",
+    "quiet": "milczy",
+    "revoked": "odwołany",
+    "up": "Czas pracy",
+    "days": "{n} d",
+    "hours": "{n} h",
+    "back": "Wszystkie serwery",
+    "rename": "Nazwa i lokalizacja",
+    "save": "Zapisz",
+    "cancel": "Anuluj",
+    "saveFailed": "Nie zapisano — spróbuj ponownie",
+    "locationPlaceholder": "lokalizacja",
+    "noMetrics": "Brak metryk z tego serwera. Zainstaluj node_exporter i sprawdź, czy vmagent go czyta: /etc/cmd-vmagent/scrape.yml, potem systemctl restart cmd-vmagent.",
+    "threads": "{n} wątków",
+    "of": "z",
+    "load": "Obciążenie",
+    "network": "Sieć",
+    "disks": "Systemy plików",
+    "os": "System",
+    "agentVersion": "Wersja agenta",
+    "lastSeen": "Ostatni raport",
+    "enrolled": "Dołączony",
+    "never": "nigdy",
+    "pushNote": "Serwer zgłasza się sam — CMD nigdy się do niego nie łączy."
   }
 }

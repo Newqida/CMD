@@ -1,5 +1,6 @@
 'use client'
 
+import { moduleEnabled } from '@/lib/modules'
 import { useEffect, useState } from 'react'
 import type { Inventory } from '@/lib/inventory'
 import { registerTemplates } from '@/lib/devices'
@@ -47,5 +48,6 @@ export function useInventory(): Inventory | null {
 /** Is a site module enabled (site.json → modules). Until the config is loaded it counts as enabled, so blocks do not flicker. */
 export function useModules(): (name: string) => boolean {
   const inv = useInventory()
-  return (name: string) => inv?.modules?.[name] !== false
+  // until the config has loaded nothing is hidden, so blocks do not flicker; after that the site decides
+  return (name: string) => (inv ? moduleEnabled(inv.modules, name) : true)
 }

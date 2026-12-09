@@ -28,7 +28,7 @@ export interface Proposal {
   type: 'new' | 'mismatch' | 'missing'
   source: string
   summary: string
-  apply: { action: 'create' | 'update'; entity: 'component' | 'cable' | 'interface'; id?: number; data: Record<string, unknown>; ensurePort?: { deviceId: number; name: string } }
+  apply: { action: 'create' | 'update'; entity: 'component' | 'cable' | 'interface' | 'device'; id?: number; data: Record<string, unknown>; ensurePort?: { deviceId: number; name: string } }
 }
 
 interface DiskSeen { serial: string; model: string; wwn?: string; sizeBytes?: number; device: string; slot: string; source: string }
@@ -132,6 +132,28 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
   const skip = new Set(ignored.map((x) => `${x.kind}|${x.source}|${x.key}`))
   const bySlug = new Map(devices.map((d) => [d.slug, d]))
   const byId = new Map(devices.map((d) => [d.id, d]))
+
+  // A server that reports through an agent but has no device in the registry: propose the device itself.
+  // Without it nothing else from its snapshot can be offered — a disk needs a device to belong to — so this
+  // is what turns an enrolled server into equipment on the shelf. The name is the one people gave the server.
+  const agentNames = new Map((await prisma.agent.findMany({ select: { hostname: true, name: true } }))
+    .map((a) => [a.hostname, a.name?.trim() || '']))
+  for (const snap of await readSnapshots()) {
+    const slug = snap.host.device || snap.host.hostname
+    if (bySlug.has(slug)) continue
+    if (skip.has(`device|snapshot|${slug}`)) continue
+    const sys = snap.system
+    const name = agentNames.get(snap.host.hostname) || snap.host.hostname
+    const chassis = sys ? [sys.vendor, sys.model, sys.serial].filter(Boolean).join(' ') : ''
+    out.push({
+      key: `device|snapshot|${slug}`, type: 'new', source: 'snapshot',
+      summary: chassis ? `${name}: ${chassis}` : name,
+      apply: { action: 'create', entity: 'device', data: {
+        slug, name, role: 'server', status: 'active', monitored: true,
+        manufacturer: sys?.vendor || null, model: sys?.model || null, serial: sys?.serial || null,
+      } },
+    })
+  }
 
   for (const d of disks) {
     if (skip.has(`disk|${d.source}|${d.serial}`)) continue

@@ -1,4 +1,7 @@
 import { get } from '@/lib/collect/store'
+import { hasCredentials } from '@/lib/proxmox'
+import { listServers } from '@/lib/agentServers'
+import ServersView from './servers/ServersView'
 import type { ProxmoxGuest } from '@/lib/proxmox'
 import DashSection from '@/components/dashboard/DashSection'
 import CustomTiles from '@/components/dashboard/CustomTiles'
@@ -26,6 +29,10 @@ import { getTranslations } from 'next-intl/server'
 export const dynamic = 'force-dynamic'
 
 export default async function Dashboard() {
+  // A site with no virtualisation platform of its own is a hub for servers that report to it: its first
+  // screen is those servers, grouped by location, not a node this installation does not have.
+  if (!hasCredentials()) return <ServersView initial={await listServers()} />
+
   // guest counts from the normal.guests collector (no own Proxmox call per page view)
   const g = get<ProxmoxGuest[]>('normal.guests')?.data
   const vms = Array.isArray(g) ? g : []

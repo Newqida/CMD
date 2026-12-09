@@ -6,22 +6,25 @@ import { spawn } from 'child_process'
 import { logger } from '@/lib/logger'
 import { sshArgs, sshDestination, sshRun, hostShutdownEnabled } from '@/lib/ssh'
 
-// POST /api/host/shutdown — triggers /usr/local/bin/zfs-off on the Proxmox host
+// POST /api/host/shutdown — powers the host off, or restarts it (body.action)
 // with the SSH key /host-shutdown-key/id_ed25519 (bind mount). The key is authorised
 // on the host with the forced command /usr/local/bin/cc-host-cmd (allowlist:
-// cc-ping, cc-shutdown). No other command is possible.
+// cc-ping, cc-shutdown, cc-reboot). No other command is possible.
 //
 // Checks:
 //   1. NextAuth session — logged-in users only
 //   2. body.confirm === 'SHUTDOWN pve' — the exact phrase
 //   3. Header x-cc-danger: yes
 //
-// Response — text/event-stream, live stdout/stderr of cc-shutdown → zfs-off,
+// Response — text/event-stream, live stdout/stderr of cc-shutdown / cc-reboot,
 // the client shows it line by line in a modal. The final `done` event carries the exit code.
 //
 // GET /api/host/shutdown — dry ping (cc-ping) to check the link is alive.
 
-const phrase = () => `SHUTDOWN ${loadInventory().host.name}`
+// The phrase names what is about to happen: nobody types "REBOOT pve" while meaning to power it off.
+const phrase = (action: PowerAction) => `${action === 'reboot' ? 'REBOOT' : 'SHUTDOWN'} ${loadInventory().host.name}`
+type PowerAction = 'poweroff' | 'reboot'
+const hostCommand = (action: PowerAction) => (action === 'reboot' ? 'cc-reboot' : 'cc-shutdown')
 
 async function requireSession() {
   if (!hostShutdownEnabled()) return { error: NextResponse.json({ error: 'host shutdown is not enabled on this install' }, { status: 404 }) }
@@ -39,7 +42,7 @@ export async function GET() {
   return NextResponse.json({ ok: r.ok, code: r.code, stdout: r.stdout.trim(), stderr: r.stderr.trim() }, { status: r.ok ? 200 : 502 })
 }
 
-// POST → cc-shutdown (real zfs-off, irreversible). Logs are streamed as SSE.
+// POST → cc-shutdown or cc-reboot on the host, for real. Logs are streamed as SSE.
 export async function POST(req: NextRequest) {
   const auth = await requireSession()
   if ('error' in auth) return auth.error
@@ -49,12 +52,13 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'missing x-cc-danger header' }, { status: 400 })
   }
 
-  let body: { confirm?: string } = {}
+  let body: { confirm?: string; action?: string } = {}
   try { body = await req.json() } catch {}
-  if (body.confirm !== phrase()) {
+  const action: PowerAction = body.action === 'reboot' ? 'reboot' : 'poweroff'
+  if (body.confirm !== phrase(action)) {
     return NextResponse.json({
       error: 'confirmation phrase mismatch',
-      hint:  `body.confirm must equal "${phrase()}" verbatim`,
+      hint:  `body.confirm must equal "${phrase(action)}" verbatim`,
     }, { status: 400 })
   }
 
@@ -72,9 +76,9 @@ export async function POST(req: NextRequest) {
         try { controller.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)) } catch { /* client gone */ }
       }
 
-      emit('log', { stream: 'sys', line: `[cc-app] SSH → ${sshDestination('host')} cc-shutdown` })
+      emit('log', { stream: 'sys', line: `[cc-app] SSH → ${sshDestination('host')} ${hostCommand(action)}` })
 
-      const ssh = spawn('ssh', sshArgs('host', 'cc-shutdown'))
+      const ssh = spawn('ssh', sshArgs('host', hostCommand(action)))
 
       // Split chunks into lines so the client shows them line by line.
       const linebuf = { out: '', err: '' }
@@ -101,7 +105,7 @@ export async function POST(req: NextRequest) {
           triggeredBy: auth.user,
           note: code === 0
             ? 'Proxmox host is shutting down. Web UI will become unreachable shortly.'
-            : 'cc-shutdown exited non-zero. Check stderr above.',
+            : `${hostCommand(action)} exited non-zero. Check stderr above.`,
         })
         try { controller.close() } catch { /* client gone */ }
       })

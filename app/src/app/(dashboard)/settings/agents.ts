@@ -3,6 +3,8 @@
 export interface AgentRow {
   id: string
   hostname: string
+  /** what people call this server; empty — the hostname is the name */
+  name: string | null
   version: string | null
   os: string | null
   site: string | null

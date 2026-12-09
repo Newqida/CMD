@@ -3,7 +3,8 @@
 # The forced command in authorized_keys puts the real client request into SSH_ORIGINAL_COMMAND,
 # and only these are allowed:
 #   cc-ping           — liveness check
-#   cc-shutdown       — run the site's shutdown script (SHUTDOWN_CMD)
+#   cc-shutdown       — power the host off
+#   cc-reboot         — restart the host
 #   cc-fan-auto       — server fans → automatic BMC control
 #   cc-fan-manual N   — manual speed N% (integer 20..100)
 #
@@ -11,10 +12,10 @@
 #   FAN_DRIVER=none|dell   how fans are controlled; none — cc-fan-* are refused (the default)
 #                          dell — Dell PowerEdge iDRAC OEM raw commands through the LOCAL BMC
 #                          (/dev/ipmi0, in-band: works even with the BMC network port unplugged)
-#   SHUTDOWN_CMD=          what cc-shutdown runs (e.g. a script that stops CT/VMs, exports pools and
-#                          powers off); empty — cc-shutdown is refused (the default)
+#   POWER_CONTROL=no|yes   may CMD power this host off or restart it; no — both are refused (the default).
+#                          Both go through systemd, which stops the services properly on the way down.
 FAN_DRIVER=none
-SHUTDOWN_CMD=
+POWER_CONTROL=no
 [[ -r /etc/default/cc-host-cmd ]] && . /etc/default/cc-host-cmd
 
 LOGFILE="/var/log/cc-host-cmd.log"
@@ -37,12 +38,13 @@ case "$SSH_ORIGINAL_COMMAND" in
     log "$SSH_ORIGINAL_COMMAND" "ok"
     echo "pong from $(hostname) $(date -Iseconds)"
     ;;
-  cc-shutdown)
-    [[ -n "$SHUTDOWN_CMD" && -x "${SHUTDOWN_CMD%% *}" ]] || deny "not-configured" "SHUTDOWN_CMD is not set in /etc/default/cc-host-cmd"
+  cc-shutdown|cc-reboot)
+    [[ "$POWER_CONTROL" == "yes" ]] || deny "not-configured" "POWER_CONTROL is not yes in /etc/default/cc-host-cmd"
     log "$SSH_ORIGINAL_COMMAND" "trigger"
-    # Detach: the script may take minutes (stop VMs, export ZFS), do not block the HTTP request
-    setsid $SHUTDOWN_CMD < /dev/null > /var/log/cc-shutdown.log 2>&1 &
-    echo "shutdown initiated, pid=$!"
+    # Detach: systemd takes its time stopping guests and services, and the HTTP request must not wait
+    if [[ "$SSH_ORIGINAL_COMMAND" == cc-reboot ]]; then verb=reboot; else verb=poweroff; fi
+    setsid systemctl "$verb" < /dev/null > /var/log/cc-power.log 2>&1 &
+    echo "$verb initiated, pid=$!"
     ;;
   cc-fan-auto)
     fan_supported || deny "no-fan-driver" "fan control is off (FAN_DRIVER in /etc/default/cc-host-cmd)"

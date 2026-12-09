@@ -1,5 +1,37 @@
 # Changelog
 
+## 1.2.0 — 2026-12-09
+
+**A site that is not built around one Proxmox host finally has a first screen of its own.** Where CMD was
+installed without a virtualisation platform, signing in used to land on a dashboard about a node that does not
+exist. It now opens **Servers**: the servers that report through an agent, grouped by the location they are in,
+each one a click away from its own page — what it is, what it reports now, its filesystems and its last day in
+CPU and memory. A single location is not given a screen of its own; the menu has the list either way.
+
+**A server has a name and a place.** An admin names a server on its page ("Dell R630 Ostrava") and that name is
+what CMD shows everywhere; the hostname stays on the server's own page, where it is needed when something does
+not add up. The location comes from the invitation the server enrolled with and can be changed or moved later.
+
+**An enrolled server becomes equipment.** Its snapshot — chassis, disks with serials, interfaces — was reaching
+the hub and stopping there, because discovery skips anything whose device is not in the registry. The server is
+now proposed as the device itself, so its disks and interfaces have something to belong to.
+
+**Modules now cover what CMD does, not only what it reads.** Scripts, Terminal, Firewall and Security are
+modules like the rest, and they are off until a site asks for them: watching is what a fresh install does.
+A module that is off answers 404 and its pages are gone from the menu — switching a feature off is not the same
+as hiding a button. Settings → Modules shows what this site has on.
+
+**Host power is plain again.** The site-specific shutdown script is gone, and with it `SHUTDOWN_CMD`; an admin
+can power the host off or restart it through systemd, which stops services and guests properly. The host allows
+it with `POWER_CONTROL=yes`, and the confirmation phrase names which of the two is about to happen.
+
+**Coming back where you left off** now follows the person, not the browser: the last page is kept in their own
+settings as well as locally.
+
+**Documentation:** how to remove a site (and why `sudo` is not optional), what to do when the agent folder
+arrives without its executable bit, the missing "Install without questions" section the installer already
+pointed at, and `docs/ru/INSTALL.md` rewritten for the product as it is now.
+
 ## 1.1.6 — 2026-12-09
 
 **A site with nothing connected yet stops reporting itself as broken.** A collector now says whether the source it

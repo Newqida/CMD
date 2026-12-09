@@ -1,0 +1,8 @@
+{
+  "id": "firewall",
+  "check": null,
+  "install": "cc-firewall-cmd on the gateway (deploy/host/)",
+  "hint": "The gateway firewall: rules, the ban list and what it dropped",
+  "env": [],
+  "needsPrometheus": false
+}

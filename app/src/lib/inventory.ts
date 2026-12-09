@@ -1,4 +1,5 @@
 import fs from 'fs'
+import { moduleEnabled, type ModuleName } from '@/lib/modules'
 import { siteTemplates } from '@/lib/siteTemplates'
 import path from 'path'
 import type { RackEntry } from '@/lib/devices'
@@ -266,8 +267,8 @@ function applyOverrides(inv: Inventory): Inventory {
 //   probes     — blackbox_exporter (availability, SSL)
 //   cloudflare — Cloudflare DNS and analytics (Domain tab)
 //   zerotier   — the VPN tab
-export const MODULES = ['ipmi', 'smart', 'enclosure', 'switch', 'flows', 'gateway', 'security', 'probes', 'cloudflare', 'zerotier'] as const
-export type ModuleName = (typeof MODULES)[number]
+export { MODULES } from '@/lib/modules'
+export type { ModuleName } from '@/lib/modules'
 /** Is the Prometheus address set (environment or config). Without it only what comes from Proxmox works. */
 /** Prometheus login (basic auth), if it requires a password: PROMETHEUS_USER + PROMETHEUS_PASSWORD in .env. */
 export function prometheusAuth(): { username: string; password: string } | undefined {
@@ -280,7 +281,7 @@ export function prometheusConfigured(inv: Pick<Inventory, 'prometheus'> = loadIn
 }
 
 export function moduleOn(name: ModuleName, inv: Pick<Inventory, 'modules'> = loadInventory()): boolean {
-  return inv.modules?.[name] !== false
+  return moduleEnabled(inv.modules, name)
 }
 
 /** node_exporter instance label of the Proxmox server. */

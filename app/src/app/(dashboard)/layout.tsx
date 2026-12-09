@@ -1,9 +1,9 @@
 import Sidebar from '@/components/layout/Sidebar'
+import LastPage from '@/components/layout/LastPage'
 import TopNav from '@/components/layout/TopNav'
 import QuickRail from '@/components/layout/QuickRail'
 import DemoModeBanner from '@/components/DemoModeBanner'
 import AutoRefresh from '@/components/AutoRefresh'
-import LastPage from '@/components/layout/LastPage'
 import { Suspense } from 'react'
 
 // Sidebar and TopNav are both in the DOM; visibility is controlled by CSS via the `data-preset`

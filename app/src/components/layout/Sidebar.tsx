@@ -1,6 +1,6 @@
 'use client'
 
-import { useInventory } from '@/hooks/useInventory'
+import { useInventory, useModules } from '@/hooks/useInventory'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
@@ -12,6 +12,7 @@ import AccountMenu from './AccountMenu'
 export default function Sidebar() {
   const invSite = useInventory()
   const siteName = invSite?.host.displayName || invSite?.host.name || ''
+  const mod = useModules()
   const pathname = usePathname()
   const tNav = useTranslations('nav')
 
@@ -38,7 +39,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 px-3 space-y-1">
-        {NAVIGATION.map((item) => {
+        {NAVIGATION.filter((item) => !item.module || mod(item.module)).map((item) => {
           const isActive = isNavActive(item, pathname)
           const Icon = item.icon
           return (

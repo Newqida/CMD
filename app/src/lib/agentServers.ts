@@ -16,12 +16,16 @@ export interface ServerSummary {
   /** the site this server belongs to: one CMD may look after several */
   siteId: number | null
   siteName: string | null
+  /** whose site this is, when one CMD looks after somebody else's as well */
+  clientName: string | null
   name: string            // what to show: the server's own name, or its hostname
   hostname: string
   named: boolean          // a name was given, so the hostname is worth showing in small print on its page
   location: string | null // null — the server has not been put in a location yet
   os: string | null
   version: string | null
+  /** not null when something else reports this host: what that collector is called */
+  collectedBy: string | null
   lastSeenAt: string | null
   revoked: boolean
   quiet: boolean          // nothing for over an hour: the server is off or cannot reach the hub
@@ -34,7 +38,47 @@ export interface ServerSummary {
 export interface ServerSite {
   siteId: number | null
   siteName: string | null
+  clientName: string | null
   locations: ServerLocation[]
+  health: SiteHealth
+}
+
+/**
+ * How a whole site is doing, in the few numbers that decide what to show.
+ *
+ * `unreachable` is the one that matters: when a site has servers and not one of them is reporting, the honest
+ * thing to say is that the site is not answering — a link down, a tunnel closed, the power out — rather than
+ * drawing a wall of identical warnings and leaving the reader to count them.
+ */
+export interface SiteHealth {
+  servers: number
+  reporting: number
+  quiet: number
+  revoked: number
+  /** how many of them are read by a collector instead of reporting themselves */
+  collected: number
+  /** the most recent report from anywhere in this site */
+  lastSeenAt: string | null
+  unreachable: boolean
+}
+
+function healthOf(servers: ServerSummary[]): SiteHealth {
+  const live = servers.filter((s) => !s.revoked)
+  const reporting = live.filter((s) => !s.quiet).length
+  const last = servers
+    .map((s) => s.lastSeenAt)
+    .filter((v): v is string => v !== null)
+    .sort()
+    .pop() ?? null
+  return {
+    servers: servers.length,
+    reporting,
+    quiet: live.length - reporting,
+    revoked: servers.length - live.length,
+    collected: servers.filter((s) => s.collectedBy !== null).length,
+    lastSeenAt: last,
+    unreachable: live.length > 0 && reporting === 0,
+  }
 }
 
 export interface ServerLocation { name: string | null; servers: ServerSummary[] }
@@ -76,12 +120,14 @@ export async function listServers(): Promise<ServerLocation[]> {
     deviceId: a.deviceId,
     siteId: a.siteRefId,
     siteName: a.siteRef?.name ?? null,
+    clientName: a.siteRef?.client?.name ?? null,
     name: serverLabel(a),
     hostname: a.hostname,
     named: Boolean(a.name?.trim()),
     location: a.site?.trim() || null,
     os: a.os,
     version: a.version,
+    collectedBy: a.collectorId ? a.collector?.name?.trim() || a.collector?.hostname || null : null,
     lastSeenAt: a.lastSeenAt ? a.lastSeenAt.toISOString() : null,
     revoked: Boolean(a.revokedAt),
     quiet: !a.revokedAt && (!a.lastSeenAt || now - a.lastSeenAt.getTime() > QUIET_MS),
@@ -110,7 +156,9 @@ export async function listServerSites(visible?: (siteId: number | null) => boole
     .map((servers) => ({
       siteId: servers[0].siteId,
       siteName: servers[0].siteName,
+      clientName: servers[0].clientName,
       locations: groupByLocation(servers),
+      health: healthOf(servers),
     }))
     .sort((a, b) => Number(a.siteId === null) - Number(b.siteId === null) || (a.siteName ?? '').localeCompare(b.siteName ?? ''))
 }

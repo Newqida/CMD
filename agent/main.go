@@ -4,6 +4,7 @@
 //
 //	cmd-agent enrol --hub URL --token cmd-enrol-…   exchange a one-time token for this server's own
 //	cmd-agent once                                  collect and send one snapshot (spools it when offline)
+//	cmd-agent collect                               read the machines of this site that cannot report themselves
 //	cmd-agent run                                   the same on a timer, until stopped
 //	cmd-agent show                                  print what would be sent, send nothing
 //	cmd-agent version
@@ -42,7 +43,7 @@ func run(args []string) error {
 	case "help", "--help", "-h":
 		usage()
 		return nil
-	case "enrol", "once", "run", "show":
+	case "enrol", "once", "run", "show", "collect":
 		// handled below, after the flags are parsed
 	default:
 		usage()
@@ -81,6 +82,8 @@ func run(args []string) error {
 		return enrol(cfg, *token)
 	case "once":
 		return sendOnce(cfg)
+	case "collect":
+		return collectTargets(cfg)
 	case "run":
 		return loop(cfg)
 	}
@@ -104,6 +107,7 @@ func usage() {
   cmd-agent enrol --hub https://cmd.example.com --token cmd-enrol-…
   cmd-agent once
   cmd-agent run
+  cmd-agent collect
   cmd-agent show
   cmd-agent version
 

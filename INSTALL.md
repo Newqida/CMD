@@ -118,6 +118,40 @@ Prepare the files only: `./install.sh --no-start`. Check only: `./install.sh --c
 
 Changes to `site.json` and `inventory.json` are picked up within 30 seconds without a restart. After editing `.env` run `docker compose up -d`.
 
+### A second site with its own Proxmox
+
+A site other than the one CMD was installed for can have a Proxmox of its own: in **Settings → Sites**, add
+a `proxmox` connection with the API address and a token (`user@pve!cmd` in the user field, the secret in the
+token field, both sealed in the database). The site's page then lists the machines of that platform —
+which node they are on, running or stopped, how much memory they hold.
+
+Two things are deliberately true here:
+
+- **It is read-only.** Starting or stopping a machine at another site needs a token with power there, a
+  confirmation that names the site, and an audit trail that cannot be mistaken for the local one. That is its
+  own piece of work; half of it would be worse than none.
+- **The installation's own platform still comes from `.env`.** The dashboard you already had, its power
+  buttons and the collectors behind them are that path, and rebuilding it per site would risk the platform
+  that works for the sake of the ones that do not. A PVEAuditor token is enough for the second site.
+
+### site.json describes ONE site
+
+A file on the hub's disk can only ever describe one site: `site.json` and `inventory.json` are the site CMD
+was installed for — the default one. Every other site is described in the database instead: its name and
+notes in **Settings → Sites**, where its data comes from in that site's connections, and its iron in the
+registry (Inventory), which is per site already.
+
+That is the whole rule, and it is deliberate: a per-site file would have to live on the hub for machines the
+hub cannot see, be edited by someone with shell access rather than by an admin in CMD, and would have no way
+to say who may read it. Rows in the database have all three.
+
+Moving the first site over is one button: in **Settings → Sites**, the default site's connections have
+**from files**, which takes the Prometheus, Loki and Alertmanager addresses the installation already has and
+stores them as that site's connections. It adds nothing that is already there, so pressing it twice changes
+nothing, and the files keep working either way — a connection simply wins over them (see "Several sites in
+one CMD"). The devices of `site.json` go into the registry through its own import, which has existed since
+the registry did.
+
 ### site.json — the essentials
 
 - **`modules`** — what exists on the site: `ipmi`, `smart`, `enclosure`, `switch`, `flows`, `gateway`, `security`, `probes`, `cloudflare`, `zerotier`.
@@ -308,6 +342,61 @@ keeps its last snapshot, so both catch up when it comes back.
 The install writes `/etc/default/cmd-agent`, enrols the server, sends the first snapshot, enables an hourly
 timer — and, if `dist/` holds a vmagent, sets up metrics as well (next section). Running it again is safe.
 Details and settings: [agent/README.md](agent/README.md).
+
+### A Windows server
+
+The same agent, the same invitation, the tool Windows already has. Build the binary on the CMD host — the
+Windows machine needs no compiler and nothing from the internet but the hub itself — copy the `agent` folder
+over, and run the installer in PowerShell **as an administrator**:
+
+```bash
+cd agent && ./build.sh amd64 windows     # dist/cmd-agent-<version>-windows-amd64.exe
+```
+
+```powershell
+.\install.ps1 -Hub https://cmd.example.com -Token cmd-enrol-…
+```
+
+It installs `C:\Program Files\cmd-agent\cmd-agent.exe`, keeps its settings and this server's own token in
+`C:\ProgramData\cmd-agent` (open to Administrators and SYSTEM only), sends the first snapshot and registers
+the scheduled task **CMD agent** — at startup and then every hour, as SYSTEM, so no password is stored
+anywhere and the serial and the disks are readable with nobody signed in. `-Uninstall` removes all of it.
+
+Windows Server 2012 and newer, and Windows 10/11. What the snapshot says comes from the system's own
+management data (CIM, and the older WMI path on anything that has no `Get-CimInstance`): vendor, model,
+serial, UUID, the system's own name for itself, the physical network cards and the disks; with
+smartmontools installed, disk health too. **Metrics are a separate step on Windows** — they need
+`windows_exporter` next to vmagent — while the inventory side works as it does on Linux.
+
+### Windows without an agent — one machine reads the others
+
+A Windows the agent is not built for (2008, 2003), or a machine nothing may be installed on at all, is read
+**by another Windows at the same site**: WMI over WinRM, which is how Windows has always read Windows. That
+machine is called a collector.
+
+1. In **Settings → Agents**, create the invitation with the **collector** box ticked. The hub accepts a
+   snapshot of another machine only from an agent an admin made a collector — a plain agent that tries is
+   refused and the attempt is written to the audit log.
+2. Install that one machine with an account that may read the others:
+
+   ```powershell
+   .\install.ps1 -Hub https://cmd.example.com -Token cmd-enrol-… -CollectUser 'DOMAIN\reader'
+   ```
+
+   The password is asked for once and kept in `C:\ProgramData\cmd-agent\collect-password`, which only
+   Administrators and SYSTEM can read. With no account given, the collector uses its own machine account —
+   how a domain does it.
+3. List the machines to read in `C:\ProgramData\cmd-agent\targets.conf`, one per line (`host`, optionally
+   an account for that line alone). A second scheduled task, **CMD agent collector**, then reads them on the
+   same rhythm as its own snapshots; `cmd-agent collect` runs it by hand.
+
+On the machine being read, WinRM has to answer (`Enable-PSRemoting -Force`, or the domain's policy); where
+only the old DCOM path is open, the collector falls back to `Get-WmiObject`, which an untouched 2012
+answers. A machine that is off or refuses is reported and skipped — the rest are still sent.
+
+A collected machine then looks like any other server in CMD: on the map, in the server list, in the
+registry's discovery, saying who reports it. It has **no token of its own** — it never calls CMD, so there is
+nothing it could authenticate with. Revoke the collector and its machines simply stop being updated.
 
 ### Metrics from a server: vmagent → VictoriaMetrics
 

@@ -82,7 +82,15 @@ model Agent {
   hostname   String    @unique
   // what people call this server; shown everywhere instead of the hostname when set
   name       String?
-  tokenHash  String    @unique
+  // null for a host that is collected rather than enrolled: it has no token because it never calls CMD,
+  // something else reports it. Several such rows may hold null, which a unique index allows.
+  tokenHash  String?   @unique
+  // this agent may report hosts other than itself (the collector at a site). Off unless an admin said so.
+  isCollector Boolean  @default(false)
+  // who reports this host, when it does not report itself
+  collectorId String?
+  collector   Agent?    @relation("CollectedBy", fields: [collectorId], references: [id], onDelete: Cascade)
+  collected   Agent[]   @relation("CollectedBy")
   version    String?
   os         String?
   // the location inside its site, as the invitation named it (a city, a room); free text on purpose
@@ -97,6 +105,7 @@ model Agent {
   revokedBy  String?
 
   @@index([lastSeenAt])
+  @@index([collectorId])
   @@map("agents")
 }
 
@@ -111,6 +120,8 @@ model EnrolToken {
   // the site a server enrolled with this invitation belongs to; empty = the site CMD was installed for
   siteId    Int?
   siteRef   Site?     @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  // an invitation for a collector: the agent it enrols may report other machines of its site too
+  collector Boolean   @default(false)
   maxUses   Int       @default(1)
   uses      Int       @default(0)
   expiresAt DateTime
@@ -218,11 +229,29 @@ model ChangeLog {
 // A site is one object CMD looks after: your own home lab, a customer's office, a data centre floor. One CMD
 // may hold several. Inside a site there are locations (rooms, racks) and the machines themselves.
 // The installation as a whole is not a site — it is just CMD.
+/// A client: who the sites belong to. One CMD may look after the sites of several clients, and then every
+/// site says whose it is — in the summary, on the map and in a report. A site without a client is normal:
+/// most installations look after their own iron and have nobody to name.
+model Client {
+  id        Int      @id @default(autoincrement())
+  slug      String   @unique
+  name      String
+  notes     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  sites     Site[]
+
+  @@map("clients")
+}
+
 model Site {
   id          Int          @id @default(autoincrement())
   slug        String       @unique
   name        String
   notes       String?
+  // whose site this is; empty means nobody in particular — the usual case for your own iron
+  clientId    Int?
+  client      Client?      @relation(fields: [clientId], references: [id], onDelete: SetNull)
   // the site CMD itself was installed for; it cannot be deleted and new things land in it by default
   isDefault   Boolean      @default(false)
   createdAt   DateTime     @default(now())
@@ -234,6 +263,7 @@ model Site {
   enrolTokens EnrolToken[]
   access      UserAccess[]
 
+  @@index([clientId])
   @@map("sites")
 }
 

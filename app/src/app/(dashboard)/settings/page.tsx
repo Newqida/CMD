@@ -1,4 +1,5 @@
 import SitesSection from './SitesSection'
+import { listClients } from '@/lib/clients'
 import AccessGrantsSection from './AccessGrantsSection'
 import { accessOf, canSeeSite } from '@/lib/access'
 import { listSites } from '@/lib/sites'
@@ -177,11 +178,19 @@ function Mono({ children }: { children: React.ReactNode }) {
 async function SitesTab() {
   const session = await getServerSession(authOptions)
   const access = await accessOf(session?.user?.id ?? '')
-  const [allSites, allConnections] = await Promise.all([listSites(), listConnections()])
+  const [allSites, allConnections, clients] = await Promise.all([
+    listSites(),
+    listConnections(),
+    // a client spans sites, so only an admin with no limits of their own is shown who the sites belong to
+    access.unrestricted ? listClients() : Promise.resolve([]),
+  ])
   // an admin limited to some sites runs those and does not see the rest
   const sites = allSites.filter((s) => canSeeSite(access, s.id))
   const connections = allConnections.filter((c) => canSeeSite(access, c.siteId))
-  return <SitesSection initialSites={sites} initialConnections={connections} canAddSite={access.unrestricted} />
+  return (
+    <SitesSection initialSites={sites} initialConnections={connections} initialClients={clients}
+      canAddSite={access.unrestricted} />
+  )
 }
 
 // Who may see and do what, beyond their role — loaded on the server so the section paints complete

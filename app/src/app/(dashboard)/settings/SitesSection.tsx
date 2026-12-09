@@ -7,20 +7,24 @@
 
 import { useCallback, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { MapPin, Plus, Trash2, Pencil, Check, X, Plug, KeyRound, Activity } from 'lucide-react'
+import { MapPin, Plus, Trash2, Pencil, Check, X, Plug, KeyRound, Activity, Users, FileDown } from 'lucide-react'
 
-interface SiteRow { id: number; slug: string; name: string; notes: string | null; isDefault: boolean; servers: number; devices: number }
+interface SiteRow { id: number; slug: string; name: string; notes: string | null; isDefault: boolean; clientId: number | null; clientName: string | null; servers: number; devices: number }
+export interface ClientRow { id: number; slug: string; name: string; notes: string | null; sites: number }
 interface ConnRow { id: number; siteId: number; kind: string; name: string; url: string; enabled: boolean; hasSecret: boolean }
 
-// only the kinds the collectors already read. A site's own Proxmox arrives with the per-site collector:
-// until then, offering it here would store an address that nothing uses.
-const KINDS = ['prometheus', 'loki', 'alertmanager'] as const
+// every kind something actually reads. A site's own Proxmox is read read-only through lib/proxmoxSite.ts
+// (the site's page lists its machines); the installation's own platform still comes from .env, which is the
+// path its dashboard and power buttons depend on.
+const KINDS = ['prometheus', 'loki', 'alertmanager', 'proxmox'] as const
 const INPUT = 'bg-background border border-border rounded-lg px-2 py-1 text-sm text-text-primary min-w-0'
 const BTN = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border text-xs text-text-muted hover:text-accent hover:border-accent/50'
 
-export default function SitesSection({ initialSites, initialConnections, canAddSite }: {
+export default function SitesSection({ initialSites, initialConnections, initialClients, canAddSite }: {
   initialSites: SiteRow[]
   initialConnections: ConnRow[]
+  /** who the sites belong to; empty for an installation that looks after its own iron */
+  initialClients: ClientRow[]
   /** false for an admin limited to some sites: they run their own and do not add new ones */
   canAddSite: boolean
 }) {
@@ -29,20 +33,24 @@ export default function SitesSection({ initialSites, initialConnections, canAddS
   // after something was actually changed here
   const [sites, setSites] = useState<SiteRow[]>(initialSites)
   const [conns, setConns] = useState<ConnRow[]>(initialConnections)
+  const [clients, setClients] = useState<ClientRow[]>(initialClients)
   const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [editing, setEditing] = useState<number | null>(null)
   const [editName, setEditName] = useState('')
+  const [editClient, setEditClient] = useState<number | ''>('')
 
   const load = useCallback(async () => {
-    const [s, c] = await Promise.all([
+    const [s, c, cl] = await Promise.all([
       fetch('/api/sites', { cache: 'no-store' }),
       fetch('/api/connections', { cache: 'no-store' }),
+      canAddSite ? fetch('/api/clients', { cache: 'no-store' }) : Promise.resolve(null),
     ])
     if (s.ok) setSites(((await s.json()) as { sites: SiteRow[] }).sites)
     if (c.ok) setConns(((await c.json()) as { connections: ConnRow[] }).connections)
-  }, [])
+    if (cl?.ok) setClients(((await cl.json()) as { clients: ClientRow[] }).clients)
+  }, [canAddSite])
 
   const send = async (url: string, init: RequestInit): Promise<boolean> => {
     setError(null)
@@ -88,16 +96,29 @@ export default function SitesSection({ initialSites, initialConnections, canAddS
               {editing === s.id ? (
                 <>
                   <input value={editName} onChange={(e) => setEditName(e.target.value)} className={INPUT} maxLength={80} />
-                  <button className={BTN} onClick={async () => { if (await send(`/api/sites/${s.id}`, { method: 'PATCH', body: JSON.stringify({ name: editName }) })) setEditing(null) }}><Check size={14} /></button>
+                  {/* whose site it is: only an unlimited admin may hand it over, so only they get the field */}
+                  {canAddSite && clients.length > 0 && (
+                    <select value={editClient} onChange={(e) => setEditClient(e.target.value === '' ? '' : Number(e.target.value))} className={INPUT}>
+                      <option value="">{t('noClient')}</option>
+                      {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  )}
+                  <button className={BTN} onClick={async () => {
+                    const patch = canAddSite && clients.length > 0
+                      ? { name: editName, clientId: editClient === '' ? null : editClient }
+                      : { name: editName }
+                    if (await send(`/api/sites/${s.id}`, { method: 'PATCH', body: JSON.stringify(patch) })) setEditing(null)
+                  }}><Check size={14} /></button>
                   <button className={BTN} onClick={() => setEditing(null)}><X size={14} /></button>
                 </>
               ) : (
                 <>
                   <span className="text-sm text-text-primary font-medium">{s.name}</span>
                   <span className="text-xs text-text-muted font-mono">{s.slug}</span>
+                  {s.clientName && <span className="text-xs text-text-muted">· {s.clientName}</span>}
                   {s.isDefault && <span className="text-xs text-accent">{t('isDefault')}</span>}
                   <span className="text-xs text-text-muted">{t('counts', { servers: s.servers, devices: s.devices })}</span>
-                  <button className={`${BTN} ml-auto`} onClick={() => { setEditing(s.id); setEditName(s.name) }}><Pencil size={13} /></button>
+                  <button className={`${BTN} ml-auto`} onClick={() => { setEditing(s.id); setEditName(s.name); setEditClient(s.clientId ?? '') }}><Pencil size={13} /></button>
                   {!s.isDefault && canAddSite && (
                     <button className={BTN} onClick={() => { if (confirm(t('deleteConfirm', { name: s.name }))) void send(`/api/sites/${s.id}`, { method: 'DELETE' }) }}>
                       <Trash2 size={13} />
@@ -106,24 +127,78 @@ export default function SitesSection({ initialSites, initialConnections, canAddS
                 </>
               )}
             </div>
-            <SiteConnections siteId={s.id} rows={conns.filter((c) => c.siteId === s.id)} send={send} />
+            <SiteConnections siteId={s.id} rows={conns.filter((c) => c.siteId === s.id)} send={send} reload={load}
+              isDefault={s.isDefault} />
           </article>
         ))}
+        {/* clients are a layer above the site, and only an installation that looks after somebody else's
+            sites needs one — so the card is here, small, and not a tab of its own */}
+        {canAddSite && <Clients rows={clients} send={send} />}
       </div>
     </section>
   )
 }
 
-function SiteConnections({ siteId, rows, send }: {
+function Clients({ rows, send }: { rows: ClientRow[]; send: (url: string, init: RequestInit) => Promise<boolean> }) {
+  const t = useTranslations('settings.sites')
+  const [open, setOpen] = useState(false)
+  const [name, setName] = useState('')
+
+  const add = async () => {
+    if (!name.trim()) return
+    if (await send('/api/clients', { method: 'POST', body: JSON.stringify({ name }) })) { setName(''); setOpen(false) }
+  }
+
+  return (
+    <div className="border border-border/70 rounded-lg p-3">
+      <div className="flex items-center gap-2">
+        <Users size={14} className="text-accent" />
+        <h3 className="text-sm text-text-primary">{t('clientsTitle')}</h3>
+        <button className={`${BTN} ml-auto`} onClick={() => setOpen((v) => !v)}><Plus size={13} />{t('clientAdd')}</button>
+      </div>
+      <p className="mt-1 text-xs text-text-muted">{t('clientsHint')}</p>
+
+      {open && (
+        <div className="mt-2 flex items-center gap-2">
+          <input value={name} onChange={(e) => setName(e.target.value)} placeholder={t('clientNamePlaceholder')}
+            className={`${INPUT} flex-1`} maxLength={80} />
+          <button onClick={add} className={BTN}><Check size={14} />{t('save')}</button>
+        </div>
+      )}
+
+      {rows.length > 0 && (
+        <ul className="mt-2 space-y-1">
+          {rows.map((c) => (
+            <li key={c.id} className="flex items-center gap-2 text-xs">
+              <span className="text-text-primary">{c.name}</span>
+              <span className="text-text-muted font-mono">{c.slug}</span>
+              <span className="text-text-muted">{t('clientSites', { n: c.sites })}</span>
+              <button className={`${BTN} ml-auto`}
+                onClick={() => { if (confirm(t('clientDeleteConfirm', { name: c.name }))) void send(`/api/clients/${c.id}`, { method: 'DELETE' }) }}>
+                <Trash2 size={12} />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function SiteConnections({ siteId, rows, send, reload, isDefault }: {
   siteId: number
   rows: ConnRow[]
   send: (url: string, init: RequestInit) => Promise<boolean>
+  reload: () => Promise<void>
+  /** the site CMD was installed for: the one the files on the hub's disk describe */
+  isDefault: boolean
 }) {
   const t = useTranslations('settings.sites')
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState<string>('prometheus')
   const [url, setUrl] = useState('')
   const [secret, setSecret] = useState('')
+  const [taken, setTaken] = useState<string | null>(null)
 
   const add = async () => {
     if (!url.trim()) return
@@ -134,13 +209,33 @@ function SiteConnections({ siteId, rows, send }: {
     }
   }
 
+  // what the installation already has in its files becomes this site's connections; a kind that is already
+  // here is left alone, so pressing it twice changes nothing
+  const fromFiles = async () => {
+    setTaken(null)
+    const r = await fetch(`/api/sites/${siteId}/from-files`, { method: 'POST' })
+    const body = (await r.json().catch(() => ({}))) as { added?: string[]; skipped?: string[]; found?: number }
+    if (!r.ok) { setTaken(t('fromFilesFailed')); return }
+    const added = body.added ?? []
+    setTaken(added.length > 0 ? t('fromFilesAdded', { kinds: added.join(', ') }) : t('fromFilesNothing'))
+    if (added.length > 0) await reload()
+  }
+
   return (
     <div className="mt-3 pl-1 space-y-2">
       <div className="flex items-center gap-2">
         <Plug size={13} className="text-text-muted" />
         <span className="text-xs text-text-muted">{t('connections')}</span>
-        <button onClick={() => setOpen((v) => !v)} className={`${BTN} ml-auto`}><Plus size={13} />{t('addConnection')}</button>
+        {/* the files on the hub's disk describe one site — this one. Their addresses become rows here, after
+            which every site is described the same way and the files are only where the first one started. */}
+        {isDefault && (
+          <button onClick={() => void fromFiles()} className={`${BTN} ml-auto`} title={t('fromFilesHint')}>
+            <FileDown size={13} />{t('fromFiles')}
+          </button>
+        )}
+        <button onClick={() => setOpen((v) => !v)} className={`${BTN} ${isDefault ? '' : 'ml-auto'}`}><Plus size={13} />{t('addConnection')}</button>
       </div>
+      {taken && <p className="text-xs text-text-muted">{taken}</p>}
       {rows.length === 0 && <p className="text-xs text-text-muted">{t('noConnections')}</p>}
       {rows.map((c) => <ConnectionRowView key={c.id} c={c} send={send} />)}
       {open && (

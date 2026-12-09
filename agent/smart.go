@@ -28,9 +28,10 @@ func smartctlPath() string {
 	return path
 }
 
-// fillFromSmartctl adds health, and the model and serial when /sys did not have them.
-func fillFromSmartctl(smartctl string, d *Disk) {
-	dev := "/dev/" + d.Name
+// fillFromSmartctl adds health, and the model and serial when the platform's own data did not have them.
+// `dev` is how smartctl names this disk — /dev/sda on Linux, /dev/pd0 on Windows — because only the caller
+// knows how the disk it just read is addressed.
+func fillFromSmartctl(smartctl string, dev string, d *Disk) {
 	if out, ok := runSmartctl(smartctl, "-H", "-i", "-j", dev); ok {
 		var parsed smartJSON
 		if err := json.Unmarshal(out, &parsed); err == nil && (parsed.SerialNumber != "" || parsed.ModelName != "") {

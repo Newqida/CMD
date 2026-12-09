@@ -11,9 +11,14 @@
 import Link from 'next/link'
 import { useCallback, useRef, useState, type WheelEvent, type PointerEvent } from 'react'
 import { useTranslations } from 'next-intl'
-import { MapPin, Building2, Server as ServerIcon, ZoomIn, ZoomOut, Maximize2 } from 'lucide-react'
+import { MapPin, Building2, Server as ServerIcon, ZoomIn, ZoomOut, Maximize2, CloudOff } from 'lucide-react'
 import { usePolling } from '@/lib/usePolling'
 import type { ServerSite, ServerSummary } from '@/lib/agentServers'
+import SiteSwitcher, { siteKey, type SiteChoice } from './SiteSwitcher'
+import SiteSummary from './SiteSummary'
+
+/** An empty site: what the machine CMD runs on gets when nothing else reports from there. */
+const NO_SERVERS = { servers: 0, reporting: 0, quiet: 0, revoked: 0, collected: 0, lastSeenAt: null, unreachable: false }
 
 const MIN_SCALE = 0.4
 const MAX_SCALE = 2.4
@@ -93,6 +98,8 @@ export default function ServerMap({ initial, platform }: {
 }) {
   const t = useTranslations('servers')
   const [sites, setSites] = useState(initial)
+  // which site the map shows; null is every site at once, with the summary above it
+  const [chosen, setChosen] = useState<SiteChoice>(null)
   const [scale, setScale] = useState(1)
   const [pan, setPan] = useState({ x: 0, y: 0 })
   const drag = useRef<{ x: number; y: number; px: number; py: number } | null>(null)
@@ -127,9 +134,12 @@ export default function ServerMap({ initial, platform }: {
 
   // the machine CMD runs on belongs to a site too: when nothing else reports from that site, the site is
   // still drawn, with that one card in it
-  const shown: ServerSite[] = platform && !sites.some((st) => st.siteId === platform.siteId)
-    ? [...sites, { siteId: platform.siteId, siteName: platform.siteName, locations: [] }]
+  const everySite: ServerSite[] = platform && !sites.some((st) => st.siteId === platform.siteId)
+    ? [...sites, { siteId: platform.siteId, siteName: platform.siteName, clientName: null, locations: [], health: NO_SERVERS }]
     : sites
+  // a site that was chosen and then disappeared (renamed, emptied, no longer visible) falls back to all
+  const shown = chosen === null ? everySite : everySite.filter((st) => siteKey(st.siteId) === chosen)
+  const narrowed = shown.length > 0 ? shown : everySite
   const total = sites.reduce((n, st) => n + st.locations.reduce((k, l) => k + l.servers.length, 0), 0) + (platform ? 1 : 0)
   if (total === 0) {
     return (
@@ -141,8 +151,11 @@ export default function ServerMap({ initial, platform }: {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-2">
+      {chosen === null && <SiteSummary sites={everySite} onChoose={setChosen} />}
+
+      <div className="flex items-center gap-2 flex-wrap">
         <h2 className="text-sm font-medium text-text-primary">{t('map.title')}</h2>
+        <SiteSwitcher sites={everySite} chosen={chosen} onChoose={setChosen} />
         <span className="text-xs text-text-muted">{t('map.hint')}</span>
         <div className="ml-auto flex items-center gap-1">
           <button onClick={() => zoom(-STEP)} title={t('map.zoomOut')}
@@ -166,16 +179,18 @@ export default function ServerMap({ initial, platform }: {
         <div className="p-4 origin-top-left transition-transform duration-75"
           style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${scale})` }}>
           <div className="space-y-5">
-            {shown.map((st) => (
+            {narrowed.map((st) => (
               <div key={st.siteId ?? 'none'} className="space-y-3">
                 {/* the site line appears only when there is more than one: a single-site CMD should not be
                     made to look like a hierarchy it does not have */}
-                {shown.length > 1 && (
+                {everySite.length > 1 && (
                   <h2 className="flex items-center gap-2 text-sm font-medium text-text-primary">
                     <Building2 size={15} className="text-accent" />
                     {st.siteName ?? t('noSite')}
+                    {st.clientName && <span className="text-xs text-text-muted font-normal">{st.clientName}</span>}
                   </h2>
                 )}
+                {st.health.unreachable && <SiteDown site={st} />}
                 <div className="flex flex-wrap items-start gap-4">
                   {platform && platform.siteId === st.siteId && (
                     <section className="rounded-xl border border-accent/40 bg-surface/40 p-3">
@@ -203,6 +218,27 @@ export default function ServerMap({ initial, platform }: {
             ))}
           </div>
         </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * A whole site that is not answering: not one of its servers has reported lately. Said once, plainly, with
+ * when it was last heard from — instead of the same warning repeated on every card, which tells the reader
+ * how many servers there are and nothing about what happened.
+ */
+function SiteDown({ site }: { site: ServerSite }) {
+  const t = useTranslations('servers')
+  const last = site.health.lastSeenAt ? new Date(site.health.lastSeenAt).toLocaleString() : null
+  return (
+    <div className="flex items-start gap-2 rounded-xl border border-bad/50 bg-bad/5 px-3 py-2">
+      <CloudOff size={15} className="text-bad mt-0.5 shrink-0" />
+      <div className="text-xs">
+        <p className="text-text-primary">{t('siteUnreachable', { n: site.health.servers })}</p>
+        <p className="text-text-muted mt-0.5">
+          {last ? t('siteLastHeard', { when: last }) : t('siteNeverHeard')} · {t('siteUnreachableWhy')}
+        </p>
       </div>
     </div>
   )

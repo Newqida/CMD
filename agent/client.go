@@ -118,6 +118,44 @@ func sendOnce(cfg *Config) error {
 	return nil
 }
 
+// sendSnapshot sends one snapshot, spooling it when the hub cannot be reached — the same rule as a snapshot
+// of this server itself: nothing is lost because the hub was down, and a refusal is not retried for ever.
+func sendSnapshot(cfg *Config, token string, snap *Snapshot) error {
+	body, err := json.Marshal(snap)
+	if err != nil {
+		return err
+	}
+	if err := send(cfg, token, body); err != nil {
+		var refused *refusedError
+		if errors.As(err, &refused) {
+			return err
+		}
+		if spoolErr := spoolAdd(cfg.SpoolDir, body); spoolErr != nil {
+			return fmt.Errorf("%v; and it could not be spooled either: %v", err, spoolErr)
+		}
+		return fmt.Errorf("%v — kept in %s, it will be sent when the hub answers again", err, cfg.SpoolDir)
+	}
+	return nil
+}
+
+// sendDevices reports what the collector saw that is not a machine. Unlike a snapshot it is not spooled: a
+// device report is a picture of now, and an hour-old picture of a switch is worth less than the next one,
+// which is a minute away.
+func sendDevices(cfg *Config, token string, devices []ReportedDevice) error {
+	body, err := json.Marshal(map[string]any{"devices": devices})
+	if err != nil {
+		return err
+	}
+	status, reply, err := post(cfg, "/api/agent/devices", token, body)
+	if err != nil {
+		return err
+	}
+	if status/100 != 2 {
+		return fmt.Errorf("the hub refused the device report (%d): %s", status, reason(string(reply)))
+	}
+	return nil
+}
+
 func send(cfg *Config, token string, body []byte) error {
 	status, reply, err := post(cfg, "/api/agent/snapshot", token, body)
 	if err != nil {

@@ -91,6 +91,13 @@ export default function AgentsSection() {
                         {a.name?.trim() || a.hostname}
                       </Link>
                       {a.name?.trim() && <div className="text-text-muted text-xs font-mono">{a.hostname}</div>}
+                      {/* how this host got here: it reports itself, it reports others, or something reports it */}
+                      {a.isCollector && <div className="text-text-muted text-xs">{t('isCollector')}</div>}
+                      {a.collector && (
+                        <div className="text-text-muted text-xs">
+                          {t('collectedByX', { by: a.collector.name?.trim() || a.collector.hostname })}
+                        </div>
+                      )}
                       {/* where the report came from, not where the server is: through a tunnel this is the hub's own side */}
                       {a.lastIp && <div className="text-text-muted text-xs font-mono" title={t('ipHint')}>{a.lastIp}</div>}
                     </td>
@@ -118,7 +125,7 @@ export default function AgentsSection() {
                       <div>{t('enrolled')}: {when(a.enrolledAt)}</div>
                     </td>
                     <td className="py-2 text-right align-top">
-                      {!a.revokedAt && (
+                      {!a.revokedAt && !a.collectorId && (
                         <button onClick={() => void revoke(a)} className="text-body text-red-500 hover:text-red-400">
                           {t('revoke')}
                         </button>

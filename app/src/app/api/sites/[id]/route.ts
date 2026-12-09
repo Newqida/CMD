@@ -18,11 +18,21 @@ export async function PATCH(req: Request, ctx: { params: Promise<{ id: string }>
   // renaming a site is part of running it, so controlling that site is enough
   const denied = requireSiteControl(await adminScope(session.user?.id ?? ''), id)
   if (denied) return denied
-  const body = (await req.json().catch(() => null)) as { name?: unknown; notes?: unknown } | null
+  const body = (await req.json().catch(() => null)) as
+    { name?: unknown; notes?: unknown; clientId?: unknown } | null
   if (!body) return NextResponse.json({ error: 'bad body' }, { status: 400 })
+  // whose site this is spans the installation, so handing it to another client is for an unlimited admin
+  let clientId: number | null | undefined
+  if (body.clientId !== undefined) {
+    const unlimited = requireUnlimited(await adminScope(session.user?.id ?? ''))
+    if (unlimited) return unlimited
+    clientId = body.clientId === null || body.clientId === '' ? null : Number(body.clientId)
+    if (clientId !== null && !Number.isSafeInteger(clientId)) return NextResponse.json({ error: 'bad clientId' }, { status: 400 })
+  }
   const ok = await updateSite(id, {
     name: typeof body.name === 'string' ? body.name : undefined,
     notes: typeof body.notes === 'string' ? body.notes : undefined,
+    clientId,
   })
   return ok ? NextResponse.json({ ok: true }) : NextResponse.json({ error: 'nothing to change' }, { status: 400 })
 }

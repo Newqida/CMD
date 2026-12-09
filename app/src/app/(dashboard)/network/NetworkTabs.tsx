@@ -29,9 +29,14 @@ const TABS: { id: NetworkTab; icon: ComponentType<LucideProps> }[] = [
   { id: 'vpn',      icon: Shield    },
 ]
 
-export default function NetworkTabs({ initialTab, zerotier }: { initialTab: NetworkTab; zerotier: Zerotier }) {
+export default function NetworkTabs({ initialTab, zerotier, initialModules }: {
+  initialTab: NetworkTab
+  zerotier: Zerotier
+  /** site.json → modules as the server read them, so a tab of a module that is off never flashes by */
+  initialModules: Record<string, boolean>
+}) {
   const t = useTranslations('network.tabs')
-  const mod = useModules()
+  const mod = useModules(initialModules)
   const inv = useInventory()
   // a tab is shown only if the site has its data source (site.json → modules)
   const visible = TABS.filter(x =>

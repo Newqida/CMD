@@ -34,6 +34,9 @@ export default function EnrolTokensSection() {
   // CMD looks after more than one site — a single-site installation has nothing to choose
   const [sites, setSites] = useState<{ id: number; name: string }[]>([])
   const [siteId, setSiteId] = useState<number | ''>('')
+  // a collector invitation: the agent it enrols may also report machines of its site that cannot report
+  // themselves — an old Windows read over WMI, a box nothing may be installed on
+  const [collector, setCollector] = useState(false)
   const [maxUses, setMaxUses] = useState(DEFAULT_USES)
   const [hours, setHours] = useState(DEFAULT_HOURS)
   const [secret, setSecret] = useState<string | null>(null)
@@ -72,6 +75,7 @@ export default function EnrolTokensSection() {
           label: label || undefined,
           site: site || undefined,
           siteId: siteId === '' ? undefined : siteId,
+          collector,
           maxUses, hours,
         }),
       })
@@ -103,6 +107,7 @@ export default function EnrolTokensSection() {
 
   const hub = typeof window === 'undefined' ? '' : window.location.origin
   const command = secret ? `./install.sh --hub ${hub} --token ${secret}` : ''
+  const windowsCommand = secret ? `.\\install.ps1 -Hub ${hub} -Token ${secret}` : ''
 
   return (
     <div className="bg-surface border border-border rounded-sm divide-y divide-border">
@@ -132,6 +137,12 @@ export default function EnrolTokensSection() {
               </select>
             </Field>
           )}
+          <label className="flex items-center gap-1.5 text-xs text-text-muted pb-1 cursor-pointer"
+            title={t('collectorHint')}>
+            <input type="checkbox" checked={collector} onChange={(e) => setCollector(e.target.checked)}
+              className="accent-accent" />
+            {t('collector')}
+          </label>
           <Field label={t('maxUses')}>
             <input type="number" min={1} max={MAX_USES} value={maxUses}
               onChange={(e) => setMaxUses(Number(e.target.value))} className={`${INPUT} w-20`} />
@@ -157,6 +168,11 @@ export default function EnrolTokensSection() {
               <p className="text-text-primary text-body">{t('installTitle')}</p>
               <p className="text-text-muted text-xs mt-0.5">{t('installHint')}</p>
               <Copyable value={command} />
+            </div>
+            <div>
+              <p className="text-text-primary text-body">{t('installWindowsTitle')}</p>
+              <p className="text-text-muted text-xs mt-0.5">{t('installWindowsHint')}</p>
+              <Copyable value={windowsCommand} />
             </div>
           </div>
         )}
@@ -189,7 +205,10 @@ export default function EnrolTokensSection() {
                 const state = tokenState(x)
                 return (
                   <tr key={x.id}>
-                    <td className="py-2 text-text-primary">{x.label ?? '—'}</td>
+                    <td className="py-2 text-text-primary">
+                      {x.label ?? '—'}
+                      {x.collector && <span className="ml-1.5 text-text-muted text-xs">· {t('collector')}</span>}
+                    </td>
                     <td className="py-2 text-text-muted text-xs">{x.site ?? '—'}</td>
                     {sites.length > 1 && <td className="py-2 text-text-muted text-xs">{x.siteRef?.name ?? t('defaultSite')}</td>}
                     <td className="py-2 text-text-muted text-xs font-mono">{x.uses}/{x.maxUses}</td>

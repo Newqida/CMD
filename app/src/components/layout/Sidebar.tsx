@@ -5,14 +5,18 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { navItems, isNavActive } from '@/lib/navigation'
+import type { NavSeed } from '@/lib/navSeed'
 import AccountMenu from './AccountMenu'
 
 // Localisation keys — match messages/*.json → nav.*
 
-export default function Sidebar() {
+export default function Sidebar({ initialModules, initialName, initialPlatform }: NavSeed) {
   const invSite = useInventory()
-  const siteName = invSite?.host.displayName || invSite?.host.name || ''
-  const mod = useModules()
+  const siteName = invSite?.host.displayName || invSite?.host.name || initialName
+  // the menu is built from what the server already knew: a module that is off must never be on the screen,
+  // not even for the second it takes /api/inventory to answer
+  const mod = useModules(initialModules)
+  const platform = invSite?.platform ?? initialPlatform
   const pathname = usePathname()
   const tNav = useTranslations('nav')
 
@@ -39,7 +43,7 @@ export default function Sidebar() {
       </div>
 
       <nav className="flex-1 px-3 space-y-1">
-        {navItems(mod, invSite?.platform).map((item) => {
+        {navItems(mod, platform).map((item) => {
           const isActive = isNavActive(item, pathname)
           const Icon = item.icon
           return (

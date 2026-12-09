@@ -3,7 +3,7 @@
 #
 #   scripts/preflight.sh              # checks the COMMITTED tree (what a push would actually send)
 #   scripts/preflight.sh --worktree   # checks the files as they are now, uncommitted work included
-#   scripts/preflight.sh --fast       # skips the two checks that need Docker (app suite, migrations)
+#   scripts/preflight.sh --fast       # skips the checks that need Docker (app suite, migrations, agent)
 #
 # Why the committed tree by default: a working copy on a live site always has local work in it, and
 # GitHub only ever sees what was committed. Checking the working copy is the usual way to be green
@@ -87,7 +87,7 @@ run "device templates and example configs" python3 "$TREE/scripts/check-template
 run "every UI string exists in ru / en / pl" bash -c "cd '$TREE/app' && python3 scripts/check-i18n.py --strict"
 
 if [ -n "$FAST" ]; then
-  step "3-4. App suite and migrations — skipped (--fast)"
+  step "3-5. App suite, migrations and the agent build — skipped (--fast)"
 else
   command -v docker >/dev/null || { echo "docker not found — rerun with --fast" >&2; exit 1; }
   NODE_IMAGE="${PREFLIGHT_NODE_IMAGE:-node:24-trixie-slim}"
@@ -117,6 +117,21 @@ else
       --from-url "postgresql://ci:ci@$pg:5432/ci" --to-schema-datamodel prisma/schema.prisma --exit-code
   fi
   docker rm -f "$pg" >/dev/null 2>&1; docker network rm "$net" >/dev/null 2>&1
+
+  # 5. The agent builds for every platform it is shipped for. Its source is split by build tag
+  # (inventory_linux.go / inventory_windows.go), and a mistake on one side is invisible on the other:
+  # only a build per platform catches it.
+  step "5. Agent — builds for Linux and Windows"
+  GO_IMAGE="${PREFLIGHT_GO_IMAGE:-golang:1.23-bookworm}"
+  agent_go() {
+    docker run --rm -v "$TREE/agent":/src -w /src -e HOME=/tmp -e GOCACHE=/tmp/gocache -e CGO_ENABLED=0 \
+      -e GOOS="$1" "$GO_IMAGE" /usr/local/go/bin/go "${@:2}"
+  }
+  run "agent builds for linux"    agent_go linux build -o /tmp/cmd-agent .
+  run "agent builds for windows"  agent_go windows build -o /tmp/cmd-agent.exe .
+  run "agent vet (linux)"         agent_go linux vet ./...
+  run "agent vet (windows)"       agent_go windows vet ./...
+  run "agent tests"               agent_go linux test ./...
 fi
 
 echo

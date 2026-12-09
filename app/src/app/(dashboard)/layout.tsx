@@ -5,6 +5,7 @@ import QuickRail from '@/components/layout/QuickRail'
 import DemoModeBanner from '@/components/DemoModeBanner'
 import AutoRefresh from '@/components/AutoRefresh'
 import { Suspense } from 'react'
+import { navSeed } from '@/lib/navSeed'
 
 // Sidebar and TopNav are both in the DOM; visibility is controlled by CSS via the `data-preset`
 // attribute on <html>:
@@ -19,14 +20,16 @@ export default function DashboardLayout({
 }: {
   children: React.ReactNode
 }) {
+  // the menu is drawn from what the site already is, not from "everything until the API answers"
+  const seed = navSeed()
   return (
     <div className="flex min-h-screen flex-col">
       <DemoModeBanner />
       <AutoRefresh />
       <Suspense fallback={null}><LastPage /></Suspense>
-      <TopNav />
+      <TopNav {...seed} />
       <div className="flex flex-1">
-        <Sidebar />
+        <Sidebar {...seed} />
         <QuickRail />
         <div className="main-content flex-1 flex flex-col min-w-0">
           <main className="flex-1 p-3 sm:p-6 min-w-0">

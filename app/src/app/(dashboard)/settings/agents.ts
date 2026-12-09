@@ -8,6 +8,11 @@ export interface AgentRow {
   version: string | null
   os: string | null
   site: string | null
+  /** this agent may report other machines of its site */
+  isCollector?: boolean
+  /** set when something else reports this host instead of it reporting itself */
+  collectorId?: string | null
+  collector?: { hostname: string; name: string | null } | null
   deviceId: number | null
   enrolledAt: string
   lastSeenAt: string | null
@@ -24,6 +29,8 @@ export interface EnrolTokenRow {
   /** the site servers enrolled with this invitation belong to; null = the site CMD was installed for */
   siteId?: number | null
   siteRef?: { name: string } | null
+  /** an invitation for a collector */
+  collector?: boolean
   maxUses: number
   uses: number
   expiresAt: string

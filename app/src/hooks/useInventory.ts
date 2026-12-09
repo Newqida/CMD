@@ -45,9 +45,20 @@ export function useInventory(): Inventory | null {
   return inv
 }
 
-/** Is a site module enabled (site.json → modules). Until the config is loaded it counts as enabled, so blocks do not flicker. */
-export function useModules(): (name: string) => boolean {
+/**
+ * Is a site module enabled (site.json → modules).
+ *
+ * `initial` is what the server already knew when it rendered the page. Pass it wherever a module decides
+ * whether something is *there at all* — the menu above all — because without it the first paint shows every
+ * module and the disabled ones vanish a second later, which reads as the interface losing items while you
+ * look at it. Inside a block that is already on the page, leaving it out is right: a block that is not yet
+ * sure counts as enabled and does not flicker into existence.
+ */
+export function useModules(initial?: Record<string, boolean> | null): (name: string) => boolean {
   const inv = useInventory()
-  // until the config has loaded nothing is hidden, so blocks do not flicker; after that the site decides
-  return (name: string) => (inv ? moduleEnabled(inv.modules, name) : true)
+  return (name: string) => {
+    if (inv) return moduleEnabled(inv.modules, name)
+    if (initial) return moduleEnabled(initial, name)
+    return true
+  }
 }

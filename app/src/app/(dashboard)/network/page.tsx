@@ -21,7 +21,8 @@ export default async function NetworkPage(props: { searchParams: Promise<{ tab?:
   return (
     <>
       <PageHeading english={t('network')} hint={t('hint.network')} guide="network" kanji="通信" />
-      <NetworkTabs initialTab={initialTab} zerotier={{ ...inv.external.zerotier, networkId: process.env.ZEROTIER_NETWORK_ID }} />
+      <NetworkTabs initialTab={initialTab} initialModules={inv.modules ?? {}}
+        zerotier={{ ...inv.external.zerotier, networkId: process.env.ZEROTIER_NETWORK_ID }} />
     </>
   )
 }

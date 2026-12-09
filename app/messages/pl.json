@@ -216,7 +216,19 @@
       "check": "Sprawdź",
       "checking": "sprawdzam…",
       "checkOk": "odpowiada",
-      "checkBad": "brak odpowiedzi"
+      "checkBad": "brak odpowiedzi",
+      "noClient": "bez klienta",
+      "clientsTitle": "Klienci",
+      "clientAdd": "klient",
+      "clientsHint": "Do kogo należą lokalizacje. Potrzebne, gdy jeden CMD opiekuje się cudzymi lokalizacjami; dla własnego sprzętu nie.",
+      "clientNamePlaceholder": "Nazwa klienta",
+      "clientSites": "lokalizacji: {n}",
+      "clientDeleteConfirm": "Usunąć klienta „{name}”? Jego lokalizacje zostaną, po prostu bez klienta.",
+      "fromFiles": "z plików",
+      "fromFilesHint": "Wziąć adresy Prometheusa, Loki i Alertmanagera z site.json / inventory.json tej instalacji i zapisać je jako połączenia lokalizacji.",
+      "fromFilesAdded": "Dodano z plików: {kinds}",
+      "fromFilesNothing": "W plikach nie ma adresu, którego tu jeszcze nie ma.",
+      "fromFilesFailed": "Nie udało się odczytać plików instalacji."
     },
     "grants": {
       "title": "Kto co widzi i może",
@@ -671,7 +683,8 @@
       "preview": "Podgląd",
       "previewTitle": "Jak szablony wyglądają w Infrastrukturze",
       "fanOne": "Wentylator",
-      "none": "Nie ma jeszcze czego rysować: żadne urządzenie nie stoi w szafie. Dodaj szafę i urządzenia w Inwentarzu, a schemat pojawi się sam."
+      "none": "Nie ma jeszcze czego rysować: żadne urządzenie nie stoi w szafie. Dodaj szafę i urządzenia w Inwentarzu, a schemat pojawi się sam.",
+      "failed": "Nie udało się odczytać schematu: kolektor sprzętu nie odpowiedział. W szafie może stać cokolwiek — to kwestia danych, a nie pustej szafy."
     },
     "guest": {
       "loading": "Ładowanie…",
@@ -2412,7 +2425,13 @@
     "installHint": "Skopiuj tam katalog agent/ (binarkę z agent/dist i install.sh) i uruchom jako root. Dalej serwer sam przysyła zrzut raz na godzinę.",
     "ipHint": "Adres, z którego przyszedł raport. Serwer zgłaszający się przez tunel pokaże tu stronę huba, a nie siebie.",
     "ofSite": "Obiekt",
-    "defaultSite": "podstawowy"
+    "defaultSite": "podstawowy",
+    "collector": "kolektor",
+    "collectorHint": "Agent będzie mógł raportować także inne maszyny tej lokalizacji — te, na których nic nie da się zainstalować: stary Windows przez WMI, obca maszyna.",
+    "installWindowsTitle": "Dla Windows",
+    "installWindowsHint": "W PowerShell jako administrator, w folderze agent skopiowanym z huba.",
+    "isCollector": "kolektor lokalizacji",
+    "collectedByX": "zbiera {by}"
   },
   "errors": {
     "title": "Strona się nie otworzyła",
@@ -2482,6 +2501,31 @@
     "thisMachine": "Ta maszyna",
     "platformHere": "Tu działa CMD",
     "platformOpen": "Pulpit tej maszyny — węzeł, goście, czujniki, dyski",
-    "ofSite": "Obiekt"
+    "ofSite": "Obiekt",
+    "allSites": "Wszystkie lokalizacje",
+    "siteUnreachableShort": "nie odpowiada",
+    "reportingOfX": "{n} z {total} raportuje",
+    "quietN": "{n} milczy",
+    "collectedN": "{n} przez kolektor",
+    "revokedN": "{n} odwołanych",
+    "lastReport": "ostatni raport {when}",
+    "siteUnreachable": "Lokalizacja nie odpowiada: żaden z {n} serwerów nie przysłał raportu.",
+    "siteLastHeard": "ostatnio odpowiadała {when}",
+    "siteNeverHeard": "nic jeszcze od niej nie przyszło",
+    "siteUnreachableWhy": "wygląda na łącze, tunel lub zasilanie, a nie na same serwery",
+    "sitePlatform": {
+      "title": "Maszyny lokalizacji",
+      "counts": "{running} z {total} uruchomionych",
+      "unreachable": "Platforma lokalizacji nie odpowiedziała: {why}",
+      "empty": "Platforma odpowiada, ale nie ma na niej maszyn.",
+      "vmid": "VMID",
+      "name": "Nazwa",
+      "state": "Stan",
+      "node": "Węzeł",
+      "memory": "Pamięć",
+      "running": "działa",
+      "stopped": "zatrzymana"
+    },
+    "openSite": "otwórz lokalizację"
   }
 }

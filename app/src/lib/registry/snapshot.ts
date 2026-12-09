@@ -11,7 +11,8 @@ const MAX_ITEMS = 256
 
 export interface HostSnapshot {
   capturedAt: string
-  host: { hostname: string; device: string }
+  /** `os` is what the machine calls its own system; a collected host has no other way to say it */
+  host: { hostname: string; device: string; os?: string }
   /** the chassis as the firmware describes it (v5, dmidecode): matches a snapshot to a registry device by serial */
   system?: { vendor: string; model: string; serial: string; uuid: string }
   /** which agent sent it (v5) */
@@ -63,7 +64,7 @@ export function normalizeSnapshot(body: unknown): HostSnapshot | null {
   const agentVersion = str(((s.agent ?? {}) as Record<string, unknown>).version, 32)
   return {
     capturedAt,
-    host: { hostname, device: str(host.device, 64) },
+    host: { hostname, device: str(host.device, 64), ...(str(host.os, 64) ? { os: str(host.os, 64) } : {}) },
     ...(system ? { system } : {}),
     ...(agentVersion ? { agent: { version: agentVersion } } : {}),
     interfaces,

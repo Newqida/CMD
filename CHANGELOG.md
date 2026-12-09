@@ -1,5 +1,43 @@
 # Changelog
 
+## 1.4.0 — 2026-12-09
+
+**Windows, and sites that look after themselves.**
+
+- **The agent runs on Windows.** One source tree, the platform differs only in where the data is read from:
+  on Windows it is the system's own management data (CIM, and the older WMI path on anything without
+  `Get-CimInstance`) — vendor, model, serial, UUID, the physical cards, the disks, and SMART health when
+  smartmontools is installed. `install.ps1` does what `install.sh` does: the binary from `dist\`, settings in
+  ProgramData open to Administrators and SYSTEM only, the invitation exchanged for this server's own token,
+  the first snapshot, and the scheduled task **CMD agent** as SYSTEM. A scheduled task rather than a service
+  because the binary stays standard library only. Metrics on Windows are still a separate step
+  (`windows_exporter` next to vmagent); inventory works as it does on Linux.
+- **A collector: one machine reports the rest of its site.** A Windows the agent is not built for, a box
+  nothing may be installed on, a BMC, a switch, a UPS, a PDU. The invitation is created as a collector one —
+  only such an agent may speak about another machine, and any other that tries is refused and written to the
+  audit log. A Windows machine is read over WMI/WinRM, a BMC over Redfish, and a switch, a UPS or a PDU over
+  SNMP (v2c, three questions, written on the standard library). Machines arrive as servers with their own
+  snapshots; the boxes arrive as proposals in the registry — a device to record, never a record written
+  behind anybody's back. A collected machine has no token of its own: it never calls CMD.
+- **The map answers "is everything alright" without zooming.** A summary per site — how many servers, how
+  many reporting, how many quiet, how many collected, when anything there was last heard from — and a
+  switcher that narrows the map to one site. A site none of whose servers has reported says so once, plainly,
+  with when it was last heard from, instead of repeating the same warning on every card.
+- **A client above the site**, for a CMD that looks after somebody else's sites. Optional: your own iron has
+  nobody to name. Deleting a client leaves its sites standing — a client is a label, and losing a label must
+  not take the iron with it.
+- **A site may have its own Proxmox**, read through its connection, read-only: its page lists that platform's
+  machines. The installation's own platform still comes from `.env` — the dashboard and the power buttons
+  depend on that path, and rebuilding it per site would risk what works for the sake of what does not.
+- **`site.json` describes one site** — the one CMD was installed for. Every other site is described in the
+  database. The default site's connections gained **from files**, which takes the addresses the installation
+  already has and stores them as connections; it never overwrites, so pressing it twice changes nothing.
+- **Fixed: the menu no longer flashes items of modules that are off.** It was built from "everything until
+  /api/inventory answers"; now its contents come from the server, so the first frame is already right. The
+  same fix for the module tiles and the network tabs.
+- **Fixed: "Hardware" said the rack was empty when the collector had simply not answered.** Three different
+  things — still arriving, could not be read, nothing to draw — are now said as three different things.
+
 ## 1.3.1 — 2026-12-09
 
 - **A site's connection is now the address CMD actually reads from.** Prometheus, Loki and Alertmanager are

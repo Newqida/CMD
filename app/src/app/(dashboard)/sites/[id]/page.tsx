@@ -1,0 +1,54 @@
+import { notFound, redirect } from 'next/navigation'
+import { getServerSession } from 'next-auth'
+import { getTranslations } from 'next-intl/server'
+import { authOptions } from '@/lib/auth'
+import { accessOf, canSeeSite } from '@/lib/access'
+import { listSites } from '@/lib/sites'
+import { listServerSites } from '@/lib/agentServers'
+import { sitePlatform } from '@/lib/proxmoxSite'
+import SiteGuests from './SiteGuests'
+import ServerMap from '../../map/ServerMap'
+
+// One site's own page: what reports from it, and the machines of its own platform when it has one.
+//
+// The installation's own dashboard (/platform) stays what it was — it is built on the collectors that run
+// here. A second site is read through its connection, read-only (lib/proxmoxSite.ts says why).
+export const dynamic = 'force-dynamic'
+
+export default async function SitePage({ params }: { params: Promise<{ id: string }> }) {
+  const id = Number((await params).id)
+  if (!Number.isSafeInteger(id) || id <= 0) notFound()
+
+  const session = await getServerSession(authOptions)
+  if (!session?.user) redirect('/login')
+  const access = await accessOf(session.user.id ?? '')
+  // a site somebody may not see must not even confirm that it exists
+  if (!canSeeSite(access, id)) notFound()
+
+  const [sites, t] = await Promise.all([listSites(), getTranslations('servers')])
+  const site = sites.find((s) => s.id === id)
+  if (!site) notFound()
+
+  const [serverSites, platform] = await Promise.all([
+    listServerSites((siteId) => siteId === id),
+    sitePlatform(id),
+  ])
+
+  return (
+    <div className="space-y-4">
+      <header className="flex items-baseline gap-2 flex-wrap">
+        <h1 className="text-lg font-medium text-text-primary">{site.name}</h1>
+        {site.clientName && <span className="text-sm text-text-muted">{site.clientName}</span>}
+        <span className="text-xs text-text-muted font-mono">{site.slug}</span>
+      </header>
+
+      {serverSites.length > 0 ? <ServerMap initial={serverSites} /> : (
+        <p className="bg-surface border border-border rounded-xl p-6 text-center text-sm text-text-muted">
+          {t('none')}
+        </p>
+      )}
+
+      {platform && <SiteGuests platform={platform} />}
+    </div>
+  )
+}

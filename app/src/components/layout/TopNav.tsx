@@ -7,6 +7,7 @@ import { Menu, X } from 'lucide-react'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { navItems, isNavActive } from '@/lib/navigation'
+import type { NavSeed } from '@/lib/navSeed'
 import AmbientPills from './AmbientPills'
 import AccountMenu from './AccountMenu'
 import { useInventory, useModules } from '@/hooks/useInventory'
@@ -19,12 +20,15 @@ import { useInventory, useModules } from '@/hooks/useInventory'
 
 // Localisation keys — messages/*.json → nav.*
 
-export default function TopNav() {
+export default function TopNav({ initialModules, initialName, initialPlatform }: NavSeed) {
   const inv = useInventory()
-  const mod = useModules()
+  // the same rule as the sidebar: what the server already knew decides the first frame, so a module that is
+  // off is never on the screen even for a moment
+  const mod = useModules(initialModules)
+  const platform = inv?.platform ?? initialPlatform
   const pathname = usePathname()
   const tNav = useTranslations('nav')
-  const site = inv?.host.displayName || inv?.host.name || 'CMD'
+  const site = inv?.host.displayName || inv?.host.name || initialName || 'CMD'
   // phone / narrow window: the sections open as a side panel instead of a strip that has to be scrolled
   const [open, setOpen] = useState(false)
   const [prevPath, setPrevPath] = useState(pathname)
@@ -56,7 +60,7 @@ export default function TopNav() {
       </Link>
 
       <div className="top-nav-items hidden lg:flex items-center gap-1 flex-1 min-w-0 overflow-x-auto">
-        {navItems(mod, inv?.platform).map((item) => {
+        {navItems(mod, platform).map((item) => {
           const isActive = isNavActive(item, pathname)
           const Icon = item.icon
           return (
@@ -92,7 +96,7 @@ export default function TopNav() {
             <button type="button" onClick={() => setOpen(false)} aria-label={tNav('closeMenu')} className="p-1 text-text-muted hover:text-text-primary"><X size={18} /></button>
           </div>
           <ul className="flex-1 overflow-y-auto py-2">
-            {navItems(mod, inv?.platform).map((item) => {
+            {navItems(mod, platform).map((item) => {
               const active = isNavActive(item, pathname)
               const Icon = item.icon
               return (

@@ -216,7 +216,19 @@
       "check": "Check",
       "checking": "checking…",
       "checkOk": "answers",
-      "checkBad": "no answer"
+      "checkBad": "no answer",
+      "noClient": "no client",
+      "clientsTitle": "Clients",
+      "clientAdd": "client",
+      "clientsHint": "Who the sites belong to. Needed when one CMD looks after somebody else’s sites; for your own iron it is not.",
+      "clientNamePlaceholder": "Client name",
+      "clientSites": "{n} sites",
+      "clientDeleteConfirm": "Delete the client “{name}”? Its sites stay, simply with nobody named.",
+      "fromFiles": "from files",
+      "fromFilesHint": "Take the Prometheus, Loki and Alertmanager addresses this installation keeps in site.json / inventory.json and store them as this site’s connections.",
+      "fromFilesAdded": "Taken from the files: {kinds}",
+      "fromFilesNothing": "The files hold no address that is not already here.",
+      "fromFilesFailed": "The installation files could not be read."
     },
     "grants": {
       "title": "Who sees and does what",
@@ -671,7 +683,8 @@
       "preview": "Preview",
       "previewTitle": "How templates look on Infrastructure",
       "fanOne": "Fan",
-      "none": "Nothing to draw yet: no device is in a rack. Add a rack and devices in Inventory and the diagram appears by itself."
+      "none": "Nothing to draw yet: no device is in a rack. Add a rack and devices in Inventory and the diagram appears by itself.",
+      "failed": "The drawing could not be read: the hardware collector did not answer. The rack itself may be full — this is about the data, not about an empty rack."
     },
     "guest": {
       "loading": "Loading…",
@@ -2412,7 +2425,13 @@
     "installHint": "Copy the agent/ folder there (the binary from agent/dist and install.sh) and run it as root. After that the server sends a snapshot every hour by itself.",
     "ipHint": "The address the report came from. A server reporting through a tunnel shows the hub side here, not the server itself.",
     "ofSite": "Site",
-    "defaultSite": "default"
+    "defaultSite": "default",
+    "collector": "collector",
+    "collectorHint": "The agent will also be allowed to report other machines of this site — the ones nothing can be installed on: an old Windows over WMI, a box that is not yours.",
+    "installWindowsTitle": "On Windows",
+    "installWindowsHint": "In PowerShell as an administrator, in the agent folder copied from the hub.",
+    "isCollector": "site collector",
+    "collectedByX": "collected by {by}"
   },
   "errors": {
     "title": "This page did not open",
@@ -2482,6 +2501,31 @@
     "thisMachine": "This machine",
     "platformHere": "CMD runs here",
     "platformOpen": "The dashboard of this machine — node, guests, sensors, disks",
-    "ofSite": "Site"
+    "ofSite": "Site",
+    "allSites": "All sites",
+    "siteUnreachableShort": "not answering",
+    "reportingOfX": "{n} of {total} reporting",
+    "quietN": "{n} quiet",
+    "collectedN": "{n} collected",
+    "revokedN": "{n} revoked",
+    "lastReport": "last report {when}",
+    "siteUnreachable": "This site is not answering: not one of its {n} servers has reported.",
+    "siteLastHeard": "last heard from {when}",
+    "siteNeverHeard": "nothing has ever arrived from it",
+    "siteUnreachableWhy": "that looks like the link, the tunnel or the power, not the servers themselves",
+    "sitePlatform": {
+      "title": "Machines of this site",
+      "counts": "{running} of {total} running",
+      "unreachable": "The site platform did not answer: {why}",
+      "empty": "The platform answers, but has no machines.",
+      "vmid": "VMID",
+      "name": "Name",
+      "state": "State",
+      "node": "Node",
+      "memory": "Memory",
+      "running": "running",
+      "stopped": "stopped"
+    },
+    "openSite": "open the site"
   }
 }

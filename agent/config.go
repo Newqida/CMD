@@ -9,12 +9,11 @@ import (
 	"time"
 )
 
+// Where the settings, the spool and this server's own token live is platform business: paths_linux.go and
+// paths_windows.go say it. Everything else about the settings is the same on both.
 const (
-	defaultConfigFile = "/etc/default/cmd-agent"
-	defaultSpoolDir   = "/var/lib/cmd-agent/spool"
-	defaultTokenFile  = "/var/lib/cmd-agent/token"
-	defaultInterval   = time.Hour
-	minInterval       = time.Minute
+	defaultInterval = time.Hour
+	minInterval     = time.Minute
 )
 
 // Config comes from the settings file, then the environment, then the flags — later wins.
@@ -27,10 +26,25 @@ type Config struct {
 	SpoolDir  string
 	TokenFile string
 	Insecure  bool
+
+	// The collector: machines of this site that cannot report themselves. TargetsFile lists them;
+	// CollectUser is the account that may read them, and its password lives in a file of its own so that
+	// the settings stay readable while the password does not.
+	TargetsFile         string
+	CollectUser         string
+	CollectPasswordFile string
+	// the SNMP community a switch, a UPS or a PDU is read with, when its own line does not say one
+	CollectCommunity string
 }
 
 func loadConfig(path string) (*Config, error) {
-	cfg := &Config{Interval: defaultInterval, SpoolDir: defaultSpoolDir, TokenFile: defaultTokenFile}
+	cfg := &Config{
+		Interval:            defaultInterval,
+		SpoolDir:            defaultSpoolDir,
+		TokenFile:           defaultTokenFile,
+		TargetsFile:         defaultTargetsFile,
+		CollectPasswordFile: defaultCollectPasswordFile,
+	}
 	fromFile, err := readKeyValues(path)
 	if err != nil {
 		return nil, err
@@ -58,6 +72,14 @@ func loadConfig(path string) (*Config, error) {
 		cfg.Interval = time.Duration(secs) * time.Second
 	}
 	cfg.Insecure = truthy(get("CMD_AGENT_INSECURE"))
+	if v := get("CMD_COLLECT_TARGETS"); v != "" {
+		cfg.TargetsFile = v
+	}
+	cfg.CollectUser = get("CMD_COLLECT_USER")
+	cfg.CollectCommunity = get("CMD_COLLECT_COMMUNITY")
+	if v := get("CMD_COLLECT_PASSWORD_FILE"); v != "" {
+		cfg.CollectPasswordFile = v
+	}
 	return cfg, nil
 }
 

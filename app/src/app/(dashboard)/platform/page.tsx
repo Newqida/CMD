@@ -94,7 +94,7 @@ export default async function PlatformDashboard() {
       )}
 
       <CustomTiles />
-      <ModuleTiles />
+      <ModuleTiles initialModules={site.modules ?? {}} />
 
       {/* the gateway: the basics from any Linux gateway with node_exporter; nginx with its logs — only with the gateway module */}
       {(gatewayInstance(site) || on('gateway')) && (

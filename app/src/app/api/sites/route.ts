@@ -22,12 +22,16 @@ export async function POST(req: Request) {
   // a new site is installation-wide, so an admin limited to some sites does not get to add one
   const denied = requireUnlimited(await adminScope(session.user?.id ?? ''))
   if (denied) return denied
-  const body = (await req.json().catch(() => null)) as { name?: unknown; slug?: unknown; notes?: unknown } | null
+  const body = (await req.json().catch(() => null)) as
+    { name?: unknown; slug?: unknown; notes?: unknown; clientId?: unknown } | null
   if (!body || typeof body.name !== 'string') return NextResponse.json({ error: 'name is required' }, { status: 400 })
+  const clientId = body.clientId === undefined || body.clientId === null ? null : Number(body.clientId)
+  if (clientId !== null && !Number.isSafeInteger(clientId)) return NextResponse.json({ error: 'bad clientId' }, { status: 400 })
   const made = await createSite({
     name: body.name,
     slug: typeof body.slug === 'string' ? body.slug : undefined,
     notes: typeof body.notes === 'string' ? body.notes : null,
+    clientId,
   })
   if ('error' in made) return NextResponse.json(made, { status: 400 })
   return NextResponse.json({ site: made }, { status: 201 })

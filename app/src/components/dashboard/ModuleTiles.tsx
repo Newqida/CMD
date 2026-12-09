@@ -6,9 +6,11 @@ import { useModules } from '@/hooks/useInventory'
 import { MODULE_TILES } from '@/modules/tiles'
 import DashSection from './DashSection'
 
-export default function ModuleTiles() {
+export default function ModuleTiles({ initialModules }: { initialModules: Record<string, boolean> }) {
   const tu = useTranslations('ui')
-  const on = useModules()
+  // what the server already knew decides the first frame: a tile of a module that is off must not appear
+  // for a second and then go
+  const on = useModules(initialModules)
   const tiles = MODULE_TILES.filter(x => on(x.module))
   if (tiles.length === 0) return null
   return (

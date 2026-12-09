@@ -37,6 +37,8 @@ export async function createEnrolToken(opts: {
   site?: string
   /** the site servers enrolled with this invitation belong to; omitted — the site CMD was installed for */
   siteId?: number | null
+  /** a collector: the agent this enrols may also report other machines of its site */
+  collector?: boolean
   maxUses?: number
   hours?: number
   createdBy?: string
@@ -50,6 +52,7 @@ export async function createEnrolToken(opts: {
       label: opts.label?.slice(0, 64) || null,
       site: opts.site?.slice(0, 64) || null,
       siteId: opts.siteId ?? null,
+      collector: opts.collector === true,
       maxUses: clamp(opts.maxUses ?? 1, 1, MAX_USES),
       expiresAt,
       createdBy: opts.createdBy?.slice(0, 64) || null,
@@ -80,11 +83,14 @@ export async function enrolAgent(input: {
   const siteId = row.siteId ?? (await defaultSite())?.id ?? null
   const data = {
     tokenHash: hashToken(agentToken),
+    isCollector: row.collector,
     os: input.os?.slice(0, 64) || null,
     version: input.version?.slice(0, 32) || null,
     site: row.site,
     siteRefId: siteId,
     lastIp: input.ip?.slice(0, 64) || null,
+    // a host that was collected and now enrols speaks for itself from here on
+    collectorId: null,
     revokedAt: null,
     revokedBy: null,
   }
@@ -101,14 +107,65 @@ export async function enrolAgent(input: {
 }
 
 /** The agent behind a Bearer token, or null when it is unknown or revoked. */
-export async function agentByToken(token: string): Promise<{ id: string; hostname: string; site: string | null } | null> {
+export async function agentByToken(
+  token: string,
+): Promise<{ id: string; hostname: string; site: string | null; isCollector: boolean; siteRefId: number | null } | null> {
   if (!token.startsWith(AGENT_PREFIX)) return null
   const agent = await prisma.agent.findUnique({
     where: { tokenHash: hashToken(token) },
-    select: { id: true, hostname: true, site: true, revokedAt: true },
+    select: { id: true, hostname: true, site: true, isCollector: true, siteRefId: true, revokedAt: true },
   })
   if (!agent || agent.revokedAt) return null
-  return { id: agent.id, hostname: agent.hostname, site: agent.site }
+  return {
+    id: agent.id,
+    hostname: agent.hostname,
+    site: agent.site,
+    isCollector: agent.isCollector,
+    siteRefId: agent.siteRefId,
+  }
+}
+
+/**
+ * A host a collector reports. It gets a row like any other server — the map, the server list and the
+ * registry's discovery then see it without knowing how it arrived — but no token: it never calls CMD, so
+ * there is nothing for it to authenticate with, and this row gives it no rights of its own.
+ *
+ * The site and the location come from the collector: it is the machine that knows where it is standing.
+ * A hostname that already belongs to an enrolled server is left alone — a server that speaks for itself is
+ * never overwritten by what somebody else says about it.
+ */
+export async function recordCollectedHost(input: {
+  collector: { id: string; site: string | null; siteRefId: number | null }
+  hostname: string
+  os?: string
+  version?: string
+}): Promise<{ id: string; created: boolean } | { ok: false; reason: 'bad-hostname' | 'own-agent' }> {
+  if (!HOSTNAME.test(input.hostname)) return { ok: false, reason: 'bad-hostname' }
+  const existing = await prisma.agent.findUnique({
+    where: { hostname: input.hostname },
+    select: { id: true, tokenHash: true, collectorId: true },
+  })
+  if (existing && existing.tokenHash) return { ok: false, reason: 'own-agent' }
+
+  const data = {
+    collectorId: input.collector.id,
+    site: input.collector.site,
+    siteRefId: input.collector.siteRefId,
+    os: input.os?.slice(0, 64) || null,
+    version: input.version?.slice(0, 32) || null,
+    lastSeenAt: new Date(),
+    revokedAt: null,
+    revokedBy: null,
+  }
+  if (existing) {
+    await prisma.agent.update({ where: { id: existing.id }, data })
+    return { id: existing.id, created: false }
+  }
+  const row = await prisma.agent.create({
+    data: { hostname: input.hostname, ...data },
+    select: { id: true },
+  })
+  return { id: row.id, created: true }
 }
 
 /** Remembers that this agent called, and what it is running. */
@@ -138,7 +195,7 @@ export async function revokeEnrolToken(id: string): Promise<boolean> {
 export async function listAgents() {
   return prisma.agent.findMany({
     orderBy: [{ revokedAt: 'asc' }, { hostname: 'asc' }],
-    select: { id: true, hostname: true, name: true, version: true, os: true, site: true, siteRefId: true, siteRef: { select: { id: true, name: true } }, deviceId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true },
+    select: { id: true, hostname: true, name: true, version: true, os: true, site: true, siteRefId: true, siteRef: { select: { id: true, name: true, client: { select: { name: true } } } }, isCollector: true, collectorId: true, collector: { select: { hostname: true, name: true } }, deviceId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true },
   })
 }
 
@@ -174,7 +231,7 @@ export async function agentSite(id: string): Promise<number | null | undefined> 
 export async function listEnrolTokens() {
   return prisma.enrolToken.findMany({
     orderBy: { createdAt: 'desc' },
-    select: { id: true, label: true, site: true, siteId: true, siteRef: { select: { name: true } }, maxUses: true, uses: true, expiresAt: true, createdBy: true, createdAt: true, revokedAt: true },
+    select: { id: true, label: true, site: true, siteId: true, siteRef: { select: { name: true } }, collector: true, maxUses: true, uses: true, expiresAt: true, createdBy: true, createdAt: true, revokedAt: true },
   })
 }
 

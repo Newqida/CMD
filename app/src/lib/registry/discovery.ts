@@ -19,6 +19,7 @@ import { createRecord, updateRecord } from './store'
 import { normMac } from './fields'
 import { refreshRegistrySite } from './siteView'
 import { readSnapshots } from './snapshot'
+import { readDeviceReports, type ReportedDevice } from './deviceReport'
 import { loadInventory } from '@/lib/inventory'
 
 const MISSING_DAYS = 3
@@ -38,6 +39,18 @@ interface NicSeen { mac: string; name: string; device: string; source: string }
 
 // a RAID controller's virtual disk is not a physical disk
 const VIRTUAL_DISK = /PERC|RAID|LOGICAL|VIRTUAL|MegaRAID|Smart Array/i
+
+// what a collector calls a box → the role the registry records. 'bmc' has no role of its own: a BMC is the
+// management side of a server, and the person decides which server that is.
+const ROLE_OF: Record<ReportedDevice['kind'], string> = {
+  bmc: 'server', switch: 'switch', ups: 'ups', pdu: 'pdu', router: 'router', other: 'other',
+}
+
+/** A collected device is addressed by what identifies it: its serial when it has one, its address otherwise. */
+function deviceSlug(dev: ReportedDevice): string {
+  const base = dev.serial || dev.name || dev.address
+  return `${dev.kind}-${base}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
+}
 
 export async function autoFillMode(): Promise<AutoFill> {
   const row = await prisma.appSetting.findUnique({ where: { key: 'registryAutoFill' } })
@@ -158,6 +171,27 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
         templateId: tpl?.id ?? null,
       } },
     })
+  }
+
+  // What a collector saw at its site that is not a server: a BMC, a switch, a UPS, a PDU. Such a box cannot
+  // report itself and nobody is going to type it in twice, so it is offered the same way a server is — as a
+  // device to record, named the way it names itself.
+  for (const report of await readDeviceReports()) {
+    for (const dev of report.devices) {
+      const slug = deviceSlug(dev)
+      if (bySlug.has(slug)) continue
+      if (skip.has(`device|collector|${slug}`)) continue
+      const what = [dev.vendor, dev.model, dev.serial].filter(Boolean).join(' ') || dev.description
+      out.push({
+        key: `device|collector|${slug}`, type: 'new', source: 'collector',
+        summary: [dev.name || dev.address, what].filter(Boolean).join(': '),
+        apply: { action: 'create', entity: 'device', data: {
+          slug, name: dev.name || dev.address, role: ROLE_OF[dev.kind], status: 'active', monitored: false,
+          manufacturer: dev.vendor || null, model: dev.model || null, serial: dev.serial || null,
+          ...(report.siteId !== null ? { siteId: report.siteId } : {}),
+        } },
+      })
+    }
   }
 
   for (const d of disks) {

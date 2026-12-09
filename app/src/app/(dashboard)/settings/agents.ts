@@ -19,7 +19,11 @@ export interface AgentRow {
 export interface EnrolTokenRow {
   id: string
   label: string | null
+  /** the location inside the site, as the invitation names it */
   site: string | null
+  /** the site servers enrolled with this invitation belong to; null = the site CMD was installed for */
+  siteId?: number | null
+  siteRef?: { name: string } | null
   maxUses: number
   uses: number
   expiresAt: string

@@ -420,15 +420,25 @@ lands in it unless you say otherwise. You only have to think about sites once th
 latin name used in links is made for you.
 
 **Where a site's data comes from.** A site with agents needs nothing else: an agent reports to the hub by
-itself and the hub knows which site it belongs to. A site that also has a Proxmox, its own Prometheus or its
-own Loki gets them as connections: Settings → Sites → the site → Connection. The address is stored as you
-typed it; a token or a password is encrypted before it is written down, with the key from `CMD_SECRET_KEY`.
-**Check** next to a connection asks that address whether it answers, so an empty chart is never a mystery.
+itself and the hub knows which site it belongs to. A site that has its own Prometheus, Loki or Alertmanager
+gets them as connections: Settings → Sites → the site → Connection. The address is stored as you typed it; a
+token or a password is encrypted before it is written down, with the key from `CMD_SECRET_KEY`. **Check** next
+to a connection asks that address whether it answers, so an empty chart is never a mystery.
+
+A stored connection wins over `.env` and `site.json`, and it applies within half a minute — no restart. Delete
+it and the address from `.env` takes over again. Where the connection carries a user and a password, they are
+sent as basic auth; a single token is sent as a bearer token. The site's own **Proxmox** is not offered here
+yet: reading a second platform needs the per-site collector, so until then Proxmox stays in `.env`.
 
 `CMD_SECRET_KEY` is written by `install.sh` into `.env` (`openssl rand -base64 32`). Keep it: change it and
 the stored connection secrets can no longer be read, and every connection has to be entered again. An
 installation made before this existed has no such line — CMD then derives a key from `NEXTAUTH_SECRET`, so
 nothing breaks, and adding `CMD_SECRET_KEY` later means re-entering the connections.
+
+**Putting a server in a site.** The invitation decides: Settings → Agents → the invitation form has a site
+field as soon as there is more than one site, and a server that enrols with that invitation lands there. An
+invitation made before sites existed means the site CMD was installed for. A server can be moved later from
+its own page — the field appears next to its name and location.
 
 **Removing a site** needs it to be empty: move its servers and devices first. The site CMD was installed for
 cannot be removed at all, because it is what everything with no site of its own falls back to.

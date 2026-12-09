@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { loadInventory, prometheusAuth } from './inventory'
+import { endpoint } from './collect/endpoints'
 
 // Alertmanager v2 API (and Prometheus rules) — the one client: the normal.alertsFull collector reads through it,
 // the silence routes write through it.
@@ -8,7 +9,8 @@ import { loadInventory, prometheusAuth } from './inventory'
 // No catch in the readers: an unreachable Alertmanager must not look like "no alerts" — the collector marks
 // the entry stale and keeps the last known alerts.
 
-const alertmanagerUrl = () => process.env.ALERTMANAGER_URL ?? loadInventory().alertmanager.url
+// the site's connection first (Settings → Sites), then .env, then site.json
+const alertmanagerUrl = () => endpoint('alertmanager')?.url ?? process.env.ALERTMANAGER_URL ?? loadInventory().alertmanager.url
 const prometheusUrl = () => process.env.PROMETHEUS_URL ?? loadInventory().prometheus.url
 const am = () => axios.create({ baseURL: alertmanagerUrl(), timeout: 8000 })
 

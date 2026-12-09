@@ -26,6 +26,7 @@ import { logger } from '@/lib/logger'
 import { observeCollector, observeCollectorSkipped } from '@/lib/metrics'
 import { alertmanagerConfigured } from '@/lib/alertmanager'
 import { moduleOn, prometheusConfigured, type ModuleName } from '@/lib/inventory'
+import { refreshEndpoints } from './endpoints'
 
 import type { CollectorLevel } from '@/modules/types'
 import { MODULE_COLLECTORS } from '@/modules'
@@ -127,6 +128,8 @@ export function startCollectors(): void {
       h.running = true
       const t0 = process.hrtime.bigint()
       try {
+        // the addresses this site reads from may have been changed in Settings since the last tick
+        await refreshEndpoints()
         // module disabled in site.json — do not poll (checked on every tick: enabling it is picked up without a restart)
         if ((c.module && !moduleOn(c.module)) || (c.needs && !c.needs()) || ((c.needsPrometheus ?? !NO_PROMETHEUS.has(c.name)) && !prometheusConfigured())) {
           h.disabled = true

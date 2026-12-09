@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
-import { revokeAgent, updateAgent } from '@/lib/agents'
+import { adminScope, requireSiteControl, requireUnlimited } from '@/lib/accessAdmin'
+import { agentSite, revokeAgent, updateAgent } from '@/lib/agents'
 
 // DELETE /api/agents/<id> — refuse this agent from now on (a lost or decommissioned server). Admin.
 // The row stays: the history of the server is worth keeping, and the hostname can enrol again.
@@ -15,13 +16,14 @@ export async function DELETE(_req: Request, { params }: { params: Promise<{ id: 
   return NextResponse.json({ ok: true })
 }
 
-// PATCH /api/agents/<id> — give the server a name of its own, or move it to another location. Admin.
+// PATCH /api/agents/<id> — give the server a name of its own, move it to another location, or move it to
+// another site. Admin; moving between sites needs control of both.
 // Everything else about an agent is what the agent itself reports, so nothing else here is editable.
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  const { error } = await requireRole('admin')
+  const { session, error } = await requireRole('admin')
   if (error) return error
   const { id } = await params
-  let body: { name?: unknown; site?: unknown }
+  let body: { name?: unknown; site?: unknown; siteId?: unknown }
   try {
     body = await req.json()
   } catch {
@@ -35,7 +37,19 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (typeof v === 'string' && v.length > 80) return NextResponse.json({ error: `${key} is too long` }, { status: 400 })
     patch[key] = v
   }
-  const done = await updateAgent(id, patch)
+  // moving a server between sites: the admin must control the one it leaves and the one it arrives in
+  let siteId: number | null | undefined
+  if (body.siteId !== undefined) {
+    siteId = body.siteId === null ? null : Number(body.siteId)
+    if (siteId !== null && !Number.isSafeInteger(siteId)) return NextResponse.json({ error: 'bad siteId' }, { status: 400 })
+    const scope = await adminScope(session.user.id)
+    const current = await agentSite(id)
+    if (current !== undefined) {
+      const denied = requireSiteControl(scope, current) ?? (siteId === null ? requireUnlimited(scope) : requireSiteControl(scope, siteId))
+      if (denied) return denied
+    }
+  }
+  const done = await updateAgent(id, { ...patch, ...(siteId === undefined ? {} : { siteId }) })
   if (!done) return NextResponse.json({ error: 'not found or nothing to change' }, { status: 404 })
   return NextResponse.json({ ok: true })
 }

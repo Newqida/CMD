@@ -7,6 +7,7 @@ import { query } from '@/lib/collect/prom'
 import { get } from '@/lib/collect/store'
 import { hasCredentials } from '@/lib/proxmox'
 import type { HardwareSnapshot } from '@/lib/collect/collectors/hardware'
+import { endpoint } from './collect/endpoints'
 
 // module → an expression that must return at least one series (the same as in scripts/check-site.py)
 
@@ -33,7 +34,7 @@ export async function collectSiteStatus(): Promise<SiteStatus> {
   const promOn = prometheusConfigured(inv)
   const promUrl = process.env.PROMETHEUS_URL || inv.prometheus.url
   const lokiUrl = process.env.LOKI_URL || inv.loki.url
-  const amUrl = process.env.ALERTMANAGER_URL || inv.alertmanager.url
+  const amUrl = endpoint('alertmanager')?.url || process.env.ALERTMANAGER_URL || inv.alertmanager.url
 
   const guests = get<unknown[]>('normal.guests')
   const pveOk = hasCredentials() ? (guests ? !guests.stale && Array.isArray(guests.data) : null) : false

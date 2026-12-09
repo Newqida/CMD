@@ -106,7 +106,11 @@ model EnrolToken {
   id        String    @id @default(cuid())
   tokenHash String    @unique
   label     String?
+  // the location inside the site, as the invitation names it (a city, a room); free text on purpose
   site      String?
+  // the site a server enrolled with this invitation belongs to; empty = the site CMD was installed for
+  siteId    Int?
+  siteRef   Site?     @relation(fields: [siteId], references: [id], onDelete: SetNull)
   maxUses   Int       @default(1)
   uses      Int       @default(0)
   expiresAt DateTime
@@ -227,6 +231,7 @@ model Site {
   locations   Location[]
   devices     Device[]
   agents      Agent[]
+  enrolTokens EnrolToken[]
   access      UserAccess[]
 
   @@map("sites")

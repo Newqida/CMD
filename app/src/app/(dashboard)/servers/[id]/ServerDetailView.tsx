@@ -67,8 +67,18 @@ function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: s
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(s.named ? s.name : '')
   const [location, setLocation] = useState(s.location ?? '')
+  const [siteId, setSiteId] = useState<number | ''>(s.siteId ?? '')
+  // the sites this CMD looks after, loaded when the editor is opened; with one site there is nothing to move
+  // a server to, so the field never appears
+  const [sites, setSites] = useState<{ id: number; name: string }[]>([])
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
+
+  const openEditor = async () => {
+    setEditing(true)
+    const r = await fetch('/api/sites', { cache: 'no-store' })
+    if (r.ok) setSites(((await r.json()) as { sites: { id: number; name: string }[] }).sites)
+  }
 
   const save = async () => {
     setBusy(true); setFailed(false)
@@ -76,7 +86,7 @@ function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: s
       const r = await fetch(`/api/agents/${s.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, site: location }),
+        body: JSON.stringify({ name, site: location, ...(siteId === '' ? {} : { siteId }) }),
       })
       if (!r.ok) { setFailed(true); return }
       onSaved({ name, site: location })
@@ -98,7 +108,7 @@ function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: s
         )}
         <Chassis chassis={s.chassis} />
         {isAdmin && (
-          <button onClick={() => setEditing(true)} className="text-text-muted hover:text-accent" title={t('rename')}>
+          <button onClick={() => void openEditor()} className="text-text-muted hover:text-accent" title={t('rename')}>
             <Pencil size={14} />
           </button>
         )}
@@ -112,6 +122,11 @@ function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: s
     <div className="flex items-center gap-2 flex-wrap">
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder={s.hostname} className={INPUT} maxLength={80} />
       <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder={t('locationPlaceholder')} className={INPUT} maxLength={80} />
+      {sites.length > 1 && (
+        <select value={siteId} onChange={(e) => setSiteId(e.target.value === '' ? '' : Number(e.target.value))} className={INPUT} aria-label={t('ofSite')}>
+          {sites.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+        </select>
+      )}
       <button onClick={save} disabled={busy} className="text-accent hover:opacity-80 disabled:opacity-50" title={t('save')}><Check size={16} /></button>
       <button onClick={() => { setEditing(false); setFailed(false) }} className="text-text-muted hover:text-text-primary" title={t('cancel')}><X size={16} /></button>
       {failed && <span className="text-xs text-bad">{t('saveFailed')}</span>}

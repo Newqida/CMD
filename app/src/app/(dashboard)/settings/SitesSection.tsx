@@ -12,7 +12,9 @@ import { MapPin, Plus, Trash2, Pencil, Check, X, Plug, KeyRound, Activity } from
 interface SiteRow { id: number; slug: string; name: string; notes: string | null; isDefault: boolean; servers: number; devices: number }
 interface ConnRow { id: number; siteId: number; kind: string; name: string; url: string; enabled: boolean; hasSecret: boolean }
 
-const KINDS = ['proxmox', 'prometheus', 'loki', 'alertmanager'] as const
+// only the kinds the collectors already read. A site's own Proxmox arrives with the per-site collector:
+// until then, offering it here would store an address that nothing uses.
+const KINDS = ['prometheus', 'loki', 'alertmanager'] as const
 const INPUT = 'bg-background border border-border rounded-lg px-2 py-1 text-sm text-text-primary min-w-0'
 const BTN = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-border text-xs text-text-muted hover:text-accent hover:border-accent/50'
 

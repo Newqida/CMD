@@ -2410,7 +2410,9 @@
     "secretHint": "Skopiuj go: CMD trzyma tylko skrót i nie pokaże go ponownie.",
     "installTitle": "Na serwerze",
     "installHint": "Skopiuj tam katalog agent/ (binarkę z agent/dist i install.sh) i uruchom jako root. Dalej serwer sam przysyła zrzut raz na godzinę.",
-    "ipHint": "Adres, z którego przyszedł raport. Serwer zgłaszający się przez tunel pokaże tu stronę huba, a nie siebie."
+    "ipHint": "Adres, z którego przyszedł raport. Serwer zgłaszający się przez tunel pokaże tu stronę huba, a nie siebie.",
+    "ofSite": "Obiekt",
+    "defaultSite": "podstawowy"
   },
   "errors": {
     "title": "Strona się nie otworzyła",
@@ -2479,6 +2481,7 @@
     "noSite": "Bez obiektu",
     "thisMachine": "Ta maszyna",
     "platformHere": "Tu działa CMD",
-    "platformOpen": "Pulpit tej maszyny — węzeł, goście, czujniki, dyski"
+    "platformOpen": "Pulpit tej maszyny — węzeł, goście, czujniki, dyski",
+    "ofSite": "Obiekt"
   }
 }

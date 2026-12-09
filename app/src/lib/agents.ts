@@ -35,6 +35,8 @@ export interface EnrolResult {
 export async function createEnrolToken(opts: {
   label?: string
   site?: string
+  /** the site servers enrolled with this invitation belong to; omitted — the site CMD was installed for */
+  siteId?: number | null
   maxUses?: number
   hours?: number
   createdBy?: string
@@ -47,6 +49,7 @@ export async function createEnrolToken(opts: {
       tokenHash: hashToken(token),
       label: opts.label?.slice(0, 64) || null,
       site: opts.site?.slice(0, 64) || null,
+      siteId: opts.siteId ?? null,
       maxUses: clamp(opts.maxUses ?? 1, 1, MAX_USES),
       expiresAt,
       createdBy: opts.createdBy?.slice(0, 64) || null,
@@ -72,14 +75,15 @@ export async function enrolAgent(input: {
   if (row.uses >= row.maxUses) return { ok: false, reason: 'used-up' }
 
   const agentToken = AGENT_PREFIX + randomBytes(AGENT_BYTES).toString('hex')
-  // a server belongs to a site; until there is more than one, that is the site CMD was installed for
-  const site = await defaultSite()
+  // the invitation says which site this server belongs to; an older invitation says nothing, and then it is
+  // the site CMD was installed for
+  const siteId = row.siteId ?? (await defaultSite())?.id ?? null
   const data = {
     tokenHash: hashToken(agentToken),
     os: input.os?.slice(0, 64) || null,
     version: input.version?.slice(0, 32) || null,
     site: row.site,
-    siteRefId: site?.id ?? null,
+    siteRefId: siteId,
     lastIp: input.ip?.slice(0, 64) || null,
     revokedAt: null,
     revokedBy: null,
@@ -145,20 +149,32 @@ export function serverLabel(a: { name?: string | null; hostname: string }): stri
 
 /** Rename a server or move it to another location. An empty value clears the field back to the default.
  *  Only these two fields are editable: everything else about an agent is reported by the agent itself. */
-export async function updateAgent(id: string, patch: { name?: string | null; site?: string | null }): Promise<boolean> {
-  const data: { name?: string | null; site?: string | null } = {}
+export async function updateAgent(id: string, patch: {
+  name?: string | null
+  site?: string | null
+  /** moving the server to another site; null puts it outside every site, which only an unlimited admin sees */
+  siteId?: number | null
+}): Promise<boolean> {
+  const data: { name?: string | null; site?: string | null; siteRefId?: number | null } = {}
   if (patch.name !== undefined) data.name = patch.name?.trim() || null
   if (patch.site !== undefined) data.site = patch.site?.trim() || null
+  if (patch.siteId !== undefined) data.siteRefId = patch.siteId
   if (Object.keys(data).length === 0) return false
   const r = await prisma.agent.updateMany({ where: { id }, data })
   return r.count > 0
+}
+
+/** The site a server belongs to now, or undefined when there is no such server. */
+export async function agentSite(id: string): Promise<number | null | undefined> {
+  const row = await prisma.agent.findUnique({ where: { id }, select: { siteRefId: true } })
+  return row ? row.siteRefId : undefined
 }
 
 /** Tokens without their hash: what they are for, how many servers are left, when they run out. */
 export async function listEnrolTokens() {
   return prisma.enrolToken.findMany({
     orderBy: { createdAt: 'desc' },
-    select: { id: true, label: true, site: true, maxUses: true, uses: true, expiresAt: true, createdBy: true, createdAt: true, revokedAt: true },
+    select: { id: true, label: true, site: true, siteId: true, siteRef: { select: { name: true } }, maxUses: true, uses: true, expiresAt: true, createdBy: true, createdAt: true, revokedAt: true },
   })
 }
 

@@ -1,8 +1,10 @@
 // Prometheus + Loki clients for the collectors.
-// URL: env PROMETHEUS_URL / LOKI_URL, otherwise inventory (prometheus.url / loki.url).
+// URL: the site's connection (Settings → Sites) when one is stored, otherwise env PROMETHEUS_URL /
+// LOKI_URL, otherwise site.json (prometheus.url / loki.url).
 
 import axios, { type AxiosInstance } from 'axios'
 import { loadInventory, prometheusAuth } from '@/lib/inventory'
+import { endpoint } from './endpoints'
 import { observePrometheusQuery } from '@/lib/metrics'
 
 export interface PromInstantResult {
@@ -19,10 +21,21 @@ export interface PromRangeResult {
 // rebuilt when the address or login changes, so an edit applies without a restart.
 let promHttp: { key: string; http: AxiosInstance } | null = null
 function prom(): AxiosInstance {
-  const baseURL = process.env.PROMETHEUS_URL ?? loadInventory().prometheus.url
-  const auth = prometheusAuth()
-  const key = `${baseURL}|${auth?.username ?? ''}|${auth?.password ?? ''}`
-  if (promHttp?.key !== key) promHttp = { key, http: axios.create({ baseURL, timeout: 8000, auth }) }
+  // a connection stored for this site wins over .env: changing it in Settings applies without a restart
+  const stored = endpoint('prometheus')
+  const baseURL = stored?.url ?? process.env.PROMETHEUS_URL ?? loadInventory().prometheus.url
+  const auth = stored ? stored.auth : prometheusAuth()
+  const token = stored?.token
+  const key = `${baseURL}|${auth?.username ?? ''}|${auth?.password ?? ''}|${token ? 'bearer' : ''}`
+  if (promHttp?.key !== key) {
+    promHttp = {
+      key,
+      http: axios.create({
+        baseURL, timeout: 8000, auth,
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      }),
+    }
+  }
   return promHttp.http
 }
 
@@ -68,8 +81,20 @@ export async function scalar(promql: string): Promise<number> {
 
 let lokiHttp: { key: string; http: AxiosInstance } | null = null
 function loki(): AxiosInstance {
-  const baseURL = process.env.LOKI_URL || loadInventory().loki.url
-  if (lokiHttp?.key !== baseURL) lokiHttp = { key: baseURL, http: axios.create({ baseURL, timeout: 15000 }) }
+  const stored = endpoint('loki')
+  const baseURL = stored?.url || process.env.LOKI_URL || loadInventory().loki.url
+  const token = stored?.token
+  const key = `${baseURL}|${token ? 'bearer' : ''}`
+  if (lokiHttp?.key !== key) {
+    lokiHttp = {
+      key,
+      http: axios.create({
+        baseURL, timeout: 15000,
+        auth: stored?.auth,
+        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+      }),
+    }
+  }
   return lokiHttp.http
 }
 

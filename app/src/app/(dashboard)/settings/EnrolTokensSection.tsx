@@ -30,6 +30,10 @@ export default function EnrolTokensSection() {
   // the new token form
   const [label, setLabel] = useState('')
   const [site, setSite] = useState('')
+  // the site an invited server belongs to; the list is loaded once, and the field only shows up when this
+  // CMD looks after more than one site — a single-site installation has nothing to choose
+  const [sites, setSites] = useState<{ id: number; name: string }[]>([])
+  const [siteId, setSiteId] = useState<number | ''>('')
   const [maxUses, setMaxUses] = useState(DEFAULT_USES)
   const [hours, setHours] = useState(DEFAULT_HOURS)
   const [secret, setSecret] = useState<string | null>(null)
@@ -39,6 +43,8 @@ export default function EnrolTokensSection() {
     setLoading(true)
     setError(null)
     try {
+      const rs = await fetch('/api/sites', { cache: 'no-store' })
+      if (rs.ok) setSites(((await rs.json()) as { sites: { id: number; name: string }[] }).sites)
       const r = await fetch('/api/agents/tokens', { cache: 'no-store' })
       if (!r.ok) throw new Error(`tokens ${r.status}`)
       const j = await r.json()
@@ -62,7 +68,12 @@ export default function EnrolTokensSection() {
       const r = await fetch('/api/agents/tokens', {
         method: 'POST',
         headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ label: label || undefined, site: site || undefined, maxUses, hours }),
+        body: JSON.stringify({
+          label: label || undefined,
+          site: site || undefined,
+          siteId: siteId === '' ? undefined : siteId,
+          maxUses, hours,
+        }),
       })
       if (!r.ok) {
         const j = await r.json().catch(() => ({}))
@@ -113,6 +124,14 @@ export default function EnrolTokensSection() {
             <input value={site} onChange={(e) => setSite(e.target.value)} maxLength={64}
               placeholder={t('sitePlaceholder')} className={INPUT} />
           </Field>
+          {sites.length > 1 && (
+            <Field label={t('ofSite')} className="min-w-[140px]">
+              <select value={siteId} onChange={(e) => setSiteId(e.target.value === '' ? '' : Number(e.target.value))} className={INPUT}>
+                <option value="">{t('defaultSite')}</option>
+                {sites.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+            </Field>
+          )}
           <Field label={t('maxUses')}>
             <input type="number" min={1} max={MAX_USES} value={maxUses}
               onChange={(e) => setMaxUses(Number(e.target.value))} className={`${INPUT} w-20`} />
@@ -157,6 +176,7 @@ export default function EnrolTokensSection() {
               <tr className="text-text-muted text-xs">
                 <th className="text-left py-2">{t('label')}</th>
                 <th className="text-left py-2">{t('site')}</th>
+                {sites.length > 1 && <th className="text-left py-2">{t('ofSite')}</th>}
                 <th className="text-left py-2">{t('uses')}</th>
                 <th className="text-left py-2">{t('expires')}</th>
                 <th className="text-left py-2">{t('state')}</th>
@@ -171,6 +191,7 @@ export default function EnrolTokensSection() {
                   <tr key={x.id}>
                     <td className="py-2 text-text-primary">{x.label ?? '—'}</td>
                     <td className="py-2 text-text-muted text-xs">{x.site ?? '—'}</td>
+                    {sites.length > 1 && <td className="py-2 text-text-muted text-xs">{x.siteRef?.name ?? t('defaultSite')}</td>}
                     <td className="py-2 text-text-muted text-xs font-mono">{x.uses}/{x.maxUses}</td>
                     <td className="py-2 text-text-muted text-xs">{when(x.expiresAt)}</td>
                     <td className={`py-2 text-xs ${state === 'live' ? 'text-text-primary' : 'text-text-muted'}`}>

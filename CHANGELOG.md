@@ -1,5 +1,20 @@
 # Changelog
 
+## 1.3.1 — 2026-12-09
+
+- **A site's connection is now the address CMD actually reads from.** Prometheus, Loki and Alertmanager are
+  taken from the connection stored for the site, with `.env` and `site.json` behind it; the change applies
+  within half a minute without a restart, and deleting the connection hands the address back to `.env`. A user
+  and a password are sent as basic auth, a single token as a bearer token. A site whose Prometheus exists only
+  as a connection now counts as configured, so its collectors run instead of standing by.
+- **An invitation belongs to a site.** When CMD looks after more than one, the invitation for a new server
+  says which site it is for, and a server that enrols with it lands there instead of in the default site.
+  Older invitations carry no site and still mean the default one. A server can be moved to another site from
+  its own page; an admin limited to some sites may only move servers between the sites they control.
+- Only the kinds that are really read are offered when adding a connection. A site's own Proxmox needs the
+  per-site collector and is not offered until it exists, so nobody stores an address nothing uses.
+- The link on a server's page leads to the map, not to the servers list that 1.2.1 removed.
+
 ## 1.3.0 — 2026-12-09
 
 **One CMD can now look after more than one object.** Each object is a **site**: your own home lab, a

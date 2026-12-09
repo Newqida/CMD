@@ -2410,7 +2410,9 @@
     "secretHint": "Copy it: CMD keeps only a hash and cannot show it again.",
     "installTitle": "On the server",
     "installHint": "Copy the agent/ folder there (the binary from agent/dist and install.sh) and run it as root. After that the server sends a snapshot every hour by itself.",
-    "ipHint": "The address the report came from. A server reporting through a tunnel shows the hub side here, not the server itself."
+    "ipHint": "The address the report came from. A server reporting through a tunnel shows the hub side here, not the server itself.",
+    "ofSite": "Site",
+    "defaultSite": "default"
   },
   "errors": {
     "title": "This page did not open",
@@ -2479,6 +2481,7 @@
     "noSite": "No site",
     "thisMachine": "This machine",
     "platformHere": "CMD runs here",
-    "platformOpen": "The dashboard of this machine — node, guests, sensors, disks"
+    "platformOpen": "The dashboard of this machine — node, guests, sensors, disks",
+    "ofSite": "Site"
   }
 }

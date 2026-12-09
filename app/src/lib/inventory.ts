@@ -4,6 +4,7 @@ import { siteTemplates } from '@/lib/siteTemplates'
 import path from 'path'
 import type { RackEntry } from '@/lib/devices'
 import { logger } from '@/lib/logger'
+import { endpoint } from './collect/endpoints'
 
 // Site inventory — the single source of truth for non-secret configuration.
 // The file is mounted into the container as a volume (`/inventory.json` inside cc-app,
@@ -279,7 +280,9 @@ export function prometheusAuth(): { username: string; password: string } | undef
 }
 
 export function prometheusConfigured(inv: Pick<Inventory, 'prometheus'> = loadInventory()): boolean {
-  return !!(process.env.PROMETHEUS_URL || inv.prometheus?.url)
+  // a site whose Prometheus is a stored connection (Settings → Sites) counts as configured, the same as one
+  // whose address is in .env or site.json
+  return !!(endpoint('prometheus')?.url || process.env.PROMETHEUS_URL || inv.prometheus?.url)
 }
 
 export function moduleOn(name: ModuleName, inv: Pick<Inventory, 'modules'> = loadInventory()): boolean {

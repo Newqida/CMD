@@ -122,6 +122,9 @@ POSTGRES_PASSWORD=${PG_PASS}
 DATABASE_URL="postgresql://ccuser:${PG_PASS}@postgres:5432/command_center"
 NEXTAUTH_SECRET=$(openssl rand -base64 32)
 NEXTAUTH_URL=${NEXTAUTH_URL}
+# Seals the connection passwords and tokens that sites keep in the database. Keep it: change it and those
+# secrets can no longer be read, and every site's connection has to be entered again.
+CMD_SECRET_KEY=$(openssl rand -base64 32)
 # What CMD reads on this site besides the agents: proxmox or none. Empty Proxmox values = none;
 # filling them in and restarting is all it takes to add Proxmox later.
 CMD_SOURCE=${CMD_SOURCE}

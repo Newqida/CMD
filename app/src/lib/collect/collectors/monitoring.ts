@@ -14,11 +14,17 @@ const num = (v: string | undefined): number | null => {
   return Number.isFinite(n) ? n : null
 }
 
+/** Which machine a series belongs to: a server that pushes through the agent carries cmd_host, a target the
+ *  hub scrapes itself carries instance. Without this, /dev/sda of one server overwrites /dev/sda of another. */
+export const hostOf = (m: Record<string, string>): string => m.cmd_host || m.instance || ''
+/** One disk is a machine plus a device name, never a device name alone. */
+export const diskKey = (m: Record<string, string>): string => `${hostOf(m)}|${m.device ?? ''}`
+
 function byDevice(rows: PromInstantResult[]): Map<string, number> {
   const m = new Map<string, number>()
   for (const r of rows) {
     const v = num(r.value[1])
-    if (r.metric.device && v !== null) m.set(r.metric.device, v)
+    if (r.metric.device && v !== null) m.set(diskKey(r.metric), v)
   }
   return m
 }
@@ -27,6 +33,8 @@ function byDevice(rows: PromInstantResult[]): Map<string, number> {
 
 export interface SmartDisk {
   device: string
+  /** the machine this disk is in; empty on a site whose disks all come from one host */
+  host: string
   role: string
   model: string
   serial: string
@@ -62,7 +70,7 @@ function wearLeft(value: number | undefined, raw: number | undefined): number | 
 }
 
 const ATTR = (names: string, vtype = 'raw') =>
-  `max by (device) (smartctl_device_attribute{attribute_name=~"${names}",attribute_value_type="${vtype}"})`
+  `max by (device, cmd_host, instance) (smartctl_device_attribute{attribute_name=~"${names}",attribute_value_type="${vtype}"})`
 
 export async function collectSmart(): Promise<SmartSnapshot> {
   const [info, status, temp, poh, wear, wearRaw, realloc, pending, uncorr, crc, cap, exit, cycles, rpm] = await Promise.all([
@@ -73,10 +81,10 @@ export async function collectSmart(): Promise<SmartSnapshot> {
     // SSD life (normalised value, 100 = new). Vendors name the attribute differently, and for some disks
     // smartctl does not know it ("Unknown_SSD_Attribute"), so we also match by number: 231 SSD Life Left, 177 Wear Leveling,
     // 202 Percent Lifetime Remaining, 169 Remaining Life. Hard drives have no such counter.
-    query(`min by (device) (smartctl_device_attribute{attribute_value_type="value",attribute_name=~"SSD_Life_Left|Wear_Leveling_Count|Percent_Lifetime_Remain|Remaining_Lifetime_Perc|Media_Wearout_Indicator"} or smartctl_device_attribute{attribute_value_type="value",attribute_id=~"231|177|202|169"})`),
+    query(`min by (device, cmd_host, instance) (smartctl_device_attribute{attribute_value_type="value",attribute_name=~"SSD_Life_Left|Wear_Leveling_Count|Percent_Lifetime_Remain|Remaining_Lifetime_Perc|Media_Wearout_Indicator"} or smartctl_device_attribute{attribute_value_type="value",attribute_id=~"231|177|202|169"})`),
     // the same attribute, raw: Phison-based SSDs (e.g. Goodram SSDPR) keep the normalised value at 100
     // and put the real percentage left into raw (231 = 73 → 73% left)
-    query(`min by (device) (smartctl_device_attribute{attribute_value_type="raw",attribute_name=~"SSD_Life_Left"} or smartctl_device_attribute{attribute_value_type="raw",attribute_id="231"})`),
+    query(`min by (device, cmd_host, instance) (smartctl_device_attribute{attribute_value_type="raw",attribute_name=~"SSD_Life_Left"} or smartctl_device_attribute{attribute_value_type="raw",attribute_id="231"})`),
     query(ATTR('Reallocated_Sector_Ct')),
     query(ATTR('Current_Pending_Sector')),
     query(ATTR('Reported_Uncorrect|Uncorrectable_Error_Cnt|Offline_Uncorrectable')),
@@ -84,7 +92,7 @@ export async function collectSmart(): Promise<SmartSnapshot> {
     query('smartctl_device_capacity_bytes'),
     query('smartctl_device_smartctl_exit_status'),
     query(ATTR('Load_Cycle_Count')),
-    query('max by (device) (smartctl_device_rotation_rate)'),
+    query('max by (device, cmd_host, instance) (smartctl_device_rotation_rate)'),
   ])
   if (info.length === 0) throw new Error('smartctl_exporter: no smartctl_device in Prometheus')
   // role: a disk_role label (set by hand in prometheus.yml) wins; otherwise from the Proxmox storage layout by serial;
@@ -99,13 +107,14 @@ export async function collectSmart(): Promise<SmartSnapshot> {
     cap: byDevice(cap), exit: byDevice(exit), cycles: byDevice(cycles), rpm: byDevice(rpm),
   }
   const disks: SmartDisk[] = info.map((r) => {
-    const d = r.metric.device
+    const d = diskKey(r.metric)
     const poSec = m.poh.get(d)
     const spinning = (m.rpm.get(d) ?? 0) > 0
     const lc = spinning ? m.cycles.get(d) ?? null : null
     const rated = lc === null ? null : /3\.5/.test(r.metric.form_factor ?? '') ? 300_000 : 600_000
     return {
-      device: d,
+      device: r.metric.device,
+      host: hostOf(r.metric),
       role: roleOf(r.metric),
       model: r.metric.model_name ?? '?',
       serial: r.metric.serial_number ?? '',

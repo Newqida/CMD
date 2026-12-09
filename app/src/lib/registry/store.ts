@@ -101,7 +101,14 @@ export async function createRecord(e: Entity, data: Record<string, unknown>, act
   try {
     return await prisma.$transaction(async (tx) => {
       await check(tx, e, data, null)
-      const row = await table(tx, e).create({ data: dbData(data) })
+      // a device or a location with no site of its own belongs to the site CMD was installed for: nothing in
+      // the registry is allowed to end up outside every site, or access by site could not cover it
+      const withSite = { ...data }
+      if ((e === 'device' || e === 'location') && withSite.siteId == null) {
+        const def = await tx.site.findFirst({ where: { isDefault: true }, select: { id: true } })
+        if (def) withSite.siteId = def.id
+      }
+      const row = await table(tx, e).create({ data: dbData(withSite) })
       await tx.changeLog.create({ data: { action: 'create', entityType: e, entityId: row.id, description: describe(e, row), actor, after: plain(row) } })
       return row
     }).finally(afterWrite)

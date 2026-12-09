@@ -14,13 +14,12 @@
     "docs": "Docs",
     "settings": "Settings",
     "main": "Main",
-    "site": "Site",
+    "site": "Installation",
     "events": "Events",
     "knowledge": "Knowledge",
     "metrics": "Metrics",
     "menu": "Menu",
-    "closeMenu": "Close menu",
-    "servers": "Servers"
+    "closeMenu": "Close menu"
   },
   "pages": {
     "dashboard": "Dashboard",
@@ -34,7 +33,7 @@
     "terminal": "Web Terminal",
     "scripts": "Scripts",
     "wiki": "Wiki",
-    "site": "Site",
+    "site": "Installation",
     "hint": {
       "infrastructure": "Live hardware diagram and all CTs and VMs. Red — lost, grey — not connected for long.",
       "network": "Flows through the gateway, domains, firewall and VPN. A spike in bans — someone is scanning.",
@@ -121,7 +120,8 @@
       "account": "Account",
       "appearance": "Appearance",
       "modules": "Modules",
-      "system": "System"
+      "system": "System",
+      "sites": "Sites"
     },
     "sections": {
       "appearance": "Appearance",
@@ -196,6 +196,42 @@
       "on": "On",
       "off": "Off",
       "hint": "Which parts of CMD this site uses. Changed on the Site page, in site.json → modules. Scripts, Terminal, Firewall and Security stay off until a site asks for them."
+    },
+    "sites": {
+      "title": "Sites",
+      "hint": "A site is one object this CMD looks after: your home lab, a customer office, a floor in a data centre. Inside a site there are locations, and in them the machines. A connection says where this site’s data comes from; passwords and tokens are stored encrypted.",
+      "add": "Add",
+      "save": "Save",
+      "none": "No sites yet",
+      "namePlaceholder": "A name, e.g. \"Warsaw office\"",
+      "isDefault": "default",
+      "counts": "servers: {servers}, devices: {devices}",
+      "deleteConfirm": "Delete the site \"{name}\"?",
+      "connections": "Where the data comes from",
+      "addConnection": "Connection",
+      "noConnections": "No connections — the data comes from agents",
+      "hasSecret": "A secret is stored",
+      "secretPlaceholder": "Token or password (optional)",
+      "deleteConnectionConfirm": "Delete this connection?",
+      "check": "Check",
+      "checking": "checking…",
+      "checkOk": "answers",
+      "checkBad": "no answer"
+    },
+    "grants": {
+      "title": "Who sees and does what",
+      "hint": "A person with no entries here is unrestricted — their role decides everything. As soon as one entry appears, they see only what is listed. The \"and control\" box lets them change things, not only look at them.",
+      "unrestricted": "unrestricted",
+      "limited": "limits: {n}",
+      "wholeSite": "whole site",
+      "oneDevice": "one device",
+      "mayControl": "see and control",
+      "viewOnly": "look only",
+      "alsoControl": "and control",
+      "add": "Grant",
+      "pickTarget": "what to open",
+      "sitesGroup": "Sites",
+      "devicesGroup": "Devices"
     }
   },
   "dashboard": {
@@ -2105,7 +2141,8 @@
       "noRulesHint": "Turn on ping first — then an alert is one click",
       "removeRule": "Remove alert",
       "confirmRemoveRule": "Remove alert \"{name}\"?"
-    }
+    },
+    "serverDashboard": "Server dashboard"
   },
   "account": {
     "open": "My account",
@@ -2394,7 +2431,7 @@
     "up": "Uptime",
     "days": "{n} d",
     "hours": "{n} h",
-    "back": "All servers",
+    "back": "To the map",
     "rename": "Name and location",
     "save": "Save",
     "cancel": "Cancel",
@@ -2431,6 +2468,17 @@
         "fail": "failing"
       },
       "nics": "Network cards"
-    }
+    },
+    "map": {
+      "title": "Map",
+      "hint": "Ctrl + wheel to zoom, drag to move",
+      "zoomIn": "Zoom in",
+      "zoomOut": "Zoom out",
+      "fit": "Fit"
+    },
+    "noSite": "No site",
+    "thisMachine": "This machine",
+    "platformHere": "CMD runs here",
+    "platformOpen": "The dashboard of this machine — node, guests, sensors, disks"
   }
 }

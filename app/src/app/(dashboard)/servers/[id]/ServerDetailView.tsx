@@ -135,7 +135,7 @@ export default function ServerDetailView({ initial }: { initial: ServerDetail })
 
   return (
     <div className="space-y-4">
-      <Link href="/servers" className="inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-accent">
+      <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-text-muted hover:text-accent">
         <ArrowLeft size={14} />{t('back')}
       </Link>
 

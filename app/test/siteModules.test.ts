@@ -2,6 +2,7 @@ import { describe, test, expect } from 'vitest'
 import { moduleEnabled, OFF_BY_DEFAULT, MODULES } from '@/lib/modules'
 import { serverLabel } from '@/lib/agents'
 import { matchTemplate } from '@/lib/registry/matchTemplate'
+import { diskKey, hostOf } from '@/lib/collect/collectors/monitoring'
 
 describe('site modules', () => {
   test('watching is on when the site says nothing', () => {
@@ -55,5 +56,20 @@ describe('a drawing template for a discovered device', () => {
     expect(matchTemplate('Supermicro', 'X11SSH-F')).toBeNull()
     expect(matchTemplate('Dell Inc.', '')).toBeNull()
     expect(matchTemplate(null, null)).toBeNull()
+  })
+})
+
+describe('one disk is a machine plus a device', () => {
+  test('the same /dev/sda on two servers is two disks', () => {
+    // a server that pushes through the agent is told apart by cmd_host, a scraped target by instance
+    const a = diskKey({ cmd_host: 'r630', device: '/dev/sda' })
+    const b = diskKey({ cmd_host: 'laptop', device: '/dev/sda' })
+    expect(a).not.toBe(b)
+  })
+
+  test('a host that labels itself only with instance still counts', () => {
+    expect(hostOf({ instance: '10.0.0.5:9100' })).toBe('10.0.0.5:9100')
+    expect(hostOf({ cmd_host: 'r630', instance: '127.0.0.1:9100' })).toBe('r630')
+    expect(hostOf({})).toBe('')
   })
 })

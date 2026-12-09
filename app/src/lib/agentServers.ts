@@ -11,6 +11,11 @@ import { readSnapshots } from '@/lib/registry/snapshot'
 
 export interface ServerSummary {
   id: string
+  /** the registry device this server is, when discovery has already made one */
+  deviceId: number | null
+  /** the site this server belongs to: one CMD may look after several */
+  siteId: number | null
+  siteName: string | null
   name: string            // what to show: the server's own name, or its hostname
   hostname: string
   named: boolean          // a name was given, so the hostname is worth showing in small print on its page
@@ -24,6 +29,12 @@ export interface ServerSummary {
   memUsed: number | null
   memTotal: number | null
   uptimeSec: number | null
+}
+
+export interface ServerSite {
+  siteId: number | null
+  siteName: string | null
+  locations: ServerLocation[]
 }
 
 export interface ServerLocation { name: string | null; servers: ServerSummary[] }
@@ -62,6 +73,9 @@ export async function listServers(): Promise<ServerLocation[]> {
   const now = Date.now()
   const summaries: ServerSummary[] = agents.map((a) => ({
     id: a.id,
+    deviceId: a.deviceId,
+    siteId: a.siteRefId,
+    siteName: a.siteRef?.name ?? null,
     name: serverLabel(a),
     hostname: a.hostname,
     named: Boolean(a.name?.trim()),
@@ -77,6 +91,31 @@ export async function listServers(): Promise<ServerLocation[]> {
     uptimeSec: uptime.get(a.hostname) ?? null,
   }))
 
+  return groupByLocation(summaries)
+}
+
+/** The same servers as a map: site → its locations → the servers in them. */
+export async function listServerSites(visible?: (siteId: number | null) => boolean): Promise<ServerSite[]> {
+  const locations = await listServers()
+  const flat = locations.flatMap((l) => l.servers)
+  const allowed = visible ? flat.filter((s) => visible(s.siteId)) : flat
+  const bySite = new Map<string, ServerSummary[]>()
+  for (const s of allowed) {
+    const key = s.siteId === null ? '' : String(s.siteId)
+    const list = bySite.get(key)
+    if (list) list.push(s)
+    else bySite.set(key, [s])
+  }
+  return [...bySite.values()]
+    .map((servers) => ({
+      siteId: servers[0].siteId,
+      siteName: servers[0].siteName,
+      locations: groupByLocation(servers),
+    }))
+    .sort((a, b) => Number(a.siteId === null) - Number(b.siteId === null) || (a.siteName ?? '').localeCompare(b.siteName ?? ''))
+}
+
+function groupByLocation(summaries: ServerSummary[]): ServerLocation[] {
   const groups = new Map<string, ServerSummary[]>()
   for (const s of summaries) {
     const key = s.location ?? ''

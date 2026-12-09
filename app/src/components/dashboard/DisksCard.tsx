@@ -95,13 +95,13 @@ export default function DisksCard() {
               </thead>
               <tbody className="font-mono">
                 {sorted.map(d => (
-                  <tr key={d.device} className={`border-b border-border/30 ${problems(d) ? 'bg-yellow-400/4' : ''}`}>
+                  <tr key={`${d.host}|${d.device}`} className={`border-b border-border/30 ${problems(d) ? 'bg-yellow-400/4' : ''}`}>
                     <td className="py-1.5 pl-3 pr-2 text-center font-sans whitespace-nowrap">
                       {roleKey(d.role) === 'system' && sysRaid
                         ? <span className="text-text-primary">{sysRaid}</span>
                         : <><span className="text-text-primary">{roleGroup(d.role)}</span><span className="text-text-muted text-xs"> {tr(`role.${roleKey(d.role)}`)}</span></>}
                     </td>
-                    <td className="py-1.5 px-2 text-center text-text-primary whitespace-nowrap" title={`${d.serial} · ${d.device}`}>{d.model}</td>
+                    <td className="py-1.5 px-2 text-center text-text-primary whitespace-nowrap" title={[d.host, d.device, d.serial].filter(Boolean).join(' · ')}>{d.model}</td>
                     <td className="py-1.5 px-2 text-center text-text-muted whitespace-nowrap text-xs">{d.protocol || '—'}</td>
                     <td className={`py-1.5 px-2 text-center ${d.smartOk ? 'text-accent' : 'text-red-400 font-semibold'}`}>
                       {d.smartOk ? 'OK' : 'FAIL'}

@@ -242,6 +242,15 @@ rsync -a ../agent/ root@server:/root/cmd-agent/      # the trailing slashes matt
 cd /root/cmd-agent && sudo ./install.sh --hub https://cmd.example.com --token cmd-enrol-…
 ```
 
+Two things people trip over:
+
+- **The server was enrolled before.** The installer sees the token it already has and changes nothing, even
+  when the hub is now a different one. `--force` is what re-enrols it and rewrites both the settings and what
+  to scrape.
+- **The exporter is not on `127.0.0.1:9100`.** Common when node_exporter was installed earlier for another
+  monitoring system. Pass `--scrape address:port`, or the server enrols and its charts stay empty.
+  `ss -lntp | grep exporter` says who listens where.
+
 `rsync -a` keeps the executable bit. Copied another way (scp without `-p`, a file manager, a share) the
 installer arrives unexecutable and says `./install.sh: Permission denied` — `chmod +x install.sh` fixes it,
 or run it as `bash install.sh …`.
@@ -397,6 +406,44 @@ A run missed while the host was off happens at the next boot; the script waits u
 - If Prometheus requires a password (basic auth), set `PROMETHEUS_USER` and `PROMETHEUS_PASSWORD` in `.env`.
 - Without login only the login page, invitations and `/api/health` are reachable; Prometheus scrapes `/api/metrics` from the internal address.
 - Roles: `admin` — power, terminal, scripts, site editor; `editor` — docs, wiki, alert silences, the equipment registry (deleting there is admin); `viewer` — read-only. The role is checked against the database on every request: a deleted or demoted user loses access at once, a password change ends the other sessions.
+
+## Several sites in one CMD
+
+One CMD can look after more than one object: your own home lab, a customer's office, a floor in a data
+centre. Each of those is a **site**. Inside a site there are locations (a room, a rack, a city), and in them
+the machines. The installation as a whole is not a site — it is just CMD.
+
+A fresh installation already has one site, created for the machines you install it for, and everything new
+lands in it unless you say otherwise. You only have to think about sites once there is a second one.
+
+**Adding a site** — Settings → Sites → Add. Give it a name people will recognise ("Warsaw office"); the short
+latin name used in links is made for you.
+
+**Where a site's data comes from.** A site with agents needs nothing else: an agent reports to the hub by
+itself and the hub knows which site it belongs to. A site that also has a Proxmox, its own Prometheus or its
+own Loki gets them as connections: Settings → Sites → the site → Connection. The address is stored as you
+typed it; a token or a password is encrypted before it is written down, with the key from `CMD_SECRET_KEY`.
+**Check** next to a connection asks that address whether it answers, so an empty chart is never a mystery.
+
+`CMD_SECRET_KEY` is written by `install.sh` into `.env` (`openssl rand -base64 32`). Keep it: change it and
+the stored connection secrets can no longer be read, and every connection has to be entered again. An
+installation made before this existed has no such line — CMD then derives a key from `NEXTAUTH_SECRET`, so
+nothing breaks, and adding `CMD_SECRET_KEY` later means re-entering the connections.
+
+**Removing a site** needs it to be empty: move its servers and devices first. The site CMD was installed for
+cannot be removed at all, because it is what everything with no site of its own falls back to.
+
+**Who sees which site.** Settings → Access → "Who sees and does what". A person with no entries there is not
+limited: their role decides everything, which is how a single-site installation works. Add one entry and they
+see only what is listed:
+
+- a whole site — every machine in it;
+- one device — that device alone, and the site only as the way to reach it;
+- "and control" says whether they may change things, or only look at them.
+
+Entries beat the role, on purpose: a new admin can be handed one site to run and nothing else. The limits are
+applied on the server, to the equipment registry, the server list and the map alike, not only to what the
+menu offers.
 
 ## Auto-discovery and the Site page
 

@@ -19,8 +19,7 @@
     "knowledge": "Wiedza",
     "metrics": "Metryki",
     "menu": "Menu",
-    "closeMenu": "Zamknij menu",
-    "servers": "Serwery"
+    "closeMenu": "Zamknij menu"
   },
   "pages": {
     "dashboard": "Dashboard",
@@ -121,7 +120,8 @@
       "account": "Konto",
       "appearance": "Wygląd",
       "modules": "Moduły",
-      "system": "System"
+      "system": "System",
+      "sites": "Lokalizacje"
     },
     "sections": {
       "appearance": "Wygląd",
@@ -196,6 +196,42 @@
       "on": "Włączone",
       "off": "Wyłączone",
       "hint": "Których części CMD używa ta lokalizacja. Zmienia się na stronie „Lokalizacja\", w site.json → modules. Skrypty, Terminal, Firewall i Security są wyłączone, dopóki lokalizacja ich nie włączy."
+    },
+    "sites": {
+      "title": "Lokalizacje",
+      "hint": "Площадка to jeden obiekt, którym zajmuje się ten CMD: własne laboratorium, biuro klienta, piętro w centrum danych. Wewnątrz są lokalizacje, a w nich maszyny. Połączenie mówi, skąd brać dane; hasła i tokeny są szyfrowane.",
+      "add": "Dodaj",
+      "save": "Zapisz",
+      "none": "Brak obiektów",
+      "namePlaceholder": "Nazwa, np. „Biuro w Warszawie”",
+      "isDefault": "podstawowa",
+      "counts": "serwery: {servers}, urządzenia: {devices}",
+      "deleteConfirm": "Usunąć obiekt „{name}”?",
+      "connections": "Skąd brać dane",
+      "addConnection": "Połączenie",
+      "noConnections": "Brak połączeń — dane przychodzą od agentów",
+      "hasSecret": "Sekret zapisany",
+      "secretPlaceholder": "Token lub hasło (opcjonalnie)",
+      "deleteConnectionConfirm": "Usunąć to połączenie?",
+      "check": "Sprawdź",
+      "checking": "sprawdzam…",
+      "checkOk": "odpowiada",
+      "checkBad": "brak odpowiedzi"
+    },
+    "grants": {
+      "title": "Kto co widzi i może",
+      "hint": "Osoba bez żadnego wpisu nie ma ograniczeń — decyduje jej rola. Gdy pojawi się pierwszy wpis, widzi tylko to, co tu wymieniono. Pole „i zarządzanie” pozwala zmieniać, nie tylko patrzeć.",
+      "unrestricted": "bez ograniczeń",
+      "limited": "ograniczenia: {n}",
+      "wholeSite": "cały obiekt",
+      "oneDevice": "jedno urządzenie",
+      "mayControl": "podgląd i zarządzanie",
+      "viewOnly": "tylko podgląd",
+      "alsoControl": "i zarządzanie",
+      "add": "Nadaj",
+      "pickTarget": "co otworzyć",
+      "sitesGroup": "Obiekty",
+      "devicesGroup": "Urządzenia"
     }
   },
   "dashboard": {
@@ -2105,7 +2141,8 @@
       "noRulesHint": "Najpierw włącz ping — potem alert to jedno kliknięcie",
       "removeRule": "Usuń alert",
       "confirmRemoveRule": "Usunąć alert „{name}”?"
-    }
+    },
+    "serverDashboard": "Pulpit serwera"
   },
   "account": {
     "open": "Moje konto",
@@ -2394,7 +2431,7 @@
     "up": "Czas pracy",
     "days": "{n} d",
     "hours": "{n} h",
-    "back": "Wszystkie serwery",
+    "back": "Do mapy",
     "rename": "Nazwa i lokalizacja",
     "save": "Zapisz",
     "cancel": "Anuluj",
@@ -2431,6 +2468,17 @@
         "fail": "awaria"
       },
       "nics": "Karty sieciowe"
-    }
+    },
+    "map": {
+      "title": "Mapa",
+      "hint": "Ctrl + kółko przybliża, przeciągnij aby przesunąć",
+      "zoomIn": "Przybliż",
+      "zoomOut": "Oddal",
+      "fit": "Dopasuj"
+    },
+    "noSite": "Bez obiektu",
+    "thisMachine": "Ta maszyna",
+    "platformHere": "Tu działa CMD",
+    "platformOpen": "Pulpit tej maszyny — węzeł, goście, czujniki, dyski"
   }
 }

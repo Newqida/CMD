@@ -62,6 +62,8 @@ services:
       NODE_ENV: production
       DATABASE_URL: ${DATABASE_URL}
       NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+      # seals the connection secrets sites keep in the database; empty = derived from NEXTAUTH_SECRET
+      CMD_SECRET_KEY: ${CMD_SECRET_KEY:-}
       NEXTAUTH_URL: ${NEXTAUTH_URL}
       PROXMOX_HOST: ${PROXMOX_HOST}
       PROXMOX_PORT: ${PROXMOX_PORT}

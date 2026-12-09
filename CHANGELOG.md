@@ -1,5 +1,35 @@
 # Changelog
 
+## 1.3.0 — 2026-12-09
+
+**One CMD can now look after more than one object.** Each object is a **site**: your own home lab, a
+customer's office, a floor in a data centre. Inside a site there are locations (a room, a rack, a city), and
+in them the machines. The installation as a whole is not a site any more — it is just CMD, and the page that
+describes the machine CMD runs on is now called **Installation**.
+
+An installation that already exists keeps one site, made for it by the migration, and everything with no site
+of its own belongs to it. Nothing has to be rearranged: the second site is what makes any of this visible.
+
+- **Sites** — Settings → Sites. A name people will recognise, a short latin name made for you, and for each
+  site the servers and devices counted. The site CMD was installed for cannot be deleted, and a site with
+  machines in it has to be emptied first.
+- **Where a site's data comes from.** A site with agents needs nothing: the agent reports by itself. A site
+  with its own Proxmox, Prometheus, Loki or Alertmanager gets them as connections, one row per site instead of
+  one set of variables for the whole installation. The address is kept as typed; a token or a password is
+  sealed with AES-256-GCM (`CMD_SECRET_KEY`, written by the installer) and never travels back to a browser.
+  **Check** asks an address whether it answers, so an empty chart is not a mystery.
+- **Access finer than a role.** Settings → Access now hands out a whole site or a single device, and says
+  separately whether the person may change things or only look at them. Nobody with no entries is limited, so
+  a single-site installation works exactly as before. Entries beat the role, on purpose: a new admin can be
+  given one site to run and nothing else — and an admin limited that way can no longer widen their own access,
+  see another site's addresses, or hand themselves more. The limits are applied on the server, to the
+  equipment registry, the server list and the map alike.
+- **The first screen is the map.** The sites, the locations in them and the machines in those, zoomable and
+  draggable. The machine CMD itself runs on is a card there like any other, and opening it opens the dashboard
+  it always had (now at `/platform`). The site line appears only when there is more than one site.
+- **SMART for more than one server.** Disks were keyed by device name alone, so `/dev/sda` of one server and
+  `/dev/sda` of another were silently the same disk. Each one now carries the server it belongs to.
+
 ## 1.2.1 — 2026-12-09
 
 Found by installing 1.2.0 from scratch and enrolling a real server.

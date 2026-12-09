@@ -18,7 +18,7 @@ import { TEMPLATES, type RackEntry } from '@/lib/devices'
 import { query, type PromInstantResult } from '../prom'
 import { get } from '../store'
 import { metrics } from '@/lib/metrics'
-import { collectSmart, type SmartDisk, type SmartSnapshot } from './monitoring'
+import { collectSmart, hostOf, type SmartDisk, type SmartSnapshot } from './monitoring'
 
 export interface HwDisk extends SmartDisk {
   bay: number
@@ -212,7 +212,7 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
         const s = smartBy.get(r.metric.smart_device)
         const dev = r.metric.device
         const base: SmartDisk = s ?? {
-          device: r.metric.smart_device, role: '', model: '?', serial: '', smartOk: true, tempC: null, powerOnHours: null,
+          device: r.metric.smart_device, host: hostOf(r.metric), role: '', model: '?', serial: '', smartOk: true, tempC: null, powerOnHours: null,
           wearLeftPct: null, loadCycles: null, loadCyclesRated: null, hddLifePct: null, reallocated: null, pending: null, uncorrectable: null, crc: null, capacityBytes: null, exitStatus: null, protocol: '',
         }
         const okRow = ofInst(bayOk, inst).find((x) => x.metric.enclosure === enclosure && x.metric.bay === r.metric.bay)

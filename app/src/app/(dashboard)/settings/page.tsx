@@ -1,3 +1,8 @@
+import SitesSection from './SitesSection'
+import AccessGrantsSection from './AccessGrantsSection'
+import { accessOf, canSeeSite } from '@/lib/access'
+import { listSites } from '@/lib/sites'
+import { listConnections } from '@/lib/connections'
 import BackupSection from './BackupSection'
 import HostShutdownSection from './HostShutdownSection'
 import UsersSection from './UsersSection'
@@ -47,6 +52,7 @@ export default async function SettingsPage(props: { searchParams: Promise<{ tab?
       {tab === 'account' && <AccountTab id={session.user.id} />}
       {tab === 'appearance' && <AppearanceTab t={t} />}
       {tab === 'access' && <AccessTab t={t} />}
+      {tab === 'sites' && <SitesTab />}
       {tab === 'agents' && <AgentsTab />}
       {tab === 'modules' && <ModulesTab t={t} />}
       {tab === 'system' && <SystemTab t={t} />}
@@ -76,6 +82,7 @@ function AccessTab({ t }: { t: T }) {
   return (
     <div className="space-y-4">
       <UsersSection />
+      <GrantsSection />
       <Card title={t('sections.risky')}>
         <Row title={t('demoMode.label')} hint={t('demoMode.hint')}>
           <SettingToggle endpoint="/api/settings/demo-mode" labelKey="toggleDemo" onClass="bg-yellow-500/70" />
@@ -164,4 +171,44 @@ function Row({ title, hint, stack, children }: { title: string; hint?: string; s
 
 function Mono({ children }: { children: React.ReactNode }) {
   return <span className="font-mono text-xs text-text-muted break-all">{children}</span>
+}
+
+// Sites and their connections, loaded here so the tab paints complete
+async function SitesTab() {
+  const session = await getServerSession(authOptions)
+  const access = await accessOf(session?.user?.id ?? '')
+  const [allSites, allConnections] = await Promise.all([listSites(), listConnections()])
+  // an admin limited to some sites runs those and does not see the rest
+  const sites = allSites.filter((s) => canSeeSite(access, s.id))
+  const connections = allConnections.filter((c) => canSeeSite(access, c.siteId))
+  return <SitesSection initialSites={sites} initialConnections={connections} canAddSite={access.unrestricted} />
+}
+
+// Who may see and do what, beyond their role — loaded on the server so the section paints complete
+async function GrantsSection() {
+  // only an admin with no limits of their own may hand out access, so nobody else is shown the screen
+  const session = await getServerSession(authOptions)
+  const access = await accessOf(session?.user?.id ?? '')
+  if (!access.unrestricted) return null
+  const [users, sites, devices, grants] = await Promise.all([
+    prisma.user.findMany({ orderBy: { username: 'asc' }, select: { id: true, username: true, role: true } }),
+    prisma.site.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true } }),
+    prisma.device.findMany({
+      where: { status: { not: 'decommissioned' } },
+      orderBy: { slug: 'asc' },
+      select: { id: true, slug: true, name: true, siteId: true },
+    }),
+    prisma.userAccess.findMany({
+      orderBy: [{ userId: 'asc' }, { id: 'asc' }],
+      select: { id: true, userId: true, siteId: true, deviceId: true, control: true },
+    }),
+  ])
+  return (
+    <AccessGrantsSection
+      users={users}
+      sites={sites}
+      devices={devices.map((d) => ({ id: d.id, name: d.name?.trim() || d.slug, siteId: d.siteId }))}
+      initialGrants={grants}
+    />
+  )
 }

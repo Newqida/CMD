@@ -1,7 +1,7 @@
 // Navigation items — shared by the side menu (Sidebar) and the top menu (TopNav).
 // also — other sections opened as tabs inside the item (the item is highlighted on them too).
 import {
-  LayoutDashboard, Server, Boxes, GitBranch, Camera, Network, BellRing, Archive, SquareTerminal,
+  LayoutDashboard, Server, GitBranch, Camera, Network, BellRing, Archive, SquareTerminal,
   Terminal as TerminalIcon, BookOpen, MapPinned, Settings, type LucideIcon,
 } from 'lucide-react'
 
@@ -10,7 +10,6 @@ export interface NavItem { key: string; href: string; icon: LucideIcon; also?: s
 
 export const NAVIGATION: NavItem[] = [
   { key: 'dashboard',      href: '/',               icon: LayoutDashboard },
-  { key: 'servers',        href: '/servers',        icon: Boxes },
   { key: 'infrastructure', href: '/infrastructure', icon: Server },
   { key: 'architecture',   href: '/architecture',   icon: GitBranch },
   { key: 'inventory',      href: '/inventory',      icon: Camera },
@@ -25,14 +24,10 @@ export const NAVIGATION: NavItem[] = [
 ]
 
 const under = (path: string, href: string) => path === href || (href !== '/' && path.startsWith(`${href}/`))
-/** The menu of this site: a module that is off takes its item away, and a hub with no platform of its own
- *  has no "Dashboard" — its first screen is the servers, so that item would point at the servers page. */
-export function navItems(moduleOn: (m: string) => boolean, platform: boolean | undefined): NavItem[] {
-  const hub = platform === false
-  return NAVIGATION
-    .filter((item) => !item.module || moduleOn(item.module))
-    .filter((item) => !(hub && item.key === 'dashboard'))
-    .map((item) => (hub && item.key === 'servers' ? { ...item, also: [...(item.also ?? []), '/'] } : item))
+/** The menu of this site: a module that is off takes its item away. There is no "Servers" item — a server is
+ *  reached from the map on the Dashboard or from Inventory, which is where the full list lives. */
+export function navItems(moduleOn: (m: string) => boolean, _platform?: boolean): NavItem[] {
+  return NAVIGATION.filter((item) => !item.module || moduleOn(item.module))
 }
 
 export const isNavActive = (item: NavItem, path: string) => under(path, item.href) || (item.also ?? []).some((h) => under(path, h))

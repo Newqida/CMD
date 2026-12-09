@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Pencil, Trash2, Plus, Cable as CableIcon, Unplug, Activity } from 'lucide-react'
+import { ArrowLeft, Pencil, Trash2, Plus, Cable as CableIcon, Unplug, Activity, Server } from 'lucide-react'
 import EntityForm from '@/components/registry/EntityForm'
 import CableForm from '@/components/registry/CableForm'
 import SwitchPorts from '@/components/registry/SwitchPorts'
@@ -42,6 +42,12 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
   const { data: d, error, reload } = useJson<Card>(Number.isSafeInteger(id) ? `/api/registry/device-card/${id}` : null)
   const locs = useJson<LocationRow[]>(canEdit ? listUrl('location') : null)
   const racks = useJson<RackRow[]>(canEdit ? listUrl('rack') : null)
+  // a device that reports through an agent has a dashboard of its own; the list of servers lives here, in the
+  // registry, so this is where the way into it belongs
+  const servers = useJson<{ locations: { servers: { id: string; deviceId: number | null; hostname: string }[] }[] }>('/api/servers')
+  const serverId = servers.data?.locations
+    .flatMap((l) => l.servers)
+    .find((x) => x.deviceId === id || (d !== null && x.hostname === d.slug))?.id ?? null
   const [form, setForm] = useState<{ entity: Entity; record?: Rec } | null>(null)
   const [cableFrom, setCableFrom] = useState<Iface | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
@@ -83,6 +89,7 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
           </p>
         </div>
         {d.monitored && <Link href="/infrastructure" className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border text-xs text-text-muted hover:text-text-primary"><Activity size={14} /> {t('liveData')}</Link>}
+        {serverId && <Link href={`/servers/${serverId}`} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border text-xs text-text-muted hover:text-text-primary"><Server size={14} /> {t('serverDashboard')}</Link>}
         {d.rack && <Link href={`/inventory/rack/${d.rack.id}`} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border text-xs text-text-muted hover:text-text-primary">{t('rackView')}</Link>}
         {canEdit && <button onClick={() => setForm({ entity: 'device', record: d as unknown as Rec })} className={ICON} aria-label={t('edit')} title={t('edit')}><Pencil size={14} /></button>}
         {isAdmin && <button onClick={() => remove('device', d.id, d.name)} className="p-1.5 text-text-muted hover:text-red-400" aria-label={t('delete')} title={t('delete')}><Trash2 size={14} /></button>}

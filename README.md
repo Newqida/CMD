@@ -114,7 +114,7 @@ git pull && docker compose up -d --build
 ./install.sh --check
 ```
 
-Details — [INSTALL.md](INSTALL.md); naming and configuration rules — [CONVENTIONS.md](CONVENTIONS.md).
+Details — [INSTALL.md](INSTALL.md) (in Russian: [INSTALL.ru.md](INSTALL.ru.md)); naming and configuration rules — [CONVENTIONS.md](CONVENTIONS.md).
 
 ## Project layout
 

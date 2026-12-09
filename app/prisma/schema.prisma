@@ -85,7 +85,10 @@ model Agent {
   tokenHash  String    @unique
   version    String?
   os         String?
+  // the location inside its site, as the invitation named it (a city, a room); free text on purpose
   site       String?
+  siteRefId  Int?
+  siteRef    Site?     @relation(fields: [siteRefId], references: [id], onDelete: SetNull)
   deviceId   Int?
   enrolledAt DateTime  @default(now())
   lastSeenAt DateTime?
@@ -132,6 +135,7 @@ model User {
   invitedByRel User?     @relation("invites", fields: [invitedBy], references: [id])
   invites      User[]    @relation("invites")
   settings     UserSetting[]
+  access       UserAccess[]
 
   @@map("users")
 }
@@ -207,8 +211,70 @@ model ChangeLog {
 // Physical things only; CT/VM live in Proxmox.
 // ---------------------------------------------------------------------------
 
+// A site is one object CMD looks after: your own home lab, a customer's office, a data centre floor. One CMD
+// may hold several. Inside a site there are locations (rooms, racks) and the machines themselves.
+// The installation as a whole is not a site — it is just CMD.
+model Site {
+  id          Int          @id @default(autoincrement())
+  slug        String       @unique
+  name        String
+  notes       String?
+  // the site CMD itself was installed for; it cannot be deleted and new things land in it by default
+  isDefault   Boolean      @default(false)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+  connections Connection[]
+  locations   Location[]
+  devices     Device[]
+  agents      Agent[]
+  access      UserAccess[]
+
+  @@map("sites")
+}
+
+// Where a site's data comes from: its Proxmox, its Prometheus, its Loki. What used to live in .env, one set
+// per installation, is a row per site here. Passwords and tokens are kept encrypted (lib/secretBox.ts).
+model Connection {
+  id        Int      @id @default(autoincrement())
+  siteId    Int
+  site      Site     @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  kind      String   // proxmox / prometheus / loki / alertmanager
+  name      String
+  url       String
+  // extra non-secret settings of this connection (Proxmox node name, scrape prefix, …)
+  options   Json?
+  // encrypted: token id and secret, user and password — never readable from the database alone
+  secret    String?
+  enabled   Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([siteId, kind, name])
+  @@map("connections")
+}
+
+// What one person may see and do, finer than their role. No rows at all — the role alone decides, which is how
+// a single-site installation works. One row or more — an allow list: only what is listed is visible, and
+// `control` says whether they may act on it as well as look at it.
+model UserAccess {
+  id       Int      @id @default(autoincrement())
+  userId   String
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  siteId   Int?
+  site     Site?    @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  deviceId Int?
+  device   Device?  @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  control  Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, siteId, deviceId])
+  @@map("user_access")
+}
+
 model Location {
   id        Int        @id @default(autoincrement())
+  siteId    Int?
+  site      Site?      @relation(fields: [siteId], references: [id], onDelete: SetNull)
   name      String
   slug      String     @unique
   kind      String     @default("room") // company / city / building / room / other
@@ -242,6 +308,9 @@ model Rack {
 
 model Device {
   id           Int         @id @default(autoincrement())
+  siteId       Int?
+  site         Site?       @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  access       UserAccess[]
   slug         String      @unique // the same id as in site.json (rack[].device / devices[].id)
   name         String
   role         String      @default("other") // server / storage / switch / router / ap / ups / pdu / pc / other

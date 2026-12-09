@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { parseFields } from '@/lib/registry/fields'
 import { updateRecord, deleteRecord } from '@/lib/registry/store'
+import { accessOf } from '@/lib/access'
+import { mayChangeExisting } from '@/lib/registry/accessFilter'
 import { entityOf, failure } from '../../http'
 
 // PATCH /api/registry/<entity>/<id> — edit (editor); DELETE — remove (admin). Both go to the journal.
@@ -21,6 +23,8 @@ export async function PATCH(req: Request, props: { params: Promise<{ entity: str
   const parsed = parseFields(t.e, (await req.json().catch(() => ({}))) as Record<string, unknown>, true)
   if (!parsed.data) return NextResponse.json({ error: parsed.error }, { status: 400 })
   if (Object.keys(parsed.data).length === 0) return NextResponse.json({ error: 'no changes' }, { status: 400 })
+  const access = await accessOf(session.user?.id ?? '')
+  if (!(await mayChangeExisting(access, t.e, t.id))) return NextResponse.json({ error: 'not allowed here' }, { status: 403 })
   try {
     return NextResponse.json(await updateRecord(t.e, t.id, parsed.data, session.user?.name ?? '?'))
   } catch (err) { return failure(err) }
@@ -31,6 +35,8 @@ export async function DELETE(_req: Request, props: { params: Promise<{ entity: s
   if (error) return error
   const t = await target(props)
   if (!t) return NextResponse.json({ error: 'not found' }, { status: 404 })
+  const access = await accessOf(session.user?.id ?? '')
+  if (!(await mayChangeExisting(access, t.e, t.id))) return NextResponse.json({ error: 'not allowed here' }, { status: 403 })
   try {
     await deleteRecord(t.e, t.id, session.user?.name ?? '?')
     return NextResponse.json({ ok: true })

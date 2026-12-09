@@ -8,6 +8,7 @@
 // The hub never sends a command: an agent only ever gets an answer to its own call.
 import { createHash, randomBytes } from 'crypto'
 import { prisma } from './prisma'
+import { defaultSite } from './sites'
 
 // the prefixes are what makes a token recognisable in a log or a paste; they are not a secret
 const ENROL_PREFIX = 'cmd-enrol-'
@@ -71,11 +72,14 @@ export async function enrolAgent(input: {
   if (row.uses >= row.maxUses) return { ok: false, reason: 'used-up' }
 
   const agentToken = AGENT_PREFIX + randomBytes(AGENT_BYTES).toString('hex')
+  // a server belongs to a site; until there is more than one, that is the site CMD was installed for
+  const site = await defaultSite()
   const data = {
     tokenHash: hashToken(agentToken),
     os: input.os?.slice(0, 64) || null,
     version: input.version?.slice(0, 32) || null,
     site: row.site,
+    siteRefId: site?.id ?? null,
     lastIp: input.ip?.slice(0, 64) || null,
     revokedAt: null,
     revokedBy: null,
@@ -130,7 +134,7 @@ export async function revokeEnrolToken(id: string): Promise<boolean> {
 export async function listAgents() {
   return prisma.agent.findMany({
     orderBy: [{ revokedAt: 'asc' }, { hostname: 'asc' }],
-    select: { id: true, hostname: true, name: true, version: true, os: true, site: true, deviceId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true },
+    select: { id: true, hostname: true, name: true, version: true, os: true, site: true, siteRefId: true, siteRef: { select: { id: true, name: true } }, deviceId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true },
   })
 }
 

@@ -64,12 +64,15 @@ fi
 note "docker, docker compose, python3, openssl — present"
 
 # ask VAR "question" "default value" [secret]
+NOBODY="nobody is there to answer: the input ended. Run ./install.sh in a terminal, or set CMD_NONINTERACTIVE=1 and give the answers as environment variables — see INSTALL.md, \"Install without questions\""
 ask() {
   local var="$1" q="$2" def="${3:-}" secret="${4:-}" val="${!1:-}"
   if [[ -z "$val" ]]; then
     if [[ "${CMD_NONINTERACTIVE:-}" == "1" ]]; then val="$def"
-    elif [[ -n "$secret" ]]; then read -r -s -p "  $q: " val; echo
-    else read -r -p "  $q${def:+ [$def]}: " val; fi
+    # If the input ends, say so: a run with no terminal (a pipeline, a CI job, sudo without the environment)
+    # used to die here with no explanation at all.
+    elif [[ -n "$secret" ]]; then read -r -s -p "  $q: " val || die "$NOBODY"; echo
+    else read -r -p "  $q${def:+ [$def]}: " val || die "$NOBODY"; fi
   fi
   printf -v "$var" '%s' "${val:-$def}"
 }

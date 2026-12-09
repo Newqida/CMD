@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.4 — 2026-12-09
+
+**The fresh-install check in CI runs for the first time.** The job that installs CMD on a clean machine and signs
+in to it had failed on every single run since the day it was written: it handed the answers to `sudo -E`, and the
+runners now carry sudo-rs, which does not support `-E` and only mentions it in one line of output. The answers
+never arrived, the installer asked its questions with nobody there, and it died on step 2. The job passes them
+with `sudo env` now.
+
+**The installer says when there is nobody to answer.** A run whose input ends — a pipeline, a CI job, sudo
+without the environment — used to stop at the first question with no explanation. It now names what it was
+asking and tells you to run it in a terminal or to set `CMD_NONINTERACTIVE=1`.
+
+**main is moved by GitHub, not by the release script.** `scripts/publish.sh` publishes `dev` and the tag; the new
+«Promote to main» workflow fast-forwards `main` to that commit only once CI on it is green, the fresh install
+included. Until then main keeps pointing at the last release that passed.
+
 ## 1.1.3 — 2026-12-09
 
 **An install that breaks off keeps nothing.** If the wizard stops on an error, or you press Ctrl-C in the middle of

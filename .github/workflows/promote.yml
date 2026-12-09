@@ -1,0 +1,44 @@
+name: Promote to main
+
+# main must only ever point at a release that passed every check. scripts/publish.sh no longer moves it:
+# it pushes dev and the vX.Y.Z tag, and this workflow fast-forwards main once CI on that very commit is
+# green — including the "Fresh install" job, which installs CMD on a clean machine and signs in to it.
+# A beta tag never promotes, and a non-fast-forward push is refused by git, so main stays an ancestor of dev.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [dev]
+
+permissions:
+  contents: write
+
+jobs:
+  promote:
+    name: Move main to the release CI has passed
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha }}
+          fetch-depth: 0
+      - name: Is this commit a release (tag vX.Y.Z, no beta)?
+        id: release
+        run: |
+          git fetch --tags --force --quiet
+          sha='${{ github.event.workflow_run.head_sha }}'
+          tag="$(git tag --points-at "$sha" | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)"
+          if [ -z "$tag" ]; then
+            echo "no release tag on $sha — main stays where it is"
+            echo 'go=' >> "$GITHUB_OUTPUT"
+          else
+            echo "release $tag on $sha"
+            echo 'go=1' >> "$GITHUB_OUTPUT"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Fast-forward main
+        if: steps.release.outputs.go == '1'
+        run: |
+          git push origin '${{ github.event.workflow_run.head_sha }}:refs/heads/main'
+          echo "main → ${{ steps.release.outputs.tag }}" >> "$GITHUB_STEP_SUMMARY"

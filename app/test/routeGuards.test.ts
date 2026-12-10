@@ -37,6 +37,7 @@ describe('API route guards', () => {
         f.src.includes('isInternal(') ||               // cc-terminal: x-cmd-internal HMAC
         f.src.includes('requireBearer(') ||            // host snapshot: CMD_SYNC_TOKEN
         f.src.includes('agentByToken(') ||             // agent: the server's own token, checked in the database
+        f.src.includes('authenticateAgent(') ||        // agent: its token and, when it has one, its client certificate
         (f.src.includes('getServerSession(') && /role (?:!==|===) 'admin'/.test(f.src))
       expect(guarded, 'no requireRole / role check / own secret in a route that changes state').toBe(true)
     })
@@ -58,7 +59,7 @@ describe('API route guards', () => {
   for (const f of files.filter((x) => /export (?:async function|const) GET\b/.test(x.src))) {
     it(`${f.route}: reads check the session against the database`, () => {
       if (PUBLIC_READ[f.route]) return
-      const checked = /requireRole\(|requireReader\(|getServerSession\(|isInternal\(|requireBearer\(|agentByToken\(/.test(f.src)
+      const checked = /requireRole\(|requireReader\(|getServerSession\(|isInternal\(|requireBearer\(|agentByToken\(|authenticateAgent\(/.test(f.src)
       expect(checked, 'GET without requireReader / requireRole').toBe(true)
     })
   }

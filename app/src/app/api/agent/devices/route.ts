@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { mkdir, writeFile } from 'fs/promises'
 import { join } from 'path'
 import { logger } from '@/lib/logger'
-import { agentByToken, touchAgent, callerIp } from '@/lib/agents'
+import { touchAgent, callerIp } from '@/lib/agents'
+import { authenticateAgent } from '@/lib/agentAuth'
 import { DEVICE_REPORTS_DIR, normalizeDevices } from '@/lib/registry/deviceReport'
 
 // POST /api/agent/devices — what a collector saw at its site that is not a server: a BMC over Redfish, a
@@ -16,9 +17,12 @@ export const dynamic = 'force-dynamic'
 const MAX_BYTES = 256 * 1024
 
 export async function POST(req: NextRequest) {
-  const bearer = (req.headers.get('authorization') ?? '').match(/^Bearer\s+(.+)$/)?.[1]
-  const agent = bearer ? await agentByToken(bearer) : null
-  if (!agent) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const auth = await authenticateAgent(req.headers)
+  if (!auth.ok) {
+    logger.warn({ audit: 'agent-devices', ip: callerIp(req.headers), reason: auth.reason }, 'device report refused')
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  }
+  const agent = auth.agent
   if (!agent.isCollector) {
     logger.warn({ audit: 'agent-devices', agent: agent.id }, 'device report from an agent that is not a collector')
     return NextResponse.json({ error: 'this agent is not a collector' }, { status: 403 })

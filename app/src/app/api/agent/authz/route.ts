@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { agentByToken } from '@/lib/agents'
+import { authenticateAgent } from '@/lib/agentAuth'
 
 // GET /api/agent/authz — nginx asks this before it lets a remote-write body through to VictoriaMetrics
 // (auth_request in nginx/conf.d/app.conf). The answer is 204 with the agent's own identity in headers,
@@ -12,19 +12,15 @@ import { agentByToken } from '@/lib/agents'
 // rewritten that often. Snapshots (hourly) keep that field; the Agents page reads it from there.
 export const dynamic = 'force-dynamic'
 
-const BEARER = 'Bearer '
-
 export async function GET(req: Request) {
-  const auth = req.headers.get('authorization') ?? ''
-  if (!auth.startsWith(BEARER)) return new NextResponse(null, { status: 401 })
-  const agent = await agentByToken(auth.slice(BEARER.length).trim())
-  if (!agent) return new NextResponse(null, { status: 401 })
+  const auth = await authenticateAgent(req.headers)
+  if (!auth.ok) return new NextResponse(null, { status: 401 })
   return new NextResponse(null, {
     status: 204,
     headers: {
-      'x-agent-id': agent.id,
-      'x-agent-host': agent.hostname,
-      'x-agent-site': agent.site ?? '',
+      'x-agent-id': auth.agent.id,
+      'x-agent-host': auth.agent.hostname,
+      'x-agent-site': auth.agent.site ?? '',
     },
   })
 }

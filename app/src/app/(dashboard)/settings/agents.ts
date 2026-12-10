@@ -39,6 +39,8 @@ export interface EnrolTokenRow {
   siteRef?: { name: string } | null
   /** an invitation for a collector */
   collector?: boolean
+  /** that collector may also switch its site's iron off and on */
+  power?: boolean
   maxUses: number
   uses: number
   expiresAt: string

@@ -7,6 +7,7 @@ import { listSites } from '@/lib/sites'
 import { listServerSites } from '@/lib/agentServers'
 import { sitePlatform } from '@/lib/proxmoxSite'
 import SiteGuests from './SiteGuests'
+import SitePower from './SitePower'
 import ServerMap from '../../map/ServerMap'
 
 // One site's own page: what reports from it, and the machines of its own platform when it has one.
@@ -49,6 +50,10 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
       )}
 
       {platform && <SiteGuests platform={platform} />}
+
+      {/* power is offered only where a granted collector reported a BMC; the component draws nothing
+          otherwise, so a site nobody may stop does not grow an empty box */}
+      <SitePower siteId={site.id} siteName={site.name} />
     </div>
   )
 }

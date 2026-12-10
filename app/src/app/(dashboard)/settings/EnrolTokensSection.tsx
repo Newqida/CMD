@@ -37,6 +37,9 @@ export default function EnrolTokensSection() {
   // a collector invitation: the agent it enrols may also report machines of its site that cannot report
   // themselves — an old Windows read over WMI, a box nothing may be installed on
   const [collector, setCollector] = useState(false)
+  // power as well as reading: that collector may switch its site's iron off and on. Off by default and
+  // only offered next to a collector invitation — power over machines nobody reads would answer to nothing
+  const [power, setPower] = useState(false)
   const [maxUses, setMaxUses] = useState(DEFAULT_USES)
   const [hours, setHours] = useState(DEFAULT_HOURS)
   const [secret, setSecret] = useState<string | null>(null)
@@ -76,6 +79,7 @@ export default function EnrolTokensSection() {
           site: site || undefined,
           siteId: siteId === '' ? undefined : siteId,
           collector,
+          power: collector && power,
           maxUses, hours,
         }),
       })
@@ -147,6 +151,14 @@ export default function EnrolTokensSection() {
               className="accent-accent" />
             {t('collector')}
           </label>
+          {collector && (
+            <label className="flex items-center gap-1.5 text-xs text-text-muted pb-1 cursor-pointer"
+              title={t('powerHint')}>
+              <input type="checkbox" checked={power} onChange={(e) => setPower(e.target.checked)}
+                className="accent-accent" />
+              {t('power')}
+            </label>
+          )}
           <Field label={t('maxUses')}>
             <input type="number" min={1} max={MAX_USES} value={maxUses}
               onChange={(e) => setMaxUses(Number(e.target.value))} className={`${INPUT} w-20`} />
@@ -242,6 +254,7 @@ export default function EnrolTokensSection() {
                     <td className="py-2 text-text-primary">
                       {x.label ?? '—'}
                       {x.collector && <span className="ml-1.5 text-text-muted text-xs">· {t('collector')}</span>}
+                      {x.power && <span className="ml-1.5 text-warning text-xs">· {t('power')}</span>}
                     </td>
                     <td className="py-2 text-text-muted text-xs">{x.site ?? '—'}</td>
                     {sites.length > 1 && <td className="py-2 text-text-muted text-xs">{x.siteRef?.name ?? t('defaultSite')}</td>}

@@ -15,6 +15,11 @@ import (
 const (
 	defaultInterval = time.Hour
 	minInterval     = time.Minute
+	// how often a collector with power asks whether anything is waiting for it, and the floor under that:
+	// often enough that a person watching the page sees something happen, rare enough that a site of a
+	// hundred machines does not turn into a hundred pollers a second
+	defaultPowerInterval = 30 * time.Second
+	minPowerInterval     = 5
 )
 
 // Config comes from the settings file, then the environment, then the flags — later wins.
@@ -55,6 +60,13 @@ type Config struct {
 	CollectPasswordFile string
 	// the SNMP community a switch, a UPS or a PDU is read with, when its own line does not say one
 	CollectCommunity string
+
+	// Power (power.go). Off unless this machine's own administrator turned it on here: the hub granting the
+	// right is only half of it, and an agent nobody opted in for stays report-only, which is the promise
+	// the package makes about itself. PowerInterval is how often it asks whether anything is waiting —
+	// seconds, not the snapshot hour, because a power action nobody picks up for an hour is useless.
+	Power         bool
+	PowerInterval time.Duration
 }
 
 func loadConfig(path string) (*Config, error) {
@@ -71,6 +83,7 @@ func loadConfig(path string) (*Config, error) {
 		AgentURLFile:        defaultAgentURLFile,
 		HubFile:             defaultHubFile,
 		LastSnapshotFile:    defaultLastSnapshotFile,
+		PowerInterval:       defaultPowerInterval,
 	}
 	fromFile, err := readKeyValues(path)
 	if err != nil {
@@ -136,6 +149,18 @@ func loadConfig(path string) (*Config, error) {
 	cfg.CollectCommunity = get("CMD_COLLECT_COMMUNITY")
 	if v := get("CMD_COLLECT_PASSWORD_FILE"); v != "" {
 		cfg.CollectPasswordFile = v
+	}
+	// off unless this machine says otherwise; nothing the hub sends can turn it on
+	cfg.Power = truthy(get("CMD_AGENT_POWER"))
+	if v := get("CMD_AGENT_POWER_INTERVAL"); v != "" {
+		secs, err := strconv.Atoi(v)
+		if err != nil {
+			return nil, fmt.Errorf("CMD_AGENT_POWER_INTERVAL: %q is not a number of seconds", v)
+		}
+		if secs < minPowerInterval {
+			return nil, fmt.Errorf("CMD_AGENT_POWER_INTERVAL: %ds is too often — %ds is the floor", secs, minPowerInterval)
+		}
+		cfg.PowerInterval = time.Duration(secs) * time.Second
 	}
 	return cfg, nil
 }

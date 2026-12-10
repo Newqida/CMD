@@ -117,7 +117,12 @@ model Agent {
   /// would be worse than showing a duplicate.
   chassisSerial   String?
   chassisUuid     String?
+  /// this collector may carry out a power action at its site (migration a4_power_tasks). Two sides have to
+  /// agree: the hub grants it here, from the invitation it enrolled with, and the machine's own
+  /// administrator turns it on locally. Either side alone leaves the agent report-only, as it is by default.
+  mayPower        Boolean   @default(false)
   events          AgentEvent[]
+  powerTasks      PowerTask[]
 
   @@index([lastSeenAt])
   @@index([collectorId])
@@ -163,6 +168,9 @@ model EnrolToken {
   siteRef   Site?     @relation(fields: [siteId], references: [id], onDelete: SetNull)
   // an invitation for a collector: the agent it enrols may report other machines of its site too
   collector Boolean   @default(false)
+  // an invitation that also grants power: the collector it enrols may switch the iron of its site off and
+  // on. Separate from `collector` on purpose — reading a site is not the same as being able to stop it.
+  power     Boolean   @default(false)
   maxUses   Int       @default(1)
   uses      Int       @default(0)
   expiresAt DateTime
@@ -303,6 +311,7 @@ model Site {
   agents      Agent[]
   enrolTokens EnrolToken[]
   access      UserAccess[]
+  powerTasks  PowerTask[]
 
   @@index([clientId])
   @@map("sites")
@@ -538,4 +547,45 @@ model ScriptRun {
 
   @@index([startedAt])
   @@map("script_runs")
+}
+
+// A power action asked of a site CMD cannot reach into (migration a4_power_tasks).
+//
+// The hub never opens a connection to a site — the agent calls out. So a request to power iron off is a row
+// here, which the site's collector picks up on its next call, carries out against the BMC, and reports back.
+// Nothing is sent to anybody: this table IS the channel, and it is also the journal that answers "who
+// stopped that machine" months later, which is why a finished row is kept rather than deleted.
+//
+// Three things have to be true before a row is handed out, and `lib/powerTasks.ts` holds the one copy of
+// that rule: the agent is a collector, the hub granted it power, and it proved itself with its client
+// certificate as well as its token. A row nobody picked up expires on its own — a power action that arrives
+// late is worse than one that never arrives.
+model PowerTask {
+  id          String    @id @default(cuid())
+  siteId      Int?
+  site        Site?     @relation(fields: [siteId], references: [id], onDelete: SetNull)
+  /// the collector that has to do it
+  collectorId String
+  collector   Agent     @relation(fields: [collectorId], references: [id], onDelete: Cascade)
+  /// the address as that collector itself reported it; it refuses a target it does not already read
+  target      String
+  /// what the person saw on screen when they asked, so the journal reads like the page did
+  label       String
+  /// off / restart / on
+  action      String
+  /// pending / taken / done / failed / expired
+  status      String    @default("pending")
+  requestedBy String
+  requestedAt DateTime  @default(now())
+  expiresAt   DateTime
+  takenAt     DateTime?
+  finishedAt  DateTime?
+  /// how the agent proved itself when it took the row: kept because the right of power rests on it
+  how         String?
+  /// the agent's own words about what happened, or why it refused
+  detail      String?
+
+  @@index([collectorId, status])
+  @@index([requestedAt(sort: Desc)])
+  @@map("power_tasks")
 }

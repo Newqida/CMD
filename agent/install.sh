@@ -7,6 +7,7 @@
 #   ./install.sh --hub … --token … --metrics push            # default: vmagent pushes to the hub
 #   ./install.sh --hub … --token … --metrics scrape          # this site's own Prometheus scrapes the server
 #   ./install.sh --hub … --token … --metrics none            # inventory only (same as --no-metrics)
+#   ./install.sh --hub … --token … --power                   # a collector that may also switch iron off
 #   ./install.sh --uninstall                                 # remove the agent and everything it wrote
 #
 # What it does: puts the binary in /usr/local/bin, writes /etc/default/cmd-agent (never overwriting it),
@@ -23,7 +24,7 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""
+hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""; power=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --hub) hub="$2"; shift 2 ;;
@@ -31,6 +32,10 @@ while [ $# -gt 0 ]; do
     --device) device="$2"; shift 2 ;;
     --insecure) insecure="1"; shift ;;
     --force) force="1"; shift ;;
+    # Power. The agent reports and nothing else unless this is passed on the machine itself: the hub
+    # granting the right is only half of it (agent/power.go). It writes CMD_AGENT_POWER=on into the
+    # settings and enables a second timer that asks the hub every half minute whether anything is waiting.
+    --power) power="1"; shift ;;
     --uninstall) uninstall="1"; shift ;;
     --no-metrics) metrics="none"; shift ;;
     # How this server's metrics reach anybody (platform plan, stage 4):
@@ -56,10 +61,11 @@ done
 # ---------------------------------------------------------------------------------------------------
 if [ -n "$uninstall" ]; then
   if command -v systemctl >/dev/null; then
-    for unit in cmd-agent.timer cmd-agent.service cmd-vmagent.service; do
+    for unit in cmd-agent.timer cmd-agent.service cmd-agent-power.timer cmd-agent-power.service cmd-vmagent.service; do
       systemctl disable --now "$unit" >/dev/null 2>&1 || true
     done
     rm -f /etc/systemd/system/cmd-agent.service /etc/systemd/system/cmd-agent.timer \
+          /etc/systemd/system/cmd-agent-power.service /etc/systemd/system/cmd-agent-power.timer \
           /etc/systemd/system/cmd-vmagent.service
     systemctl daemon-reload || true
   fi
@@ -98,7 +104,8 @@ KEEP=/opt/cmd-agent
 if [ "$PWD" != "$KEEP" ]; then
   install -d -m 755 "$KEEP" "$KEEP/dist"
   install -m 755 "$0" "$KEEP/install.sh"
-  for f in cmd-agent.service cmd-agent.timer cmd-vmagent.service vmagent-scrape.yml README.md; do
+  for f in cmd-agent.service cmd-agent.timer cmd-agent-power.service cmd-agent-power.timer \
+           cmd-vmagent.service vmagent-scrape.yml README.md; do
     [ -e "$f" ] && install -m 644 "$f" "$KEEP/$f"
   done
   install -m 755 "$binary" "$KEEP/dist/$(basename "$binary")"
@@ -191,6 +198,29 @@ if command -v systemctl >/dev/null; then
   echo "timer enabled: $(systemctl is-active cmd-agent.timer)"
 else
   echo "no systemd here — run 'cmd-agent once' from cron, or 'cmd-agent run' as a service"
+fi
+
+# ---------------------------------------------------------------------------------------------------
+# Power, if this machine's own administrator asked for it. Two things happen and both are needed: the
+# setting goes into /etc/default/cmd-agent (without it the agent refuses the task and says so), and the
+# second timer is enabled. The hub still has to have granted this agent power, so nothing here is enough
+# on its own — which is the point.
+# ---------------------------------------------------------------------------------------------------
+if [ -n "$power" ]; then
+  if grep -q "^CMD_AGENT_POWER=" "$conf" 2>/dev/null; then
+    sed -i 's|^CMD_AGENT_POWER=.*|CMD_AGENT_POWER=on|' "$conf"
+  else
+    printf '\n# This machine allows CMD to switch the iron it collects off and on (agent/power.go).\n# The hub must also have granted this agent power; remove this line to take the permission back.\nCMD_AGENT_POWER=on\n' >> "$conf"
+  fi
+  echo "power allowed on this machine: CMD_AGENT_POWER=on in $conf"
+  if command -v systemctl >/dev/null; then
+    install -m 644 cmd-agent-power.service cmd-agent-power.timer /etc/systemd/system/
+    systemctl daemon-reload
+    systemctl enable --now cmd-agent-power.timer
+    echo "power timer enabled: $(systemctl is-active cmd-agent-power.timer)"
+  else
+    echo "no systemd here — run 'cmd-agent power' from cron every half minute, or 'cmd-agent run' as a service"
+  fi
 fi
 
 # ---------------------------------------------------------------------------------------------------

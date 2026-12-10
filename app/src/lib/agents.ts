@@ -39,6 +39,8 @@ export async function createEnrolToken(opts: {
   siteId?: number | null
   /** a collector: the agent this enrols may also report other machines of its site */
   collector?: boolean
+  /** power as well as reading: the collector this enrols may switch its site's iron off and on */
+  power?: boolean
   maxUses?: number
   hours?: number
   createdBy?: string
@@ -53,6 +55,8 @@ export async function createEnrolToken(opts: {
       site: opts.site?.slice(0, 64) || null,
       siteId: opts.siteId ?? null,
       collector: opts.collector === true,
+      // power without collecting would be a right over machines the agent never looks at
+      power: opts.collector === true && opts.power === true,
       maxUses: clamp(opts.maxUses ?? 1, 1, MAX_USES),
       expiresAt,
       createdBy: opts.createdBy?.slice(0, 64) || null,
@@ -84,6 +88,8 @@ export async function enrolAgent(input: {
   const data = {
     tokenHash: hashToken(agentToken),
     isCollector: row.collector,
+    // the hub's half of the right of power; the machine's own administrator still has to turn it on there
+    mayPower: row.collector && row.power,
     os: input.os?.slice(0, 64) || null,
     version: input.version?.slice(0, 32) || null,
     site: row.site,
@@ -320,7 +326,7 @@ export async function agentSite(id: string): Promise<number | null | undefined> 
 export async function listEnrolTokens() {
   return prisma.enrolToken.findMany({
     orderBy: { createdAt: 'desc' },
-    select: { id: true, label: true, site: true, siteId: true, siteRef: { select: { name: true } }, collector: true, maxUses: true, uses: true, expiresAt: true, createdBy: true, createdAt: true, revokedAt: true },
+    select: { id: true, label: true, site: true, siteId: true, siteRef: { select: { name: true } }, collector: true, power: true, maxUses: true, uses: true, expiresAt: true, createdBy: true, createdAt: true, revokedAt: true },
   })
 }
 

@@ -490,6 +490,27 @@ A collected machine then looks like any other server in CMD: on the map, in the 
 registry's discovery, saying who reports it. It has **no token of its own** — it never calls CMD, so there is
 nothing it could authenticate with. Revoke the collector and its machines simply stop being updated.
 
+### Power at a site CMD cannot reach into
+
+CMD never opens a connection into a site's network; the agent calls out. So "switch that machine off" is
+written down and waits for the site's own collector to pick it up — within half a minute — and carry it out
+against the BMC over Redfish. The site's page shows what came of it, and keeps the journal of who asked for
+what.
+
+Three consents have to line up, and any one of them missing leaves the agent reporting and nothing else:
+
+1. **The invitation** grants power: the **power** box next to **collector** in Settings → Agents. Only an
+   admin nobody has limited may hand it out.
+2. **The machine itself** allows it: `./install.sh --hub … --token … --power`, which writes
+   `CMD_AGENT_POWER=on` and enables `cmd-agent-power.timer`. Delete that line, or disable the timer, and the
+   permission is back in the machine's own hands.
+3. **The call** carries the client certificate as well as the token. Power is the one thing a token alone
+   cannot do.
+
+On the asking side: an admin who may control that site, the exact phrase naming the site typed out, and one
+of three actions — power off, restart, power on. The request expires after five minutes, and the collector
+refuses any address that is not a `redfish://` line in its own targets file.
+
 ### Metrics from a server: vmagent → VictoriaMetrics
 
 Inventory travels in the agent's own snapshot; **metrics travel as Prometheus remote-write**, because that

@@ -1,0 +1,19 @@
+[Unit]
+# The only unit of this agent that can act rather than report, which is why it is installed separately and
+# enabled by hand (install.sh --power) rather than coming with the package: a server nobody opted in for
+# must stay report-only. The agent refuses to run this at all unless CMD_AGENT_POWER=on is in the settings
+# below, so enabling the unit by mistake changes nothing on its own.
+Description=CMD agent — carry out a power request from the CMD hub, if one is waiting
+Documentation=file:/opt/cmd-agent/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/cmd-agent
+ExecStart=/usr/local/bin/cmd-agent power
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+ReadWritePaths=/var/lib/cmd-agent
+NoNewPrivileges=yes

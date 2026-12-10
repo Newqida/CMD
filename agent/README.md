@@ -128,6 +128,7 @@ started by hand (the flags are in `cmd-vmagent.service`).
     cmd-agent once                                  collect and send one snapshot
     cmd-agent run                                   the same on a timer, until stopped
     cmd-agent collect                               read the machines of this site that cannot report themselves
+    cmd-agent power                                 carry out one power request, if the hub has one waiting
     cmd-agent show                                  print what would be sent, send nothing
     cmd-agent version
 
@@ -208,6 +209,8 @@ being updated.
 | `CMD_COLLECT_USER` | — | the account that may read them (WinRM, Redfish); empty = the collector's own machine account |
 | `CMD_COLLECT_COMMUNITY` | `public` | the SNMP community, when a line does not name one |
 | `CMD_COLLECT_PASSWORD_FILE` | `…\cmd-agent\collect-password` | that account's password, in a file of its own |
+| `CMD_AGENT_POWER` | `0` | `on` lets this collector carry out power requests for the BMCs it reads. Without it the agent never even asks the hub whether one is waiting |
+| `CMD_AGENT_POWER_INTERVAL` | `30` | seconds between those questions in `run` mode; the `cmd-agent-power.timer` does the same without a daemon |
 
 Every key can also be given as an environment variable or a flag; the flag wins.
 
@@ -344,6 +347,38 @@ Three things make the file safe to send and worth reading:
 A Windows machine is sampled from a Windows collector (PowerShell reads a remote machine over WinRM); from
 Linux, `sample` of a Windows host says so instead of pretending. The source matrix the samples feed is
 `platform/sources.md` in the project documents.
+
+## Power — switching iron off at a site nobody can reach into
+
+Everything else in this agent reports. This is the one thing it does, and three separate consents have to
+line up before it can:
+
+1. **The machine itself.** `CMD_AGENT_POWER=on` in the settings, which `./install.sh --power` writes. Without
+   it the agent never asks the hub whether anything is waiting, so nothing the hub says can reach it. A
+   package installed and left alone stays report-only.
+2. **The hub.** The invitation this collector enrolled with has to have granted power (Settings → agents, the
+   «power» box next to «collector»). Only an unrestricted admin may hand that out.
+3. **The call.** The hub hands out a power request only to a call that carried the client certificate as well
+   as the token. A copied token is a plausible accident; a copied token with the matching private key is not.
+
+How it runs: CMD writes down what a person asked for and waits. The collector asks every half minute
+(`cmd-agent-power.timer`, or the `run` loop), takes at most one request, and carries it out against the BMC
+over Redfish — `GracefulShutdown`, `GracefulRestart` or `On`. Then it tells the hub what happened, and that
+answer is what the site's page shows.
+
+Two refusals are deliberate and both are reported rather than hidden:
+
+- **A target this collector does not read.** The address has to be a `redfish://` line in its own targets
+  file. A hub that has been taken over cannot use a collector as a way to reach addresses nobody pointed it
+  at.
+- **Anything other than off, restart or on.** No firmware, no boot order, no console.
+
+A request expires five minutes after it was made. A power action that arrives late is worse than one that
+never arrives, so an agent that was offline comes back to nothing instead of to a stale instruction.
+
+    ./install.sh --hub https://cmd.example.com --token cmd-enrol-… --power
+    cmd-agent power        # one round, by hand, to see it work
+    systemctl disable --now cmd-agent-power.timer   # take the permission back
 
 ## Not here yet
 

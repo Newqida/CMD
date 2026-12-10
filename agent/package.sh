@@ -73,7 +73,7 @@ build_deb() { # $1 arch as dpkg names it, $2 arch as the binary is named
              "$root/usr/share/cmd-agent" "$root/usr/share/doc/cmd-agent"
 
   install -m 755 "$binary" "$root/usr/bin/cmd-agent"
-  for unit in cmd-agent.service cmd-agent.timer cmd-vmagent.service; do
+  for unit in cmd-agent.service cmd-agent.timer cmd-agent-power.service cmd-agent-power.timer cmd-vmagent.service; do
     unit_for_package "$unit" "$root/usr/lib/systemd/system/$unit"
   done
   install -m 644 vmagent-scrape.yml "$root/usr/share/cmd-agent/vmagent-scrape.yml"
@@ -121,6 +121,7 @@ POSTINST
 set -e
 if command -v systemctl >/dev/null; then
   systemctl disable --now cmd-agent.timer 2>/dev/null || true
+  systemctl disable --now cmd-agent-power.timer 2>/dev/null || true
 fi
 PRERM
   chmod 755 "$root/DEBIAN/prerm"
@@ -151,7 +152,7 @@ build_rpm() {
   install -d "$top/BUILD" "$top/RPMS" "$top/SOURCES" "$top/SPECS" \
              "$top/files/usr/bin" "$top/files/usr/lib/systemd/system" "$top/files/usr/share/cmd-agent"
   install -m 755 "$binary" "$top/files/usr/bin/cmd-agent"
-  for unit in cmd-agent.service cmd-agent.timer cmd-vmagent.service; do
+  for unit in cmd-agent.service cmd-agent.timer cmd-agent-power.service cmd-agent-power.timer cmd-vmagent.service; do
     unit_for_package "$unit" "$top/files/usr/lib/systemd/system/$unit"
   done
   install -m 644 vmagent-scrape.yml "$top/files/usr/share/cmd-agent/vmagent-scrape.yml"
@@ -214,6 +215,7 @@ fi
 # only on removal, not on an upgrade; the token and the certificate stay either way
 if [ \$1 -eq 0 ]; then
   systemctl disable --now cmd-agent.timer >/dev/null 2>&1 || true
+  systemctl disable --now cmd-agent-power.timer >/dev/null 2>&1 || true
 fi
 
 %changelog

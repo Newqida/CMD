@@ -1,0 +1,13 @@
+[Unit]
+Description=CMD agent — ask the hub whether a power request is waiting for this site
+
+[Timer]
+# Half a minute, not the hour the snapshots use: a person who asked for a machine to restart is watching the
+# page, and a request that is picked up an hour later would be worse than none — the hub expires it after
+# five minutes for exactly that reason.
+OnBootSec=1min
+OnUnitActiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

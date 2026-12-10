@@ -2461,7 +2461,9 @@
     "cmdRepairHint": "Uruchom na serwerze, na którym agent już był. Zmieniony hub albo cofnięty dostęp agent zauważy i zarejestruje się sam — bez żadnych flag.",
     "cmdRemoveTitle": "Usuń agenta z serwera",
     "cmdRemoveHint": "Usuwa plik wykonywalny, jednostki, ustawienia, token i certyfikat. W CMD serwer pozostanie — cofnij go na liście powyżej.",
-    "tokenPlaceholder": "cmd-enrol-TWOJE-ZAPROSZENIE"
+    "tokenPlaceholder": "cmd-enrol-TWOJE-ZAPROSZENIE",
+    "power": "prawo zasilania",
+    "powerHint": "Kolektor może wyłączać i włączać maszyny swojej lokalizacji przez BMC. Na samej maszynie trzeba to jeszcze włączyć osobno — sam ten znacznik nie wystarczy."
   },
   "errors": {
     "title": "Strona się nie otworzyła",
@@ -2569,5 +2571,30 @@
       "stopped": "zatrzymana"
     },
     "openSite": "otwórz lokalizację"
+  },
+  "power": {
+    "title": "Zasilanie maszyn tej lokalizacji",
+    "intro": "CMD nie wchodzi do sieci lokalizacji — zgłoszenie odbierze jej kolektor i wykona je sam, przez BMC. Wynik trafia do dziennika poniżej.",
+    "machine": "Maszyna",
+    "pick": "wybierz",
+    "action": "Co zrobić",
+    "actions": {
+      "off": "Wyłącz",
+      "restart": "Uruchom ponownie",
+      "on": "Włącz"
+    },
+    "typeThis": "Aby potwierdzić, wpisz dokładnie: {phrase}",
+    "ask": "Wykonaj",
+    "thenWhat": "Zgłoszenie jest ważne pięć minut: jeśli kolektor się nie zgłosi, samo się anuluje.",
+    "asked": "Zapisane — kolektor odbierze je w ciągu kilku minut.",
+    "journal": "Dziennik",
+    "by": "zgłosił {who}",
+    "statuses": {
+      "pending": "czeka na kolektor",
+      "taken": "w trakcie",
+      "done": "wykonane",
+      "failed": "nie udało się",
+      "expired": "wygasło"
+    }
   }
 }

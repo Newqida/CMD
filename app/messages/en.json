@@ -2461,7 +2461,9 @@
     "cmdRepairHint": "Run it on a server that had the agent before. A changed hub or a revoked server is noticed and enrolled again by itself — no flags needed.",
     "cmdRemoveTitle": "Remove the agent from a server",
     "cmdRemoveHint": "Takes away the binary, the units, the settings, the token and the certificate. The server stays in CMD — revoke it in the list above.",
-    "tokenPlaceholder": "cmd-enrol-YOUR-INVITATION"
+    "tokenPlaceholder": "cmd-enrol-YOUR-INVITATION",
+    "power": "power",
+    "powerHint": "This collector may switch its site's machines off and on through the BMC. It still has to be turned on on the machine itself — this box alone is not enough."
   },
   "errors": {
     "title": "This page did not open",
@@ -2569,5 +2571,30 @@
       "stopped": "stopped"
     },
     "openSite": "open the site"
+  },
+  "power": {
+    "title": "Power at this site",
+    "intro": "CMD never reaches into a site's network — its collector picks the request up and carries it out itself, through the BMC. What came of it is in the journal below.",
+    "machine": "Machine",
+    "pick": "choose",
+    "action": "Action",
+    "actions": {
+      "off": "Power off",
+      "restart": "Restart",
+      "on": "Power on"
+    },
+    "typeThis": "To confirm, type exactly: {phrase}",
+    "ask": "Do it",
+    "thenWhat": "The request is good for five minutes: if the collector does not call in by then, it cancels itself.",
+    "asked": "Written down — the site's collector will pick it up within minutes.",
+    "journal": "Journal",
+    "by": "asked by {who}",
+    "statuses": {
+      "pending": "waiting for the collector",
+      "taken": "under way",
+      "done": "done",
+      "failed": "failed",
+      "expired": "expired"
+    }
   }
 }

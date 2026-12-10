@@ -43,7 +43,7 @@ func run(args []string) error {
 	case "help", "--help", "-h":
 		usage()
 		return nil
-	case "enrol", "once", "run", "show", "collect", "sample":
+	case "enrol", "once", "run", "show", "collect", "sample", "power":
 		// handled below, after the flags are parsed
 	default:
 		usage()
@@ -95,6 +95,12 @@ func run(args []string) error {
 		return captureSample(cfg, rest, *out, *raw)
 	case "run":
 		return loop(cfg)
+	case "power":
+		// one round, for a machine driven by cron and for seeing with your own eyes that it works
+		if _, err := powerOnce(cfg); err != nil {
+			return err
+		}
+		return nil
 	}
 	return nil
 }
@@ -102,6 +108,12 @@ func run(args []string) error {
 // loop sends a snapshot now and then on the interval. Failures are spooled, never fatal: a server that
 // cannot reach the hub keeps collecting and catches up once the hub is back.
 func loop(cfg *Config) error {
+	// power runs beside the snapshots, never instead of them, and only where this machine's own
+	// administrator allowed it: an hour is the right interval for an inventory and useless for a power
+	// request (power.go)
+	if cfg.Power {
+		go powerLoop(cfg)
+	}
 	for {
 		if err := sendOnce(cfg); err != nil {
 			fmt.Fprintf(os.Stderr, "cmd-agent: %v\n", err)
@@ -133,6 +145,7 @@ func usage() {
   cmd-agent once
   cmd-agent run
   cmd-agent collect
+  cmd-agent power                             one round of "is any power request waiting for this site"
   cmd-agent show
   cmd-agent sample                            this machine's own sources, into a file
   cmd-agent sample redfish://10.0.0.9 root    a BMC: the service root and the trees under it

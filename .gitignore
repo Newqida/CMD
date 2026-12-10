@@ -42,6 +42,9 @@ ansible-inventory.yml
 
 # Agent build output: binaries from agent/build.sh and agent/fetch-vmagent.sh
 agent/dist/
+# what `go build ./...` drops in the package folder; the release binaries live in agent/dist/
+agent/cmd-agent
+agent/cmd-agent.exe
 
 # Python
 __pycache__/

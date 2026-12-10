@@ -24,10 +24,18 @@ const PUBLIC_WRITE_RE = /^\/(?:login|invite|api\/invite|api\/auth)(?:\/|$)/
 //   POST /api/agent/snapshot — Bearer the agent's own token (agent/)
 //   POST /api/agent/cert     — Bearer the agent's own token AND its current client certificate (agent/)
 //   POST /api/agent/events   — Bearer the agent's own token (agent/): what changed on that server, and when
-const MACHINE_POST = new Set(['/api/sync/snapshot', '/api/agent/enrol', '/api/agent/snapshot', '/api/agent/cert', '/api/agent/events'])
+//   POST /api/agent/devices  — Bearer the agent's own token (agent/): the BMCs, switches and UPSes a
+//                              collector saw at its site
+//   GET  /api/agent/power    — Bearer the agent's own token AND its client certificate: is a power request
+//   POST /api/agent/power      waiting for this site, and what came of it (lib/powerTasks.ts)
+const MACHINE_POST = new Set([
+  '/api/sync/snapshot', '/api/agent/enrol', '/api/agent/snapshot', '/api/agent/cert', '/api/agent/events',
+  '/api/agent/devices', '/api/agent/power',
+])
+const MACHINE_GET = new Set(['/api/sync/probes', '/api/agent/authz', '/api/agent/power'])
 function machineCall(req: NextRequest, path: string): boolean {
   return (req.method === 'POST' && MACHINE_POST.has(path)) || path === '/api/sync/terminal'
-    || (req.method === 'GET' && (path === '/api/sync/probes' || path === '/api/agent/authz'))
+    || (req.method === 'GET' && MACHINE_GET.has(path))
 }
 
 // In demo mode these sections are not served without login, not even read-only.

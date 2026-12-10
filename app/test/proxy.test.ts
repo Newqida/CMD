@@ -47,6 +47,27 @@ describe('proxy without a session', () => {
     expect(passed(await mw(req('/api/sync/terminal')))).toBe(true)
   })
 
+  // Every route an agent calls has to be in that list, or it answers "sign-in required" to a machine that
+  // has no session and never will. This is written down as a test because two of them were missing and the
+  // collector's device report had been silently refused since it was written.
+  it('lets every route an agent calls through to its own check', async () => {
+    const { mw } = await load(false)
+    for (const p of ['/api/agent/enrol', '/api/agent/snapshot', '/api/agent/cert', '/api/agent/events',
+                     '/api/agent/devices', '/api/agent/power']) {
+      expect(passed(await mw(req(p, { method: 'POST' })))).toBe(true)
+    }
+    // the poll for a waiting power request, and the sub-request nginx makes before remote-write
+    expect(passed(await mw(req('/api/agent/power')))).toBe(true)
+    expect(passed(await mw(req('/api/agent/authz')))).toBe(true)
+  })
+
+  it('does not open an agent route to a method it does not have', async () => {
+    const { mw } = await load(false)
+    // reading a snapshot back is not something an agent does: a GET here must meet the session wall
+    expect(toLogin(await mw(req('/api/agent/snapshot')))).toBe(true)
+    expect(toLogin(await mw(req('/api/agent/devices')))).toBe(true)
+  })
+
   it('allows changing requests only for sign-in and invitations', async () => {
     const { mw } = await load(false)
     expect(passed(await mw(req('/api/auth/callback/credentials', { method: 'POST' })))).toBe(true)

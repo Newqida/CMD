@@ -19,7 +19,6 @@ import PresetSelector from '@/components/PresetSelector'
 import SettingToggle from '@/components/SettingToggle'
 import PageHeading from '@/components/layout/PageHeading'
 import InfoHint from '@/components/InfoHint'
-import { ChevronDown } from 'lucide-react'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -28,6 +27,7 @@ import { isNotificationsEnabled } from '@/lib/appSettings'
 import { hostShutdownEnabled } from '@/lib/ssh'
 import { redirect } from 'next/navigation'
 import { MODULES, moduleOn, loadInventory } from '@/lib/inventory'
+import { CMD_VERSION } from '@/lib/version'
 
 // Settings: Account (everyone) · Appearance (everyone) · Access, Agents, Modules, System (admin).
 export const dynamic = 'force-dynamic'
@@ -136,6 +136,9 @@ async function ModulesTab({ t }: { t: T }) {
 function SystemTab({ t }: { t: T }) {
   return (
     <div className="space-y-4">
+      <Card title="CMD">
+        <Row title={t('system.version')} hint={t('system.versionHint')}><Mono>{CMD_VERSION}</Mono></Row>
+      </Card>
       <Card title="Proxmox">
         <Row title={t('system.host')}><Mono>{process.env.PROXMOX_HOST ?? '—'}:{process.env.PROXMOX_PORT ?? '8006'}</Mono></Row>
         <Row title={t('system.node')}><Mono>{process.env.PROXMOX_NODE ?? '—'}</Mono></Row>
@@ -148,15 +151,15 @@ function SystemTab({ t }: { t: T }) {
   )
 }
 
-// A settings card that folds: open by default, a click on the title hides it
+// A settings card. It does not fold: a setting you cannot see is a setting you do not know you have, and
+// the whole page is short enough to read at once. (It used to be a <details> that a click on the title
+// closed — which hid Appearance, Modules and System behind a line of text for no gain.)
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <details open className="settings-card group bg-surface border border-border rounded-xl">
-      <summary className="px-4 pt-3 pb-1 flex items-center gap-1.5 cursor-pointer list-none text-text-primary text-sm font-medium">
-        <ChevronDown size={14} className="text-text-muted transition-transform group-[:not([open])]:-rotate-90" />{title}
-      </summary>
+    <section className="settings-card bg-surface border border-border rounded-xl">
+      <h2 className="px-4 pt-3 pb-1 text-text-primary text-sm font-medium">{title}</h2>
       <div className="divide-y divide-border/60">{children}</div>
-    </details>
+    </section>
   )
 }
 

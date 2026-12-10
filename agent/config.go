@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"time"
@@ -27,6 +28,25 @@ type Config struct {
 	TokenFile string
 	Insecure  bool
 
+	// Взаимный TLS (platform/protocols.md): the key and certificate this server presents, the hub's own CA
+	// that signed it, and the agents' listener such a call goes to. MTLS is on unless the network makes it
+	// impossible — a proxy that opens TLS is a man in the middle by construction.
+	MTLS         bool
+	CertFile     string
+	KeyFile      string
+	CaFile       string
+	AgentURL     string
+	AgentURLFile string
+
+	// Where the hub address is remembered when the settings file does not carry it. A packaged install
+	// (apt, dnf, Ansible) has no settings file to write, and enrolling is the moment the agent learns
+	// which hub it answers to — so that is where it gets written down, beside the token it belongs with.
+	HubFile string
+
+	// What the next snapshot is compared against, so that a disk going away gets a moment of its own
+	// (events.go). Empty value in the settings turns the comparison off — then no events are sent.
+	LastSnapshotFile string
+
 	// The collector: machines of this site that cannot report themselves. TargetsFile lists them;
 	// CollectUser is the account that may read them, and its password lives in a file of its own so that
 	// the settings stay readable while the password does not.
@@ -44,6 +64,13 @@ func loadConfig(path string) (*Config, error) {
 		TokenFile:           defaultTokenFile,
 		TargetsFile:         defaultTargetsFile,
 		CollectPasswordFile: defaultCollectPasswordFile,
+		MTLS:                true,
+		CertFile:            defaultCertFile,
+		KeyFile:             defaultKeyFile,
+		CaFile:              defaultCaFile,
+		AgentURLFile:        defaultAgentURLFile,
+		HubFile:             defaultHubFile,
+		LastSnapshotFile:    defaultLastSnapshotFile,
 	}
 	fromFile, err := readKeyValues(path)
 	if err != nil {
@@ -55,7 +82,13 @@ func loadConfig(path string) (*Config, error) {
 		}
 		return fromFile[key]
 	}
+	if v := get("CMD_AGENT_HUB_FILE"); v != "" {
+		cfg.HubFile = v
+	}
 	cfg.HubURL = strings.TrimRight(get("CMD_HUB_URL"), "/")
+	if cfg.HubURL == "" {
+		cfg.HubURL = rememberedHub(cfg.HubFile)
+	}
 	cfg.Hostname = get("CMD_AGENT_HOSTNAME")
 	cfg.Device = get("CMD_AGENT_DEVICE")
 	if v := get("CMD_AGENT_SPOOL"); v != "" {
@@ -72,6 +105,30 @@ func loadConfig(path string) (*Config, error) {
 		cfg.Interval = time.Duration(secs) * time.Second
 	}
 	cfg.Insecure = truthy(get("CMD_AGENT_INSECURE"))
+	// on by default, and only an explicit value turns it off: a setting left out must not weaken anything
+	if v := get("CMD_AGENT_MTLS"); v != "" {
+		cfg.MTLS = truthy(v)
+	}
+	if v := get("CMD_AGENT_CERT_FILE"); v != "" {
+		cfg.CertFile = v
+	}
+	if v := get("CMD_AGENT_KEY_FILE"); v != "" {
+		cfg.KeyFile = v
+	}
+	if v := get("CMD_AGENT_CA_FILE"); v != "" {
+		cfg.CaFile = v
+	}
+	cfg.AgentURL = strings.TrimRight(get("CMD_AGENT_URL"), "/")
+	if v := get("CMD_AGENT_URL_FILE"); v != "" {
+		cfg.AgentURLFile = v
+	}
+	if v, set := fromFile["CMD_AGENT_LAST_SNAPSHOT"]; set || os.Getenv("CMD_AGENT_LAST_SNAPSHOT") != "" {
+		if env := os.Getenv("CMD_AGENT_LAST_SNAPSHOT"); env != "" {
+			v = env
+		}
+		// an explicit empty value is a decision, not a mistake: no comparison, no events
+		cfg.LastSnapshotFile = v
+	}
 	if v := get("CMD_COLLECT_TARGETS"); v != "" {
 		cfg.TargetsFile = v
 	}
@@ -107,7 +164,7 @@ func (c *Config) override(hub, hostname, device string, interval time.Duration, 
 // requireHub refuses to guess: a feature that is not configured is refused, not invented.
 func (c *Config) requireHub() error {
 	if c.HubURL == "" {
-		return fmt.Errorf("the hub address is not set — CMD_HUB_URL in %s or --hub", defaultConfigFile)
+		return fmt.Errorf("the hub address is not set — CMD_HUB_URL in %s, --hub, or enrol first", defaultConfigFile)
 	}
 	if !strings.HasPrefix(c.HubURL, "http://") && !strings.HasPrefix(c.HubURL, "https://") {
 		return fmt.Errorf("the hub address must start with http:// or https:// (got %q)", c.HubURL)
@@ -150,4 +207,30 @@ func truthy(v string) bool {
 		return true
 	}
 	return false
+}
+
+// rememberedHub reads the hub this server was enrolled against. It is only consulted when nothing else
+// says a hub: the settings file and the environment still win, so moving a server to another hub is done
+// where an admin would expect to do it.
+func rememberedHub(path string) string {
+	if path == "" {
+		return ""
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	return strings.TrimRight(strings.TrimSpace(string(raw)), "/")
+}
+
+// rememberHub writes it down at enrolment. A failure here is not fatal — the server is enrolled either
+// way — so the caller only says so and carries on.
+func rememberHub(cfg *Config) error {
+	if cfg.HubFile == "" || cfg.HubURL == "" {
+		return nil
+	}
+	if err := os.MkdirAll(filepath.Dir(cfg.HubFile), 0o750); err != nil {
+		return err
+	}
+	return os.WriteFile(cfg.HubFile, []byte(cfg.HubURL+"\n"), 0o640)
 }

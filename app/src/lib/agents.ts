@@ -106,14 +106,27 @@ export async function enrolAgent(input: {
   return { ok: true, agentToken, agent }
 }
 
+export interface AgentIdentity {
+  id: string
+  hostname: string
+  site: string | null
+  isCollector: boolean
+  siteRefId: number | null
+  /** this agent authenticates with a client certificate as well as its token */
+  mtls: boolean
+  /** sha256 of the certificate the hub issued to it, when there is one */
+  certFingerprint: string | null
+}
+
 /** The agent behind a Bearer token, or null when it is unknown or revoked. */
-export async function agentByToken(
-  token: string,
-): Promise<{ id: string; hostname: string; site: string | null; isCollector: boolean; siteRefId: number | null } | null> {
+export async function agentByToken(token: string): Promise<AgentIdentity | null> {
   if (!token.startsWith(AGENT_PREFIX)) return null
   const agent = await prisma.agent.findUnique({
     where: { tokenHash: hashToken(token) },
-    select: { id: true, hostname: true, site: true, isCollector: true, siteRefId: true, revokedAt: true },
+    select: {
+      id: true, hostname: true, site: true, isCollector: true, siteRefId: true, revokedAt: true,
+      mtls: true, certFingerprint: true,
+    },
   })
   if (!agent || agent.revokedAt) return null
   return {
@@ -122,7 +135,41 @@ export async function agentByToken(
     site: agent.site,
     isCollector: agent.isCollector,
     siteRefId: agent.siteRefId,
+    mtls: agent.mtls,
+    certFingerprint: agent.certFingerprint,
   }
+}
+
+/**
+ * Remembers the certificate just issued to an agent. Writing it also turns mTLS on for that agent: from
+ * the next call on it is expected to present this certificate, and a call without it is refused.
+ */
+export async function setAgentCert(id: string, cert: {
+  fingerprint: string
+  serial: string
+  notAfter: Date
+}): Promise<void> {
+  await prisma.agent.update({
+    where: { id },
+    data: {
+      certFingerprint: cert.fingerprint,
+      certSerial: cert.serial,
+      certIssuedAt: new Date(),
+      certNotAfter: cert.notAfter,
+      mtls: true,
+    },
+  })
+}
+
+/**
+ * Back to token only: the agent says it cannot do mTLS (a proxy that opens TLS sits in the way), so the
+ * certificate is forgotten rather than kept as a half-truth the hub would go on expecting.
+ */
+export async function clearAgentCert(id: string): Promise<void> {
+  await prisma.agent.update({
+    where: { id },
+    data: { certFingerprint: null, certSerial: null, certIssuedAt: null, certNotAfter: null, mtls: false },
+  })
 }
 
 /**
@@ -195,8 +242,50 @@ export async function revokeEnrolToken(id: string): Promise<boolean> {
 export async function listAgents() {
   return prisma.agent.findMany({
     orderBy: [{ revokedAt: 'asc' }, { hostname: 'asc' }],
-    select: { id: true, hostname: true, name: true, version: true, os: true, site: true, siteRefId: true, siteRef: { select: { id: true, name: true, client: { select: { name: true } } } }, isCollector: true, collectorId: true, collector: { select: { hostname: true, name: true } }, deviceId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true },
+    select: { id: true, hostname: true, name: true, version: true, os: true, site: true, siteRefId: true, siteRef: { select: { id: true, name: true, client: { select: { name: true } } } }, isCollector: true, collectorId: true, collector: { select: { hostname: true, name: true } }, deviceId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true, mtls: true, certNotAfter: true, chassisSerial: true, chassisUuid: true },
   })
+}
+
+/**
+ * The servers as Settings → Agents shows them: the rows above plus the registry device each one bound
+ * itself to by its chassis serial, and the hostname of another server reporting the same iron.
+ *
+ * The device is looked up rather than joined because `deviceId` is a plain column: the registry and the
+ * agents are separate halves of CMD, and a foreign key between them would make deleting a device a
+ * question about servers.
+ */
+export async function listAgentsForSettings() {
+  const rows = await listAgents()
+  const deviceIds = [...new Set(rows.map((r) => r.deviceId).filter((id): id is number => id !== null))]
+  const devices = deviceIds.length > 0
+    ? await prisma.device.findMany({ where: { id: { in: deviceIds } }, select: { id: true, slug: true, name: true } })
+    : []
+  const byId = new Map(devices.map((d) => [d.id, { slug: d.slug, name: d.name }]))
+
+  // the same iron under two names: matched among the rows already in hand, no second query
+  const seen = new Map<string, string[]>()
+  for (const r of rows) {
+    if (r.revokedAt) continue
+    for (const mark of [r.chassisUuid, r.chassisSerial]) {
+      if (!mark) continue
+      seen.set(mark, [...(seen.get(mark) ?? []), r.hostname])
+    }
+  }
+  const twinOf = (r: typeof rows[number]): string | null => {
+    if (r.revokedAt) return null
+    for (const mark of [r.chassisUuid, r.chassisSerial]) {
+      if (!mark) continue
+      const other = (seen.get(mark) ?? []).find((h) => h !== r.hostname)
+      if (other) return other
+    }
+    return null
+  }
+
+  return rows.map((r) => ({
+    ...r,
+    device: r.deviceId !== null ? byId.get(r.deviceId) ?? null : null,
+    twin: twinOf(r),
+  }))
 }
 
 /** What this server is called: its own name when one was given, the hostname otherwise. */

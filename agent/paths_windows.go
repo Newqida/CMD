@@ -19,6 +19,19 @@ var (
 	defaultTokenFile  = filepath.Join(dataDir, "token")
 )
 
+// Its own key, the certificate the hub signed and the hub's CA (platform/protocols.md, «Взаимный TLS»).
+// Next to the token: ProgramData\cmd-agent is already open to Administrators and SYSTEM only.
+var (
+	defaultCertFile     = filepath.Join(dataDir, "client.crt")
+	defaultKeyFile      = filepath.Join(dataDir, "client.key")
+	defaultCaFile       = filepath.Join(dataDir, "hub-ca.crt")
+	defaultAgentURLFile = filepath.Join(dataDir, "hub-mtls-url")
+	defaultHubFile      = filepath.Join(dataDir, "hub")
+)
+
+// The last snapshot the hub was actually told about (events.go).
+var defaultLastSnapshotFile = filepath.Join(dataDir, "last-snapshot.json")
+
 func programData() string {
 	if v := os.Getenv("ProgramData"); v != "" {
 		return filepath.Join(v, "cmd-agent")

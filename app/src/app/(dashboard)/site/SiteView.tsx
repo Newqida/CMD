@@ -14,14 +14,18 @@ import { MODULE_DEFS } from '@/modules/defs'
 const INSTALL: Record<string, string> = Object.fromEntries(MODULE_DEFS.map(m => [m.id, m.install]))
 const TONE: Record<ModuleState, string> = { ok: 'text-accent', noData: 'text-red-400', off: 'text-text-muted', available: 'text-yellow-400' }
 
-function Card({ icon, title, right, children }: { icon: ReactNode; title: string; right?: ReactNode; children: ReactNode }) {
+// Every card says in one line what it is for. Without that the page is four tables of jargon and a row of
+// numbered circles, and nobody can tell what they are being asked to do.
+function Card({ icon, title, subtitle, right, children }: { icon: ReactNode; title: string; subtitle?: string; right?: ReactNode; children: ReactNode }) {
   return (
     <div className="bg-surface border border-border rounded-xl p-4">
-      <div className="flex items-center gap-2 mb-3">
+      <div className="flex items-center gap-2">
         <span className="text-text-muted text-xs">{icon}</span>
         <span className="text-text-primary  text-sm font-medium">{title}</span>
         {right && <span className="ml-auto">{right}</span>}
       </div>
+      {subtitle && <p className="text-text-muted text-xs mt-0.5 mb-3">{subtitle}</p>}
+      {!subtitle && <div className="mb-3" />}
       {children}
     </div>
   )
@@ -51,14 +55,19 @@ export default function SiteView() {
 
   return (
     <div className="space-y-4">
+      {/* What this page is. It is the first thing on it, because "Setup" says nothing about what a person
+          is looking at or what they are expected to do here. */}
+      <p className="text-text-muted text-xs leading-relaxed max-w-3xl">{t('intro')}</p>
+
       {/* level */}
       <div className="bg-surface border border-border rounded-xl p-4 flex flex-wrap items-center gap-4">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2" title={t('levelHint')}>
           {[0, 1, 2].map(n => (
             <span key={n} className={`h-8 w-8 rounded-full border flex items-center justify-center font-mono text-body ${d.level >= n ? 'border-accent/60 bg-accent/10 text-accent' : 'border-border text-text-muted'}`}>{n}</span>
           ))}
         </div>
         <div className="min-w-0">
+          <div className="text-text-muted text-xs flex items-center gap-1.5">{t('levelLabel')}<InfoHint text={t('levelHint')} /></div>
           <div className="text-text-primary text-body">{t(`level.${d.level}.title`)}</div>
           <div className="text-text-muted text-xs">{t(`level.${d.level}.next`)}</div>
         </div>
@@ -69,7 +78,7 @@ export default function SiteView() {
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
         {/* connections */}
-        <Card icon={<PlugZap size={14} />} title={t('connections')} right={<InfoHint align="right" text={t('guestsFound', { n: d.counts.guests })} />}>
+        <Card icon={<PlugZap size={14} />} title={t('connections')} subtitle={t('connectionsSub')} right={<InfoHint align="right" text={t('guestsFound', { n: d.counts.guests })} />}>
           <div className="space-y-2">
             {d.connections.map(c => (
               <div key={c.id} className="flex items-center gap-2 text-body">
@@ -83,7 +92,7 @@ export default function SiteView() {
 
         {/* what is left to fill in */}
         <div className="xl:col-span-2">
-          <Card icon={<ListChecks size={14} />} title={t('todoTitle')} right={<span className="flex items-center gap-2"><span className={`text-body font-mono ${left ? 'text-yellow-400' : 'text-accent'}`}>{t('todoLeft', { n: left })}</span><InfoHint align="right" text={t('todoNote')} /></span>}>
+          <Card icon={<ListChecks size={14} />} title={t('todoTitle')} subtitle={t('todoSub')} right={<span className="flex items-center gap-2"><span className={`text-body font-mono ${left ? 'text-yellow-400' : 'text-accent'}`}>{t('todoLeft', { n: left })}</span><InfoHint align="right" text={t('todoNote')} /></span>}>
             <div className="grid grid-cols-1 gap-x-6 gap-y-2 md:grid-cols-2">
               {d.todo.map(x => (
                 <div key={x.id} className="flex items-start gap-2 text-body">
@@ -100,7 +109,7 @@ export default function SiteView() {
       </div>
 
       {/* modules */}
-      <Card icon={<Boxes size={14} />} title={t('modulesTitle')}>
+      <Card icon={<Boxes size={14} />} title={t('modulesTitle')} subtitle={t('modulesSub')}>
         <div className="overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
@@ -130,7 +139,7 @@ export default function SiteView() {
       </Card>
 
       {/* devices on the diagram */}
-      <Card icon={<Server size={14} />} title={t('rackTitle')} right={<span className="text-xs text-text-muted">{t('templatesN', { n: d.counts.templates })}</span>}>
+      <Card icon={<Server size={14} />} title={t('rackTitle')} subtitle={t('rackSub')} right={<span className="text-xs text-text-muted">{t('templatesN', { n: d.counts.templates })}</span>}>
         {d.rack.length === 0 ? <div className="text-xs text-text-muted">{t('rackEmpty')}</div> : (
           <div className="grid grid-cols-1 gap-2.5 md:grid-cols-2 xl:grid-cols-3">
             {d.rack.map(r => {

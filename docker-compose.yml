@@ -94,6 +94,9 @@ services:
       CMD_SYNC_TOKEN: ${CMD_SYNC_TOKEN:-}
       # Prometheus reads the ICMP checks of the inventory with it (http_sd, job blackbox-icmp-cmd)
       CMD_PROBES_TOKEN: ${CMD_PROBES_TOKEN:-}
+      # The agents' own listener, as agents reach it (mutual TLS). Without it the hub issues no client
+      # certificate at all: a certificate an agent has nowhere to present would only lock it out.
+      CMD_AGENT_URL: ${CMD_AGENT_URL:-}
       # Cloudflare API v4 — for the DNS page. Scope: Zone:DNS:Edit + Zone:Zone:Read.
       # Without a token the endpoints return {configured:false, hint:...} — the UI shows a setup guide.
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
@@ -133,6 +136,12 @@ services:
       # cc-app, cc-terminal and cc-runner: a machine's host key is remembered on first contact and checked after.
       - ./data/pve:/pve:ro
       - ./data/ssh:/ssh
+      # The hub's own CA for agents: cc-app signs a client certificate at enrolment and at renewal
+      # (src/lib/agentCa.ts). Read-only — the files are made on the host by scripts/agent-ca-init.sh.
+      - ./data/agent-ca:/agent-ca:ro
+      # the agent folder, so the hub can serve `curl -fsSL https://<hub>/install | sh`: the binary from
+      # dist/, the units and install.sh itself. Read-only — the hub hands these out, it never writes them.
+      - ./agent:/agent-src:ro
       # device templates of this site (*.json, same format as app/src/devices/templates) — picked up without a rebuild;
       # writable: the template editor (/inventory/templates/<id>/edit) saves here
       - ./data/templates:/data/templates
@@ -277,6 +286,8 @@ services:
       CMD_TRUSTED_PROXY: ${CMD_TRUSTED_PROXY:-}
     ports:
       - "${CMD_PORT:-8080}:80"
+      # Agents only, client certificate checked here. Nothing listens on it until the CA exists.
+      - "${CMD_AGENT_PORT:-28443}:8443"
     depends_on:
       app:
         condition: service_healthy
@@ -284,3 +295,7 @@ services:
       - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - ./nginx/realip.sh:/docker-entrypoint.d/40-realip.sh:ro
+      # The agents' own TLS listener is written at start, and only when the CA exists (nginx/agents.sh).
+      - ./nginx/agents.sh:/docker-entrypoint.d/45-agents.sh:ro
+      # CA and the listener's certificate (scripts/agent-ca-init.sh). Read-only: nginx never writes here.
+      - ./data/agent-ca:/agent-ca:ro

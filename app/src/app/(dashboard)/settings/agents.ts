@@ -19,6 +19,14 @@ export interface AgentRow {
   lastIp: string | null
   revokedAt: string | null
   revokedBy: string | null
+  /** this server presents a client certificate as well as its token (platform/protocols.md) */
+  mtls?: boolean
+  /** when that certificate dies; the agent renews at 2/3 of the life by itself */
+  certNotAfter?: string | null
+  /** the registry device this server bound itself to by its chassis serial (lib/agentIdentity.ts) */
+  device?: { slug: string; name: string } | null
+  /** another server reporting the same iron: a person decides what that means */
+  twin?: string | null
 }
 
 export interface EnrolTokenRow {
@@ -56,6 +64,25 @@ export function tokenState(t: EnrolTokenRow): TokenState {
   if (t.revokedAt) return 'revoked'
   if (new Date(t.expiresAt).getTime() < Date.now()) return 'expired'
   return t.uses >= t.maxUses ? 'usedUp' : 'live'
+}
+
+/** A certificate closer than this to its end is worth saying out loud: renewal has had its chance. */
+export const CERT_SOON_DAYS = 14
+
+export type CertState = 'none' | 'tokenOnly' | 'ok' | 'soon' | 'expired'
+
+/**
+ * How this server proves who it is. A collected host proves nothing — it never calls — and an agent
+ * without a certificate is not broken: that mode exists for networks whose proxy opens TLS. Both are
+ * shown rather than hidden, so nobody has to wonder which one a server is in.
+ */
+export function certState(a: AgentRow): CertState {
+  if (a.collectorId) return 'none'
+  if (!a.mtls) return 'tokenOnly'
+  if (!a.certNotAfter) return 'tokenOnly'
+  const left = new Date(a.certNotAfter).getTime() - Date.now()
+  if (left <= 0) return 'expired'
+  return left < CERT_SOON_DAYS * 86400_000 ? 'soon' : 'ok'
 }
 
 /** A moment as the reader's own locale writes it; null means it never happened. */

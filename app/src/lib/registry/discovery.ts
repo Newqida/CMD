@@ -11,6 +11,7 @@
 // touching a manual cable.
 import { matchTemplate } from './matchTemplate'
 import { prisma } from '@/lib/prisma'
+import { boundDeviceSlugs } from '@/lib/agentIdentity'
 import { get } from '@/lib/collect/store'
 import type { HardwareSnapshot } from '@/lib/collect/collectors/hardware'
 import { listPhysicalDisks, hasCredentials } from '@/lib/proxmox'
@@ -89,9 +90,14 @@ async function observe(): Promise<{ disks: DiskSeen[]; fdb: FdbSeen[]; nics: Nic
   // id is the host name, or the monitored host server when the snapshot comes from it
   const hostName = loadInventory().host.name
   const hostDevice = serverTargets().find((x) => x.isHost)?.device
+  // A server that bound itself to its registry device by serial (lib/agentIdentity.ts) says which device
+  // its disks and cards belong to, and says it better than a hostname guess. CMD_DEVICE still wins where
+  // somebody set it: a person's decision outranks a match.
+  const bound = await boundDeviceSlugs()
   const seenSerials = new Set(disks.map((d) => d.serial))
   for (const s of await readSnapshots()) {
-    const device = s.host.device || (s.host.hostname === hostName && hostDevice ? hostDevice : s.host.hostname)
+    const device = s.host.device || bound.get(s.host.hostname)
+      || (s.host.hostname === hostName && hostDevice ? hostDevice : s.host.hostname)
     for (const i of s.interfaces) nics.push({ mac: i.mac, name: i.name, device, source: 'snapshot' })
     for (const d of s.disks) {
       if (VIRTUAL_DISK.test(d.model) || seenSerials.has(d.serial)) continue
@@ -152,8 +158,10 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
   // is what turns an enrolled server into equipment on the shelf. The name is the one people gave the server.
   const agentNames = new Map((await prisma.agent.findMany({ select: { hostname: true, name: true } }))
     .map((a) => [a.hostname, a.name?.trim() || '']))
+  const boundSlugs = await boundDeviceSlugs()
   for (const snap of await readSnapshots()) {
-    const slug = snap.host.device || snap.host.hostname
+    // a server already bound to a device needs no proposal to create one
+    const slug = snap.host.device || boundSlugs.get(snap.host.hostname) || snap.host.hostname
     if (bySlug.has(slug)) continue
     if (skip.has(`device|snapshot|${slug}`)) continue
     const sys = snap.system

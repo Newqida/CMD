@@ -4,18 +4,26 @@
 #   ./install.sh --hub https://cmd.example.com --token cmd-enrol-…
 #   ./install.sh --hub … --token … --device srv-01     # bind it to a registry device straight away
 #   ./install.sh --hub … --token … --scrape 127.0.0.1:9104   # one more local exporter to read
-#   ./install.sh --hub … --token … --no-metrics              # inventory only, no vmagent
+#   ./install.sh --hub … --token … --metrics push            # default: vmagent pushes to the hub
+#   ./install.sh --hub … --token … --metrics scrape          # this site's own Prometheus scrapes the server
+#   ./install.sh --hub … --token … --metrics none            # inventory only (same as --no-metrics)
+#   ./install.sh --uninstall                                 # remove the agent and everything it wrote
 #
 # What it does: puts the binary in /usr/local/bin, writes /etc/default/cmd-agent (never overwriting it),
 # enrols the server (one-time token → this server's own token in /var/lib/cmd-agent/token, mode 600),
 # sends the first snapshot and enables the hourly timer.
 # Then, if dist/ holds a vmagent (see fetch-vmagent.sh), it also sets up metrics: vmagent as a service
 # under its own unprivileged user, scraping 127.0.0.1 and pushing remote-write to the hub.
-# Running it again is safe: the settings file, the token and scrape.yml are left alone unless --force is given.
+# A copy of this folder is kept in /opt/cmd-agent, so the server can be re-installed, re-enrolled or
+# cleaned up later without fetching anything again.
+#
+# Running it again is safe and needs no flags: settings and scrape.yml are left as they are, and the
+# enrolment is only redone when it has to be — a different hub, or a hub that no longer knows this server.
+# --force rewrites the settings file and scrape.yml as well.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-hub=""; token=""; device=""; insecure=""; force=""; metrics="1"; queue="1GB"; scrapes=""
+hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --hub) hub="$2"; shift 2 ;;
@@ -23,16 +31,57 @@ while [ $# -gt 0 ]; do
     --device) device="$2"; shift 2 ;;
     --insecure) insecure="1"; shift ;;
     --force) force="1"; shift ;;
-    --no-metrics) metrics=""; shift ;;
+    --uninstall) uninstall="1"; shift ;;
+    --no-metrics) metrics="none"; shift ;;
+    # How this server's metrics reach anybody (platform plan, stage 4):
+    #   push   — vmagent on this server pushes remote-write to the hub. The default, and the only mode in
+    #            which CMD shows this server's graphs without anything else being set up.
+    #   scrape — nothing is installed here: the site's own Prometheus scrapes the exporters on this server.
+    #            CMD then has no metrics of its own for it and says so on the server's page.
+    #   none   — inventory only.
+    --metrics) metrics="$2"; shift 2 ;;
     --metrics-queue) queue="$2"; shift 2 ;;
     --scrape) scrapes="$scrapes $2"; shift 2 ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
 
 [ "$(id -u)" -eq 0 ] || { echo "root is required" >&2; exit 1; }
+
+# ---------------------------------------------------------------------------------------------------
+# Removal. Everything this installer ever wrote, in one command, because a server that is being handed
+# on, re-imaged or moved to another hub should not keep a token that still works. It is said out loud
+# that CMD keeps the server until somebody revokes it there: deleting files here cannot un-tell the hub.
+# ---------------------------------------------------------------------------------------------------
+if [ -n "$uninstall" ]; then
+  if command -v systemctl >/dev/null; then
+    for unit in cmd-agent.timer cmd-agent.service cmd-vmagent.service; do
+      systemctl disable --now "$unit" >/dev/null 2>&1 || true
+    done
+    rm -f /etc/systemd/system/cmd-agent.service /etc/systemd/system/cmd-agent.timer \
+          /etc/systemd/system/cmd-vmagent.service
+    systemctl daemon-reload || true
+  fi
+  rm -f /usr/local/bin/cmd-agent /usr/local/bin/vmagent
+  rm -f /etc/default/cmd-agent /etc/default/cmd-vmagent
+  rm -rf /etc/cmd-vmagent /var/lib/cmd-agent /var/lib/cmd-vmagent /opt/cmd-agent
+  # the packaged install owns /usr/bin/cmd-agent; removing a package's file behind its back would leave
+  # the package manager believing a file it owns is still there, so that one is named rather than deleted
+  if [ -e /usr/bin/cmd-agent ]; then
+    echo "note: /usr/bin/cmd-agent comes from a package — remove it with 'apt remove cmd-agent' or 'dnf remove cmd-agent'"
+  fi
+  echo "removed: binary, units, settings, token, certificate, spool and /opt/cmd-agent"
+  echo "this server still exists in CMD — revoke it there (Settings → Agents) to close its access"
+  exit 0
+fi
+
 [ -n "$hub" ] || { echo "--hub is required" >&2; exit 1; }
+while [ "${hub%/}" != "$hub" ]; do hub="${hub%/}"; done   # a trailing slash is not a different hub
+case "$metrics" in
+  push|scrape|none) ;;
+  *) echo "--metrics takes push, scrape or none (got '$metrics')" >&2; exit 1 ;;
+esac
 
 binary="$(ls -1 dist/cmd-agent-*-linux-"$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')" 2>/dev/null | tail -1 || true)"
 [ -n "$binary" ] || { echo "no binary for this architecture in dist/ — run ./build.sh first" >&2; exit 1; }
@@ -41,7 +90,38 @@ install -m 755 "$binary" /usr/local/bin/cmd-agent
 install -d -m 700 /var/lib/cmd-agent
 echo "installed /usr/local/bin/cmd-agent ($(/usr/local/bin/cmd-agent version))"
 
+# A copy of what this install was made from, in one known place. The one-command install runs from a
+# temporary folder that is gone a second later, and a folder copied by hand lands wherever that person
+# happened to be — so later on there is nothing to re-run, and a second install is done blind. /opt is
+# where software that belongs to no package manager lives.
+KEEP=/opt/cmd-agent
+if [ "$PWD" != "$KEEP" ]; then
+  install -d -m 755 "$KEEP" "$KEEP/dist"
+  install -m 755 "$0" "$KEEP/install.sh"
+  for f in cmd-agent.service cmd-agent.timer cmd-vmagent.service vmagent-scrape.yml README.md; do
+    [ -e "$f" ] && install -m 644 "$f" "$KEEP/$f"
+  done
+  install -m 755 "$binary" "$KEEP/dist/$(basename "$binary")"
+  for v in dist/vmagent-*-linux-"$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"; do
+    [ -e "$v" ] && install -m 755 "$v" "$KEEP/dist/$(basename "$v")"
+  done
+  echo "kept a copy in $KEEP (re-install or ./install.sh --uninstall from there)"
+fi
+
 conf=/etc/default/cmd-agent
+# What this server was told before. A hub that has changed is the whole reason re-installing used to need
+# --force: the file stayed, the agent kept reporting to the old address, and nothing said so.
+old_hub=""
+[ -e "$conf" ] && old_hub="$(sed -n 's/^CMD_HUB_URL=//p' "$conf" | head -1)"
+hub_changed=""
+[ -n "$old_hub" ] && [ "$old_hub" != "$hub" ] && hub_changed="1"
+
+if [ -e "$conf" ] && [ -n "$hub_changed" ] && [ -z "$force" ]; then
+  # one line changes, everything an admin may have edited (interval, device, extra settings) stays
+  sed -i "s|^CMD_HUB_URL=.*|CMD_HUB_URL=${hub}|" "$conf"
+  echo "hub changed: $old_hub → $hub (rewrote CMD_HUB_URL in $conf, left the rest alone)"
+fi
+
 if [ ! -e "$conf" ] || [ -n "$force" ]; then
   umask 077
   cat > "$conf" <<CONF
@@ -55,17 +135,44 @@ CMD_AGENT_TOKEN_FILE=/var/lib/cmd-agent/token
 CMD_AGENT_INSECURE=${insecure:-0}
 CONF
   echo "wrote $conf"
-else
+elif [ -z "$hub_changed" ]; then
   echo "$conf already exists — left alone (--force overwrites it)"
 fi
 
-if [ -s /var/lib/cmd-agent/token ] && [ -z "$force" ]; then
-  echo "this server is already enrolled — left alone (--force enrols it again)"
-elif [ -n "$token" ]; then
+# ---------------------------------------------------------------------------------------------------
+# Enrolment. A token already on disk is not by itself a reason to do nothing: it may belong to another
+# hub, or to a server that was revoked or deleted there, and then the agent talks to a hub that answers
+# 401 for ever while the installer reports success. So the token is tried, and only a token that actually
+# works is kept. Nothing here needs --force any more.
+# ---------------------------------------------------------------------------------------------------
+enrol_now() {
+  [ -n "$token" ] || {
+    echo "this server needs enrolling again, but no --token was given" >&2
+    echo "  get an invitation in CMD (Settings → Agents) and run: cmd-agent enrol --hub $hub --token cmd-enrol-…" >&2
+    return 1
+  }
+  rm -f /var/lib/cmd-agent/client.crt /var/lib/cmd-agent/client.key   # the old identity is for the old hub
   /usr/local/bin/cmd-agent enrol --token "$token"
+}
+
+if [ ! -s /var/lib/cmd-agent/token ]; then
+  if [ -n "$token" ]; then
+    enrol_now
+  else
+    echo "no --token given, so the server is not enrolled yet; enrol it with:" >&2
+    echo "  cmd-agent enrol --hub $hub --token cmd-enrol-…" >&2
+  fi
+elif [ -n "$force" ] || [ -n "$hub_changed" ]; then
+  echo "enrolling again: ${hub_changed:+the hub is a different one}${force:+--force was given}"
+  enrol_now
+elif /usr/local/bin/cmd-agent once >/dev/null 2>&1; then
+  echo "this server is already enrolled and the hub knows it — token left alone"
+elif [ -n "$token" ]; then
+  echo "the hub does not accept this server's token any more — enrolling again"
+  enrol_now
 else
-  echo "no --token given, so the server is not enrolled yet; enrol it with:" >&2
-  echo "  cmd-agent enrol --token cmd-enrol-…" >&2
+  echo "this server has a token, but the hub does not accept it (revoked, or it belongs to another hub)" >&2
+  echo "  re-run with --token cmd-enrol-… to enrol it again, or ./install.sh --uninstall to clear it" >&2
 fi
 
 if [ -s /var/lib/cmd-agent/token ]; then
@@ -93,8 +200,15 @@ fi
 # ---------------------------------------------------------------------------------------------------
 vmbin="$(ls -1 dist/vmagent-*-linux-"$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')" 2>/dev/null | tail -1 || true)"
 
-if [ -z "$metrics" ]; then
-  echo "metrics: skipped (--no-metrics)"
+if [ "$metrics" = "none" ]; then
+  echo "metrics: skipped — this server reports its inventory only"
+elif [ "$metrics" = "scrape" ]; then
+  # Somebody else's Prometheus does the scraping. Nothing is installed and nothing is pushed; what matters
+  # is that the admin knows what to point it at, and that CMD will show no graphs for this server until the
+  # site's own Prometheus is wired into the hub.
+  echo "metrics: nothing installed here — this site's own Prometheus scrapes this server"
+  echo "  point it at: 127.0.0.1:9100 (node_exporter)${scrapes:+ and$scrapes}"
+  echo "  CMD shows no graphs for this server until that Prometheus remote-writes into the hub" 
 elif [ -z "$vmbin" ]; then
   echo "metrics: no vmagent in dist/ for this architecture — run ./fetch-vmagent.sh on the CMD host and copy this folder over again"
 elif ! command -v systemctl >/dev/null; then
@@ -110,6 +224,13 @@ else
   chmod 750 /var/lib/cmd-agent
   chmod 640 /var/lib/cmd-agent/token
   usermod -aG cmd-agent cmd-vmagent
+  # the same for the client certificate when there is one: vmagent must present it on the agents' listener,
+  # and it reads the key through that same group rather than getting a copy of its own
+  for f in /var/lib/cmd-agent/client.key /var/lib/cmd-agent/client.crt /var/lib/cmd-agent/hub-ca.crt; do
+    [ -s "$f" ] || continue
+    chgrp cmd-agent "$f"
+    case "$f" in *.key) chmod 640 "$f" ;; *) chmod 644 "$f" ;; esac
+  done
 
   install -m 755 "$vmbin" /usr/local/bin/vmagent
   echo "installed /usr/local/bin/vmagent ($(/usr/local/bin/vmagent -version 2>&1 | head -1))"
@@ -130,12 +251,25 @@ else
   mconf=/etc/default/cmd-vmagent
   extra=""
   [ -n "$insecure" ] && extra="-remoteWrite.tlsInsecureSkipVerify=true"
+
+  # Where the metrics go, and with what. A server that got a client certificate pushes to the agents' own
+  # listener and presents the certificate there: on the browser port such an agent is refused, because the
+  # hub expects both factors from it. No certificate — everything stays exactly as it was.
+  murl="${hub}/api/agent/metrics"
+  if [ -s /var/lib/cmd-agent/client.crt ] && [ -s /var/lib/cmd-agent/hub-mtls-url ]; then
+    murl="$(cat /var/lib/cmd-agent/hub-mtls-url)/api/agent/metrics"
+    extra="$extra -remoteWrite.tlsCertFile=/var/lib/cmd-agent/client.crt -remoteWrite.tlsKeyFile=/var/lib/cmd-agent/client.key -remoteWrite.tlsCAFile=/var/lib/cmd-agent/hub-ca.crt"
+    extra="${extra# }"
+  fi
+
   if [ ! -e "$mconf" ] || [ -n "$force" ]; then
     umask 077
     cat > "$mconf" <<CONF
 # CMD metrics. vmagent scrapes /etc/cmd-vmagent/scrape.yml and pushes remote-write to the hub.
 CMD_HUB_URL=${hub}
 CMD_AGENT_TOKEN_FILE=/var/lib/cmd-agent/token
+# where the remote-write goes: the hub, or the agents' own listener when this server speaks mutual TLS
+CMD_METRICS_URL=${murl}
 # how much of the queue may sit on disk while the hub is unreachable
 CMD_METRICS_QUEUE=${queue}
 # extra vmagent flags, split on spaces (e.g. -remoteWrite.tlsInsecureSkipVerify=true)
@@ -143,7 +277,21 @@ CMD_METRICS_EXTRA=${extra}
 CONF
     echo "wrote $mconf"
   else
-    echo "$mconf already exists — left alone (--force overwrites it)"
+    # These two lines are the hub's business, not the admin's, and getting them wrong means no metrics at
+    # all — so they are brought up to date even in a file that is otherwise left alone, and it is said out
+    # loud. Everything else in the file stays as the admin left it.
+    umask 077
+    tmp="$(mktemp)"
+    grep -v -E '^(CMD_METRICS_URL|CMD_METRICS_EXTRA)=' "$mconf" > "$tmp"
+    printf 'CMD_METRICS_URL=%s\nCMD_METRICS_EXTRA=%s\n' "$murl" "$extra" >> "$tmp"
+    if cmp -s "$tmp" "$mconf"; then
+      rm -f "$tmp"
+      echo "$mconf already matches — left alone"
+    else
+      cat "$tmp" > "$mconf"
+      rm -f "$tmp"
+      echo "$mconf: metrics address and TLS flags brought up to date (the rest left alone)"
+    fi
   fi
 
   install -m 644 cmd-vmagent.service /etc/systemd/system/

@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowLeft, MapPin, Server as ServerIcon, Pencil, Check, X, HardDrive, ArrowDownLeft, ArrowUpRight } from 'lucide-react'
+import { ArrowLeft, MapPin, Server as ServerIcon, Pencil, Check, X, HardDrive, ArrowDownLeft, ArrowUpRight, History } from 'lucide-react'
 import { usePolling } from '@/lib/usePolling'
 import { useRole } from '@/hooks/useRole'
 import type { ServerDetail } from '@/lib/agentServers'
@@ -134,6 +134,58 @@ function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: s
   )
 }
 
+/**
+ * What the iron did, and when (platform/protocols.md: «важен момент, а не было/стало»). The agent works
+ * this out by comparing the snapshot it is about to send with the last one it sent, so the moment belongs
+ * to the machine it happened on — not to the hour the hub heard about it.
+ *
+ * A server that has only ever sent one snapshot has nothing here, and that is said rather than left as an
+ * empty box: silence and "nothing happened" must not look the same.
+ */
+function Events({ events }: { events: ServerDetail['events'] }) {
+  const t = useTranslations('servers')
+  const te = useTranslations('serverEvents')
+  const TONE: Record<string, string> = { bad: 'text-bad', warn: 'text-warn', info: 'text-text-muted' }
+  // The kinds CMD has words for. One it does not — a newer agent than this hub — is shown by its own name
+  // rather than dropped or called "unknown": the name is still information.
+  const WORDS: Record<string, string> = {
+    'disk-gone': te('disk-gone'),
+    'disk-new': te('disk-new'),
+    'disk-health': te('disk-health'),
+    'link-down': te('link-down'),
+    'link-up': te('link-up'),
+    'nic-gone': te('nic-gone'),
+    'nic-new': te('nic-new'),
+    'chassis-changed': te('chassis-changed'),
+  }
+
+  return (
+    <div className="bg-surface border border-border rounded-xl p-4">
+      <div className="flex items-center gap-2 text-xs text-text-muted mb-3"><History size={14} />{t('events')}</div>
+      {events.length === 0 ? (
+        <p className="text-xs text-text-muted">{t('noEvents')}</p>
+      ) : (
+        <ul className="space-y-2">
+          {events.map((e) => (
+            <li key={e.id} className="text-xs flex gap-3">
+              <span className="text-text-muted font-mono shrink-0 w-32">{new Date(e.at).toLocaleString()}</span>
+              <span className="min-w-0">
+                {/* a kind this hub has no words for is shown by its own name: a newer agent is not silenced */}
+                <span className={TONE[e.severity] ?? TONE.info}>{WORDS[e.kind] ?? e.kind}</span>
+                {' '}
+                <span className="text-text-primary font-mono">{e.subject}</span>
+                {e.detail && (
+                  <span className="text-text-muted"> · {Object.entries(e.detail).map(([k, v]) => `${k} ${v}`).join(', ')}</span>
+                )}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 export default function ServerDetailView({ initial }: { initial: ServerDetail }) {
   const t = useTranslations('servers')
   const [s, setS] = useState(initial)
@@ -209,6 +261,8 @@ export default function ServerDetailView({ initial }: { initial: ServerDetail })
       )}
 
       <ServerIron s={s} />
+
+      <Events events={s.events} />
 
       <div className="bg-surface border border-border rounded-xl p-4 text-xs text-text-muted grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div><div className="mb-0.5">{t('os')}</div><div className="text-text-primary">{s.os ?? '—'}</div></div>

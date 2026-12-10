@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { agentState, when, QUIET_HOURS, type AgentRow, type AgentState } from './agents'
+import { agentState, certState, when, QUIET_HOURS, type AgentRow, type AgentState } from './agents'
 import Link from 'next/link'
 
 // Settings → Agents, the first card: the servers that report to the hub by themselves.
@@ -13,6 +13,52 @@ const TONE: Record<AgentState, string> = {
   ok: 'bg-green-500',
   quiet: 'bg-yellow-400',
   revoked: 'bg-text-muted',
+}
+
+/**
+ * How a server proves who it is, in one line under its name (platform/protocols.md, «Взаимный TLS»).
+ * A collected host says nothing here: it never calls CMD, so it has nothing to prove.
+ */
+function CertLine({ agent, t }: { agent: AgentRow; t: (k: string, v?: Record<string, string | number>) => string }) {
+  const state = certState(agent)
+  if (state === 'none') return null
+  if (state === 'tokenOnly') {
+    return <div className="text-text-muted text-xs" title={t('mtlsTokenOnlyHint')}>{t('mtlsTokenOnly')}</div>
+  }
+  const until = when(agent.certNotAfter ?? null) ?? '—'
+  const text = state === 'ok' ? t('certUntilX', { d: until })
+    : state === 'soon' ? t('certSoonX', { d: until })
+    : t('certExpiredX', { d: until })
+  const tone = state === 'ok' ? 'text-text-muted' : state === 'soon' ? 'text-yellow-500' : 'text-red-500'
+  return (
+    <div className={`${tone} text-xs`} title={t('certHint')}>
+      {t('mtlsOn')} · {text}
+    </div>
+  )
+}
+
+/**
+ * What this server is on the shelf, and whether another server says it is the same iron.
+ *
+ * The binding happens by itself: a snapshot carries the chassis serial, and a registry device with that
+ * serial is the device this server is (lib/agentIdentity.ts). Nobody types CMD_DEVICE for that any more.
+ * The twin line is shown rather than acted upon — a badly cloned virtual machine can carry its template's
+ * UUID, and a hub that merged two servers on a match would let one take over the other's history.
+ */
+function DeviceLine({ agent, t }: { agent: AgentRow; t: (k: string, v?: Record<string, string | number>) => string }) {
+  if (!agent.device && !agent.twin) return null
+  return (
+    <>
+      {agent.device && (
+        <div className="text-text-muted text-xs" title={t('deviceHint')}>
+          {t('deviceX', { d: agent.device.name || agent.device.slug })}
+        </div>
+      )}
+      {agent.twin && (
+        <div className="text-yellow-500 text-xs" title={t('twinHint')}>{t('twinX', { h: agent.twin })}</div>
+      )}
+    </>
+  )
 }
 
 export default function AgentsSection() {
@@ -98,6 +144,9 @@ export default function AgentsSection() {
                           {t('collectedByX', { by: a.collector.name?.trim() || a.collector.hostname })}
                         </div>
                       )}
+                      {/* how it proves who it is: certificate and token, or the token alone */}
+                      <CertLine agent={a} t={t} />
+                      <DeviceLine agent={a} t={t} />
                       {/* where the report came from, not where the server is: through a tunnel this is the hub's own side */}
                       {a.lastIp && <div className="text-text-muted text-xs font-mono" title={t('ipHint')}>{a.lastIp}</div>}
                     </td>

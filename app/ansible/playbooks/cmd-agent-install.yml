@@ -1,0 +1,130 @@
+# name: Install the CMD agent
+# description: Installs and enrols the agent on every host of the inventory, from the hub's own package. Needs cmd_token (an invitation from Settings → Agents, with enough uses for the fleet). Safe to run again: a host that is already enrolled is only brought up to date.
+---
+# Mass rollout, which is what stage 4 of the platform plan asks for. One host at a time is `curl … | sh`;
+# a hundred hosts are whatever already manages those hosts, and here that is Ansible through cc-runner.
+#
+# From the command line:
+#   docker exec cc-runner ansible-playbook -i /runner/ansible/inventory.yml \
+#     /runner/ansible/playbooks/cmd-agent-install.yml \
+#     -e cmd_hub=https://cmd.example.com -e cmd_token=cmd-enrol-…
+#
+# Through Scripts → Playbooks the two variables come from the runner's environment (CMD_HUB_URL and
+# CMD_ENROL_TOKEN), because the UI passes no variables of its own. An invitation for a fleet is created with
+# as many uses as there are servers.
+#
+# What it does NOT do: it never overwrites /etc/default/cmd-agent and never re-enrols a host that already
+# has a token. A server's identity is its token and its client certificate, and losing them would mean the
+# hub seeing a stranger where a known server used to be.
+- name: Install the CMD agent
+  hosts: all
+  gather_facts: true
+  vars:
+    cmd_hub: "{{ lookup('env', 'CMD_HUB_URL') }}"
+    cmd_token: "{{ lookup('env', 'CMD_ENROL_TOKEN') }}"
+    # push — vmagent on each server pushes metrics to the hub; scrape — this site's own Prometheus does the
+    # scraping and nothing is installed; none — inventory only
+    cmd_metrics: push
+  tasks:
+    - name: The hub and the invitation are required
+      ansible.builtin.assert:
+        that:
+          - cmd_hub | length > 0
+          - cmd_token | length > 0
+        fail_msg: >-
+          Give the hub and an invitation: -e cmd_hub=https://cmd.example.com -e cmd_token=cmd-enrol-…
+          (Settings → Agents creates one; it may be used as many times as you have servers).
+        quiet: true
+
+    - name: Is this host already enrolled?
+      ansible.builtin.stat:
+        path: /var/lib/cmd-agent/token
+      register: cmd_existing_token
+
+    - name: Fetch the package this hub serves
+      ansible.builtin.get_url:
+        url: "{{ cmd_hub }}/install/{{ cmd_package }}"
+        dest: "/tmp/{{ cmd_package }}"
+        mode: "0644"
+      vars:
+        cmd_package: >-
+          {{ 'cmd-agent-x86_64.rpm' if ansible_facts['os_family'] == 'RedHat'
+             else ('cmd-agent-arm64.deb' if ansible_facts['architecture'] in ['aarch64', 'arm64']
+             else 'cmd-agent-amd64.deb') }}
+      register: cmd_package_file
+
+    # Two tasks rather than the generic package module: a local .deb goes in through apt's own `deb:`
+    # parameter, and an unsigned local .rpm needs dnf to be told so. The generic module cannot express
+    # either, which the first real run said out loud.
+    - name: Install it (Debian, Ubuntu)
+      ansible.builtin.apt:
+        deb: "{{ cmd_package_file.dest }}"
+      when: ansible_facts['os_family'] == 'Debian'
+
+    - name: Install it (RHEL, Rocky, Alma, Fedora)
+      ansible.builtin.dnf:
+        name: "{{ cmd_package_file.dest }}"
+        state: present
+        disable_gpg_check: true
+      when: ansible_facts['os_family'] == 'RedHat'
+
+    - name: Enrol the server, once in its life
+      # The package installs the files; this is what gives the server its own identity. Skipped where a
+      # token already exists, so running the playbook again on a live fleet changes nothing.
+      ansible.builtin.command:
+        argv:
+          - /usr/bin/cmd-agent
+          - enrol
+          - --hub
+          - "{{ cmd_hub }}"
+          - --token
+          - "{{ cmd_token }}"
+      when: not cmd_existing_token.stat.exists
+      register: cmd_enrolled
+      changed_when: cmd_enrolled.rc == 0
+      no_log: true          # the invitation is a secret and would otherwise be in every log line
+
+    - name: Send a snapshot now, so the server appears in CMD without waiting for the hour
+      ansible.builtin.command:
+        argv: [/usr/bin/cmd-agent, once]
+      register: cmd_snapshot
+      changed_when: false
+      failed_when: cmd_snapshot.rc != 0
+
+    - name: Is systemd actually running here?
+      # Not "is systemd installed": a container can have systemctl on disk and no systemd as PID 1, and
+      # then starting a timer fails in a way that says nothing useful. This is the canonical check.
+      ansible.builtin.stat:
+        path: /run/systemd/system
+      register: cmd_systemd
+
+    - name: Start the hourly timer
+      ansible.builtin.systemd_service:
+        name: cmd-agent.timer
+        enabled: true
+        state: started
+      when: cmd_systemd.stat.exists
+
+    - name: No systemd — say what to do instead
+      ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }} has no systemd running, so nothing schedules the agent here.
+          Run `cmd-agent once` from cron, or `cmd-agent run` under whatever supervises services on it.
+      when: not cmd_systemd.stat.exists
+
+    - name: Metrics, when this site pushes them to the hub
+      # vmagent is not in the package: it is not CMD's code, and a fleet that has its own Prometheus should
+      # not have a second agent pushing the same numbers. Where metrics do go to the hub, the hub serves
+      # vmagent too and install.sh is the thing that knows how to set it up.
+      ansible.builtin.debug:
+        msg: >-
+          Metrics for {{ inventory_hostname }}: {{ cmd_metrics }}.
+          {{ 'Run the hub installer on this host to add vmagent: curl -fsSL ' ~ cmd_hub ~ '/install | sh -s -- --token <invitation>'
+             if cmd_metrics == 'push' else 'Nothing installed for metrics here.' }}
+
+    - name: What happened
+      ansible.builtin.debug:
+        msg: >-
+          {{ inventory_hostname }}:
+          {{ 'enrolled just now' if not cmd_existing_token.stat.exists else 'was already enrolled, left as it is' }},
+          snapshot sent.

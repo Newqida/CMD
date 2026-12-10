@@ -26,15 +26,26 @@ func spoolAdd(dir string, body []byte) error {
 	return nil
 }
 
-// flushSpool sends what is waiting, oldest first, and stops at the first failure so the order is kept.
+// flushSpool sends the snapshots that are waiting, oldest first.
 func flushSpool(cfg *Config, token string) {
-	for _, name := range spoolFiles(cfg.SpoolDir) {
+	flushDir(cfg, cfg.SpoolDir, token, send)
+}
+
+// flushEventSpool does the same for the events' own queue (events.go): a hub that was down loses none of
+// them, and they keep the moment they were noticed at, not the moment the hub came back.
+func flushEventSpool(cfg *Config, token string) {
+	flushDir(cfg, eventSpoolDir(cfg), token, sendEventBody)
+}
+
+// flushDir sends what is waiting, oldest first, and stops at the first failure so the order is kept.
+func flushDir(cfg *Config, dir, token string, sender func(*Config, string, []byte) error) {
+	for _, name := range spoolFiles(dir) {
 		body, err := os.ReadFile(name)
 		if err != nil {
 			_ = os.Remove(name)
 			continue
 		}
-		if err := send(cfg, token, body); err != nil {
+		if err := sender(cfg, token, body); err != nil {
 			// refused for good: drop it and carry on. Unreachable: stop, so the order is kept.
 			var refused *refusedError
 			if !errors.As(err, &refused) {
@@ -52,6 +63,8 @@ func spoolFiles(dir string) []string {
 	}
 	names := []string{}
 	for _, e := range entries {
+		// directories are skipped, which is also what keeps the events' own queue (SpoolDir/events) out
+		// of the snapshot list
 		if !e.IsDir() && filepath.Ext(e.Name()) == ".json" {
 			names = append(names, filepath.Join(dir, e.Name()))
 		}

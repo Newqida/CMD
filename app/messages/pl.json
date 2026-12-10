@@ -14,7 +14,7 @@
     "docs": "Dokumenty",
     "settings": "Ustawienia",
     "main": "Główne",
-    "site": "Instalacja",
+    "site": "Podłączenie",
     "events": "Zdarzenia",
     "knowledge": "Wiedza",
     "metrics": "Metryki",
@@ -33,7 +33,7 @@
     "terminal": "Terminal WWW",
     "scripts": "Skrypty",
     "wiki": "Wiki",
-    "site": "Instalacja",
+    "site": "Podłączenie obiektu",
     "hint": {
       "infrastructure": "Schemat sprzętu na żywo oraz kontenery i VM. Czerwone — zniknęło, szare — dawno niepodłączone.",
       "network": "Przepływy przez bramę, domeny, firewall i VPN. Skok banów — ktoś skanuje adresy.",
@@ -185,7 +185,9 @@
       "host": "Adres Proxmox",
       "node": "Węzeł",
       "token": "Token API",
-      "address": "Adres CMD"
+      "address": "Adres CMD",
+      "version": "Wersja",
+      "versionHint": "Wersja CMD zainstalowana i działająca w tej chwili: pochodzi z kompilacji, więc zawsze odpowiada temu, co jest uruchomione."
     },
     "presets": {
       "main": "Konsola: ciemna, monospace, menu boczne, palety",
@@ -285,7 +287,7 @@
       "psuBalance": "Balans zasilaczy",
       "psuBalanceHint": "Mniejszy zasilacz względem większego. Około 0% — jeden nie działa.",
       "energy": "Zużycie energii",
-      "noPrice": "Brak ceny — Instalacja → Prąd",
+      "noPrice": "Brak ceny — Podłączenie → Prąd",
       "unit": "kWh"
     },
     "fans": {
@@ -487,7 +489,7 @@
       "noData": "Magazyny odczytuje platforma wirtualizacji — nie jest podłączona do tej lokalizacji."
     },
     "gwBase": {
-      "none": "Brama nie występuje w Prometheusie: ustaw gateway.vmid na stronie Instalacja i zainstaluj na bramie node_exporter",
+      "none": "Brama nie występuje w Prometheusie: ustaw gateway.vmid na stronie Podłączenie i zainstaluj na bramie node_exporter",
       "hint": "Obciążenie, połączenia i ruch bramy według sieci (nazwy z site.json). Niżej — narzędzia znalezione na bramie.",
       "load": "Load 1m",
       "conntrack": "Połączenia",
@@ -1810,7 +1812,14 @@
           "switch": "core"
         }
       }
-    }
+    },
+    "intro": "Ta strona odpowiada na jedno pytanie: jak głęboko CMD jest już podłączony do tego obiektu. U góry — do którego poziomu doszła instalacja i co da następny krok; niżej — co jest podłączone, co trzeba jeszcze dopisać ręcznie, które moduły można dodać i które urządzenia trafiają już na schemat. Nic tu niczego nie zmienia: strona pokazuje stan i mówi, co zrobić dalej.",
+    "levelLabel": "Krok instalacji",
+    "levelHint": "Poziom 0 — tylko Proxmox, 1 — plus Prometheus i wykresy, 2 — plus kolektory sprzętu i sieci. Poziom rośnie sam, gdy pojawiają się dane.",
+    "connectionsSub": "Skąd CMD bierze dane. Szary — brak adresu, czerwony — adres jest, ale nie odpowiada.",
+    "todoSub": "To, czego maszyna sama o obiekcie nie wie: cena prądu, numery szaf i podobne rzeczy wpisywane ręcznie.",
+    "modulesSub": "Części CMD, które włączają się wraz z danymi. „Brak danych\" — kolektor nie jest zainstalowany, „wyłączony\" — wyłączony w site.json.",
+    "rackSub": "Urządzenia z Inwentarza, które już trafiają na schemat Infrastruktury, i co na nich znaleziono."
   },
   "metricsPage": {
     "targets": "Cele Prometheusa",
@@ -2380,6 +2389,10 @@
     "resizeHint": "róg — rozmiar części, Shift+róg — rozciągnij ramkę"
   },
   "agents": {
+    "deviceX": "magazyn: {d}",
+    "deviceHint": "Serwer sam znalazł się w magazynie po numerze seryjnym obudowy — CMD_DEVICE nie jest potrzebne.",
+    "twinX": "to samo żelazo co {h}",
+    "twinHint": "Numer seryjny albo SMBIOS UUID zgadza się z innym serwerem. Albo maszynę przemianowano, albo maszynę wirtualną sklonowano źle i nosi UUID szablonu. CMD nic sam nie scala: decyzja należy do ciebie.",
     "title": "Agenci",
     "intro": "Serwer raportuje do CMD sam: agent zbiera inwentarz i wysyła go wychodzącym HTTPS. CMD nie łączy się z serwerem, więc nie trzeba niczego otwierać do środka.",
     "listTitle": "Serwery",
@@ -2398,6 +2411,13 @@
     "stateRevoked": "odwołany",
     "quietHint": "Od ponad {h} h nic nie przyszło — serwer jest wyłączony albo nie dosięga CMD.",
     "revokedByX": "odwołał {by}",
+    "mtlsOn": "wzajemny TLS",
+    "mtlsTokenOnly": "tylko token",
+    "mtlsTokenOnlyHint": "Ten serwer raportuje tylko z tokenem, bez certyfikatu klienta. Tak ma być w sieci, której proxy otwiera TLS; w innych wypadkach zainstaluj agenta ponownie, aby go otrzymał.",
+    "certUntilX": "certyfikat do {d}",
+    "certSoonX": "certyfikat kończy się {d}",
+    "certExpiredX": "certyfikat wygasł {d}",
+    "certHint": "Hub podpisał go na 90 dni; agent odnawia go sam po dwóch trzecich okresu.",
     "revoke": "Odwołaj",
     "revokeConfirm": "Przestać przyjmować raporty od {host}? Jego token przestanie działać; serwer może dołączyć ponownie z nowym zaproszeniem.",
     "noAgents": "Żaden serwer jeszcze nie raportuje. Utwórz zaproszenie poniżej i uruchom instalator na serwerze.",
@@ -2422,7 +2442,7 @@
     "secretTitle": "Token — pokazany tylko teraz",
     "secretHint": "Skopiuj go: CMD trzyma tylko skrót i nie pokaże go ponownie.",
     "installTitle": "Na serwerze",
-    "installHint": "Skopiuj tam katalog agent/ (binarkę z agent/dist i install.sh) i uruchom jako root. Dalej serwer sam przysyła zrzut raz na godzinę.",
+    "installHint": "Jedną komendą jako root: hub wyda plik binarny i jednostki, instalator wszystko rozłoży i zarejestruje serwer. Dalej sam przysyła zrzut raz na godzinę.",
     "ipHint": "Adres, z którego przyszedł raport. Serwer zgłaszający się przez tunel pokaże tu stronę huba, a nie siebie.",
     "ofSite": "Obiekt",
     "defaultSite": "podstawowy",
@@ -2431,7 +2451,17 @@
     "installWindowsTitle": "Dla Windows",
     "installWindowsHint": "W PowerShell jako administrator, w folderze agent skopiowanym z huba.",
     "isCollector": "kolektor lokalizacji",
-    "collectedByX": "zbiera {by}"
+    "collectedByX": "zbiera {by}",
+    "installFolderTitle": "Gdy serwer nie ma dostępu do huba",
+    "installFolderHint": "Skopiuj tam folder agent/ (plik binarny z agent/dist i install.sh) i uruchom jako root.",
+    "commandsTitle": "Polecenia dla serwera",
+    "commandsHint": "Nie ma w nich sekretu: w miejsce wzorca wstaw własne zaproszenie. Instalacja jednym poleceniem działa tam, skąd serwer widzi ten hub.",
+    "cmdInstallTitle": "Zainstaluj agenta",
+    "cmdRepairTitle": "Zainstaluj ponownie lub napraw połączenie",
+    "cmdRepairHint": "Uruchom na serwerze, na którym agent już był. Zmieniony hub albo cofnięty dostęp agent zauważy i zarejestruje się sam — bez żadnych flag.",
+    "cmdRemoveTitle": "Usuń agenta z serwera",
+    "cmdRemoveHint": "Usuwa plik wykonywalny, jednostki, ustawienia, token i certyfikat. W CMD serwer pozostanie — cofnij go na liście powyżej.",
+    "tokenPlaceholder": "cmd-enrol-TWOJE-ZAPROSZENIE"
   },
   "errors": {
     "title": "Strona się nie otworzyła",
@@ -2441,7 +2471,19 @@
     "notFoundTitle": "Nie ma takiej strony",
     "notFoundHint": "Sprawdź adres — strona mogła zostać przeniesiona lub usunięta."
   },
+  "serverEvents": {
+    "disk-gone": "dysk zniknął",
+    "disk-new": "nowy dysk",
+    "disk-health": "zdrowie dysku",
+    "link-down": "link padł",
+    "link-up": "link wstał",
+    "nic-gone": "karta zniknęła",
+    "nic-new": "nowa karta",
+    "chassis-changed": "inna obudowa"
+  },
   "servers": {
+    "events": "Co się działo",
+    "noEvents": "Jeszcze nic. Agent porównuje każdy zrzut z poprzednim, a pierwszy nie ma z czym.",
     "title": "Serwery",
     "none": "Żaden serwer jeszcze się nie zgłasza. Utwórz zaproszenie w Ustawienia → Agenci i uruchom instalator na serwerze.",
     "noLocation": "Bez lokalizacji",

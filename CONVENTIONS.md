@@ -1,7 +1,7 @@
 # Conventions
 
 Rules every part of Command Center follows — the app, the collectors in `deploy/` and the scripts on hosts.
-Nothing in the code may assume one particular site: a site is described in `site.json` (and the Site page),
+Nothing in the code may assume one particular site: a site is described in `site.json` (and the Setup page),
 everything else is discovered.
 
 ## Metric names

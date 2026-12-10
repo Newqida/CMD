@@ -106,7 +106,11 @@ export default function EnrolTokensSection() {
   }
 
   const hub = typeof window === 'undefined' ? '' : window.location.origin
-  const command = secret ? `./install.sh --hub ${hub} --token ${secret}` : ''
+  // One command on the server, which is what stage 4 of the platform plan asks for: the hub serves the
+  // bootstrap at /install, it fetches the binary and the units from this same hub and runs install.sh.
+  // Copying the agent folder by hand still works and is what Windows does until it has a bootstrap too.
+  const command = secret ? `curl -fsSL ${hub}/install | sh -s -- --token ${secret}` : ''
+  const folderCommand = secret ? `./install.sh --hub ${hub} --token ${secret}` : ''
   const windowsCommand = secret ? `.\\install.ps1 -Hub ${hub} -Token ${secret}` : ''
 
   return (
@@ -157,6 +161,31 @@ export default function EnrolTokensSection() {
           </button>
         </form>
 
+        {/* The commands a server needs, always here and always copyable. The ones above exist only in the
+            minute a token is shown; these are the ones somebody comes looking for later — when a server
+            has to be re-installed, moved to another hub or cleaned off entirely. The invitation is a
+            placeholder here, because an invitation is shown once and never kept. */}
+        <div className="mt-3 border border-border rounded-sm">
+          <div className="px-3 py-2 text-xs text-text-muted">{t('commandsTitle')}</div>
+          <div className="px-3 pb-3 space-y-3">
+            <p className="text-text-muted text-xs">{t('commandsHint')}</p>
+            <div>
+              <p className="text-text-primary text-body">{t('cmdInstallTitle')}</p>
+              <Copyable value={`curl -fsSL ${hub}/install | sh -s -- --token ${t('tokenPlaceholder')}`} />
+            </div>
+            <div>
+              <p className="text-text-primary text-body">{t('cmdRepairTitle')}</p>
+              <p className="text-text-muted text-xs mt-0.5">{t('cmdRepairHint')}</p>
+              <Copyable value={`cd /opt/cmd-agent && ./install.sh --hub ${hub} --token ${t('tokenPlaceholder')}`} />
+            </div>
+            <div>
+              <p className="text-text-primary text-body">{t('cmdRemoveTitle')}</p>
+              <p className="text-text-muted text-xs mt-0.5">{t('cmdRemoveHint')}</p>
+              <Copyable value={'cd /opt/cmd-agent && ./install.sh --uninstall'} />
+            </div>
+          </div>
+        </div>
+
         {secret && (
           <div className="mt-3 p-3 bg-background border border-yellow-400/40 rounded-sm space-y-3">
             <div>
@@ -168,6 +197,11 @@ export default function EnrolTokensSection() {
               <p className="text-text-primary text-body">{t('installTitle')}</p>
               <p className="text-text-muted text-xs mt-0.5">{t('installHint')}</p>
               <Copyable value={command} />
+            </div>
+            <div>
+              <p className="text-text-primary text-body">{t('installFolderTitle')}</p>
+              <p className="text-text-muted text-xs mt-0.5">{t('installFolderHint')}</p>
+              <Copyable value={folderCommand} />
             </div>
             <div>
               <p className="text-text-primary text-body">{t('installWindowsTitle')}</p>

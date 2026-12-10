@@ -7,6 +7,7 @@
 import { query, queryRange } from '@/lib/collect/prom'
 import { prometheusConfigured } from '@/lib/inventory'
 import { listAgents, serverLabel } from '@/lib/agents'
+import { listEvents, type AgentEventRow } from './agentEvents'
 import { readSnapshots } from '@/lib/registry/snapshot'
 
 export interface ServerSummary {
@@ -201,6 +202,9 @@ export interface ServerDetail extends ServerSummary {
   chassis: ServerChassis | null
   disks: ServerDisk[]
   nics: ServerNic[]
+  // what the iron did and when, as the agent noticed it (lib/agentEvents.ts). Empty for a server that has
+  // only ever sent one snapshot: there was nothing to compare it against yet.
+  events: AgentEventRow[]
   // sensors and guests come from exporters the server scrapes itself; empty means nobody scrapes them
   temps: ServerSensor[]
   fans: ServerSensor[]
@@ -260,7 +264,7 @@ export async function getServer(id: string): Promise<ServerDetail | null> {
   const start = now - 24 * 60 * 60
 
   const [cpu, memUsed, memTotal, uptime, load1, threads, netIn, netOut, fsSize, fsAvail, cpuRange, memRange, up,
-         temps, fans, powerW, guests, snapshots] = await Promise.all([
+         temps, fans, powerW, guests, snapshots, events] = await Promise.all([
     one(`100 - avg(rate(node_cpu_seconds_total{cmd_host="${host}",mode="idle"}[5m])) * 100`),
     one(`node_memory_MemTotal_bytes${sel} - node_memory_MemAvailable_bytes${sel}`),
     one(`node_memory_MemTotal_bytes${sel}`),
@@ -279,6 +283,7 @@ export async function getServer(id: string): Promise<ServerDetail | null> {
     one(`ipmi_power_watts{cmd_host="${host}",name="System Level"}`),
     guestsOf(host),
     readSnapshots(),
+    listEvents(id, 50),
   ])
 
   // the agent's own snapshot: the iron as the firmware describes it, which arrives even with no metrics at all
@@ -316,7 +321,7 @@ export async function getServer(id: string): Promise<ServerDetail | null> {
     filesystems,
     history: [...byTs.values()].sort((x, y) => x.ts - y.ts),
     metricsSeen: up !== null || cpu !== null || memTotal !== null,
-    chassis, disks, nics,
+    chassis, disks, nics, events,
     temps, fans, powerW, guests,
   }
 }

@@ -43,7 +43,7 @@ func run(args []string) error {
 	case "help", "--help", "-h":
 		usage()
 		return nil
-	case "enrol", "once", "run", "show", "collect":
+	case "enrol", "once", "run", "show", "collect", "sample":
 		// handled below, after the flags are parsed
 	default:
 		usage()
@@ -58,7 +58,13 @@ func run(args []string) error {
 	interval := fs.Duration("interval", 0, "how often to send a snapshot in run mode")
 	insecure := fs.Bool("insecure", false, "accept a hub certificate that cannot be verified")
 	conf := fs.String("config", defaultConfigFile, "settings file")
-	if err := fs.Parse(rest); err != nil {
+	out := fs.String("out", "", "file to write the sample to (sample only)")
+	raw := fs.Bool("raw", false, "keep serial numbers, addresses and names in the sample (sample only; do not send such a file on)")
+	// Flags may come before or after the target. Go's flag package stops at the first word that is not a
+	// flag, so `sample snmp://10.0.0.2 public --out x.json` would otherwise hand --out to the target as a
+	// third word and refuse it. This loop parses, keeps the word, and carries on — the usual remedy.
+	rest, err := parseInterspersed(fs, rest)
+	if err != nil {
 		return err
 	}
 
@@ -84,6 +90,9 @@ func run(args []string) error {
 		return sendOnce(cfg)
 	case "collect":
 		return collectTargets(cfg)
+	case "sample":
+		// what is left after the flags is the target, in the syntax of the targets file
+		return captureSample(cfg, rest, *out, *raw)
 	case "run":
 		return loop(cfg)
 	}
@@ -101,6 +110,22 @@ func loop(cfg *Config) error {
 	}
 }
 
+// parseInterspersed parses the flags of a command whose words and flags may come in any order, and returns
+// the words. Each round takes the flags it finds, keeps the first plain word and starts again on the rest.
+func parseInterspersed(fs *flag.FlagSet, args []string) ([]string, error) {
+	words := []string{}
+	for {
+		if err := fs.Parse(args); err != nil {
+			return nil, err
+		}
+		if fs.NArg() == 0 {
+			return words, nil
+		}
+		words = append(words, fs.Arg(0))
+		args = fs.Args()[1:]
+	}
+}
+
 func usage() {
 	fmt.Fprint(os.Stderr, `cmd-agent `+version+` — reports this server to a CMD hub (report-only).
 
@@ -109,7 +134,13 @@ func usage() {
   cmd-agent run
   cmd-agent collect
   cmd-agent show
+  cmd-agent sample                            this machine's own sources, into a file
+  cmd-agent sample redfish://10.0.0.9 root    a BMC: the service root and the trees under it
+  cmd-agent sample snmp://10.0.0.2 public     a switch, a UPS, a PDU: the standard trees and the vendor's
   cmd-agent version
+
+A sample is for adding iron CMD has never seen: it writes down what the sources say, masks serial numbers,
+addresses and names (--raw keeps them), and changes nothing on the device.
 
 Settings: `+defaultConfigFile+`
 `)

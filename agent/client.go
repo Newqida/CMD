@@ -2,7 +2,6 @@ package main
 
 import (
 	"bytes"
-	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -25,6 +24,8 @@ type enrolRequest struct {
 	Hostname string `json:"hostname"`
 	OS       string `json:"os"`
 	Version  string `json:"version"`
+	// the request for a client certificate; left out when this server runs token-only
+	CSR string `json:"csr,omitempty"`
 }
 
 type enrolReply struct {
@@ -32,6 +33,13 @@ type enrolReply struct {
 	Hostname   string `json:"hostname"`
 	Site       string `json:"site"`
 	Error      string `json:"error"`
+	// Взаимный TLS: what the hub signed for this server, its own CA, and where certificate-carrying
+	// calls go. All three empty — the hub has no CA and the agent stays on its token.
+	MTLS       bool   `json:"mtls"`
+	ClientCert string `json:"clientCert"`
+	CaCert     string `json:"caCert"`
+	AgentURL   string `json:"agentUrl"`
+	NotAfter   string `json:"certNotAfter"`
 }
 
 // refusedError is the hub saying no (4xx): the snapshot is wrong or this agent is not welcome any more.
@@ -59,7 +67,18 @@ func enrol(cfg *Config, enrolToken string) error {
 	if err != nil {
 		return err
 	}
-	body, err := json.Marshal(enrolRequest{Token: enrolToken, Hostname: snap.Host.Hostname, OS: snap.Host.OS, Version: version})
+	// the key is made here and now; only the request to sign it travels
+	var csrPEM, keyPEM []byte
+	if cfg.MTLS {
+		csrPEM, keyPEM, err = newKeyAndCSR(snap.Host.Hostname)
+		if err != nil {
+			return fmt.Errorf("the key for this server could not be made: %w", err)
+		}
+	}
+	body, err := json.Marshal(enrolRequest{
+		Token: enrolToken, Hostname: snap.Host.Hostname, OS: snap.Host.OS, Version: version,
+		CSR: string(csrPEM),
+	})
 	if err != nil {
 		return err
 	}
@@ -75,11 +94,36 @@ func enrol(cfg *Config, enrolToken string) error {
 	if err := writeToken(cfg.TokenFile, parsed.AgentToken); err != nil {
 		return err
 	}
+	if err := rememberHub(cfg); err != nil {
+		fmt.Printf("note: the hub address could not be written to %s (%v) — set CMD_HUB_URL in %s\n",
+			cfg.HubFile, err, defaultConfigFile)
+	}
 	site := parsed.Site
 	if site == "" {
 		site = "—"
 	}
 	fmt.Printf("enrolled as %s (site %s); the token is in %s\n", parsed.Hostname, site, cfg.TokenFile)
+
+	// The certificate is a bonus, not a condition: the server is enrolled either way, and a hub with no CA
+	// of its own simply leaves it on the token. What happened is said out loud, so neither state is a guess.
+	switch {
+	case !cfg.MTLS:
+		fmt.Println("mutual TLS: off by request (CMD_AGENT_MTLS=0) — the token alone")
+	case parsed.ClientCert == "":
+		fmt.Println("mutual TLS: the hub issued no certificate — carrying on with the token alone")
+	default:
+		if err := saveIdentity(cfg, keyPEM, parsed.ClientCert, parsed.CaCert); err != nil {
+			return err
+		}
+		if err := saveAgentURL(cfg, parsed.AgentURL); err != nil {
+			return err
+		}
+		where := parsed.AgentURL
+		if where == "" {
+			where = "the hub has no agents' listener set (CMD_AGENT_URL) — calls stay on " + cfg.HubURL
+		}
+		fmt.Printf("mutual TLS: certificate in %s, good until %s; calls go to %s\n", cfg.CertFile, parsed.NotAfter, where)
+	}
 	return nil
 }
 
@@ -93,6 +137,9 @@ func sendOnce(cfg *Config) error {
 	if err != nil {
 		return err
 	}
+	// before anything is sent: a certificate two thirds through its life is renewed now, while the current
+	// one still works, rather than after it stops
+	renewIfNeeded(cfg, token)
 	snap, err := collect(cfg)
 	if err != nil {
 		return err
@@ -104,6 +151,13 @@ func sendOnce(cfg *Config) error {
 
 	// what is already waiting goes first, so the hub sees the changes in the order they happened
 	flushSpool(cfg, token)
+	flushEventSpool(cfg, token)
+
+	// What changed since the hub was last told anything (events.go). Worked out before the send and sent
+	// after it, in that order and only on success: the comparison is against the snapshot the hub really
+	// has, so a failed send means the same changes are found again next time instead of being lost — and
+	// never reported twice.
+	events := diffSnapshots(lastSnapshot(cfg), snap)
 
 	if err := send(cfg, token, body); err != nil {
 		var refused *refusedError
@@ -114,6 +168,11 @@ func sendOnce(cfg *Config) error {
 			return fmt.Errorf("%v; and it could not be spooled either: %v", err, spoolErr)
 		}
 		return fmt.Errorf("%v — kept in %s, it will be sent when the hub answers again", err, cfg.SpoolDir)
+	}
+	saveLastSnapshot(cfg, body)
+	if err := sendEvents(cfg, token, events); err != nil {
+		// the snapshot is in; the events are the extra, so this is said and not returned as a failure
+		fmt.Fprintf(os.Stderr, "events: %v\n", err)
 	}
 	return nil
 }
@@ -182,7 +241,7 @@ func send(cfg *Config, token string, body []byte) error {
 }
 
 func post(cfg *Config, path, token string, body []byte) (int, []byte, error) {
-	req, err := http.NewRequest(http.MethodPost, cfg.HubURL+path, bytes.NewReader(body))
+	req, err := http.NewRequest(http.MethodPost, postURL(cfg, path)+path, bytes.NewReader(body))
 	if err != nil {
 		return 0, nil, err
 	}
@@ -191,10 +250,7 @@ func post(cfg *Config, path, token string, body []byte) (int, []byte, error) {
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	client := &http.Client{Timeout: httpTimeout}
-	if cfg.Insecure {
-		client.Transport = &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}
-	}
+	client := &http.Client{Timeout: httpTimeout, Transport: transport(cfg)}
 	res, err := client.Do(req)
 	if err != nil {
 		return 0, nil, fmt.Errorf("the hub did not answer: %w", err)
@@ -202,6 +258,19 @@ func post(cfg *Config, path, token string, body []byte) (int, []byte, error) {
 	defer res.Body.Close()
 	reply, _ := io.ReadAll(io.LimitReader(res.Body, maxReplyRead))
 	return res.StatusCode, reply, nil
+}
+
+// postURL: a call that carries a certificate goes to the agents' own listener, because that is the only
+// place the certificate is checked. Enrolment never can — there is no certificate yet — and a server with
+// no identity, or a hub with no such listener, stays on the ordinary address.
+func postURL(cfg *Config, path string) string {
+	if path == "/api/agent/enrol" || identity(cfg) == nil {
+		return cfg.HubURL
+	}
+	if u := agentURL(cfg); u != "" {
+		return u
+	}
+	return cfg.HubURL
 }
 
 func writeToken(path, token string) error {

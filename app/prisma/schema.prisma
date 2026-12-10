@@ -103,14 +103,55 @@ model Agent {
   lastIp     String?
   revokedAt  DateTime?
   revokedBy  String?
+  // The client certificate this agent presents (platform/protocols.md, «Взаимный TLS»): the hub signs it
+  // at enrolment, the private key never leaves the server, and only what is needed to recognise it is
+  // kept here. Empty for an agent in token-only mode and for a collected host, which never calls at all.
+  certFingerprint String?   @unique
+  certSerial      String?
+  certIssuedAt    DateTime?
+  certNotAfter    DateTime?
+  mtls            Boolean   @default(false)
+  /// the iron as its firmware describes it (migration a3_agent_chassis): binds a server to its registry
+  /// device without anybody typing CMD_DEVICE, and shows up when the same iron appears under a second name.
+  /// Not unique on purpose — a badly cloned VM can carry its template's UUID, and refusing such a server
+  /// would be worse than showing a duplicate.
+  chassisSerial   String?
+  chassisUuid     String?
+  events          AgentEvent[]
 
   @@index([lastSeenAt])
   @@index([collectorId])
+  @@index([chassisSerial])
+  @@index([chassisUuid])
   @@map("agents")
 }
 
 // One-time enrolment token: an admin creates it for a site, the installer passes it once, and the agent gets
 // its own token in exchange. Expires, can be limited to N servers and revoked before it is used.
+// What the iron did, as the agent noticed it (migration a2_agent_events). A snapshot says what a server is
+// now; an event says when it changed — the difference between a dead disk and a dying backplane. Not an
+// alert: nothing here fires or needs acknowledging, it is history, trimmed to the last few hundred per
+// server.
+model AgentEvent {
+  id         BigInt   @id @default(autoincrement())
+  agentId    String
+  agent      Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  /// when it happened on the server, by the agent's own clock
+  at         DateTime
+  receivedAt DateTime @default(now())
+  /// disk-gone, disk-new, disk-health, link-down, link-up, nic-gone, nic-new, chassis-changed — and
+  /// whatever a newer agent invents, which is stored and shown by its own name rather than dropped
+  kind       String
+  severity   String   @default("info")
+  /// which disk, which interface: a name a person recognises
+  subject    String
+  /// the particulars: serial, model, the old and the new value
+  detail     Json?
+
+  @@index([agentId, at(sort: Desc)])
+  @@map("agent_events")
+}
+
 model EnrolToken {
   id        String    @id @default(cuid())
   tokenHash String    @unique

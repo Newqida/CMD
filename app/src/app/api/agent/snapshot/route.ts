@@ -3,7 +3,9 @@ import { mkdir, writeFile } from 'fs/promises'
 import { join } from 'path'
 import { logger } from '@/lib/logger'
 import { normalizeSnapshot, SNAPSHOTS_DIR } from '@/lib/registry/snapshot'
-import { agentByToken, touchAgent, callerIp, recordCollectedHost } from '@/lib/agents'
+import { touchAgent, callerIp, recordCollectedHost } from '@/lib/agents'
+import { authenticateAgent } from '@/lib/agentAuth'
+import { noteChassis } from '@/lib/agentIdentity'
 
 // POST /api/agent/snapshot — an inventory snapshot from the agent (Bearer its own token): the chassis from
 // dmidecode, physical interfaces with MACs, disks with serials and SMART health. Only the latest snapshot per
@@ -17,9 +19,12 @@ export const dynamic = 'force-dynamic'
 const DEFAULT_INTERVAL_SEC = 3600
 
 export async function POST(req: NextRequest) {
-  const bearer = (req.headers.get('authorization') ?? '').match(/^Bearer\s+(.+)$/)?.[1]
-  const agent = bearer ? await agentByToken(bearer) : null
-  if (!agent) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const auth = await authenticateAgent(req.headers)
+  if (!auth.ok) {
+    logger.warn({ audit: 'agent-snapshot', ip: callerIp(req.headers), reason: auth.reason }, 'snapshot refused')
+    return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  }
+  const agent = auth.agent
 
   const body = await req.json().catch(() => null)
   const snap = normalizeSnapshot(body)
@@ -56,12 +61,17 @@ export async function POST(req: NextRequest) {
     const json = JSON.stringify(snap)
     await writeFile(join(SNAPSHOTS_DIR, `${snap.host.hostname}.json`), json, 'utf-8')
     await touchAgent(agent.id, { version: snap.agent?.version, ip: callerIp(req.headers) })
+    // The iron behind this server: its serial binds it to its registry device, so nobody types CMD_DEVICE
+    // (lib/agentIdentity.ts). Only for a server speaking for itself — a collector's own chassis is not the
+    // chassis of the machine it just read.
+    const note = forSelf ? await noteChassis(agent.id, snap.host.hostname, snap.system) : {}
     return NextResponse.json({
       ok: true,
       hostname: snap.host.hostname,
       collected: !forSelf,
       bytes: json.length,
       config: { snapshotIntervalSec: interval },
+      ...note,
     })
   } catch (e) {
     logger.warn({ audit: 'agent-snapshot', agent: agent.id, error: (e as Error).message }, 'snapshot write failed')

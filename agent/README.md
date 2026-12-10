@@ -28,6 +28,36 @@ equipment registry's discovery.
 
 Optional tools (`dmidecode`, `smartctl`) only add fields. Without them the snapshot is still sent.
 
+### Events — the moment, not the state
+
+A snapshot answers "what is this server now". That is a different question from "when did the disk go", and
+the second one is the one somebody asks at three in the morning: a dead disk and a dying backplane look the
+same in a snapshot and nothing alike in a history.
+
+So the agent keeps the last snapshot it managed to send (`last-snapshot.json`), compares the next one
+against it (`events.go`) and sends what differs to `POST /api/agent/events`, each event carrying the moment
+it was noticed on this machine — not the hour the hub heard about it.
+
+| Event | When | Weight |
+|---|---|---|
+| `disk-gone` | a disk that was there is not | bad |
+| `disk-new` | a disk that was not there is | information |
+| `disk-health` | SMART says something else than last time | by the new value |
+| `link-down` / `link-up` | a card's link changed | a warning / information |
+| `nic-gone` / `nic-new` | a card by MAC appeared or disappeared | a warning / information |
+| `chassis-changed` | the firmware describes other iron under this hostname | a warning |
+
+What it deliberately does **not** report: the first snapshot of a server's life (everything would be "new",
+which is noise); a disk whose kernel name moved while its serial stayed (the same disk, re-enumerated); a
+health field that stopped being read because `smartctl` went missing (that is not a disk getting better);
+a chassis field that was empty and now has a value (that is `dmidecode` arriving, not new iron); and a link
+that went to `unknown`, which is what a virtual interface says about itself.
+
+Events have a queue of their own next to the snapshot queue (`spool/events`), so a hub that was down loses
+none of them. They are sent only after the snapshot they were worked out from got through: that way a failed
+send means the same changes are found again next time instead of being reported twice. Guests stopping and
+starting will arrive with the platform adapters — the agent cannot see a hypervisor yet.
+
 ## Install
 
 On the hub: an admin opens **Settings → Agents** and creates an invitation (single-use or for N servers,
@@ -168,6 +198,12 @@ being updated.
 | `CMD_AGENT_SPOOL` | `/var/lib/cmd-agent/spool`, on Windows `…\cmd-agent\spool` | where snapshots wait while the hub is unreachable |
 | `CMD_AGENT_TOKEN_FILE` | `/var/lib/cmd-agent/token`, on Windows `…\cmd-agent\token` | this server's own token, mode 600 — on Windows the folder is open to Administrators and SYSTEM only |
 | `CMD_AGENT_INSECURE` | `0` | `1` accepts a hub certificate that cannot be verified (self-signed, internal address) |
+| `CMD_AGENT_MTLS` | `1` | `0` turns mutual TLS off for this server — the token alone. For a network whose proxy opens TLS, where a client certificate cannot survive |
+| `CMD_AGENT_URL` | — | the agents' own listener on the hub, `https://…:28443`. Empty: taken from the enrolment answer and kept in `hub-mtls-url` |
+| `CMD_AGENT_CERT_FILE` | `/var/lib/cmd-agent/client.crt` | the certificate the hub signed for this server |
+| `CMD_AGENT_KEY_FILE` | `/var/lib/cmd-agent/client.key` | its private key, mode 640 — never sent anywhere |
+| `CMD_AGENT_CA_FILE` | `/var/lib/cmd-agent/hub-ca.crt` | the hub's own CA, the only root these calls trust |
+| `CMD_AGENT_LAST_SNAPSHOT` | `/var/lib/cmd-agent/last-snapshot.json` | what the next snapshot is compared against, to notice events. An empty value turns the comparison, and the events, off |
 | `CMD_COLLECT_TARGETS` | `…\cmd-agent\targets.conf` | the machines this collector reads, one per line |
 | `CMD_COLLECT_USER` | — | the account that may read them (WinRM, Redfish); empty = the collector's own machine account |
 | `CMD_COLLECT_COMMUNITY` | `public` | the SNMP community, when a line does not name one |
@@ -184,6 +220,23 @@ Every key can also be given as an environment variable or a flag; the flag wins.
 - **A collector is granted, never claimed.** Reporting another machine takes an invitation an admin created
   as a collector one; the claim in the snapshot is not what decides it. A collected machine gets no token,
   so nothing it is listed with can be used to call CMD.
+- **Mutual TLS, both factors.** At enrolment the agent makes its own key, sends a certificate request and
+  gets back a certificate with its agent id in the subject; the key never leaves the machine. From then on
+  every call carries the certificate **and** the token — something the server has and something it knows,
+  so one of them leaking is not access. The certificate lives 90 days and the agent renews it by itself two
+  thirds of the way through, presenting the one it is still holding. A certificate that did expire has no way
+  back in: the server enrols again with a new invitation, which somebody can see and fix.
+  Certificate-carrying calls go to the hub's agents-only listener (`CMD_AGENT_URL`), because switching on
+  client certificates for the port people open in a browser would make every browser ask for one.
+- **Token-only mode stays, on purpose.** Three things lead to it: `CMD_AGENT_MTLS=0` on the agent, a hub
+  with no certificate authority of its own, and a hub whose admin has not named the agents' listener
+  (`CMD_AGENT_URL`) — that hub signs nothing, because a certificate with nowhere to present it would lock
+  the agent out of everything. Each of them leaves the server reporting with its
+  token over ordinary TLS, and such a server is marked as "token only" in Settings → Agents, so it is
+  visible rather than forgotten. Half the corporate networks in the world open TLS at the proxy, and a
+  platform that cannot be installed in them is not a platform.
+- **Revocation needs no lists.** The hub checks that the agent behind a certificate is still in its table
+  and not revoked, so the revoke button works instantly and there is no CRL or OCSP anywhere in CMD.
 - **The answer carries settings, never commands.** That is the only channel from the hub.
 - **Nothing is lost while the hub is down.** A snapshot that cannot be sent is spooled on disk and sent later,
   oldest first; the last 48 are kept.
@@ -213,6 +266,85 @@ another server. Revoking the agent stops its metrics with the same button that s
 `node_exporter` is not part of CMD: install it from your distribution's package and leave it on
 `127.0.0.1:9100`.
 
+## Re-installing, and taking it off again
+
+Running `install.sh` on a server that already has the agent needs no flags. It looks at what is actually
+there and decides:
+
+- the hub address has changed → one line of `/etc/default/cmd-agent` is rewritten and the server enrols
+  again (an invitation is needed for that, as always);
+- the token no longer works, because the server was revoked in CMD or the token belongs to another hub →
+  it says so and enrols again when `--token` is given;
+- everything is in order → nothing is touched.
+
+`--force` still exists, and now means only "rewrite the settings file and scrape.yml too".
+
+```bash
+cd /opt/cmd-agent && ./install.sh --hub https://cmd.example.com --token cmd-enrol-…   # re-install / mend
+cd /opt/cmd-agent && ./install.sh --uninstall                                          # remove everything
+```
+
+A copy of the folder this install was made from is kept in `/opt/cmd-agent`, because the one-command
+install runs from a temporary folder that is gone a second later — without the copy there is nothing left
+to re-run. `--uninstall` removes the binary, the units, the settings, the token, the certificate, the
+spool and that copy; it does not remove the server from CMD, which is said out loud, because only revoking
+it there closes its access.
+
+## Packages, and installing a fleet
+
+`./package.sh` builds `.deb` and `.rpm` into `dist/`, and the hub serves them beside the binary
+(`/install/cmd-agent-amd64.deb`, `/install/cmd-agent-x86_64.rpm`). A package exists because a fleet is
+managed by whatever already manages those machines — apt, dnf, Ansible's package module — and piping a
+script to `sh` is not how a hundred machines are handled.
+
+A package installs the files and nothing else. Enrolling needs a one-time invitation that only an admin has,
+so it stays a separate step:
+
+```bash
+apt install https://cmd.example.com/install/cmd-agent-amd64.deb
+cmd-agent enrol --hub https://cmd.example.com --token cmd-enrol-…
+systemctl enable --now cmd-agent.timer
+```
+
+Two deliberate differences from `install.sh`: the binary goes to `/usr/bin` (`/usr/local` belongs to what no
+package manager owns, and the units in the package point there), and removing the package leaves
+`/var/lib/cmd-agent` as it is. The token and the client certificate are this server's identity; dropping
+them is a decision somebody makes in CMD by revoking the server, not a side effect of `apt remove`.
+
+For a whole inventory at once, `app/ansible/playbooks/cmd-agent-install.yml` does those three commands on
+every host and skips a host that already has a token.
+
+## Capturing a sample
+
+`cmd-agent sample` writes down what a machine, a BMC or an SNMP box is willing to say, into one file. It
+exists so that iron CMD has never seen can be supported without the iron in the room: whoever owns it runs
+one command and sends the file.
+
+```bash
+cmd-agent sample                              # this machine: dmidecode, /sys, lsblk, smartctl per disk
+cmd-agent sample redfish://10.0.0.9 root      # a BMC: the service root and the trees under it
+cmd-agent sample snmp://10.0.0.2 public       # a switch, a UPS, a PDU: the standard trees and the vendor's
+cmd-agent sample --out /tmp/sample.json       # where to write it; the file is never overwritten
+```
+
+Three things make the file safe to send and worth reading:
+
+- **Every source is listed, even the ones that said nothing**, with `ok` / `empty` / `missing` / `failed`
+  and the reason in the words of the tool itself — not "exit status 1" but
+  `/sys/firmware/dmi/tables/smbios_entry_point: Permission denied`. A section that is absent must never
+  read as "this device does not have that", or the source matrix fills up with guesses.
+- **Identity is masked**: serial numbers, UUIDs, asset tags, MACs, addresses, host names and accounts
+  become `<hidden, 10 characters>`. Keys and structure stay, because that is what shows where this vendor
+  keeps the field; the length stays because it shows the field was filled in at all. Notes this tool wrote
+  itself (`<could not be read: permission denied>`) are not masked — hiding them would hide the one thing
+  they say. `--raw` turns masking off for a file nobody will send on, and says so on the way out.
+- **It changes nothing and reads nothing twice.** Redfish stops at 48 requests, SNMP at 4000 values, text
+  at 256 KB; the file is written 0600 and never over an existing one.
+
+A Windows machine is sampled from a Windows collector (PowerShell reads a remote machine over WinRM); from
+Linux, `sample` of a Windows host says so instead of pretending. The source matrix the samples feed is
+`platform/sources.md` in the project documents.
+
 ## Not here yet
 
 - **Disks behind a hardware RAID controller.** Only the virtual disk is visible in `/sys`; the drives
@@ -220,7 +352,6 @@ another server. Revoking the agent stops its metrics with the same button that s
 - **A disk with no serial anywhere** is reported with its WWN in the serial field, because the registry tracks
   a disk by whatever identifies it. If such a disk is also seen by another source under a real serial, it can
   appear twice until the hub matches disks by serial *or* WWN.
-- **Events** (a disk gone, a link down) as they happen, with their own queue.
 - **Platform adapters** (Proxmox, libvirt, Docker) and the collector mode (Redfish, IPMI, SNMP, vCenter).
 - **Metrics on Windows.** `windows_exporter` plus vmagent as a service; the inventory side is done.
 - **Telemetry from a collected box** (a UPS's battery, a PDU's amps). Identity is reported; the numbers

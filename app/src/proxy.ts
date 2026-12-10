@@ -6,10 +6,13 @@ import { getToken } from 'next-auth/jwt'
 //   api/health   — Docker healthcheck
 //   api/config   — read-only public flags (demo mode, terminal access)
 //   api/metrics  — Prometheus scrape (text counters by route, no data from the site)
+//   install      — the agent installer and the files it needs: `curl -fsSL https://<hub>/install | sh`.
+//                  No secret in them (the enrolment token is typed by whoever runs the command), and they
+//                  are the same files the project publishes with each release.
 //   _next/static, _next/image, favicon.ico
 // Everything else (hardware, alerts, backups, host snapshots…) needs a session.
 const PUBLIC_RE =
-  /^\/(?:login|invite|api\/invite|api\/auth|api\/health|api\/config|api\/metrics|_next\/static|_next\/image|favicon\.ico)(?:\/|$)/
+  /^\/(?:login|invite|api\/invite|api\/auth|api\/health|api\/config|api\/metrics|install|_next\/static|_next\/image|favicon\.ico)(?:\/|$)/
 // Changing requests allowed without login
 const PUBLIC_WRITE_RE = /^\/(?:login|invite|api\/invite|api\/auth)(?:\/|$)/
 // Machine-to-machine: the handler checks its own secret
@@ -19,7 +22,9 @@ const PUBLIC_WRITE_RE = /^\/(?:login|invite|api\/invite|api\/auth)(?:\/|$)/
 //   POST /api/agent/enrol    — a one-time enrolment token in the body (agent/)
 //   GET  /api/agent/authz    — Bearer the agent's own token (nginx auth_request before remote-write)
 //   POST /api/agent/snapshot — Bearer the agent's own token (agent/)
-const MACHINE_POST = new Set(['/api/sync/snapshot', '/api/agent/enrol', '/api/agent/snapshot'])
+//   POST /api/agent/cert     — Bearer the agent's own token AND its current client certificate (agent/)
+//   POST /api/agent/events   — Bearer the agent's own token (agent/): what changed on that server, and when
+const MACHINE_POST = new Set(['/api/sync/snapshot', '/api/agent/enrol', '/api/agent/snapshot', '/api/agent/cert', '/api/agent/events'])
 function machineCall(req: NextRequest, path: string): boolean {
   return (req.method === 'POST' && MACHINE_POST.has(path)) || path === '/api/sync/terminal'
     || (req.method === 'GET' && (path === '/api/sync/probes' || path === '/api/agent/authz'))

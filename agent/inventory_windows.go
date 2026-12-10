@@ -27,9 +27,10 @@ import (
 
 const cimTimeout = 45 * time.Second
 
-// One script, one answer. Every list is built with @() so that a machine with a single disk answers in the
-// same shape as one with ten, and ConvertTo-Json is given a depth that covers the nesting below.
-const cimScript = `
+// The preamble both the snapshot and the sample-capture tool use: one way to ask a class, whether the
+// machine is this one or another machine of the site read over WinRM. Shared so that the two never drift
+// apart on how they reach a machine.
+const cimPreamble = `
 $ErrorActionPreference = 'SilentlyContinue'
 function Get-CmdCim($class) {
   if ($env:CMD_TARGET) {
@@ -56,6 +57,11 @@ if ($env:CMD_TARGET) {
     $cmdSession = New-CimSession -ComputerName $env:CMD_TARGET -ErrorAction Stop
   }
 }
+`
+
+// One script, one answer. Every list is built with @() so that a machine with a single disk answers in the
+// same shape as one with ten, and ConvertTo-Json is given a depth that covers the nesting below.
+const cimScript = cimPreamble + `
 $cs   = Get-CmdCim Win32_ComputerSystem        | Select-Object -First 1
 $bios = Get-CmdCim Win32_BIOS                  | Select-Object -First 1
 $prod = Get-CmdCim Win32_ComputerSystemProduct | Select-Object -First 1
@@ -170,18 +176,7 @@ type target struct {
 }
 
 func readCIM(t *target) (*cimAnswer, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), cimTimeout)
-	defer cancel()
-	// -NoProfile so a profile script cannot change what comes back; -NonInteractive so nothing ever waits
-	cmdline := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", cimScript)
-	if t != nil {
-		cmdline.Env = append(os.Environ(),
-			"CMD_TARGET="+t.Host,
-			"CMD_TARGET_USER="+t.User,
-			"CMD_TARGET_PASSWORD="+t.Password,
-		)
-	}
-	out, err := cmdline.Output()
+	out, err := runPowerShell(t, cimScript)
 	if err != nil {
 		return nil, err
 	}
@@ -190,6 +185,23 @@ func readCIM(t *target) (*cimAnswer, error) {
 		return nil, fmt.Errorf("the answer could not be parsed: %w", err)
 	}
 	return &parsed, nil
+}
+
+// runPowerShell runs a script and hands back exactly what it printed. Split out of readCIM because the
+// sample-capture tool (sample_windows.go) wants the answer as it came, not parsed into CMD's own shape.
+func runPowerShell(t *target, script string) ([]byte, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), cimTimeout)
+	defer cancel()
+	// -NoProfile so a profile script cannot change what comes back; -NonInteractive so nothing ever waits
+	cmdline := exec.CommandContext(ctx, "powershell.exe", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", script)
+	if t != nil {
+		cmdline.Env = append(os.Environ(),
+			"CMD_TARGET="+t.Host,
+			"CMD_TARGET_USER="+t.User,
+			"CMD_TARGET_PASSWORD="+t.Password,
+		)
+	}
+	return cmdline.Output()
 }
 
 // snapshotOf builds the snapshot of a machine the collector read over WinRM. It is the same shape the

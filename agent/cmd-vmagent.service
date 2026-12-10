@@ -12,10 +12,13 @@ User=cmd-vmagent
 Group=cmd-vmagent
 SupplementaryGroups=cmd-agent
 EnvironmentFile=/etc/default/cmd-vmagent
-# $CMD_METRICS_EXTRA is deliberately unbraced: systemd splits it into separate arguments.
+# $CMD_METRICS_EXTRA is deliberately unbraced: systemd splits it into separate arguments. It is also
+# where the client certificate flags live when the server speaks mutual TLS (install.sh writes them):
+# -remoteWrite.tlsCertFile, -remoteWrite.tlsKeyFile, -remoteWrite.tlsCAFile. The key is readable through
+# the cmd-agent group, the same way the token is — one identity in one place, not a copy per service.
 ExecStart=/usr/local/bin/vmagent \
   -promscrape.config=/etc/cmd-vmagent/scrape.yml \
-  -remoteWrite.url=${CMD_HUB_URL}/api/agent/metrics \
+  -remoteWrite.url=${CMD_METRICS_URL} \
   -remoteWrite.bearerTokenFile=${CMD_AGENT_TOKEN_FILE} \
   -remoteWrite.tmpDataPath=/var/lib/cmd-vmagent/queue \
   -remoteWrite.maxDiskUsagePerURL=${CMD_METRICS_QUEUE} \

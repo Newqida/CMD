@@ -14,7 +14,7 @@
     "docs": "Docs",
     "settings": "Settings",
     "main": "Main",
-    "site": "Installation",
+    "site": "Setup",
     "events": "Events",
     "knowledge": "Knowledge",
     "metrics": "Metrics",
@@ -33,7 +33,7 @@
     "terminal": "Web Terminal",
     "scripts": "Scripts",
     "wiki": "Wiki",
-    "site": "Installation",
+    "site": "Site setup",
     "hint": {
       "infrastructure": "Live hardware diagram and all CTs and VMs. Red — lost, grey — not connected for long.",
       "network": "Flows through the gateway, domains, firewall and VPN. A spike in bans — someone is scanning.",
@@ -185,7 +185,9 @@
       "host": "Proxmox address",
       "node": "Node",
       "token": "API token",
-      "address": "CMD address"
+      "address": "CMD address",
+      "version": "Version",
+      "versionHint": "The version of CMD installed and running right now: it comes from the build, so it always matches what is running."
     },
     "presets": {
       "main": "Console: dark, monospace, side menu, palettes",
@@ -195,7 +197,7 @@
     "siteModules": {
       "on": "On",
       "off": "Off",
-      "hint": "Which parts of CMD this site uses. Changed on the Site page, in site.json → modules. Scripts, Terminal, Firewall and Security stay off until a site asks for them."
+      "hint": "Which parts of CMD this site uses. Changed on the Setup page, in site.json → modules. Scripts, Terminal, Firewall and Security stay off until a site asks for them."
     },
     "sites": {
       "title": "Sites",
@@ -285,7 +287,7 @@
       "psuBalance": "PSU balance",
       "psuBalanceHint": "Smaller PSU vs larger. Near 0% — one PSU is not working.",
       "energy": "Energy use",
-      "noPrice": "No price set — Site → Electricity",
+      "noPrice": "No price set — Setup → Electricity",
       "unit": "kWh"
     },
     "fans": {
@@ -487,7 +489,7 @@
       "noData": "Storage is read from a virtualisation platform — none is connected to this site."
     },
     "gwBase": {
-      "none": "The gateway is not in Prometheus: set gateway.vmid on the Site page and install node_exporter on the gateway",
+      "none": "The gateway is not in Prometheus: set gateway.vmid on the Setup page and install node_exporter on the gateway",
       "hint": "Gateway load, connections and traffic per network (names from site.json). Below — tools found on the gateway.",
       "load": "Load 1m",
       "conntrack": "Connections",
@@ -1810,7 +1812,14 @@
           "switch": "core"
         }
       }
-    }
+    },
+    "intro": "This page answers one question: how far CMD is wired into this site. At the top — the level the installation has reached and what the next step gives you; below — what is connected, what still has to be filled in by hand, which modules can be added, and which devices already appear on the diagram. Nothing here changes anything: the page shows the state and says what to do next.",
+    "levelLabel": "Installation step",
+    "levelHint": "Level 0 — Proxmox only, 1 — plus Prometheus and graphs, 2 — plus the hardware and network collectors. The level rises by itself as the data appears.",
+    "connectionsSub": "Where CMD goes for data. Grey — no address set, red — set but not answering.",
+    "todoSub": "What the machine cannot learn about the site itself: the price of electricity, rack numbers and the like, filled in by hand.",
+    "modulesSub": "Parts of CMD that switch on as their data appears. \"No data\" — the collector is not installed; \"off\" — turned off in site.json.",
+    "rackSub": "Devices from the Inventory that already appear on the Infrastructure diagram, and what was found on them."
   },
   "metricsPage": {
     "targets": "Prometheus targets",
@@ -2380,6 +2389,10 @@
     "resizeHint": "corner — size of the part, Shift+corner — stretch the box"
   },
   "agents": {
+    "deviceX": "registry: {d}",
+    "deviceHint": "The server found itself in the registry by its chassis serial — nobody types CMD_DEVICE.",
+    "twinX": "the same iron as {h}",
+    "twinHint": "The serial or the SMBIOS UUID matches another server. Either the machine was renamed, or a virtual machine was cloned badly and carries its template's UUID. CMD merges nothing by itself: that is your call.",
     "title": "Agents",
     "intro": "A server reports to CMD by itself: the agent collects its inventory and sends it over outgoing HTTPS. CMD never connects to the server, so nothing has to be opened inwards.",
     "listTitle": "Servers",
@@ -2398,6 +2411,13 @@
     "stateRevoked": "revoked",
     "quietHint": "Nothing has arrived for more than {h} h — the server may be off or cannot reach CMD.",
     "revokedByX": "revoked by {by}",
+    "mtlsOn": "mutual TLS",
+    "mtlsTokenOnly": "token only",
+    "mtlsTokenOnlyHint": "This server reports with its token alone, without a client certificate. That is on purpose for a network whose proxy opens TLS; anywhere else, reinstall the agent so it gets one.",
+    "certUntilX": "certificate until {d}",
+    "certSoonX": "certificate runs out {d}",
+    "certExpiredX": "certificate expired {d}",
+    "certHint": "The hub signed it for 90 days; the agent renews it by itself two thirds of the way through.",
     "revoke": "Revoke",
     "revokeConfirm": "Refuse reports from {host}? Its token stops working; the server can join again with a new invitation.",
     "noAgents": "No server reports yet. Create an invitation below and run the installer on the server.",
@@ -2422,7 +2442,7 @@
     "secretTitle": "The token — shown only now",
     "secretHint": "Copy it: CMD keeps only a hash and cannot show it again.",
     "installTitle": "On the server",
-    "installHint": "Copy the agent/ folder there (the binary from agent/dist and install.sh) and run it as root. After that the server sends a snapshot every hour by itself.",
+    "installHint": "One command as root: the hub hands over the binary and the units, the installer puts everything in place and enrols the server. From then on it sends a snapshot every hour.",
     "ipHint": "The address the report came from. A server reporting through a tunnel shows the hub side here, not the server itself.",
     "ofSite": "Site",
     "defaultSite": "default",
@@ -2431,7 +2451,17 @@
     "installWindowsTitle": "On Windows",
     "installWindowsHint": "In PowerShell as an administrator, in the agent folder copied from the hub.",
     "isCollector": "site collector",
-    "collectedByX": "collected by {by}"
+    "collectedByX": "collected by {by}",
+    "installFolderTitle": "When the server cannot reach the hub",
+    "installFolderHint": "Copy the agent/ folder there (the binary from agent/dist and install.sh) and run it as root.",
+    "commandsTitle": "Commands for a server",
+    "commandsHint": "There is no secret in these: put your own invitation in place of the placeholder. The one-command install works wherever the server can reach this hub.",
+    "cmdInstallTitle": "Install the agent",
+    "cmdRepairTitle": "Re-install, or mend the connection",
+    "cmdRepairHint": "Run it on a server that had the agent before. A changed hub or a revoked server is noticed and enrolled again by itself — no flags needed.",
+    "cmdRemoveTitle": "Remove the agent from a server",
+    "cmdRemoveHint": "Takes away the binary, the units, the settings, the token and the certificate. The server stays in CMD — revoke it in the list above.",
+    "tokenPlaceholder": "cmd-enrol-YOUR-INVITATION"
   },
   "errors": {
     "title": "This page did not open",
@@ -2441,7 +2471,19 @@
     "notFoundTitle": "No such page",
     "notFoundHint": "Check the address — the page may have been renamed or removed."
   },
+  "serverEvents": {
+    "disk-gone": "disk gone",
+    "disk-new": "new disk",
+    "disk-health": "disk health",
+    "link-down": "link down",
+    "link-up": "link up",
+    "nic-gone": "card gone",
+    "nic-new": "new card",
+    "chassis-changed": "chassis changed"
+  },
   "servers": {
+    "events": "What happened",
+    "noEvents": "Nothing yet. The agent compares each snapshot with the one before it, and the first one has nothing to compare against.",
     "title": "Servers",
     "none": "No server reports yet. Create an invitation in Settings → Agents and run the installer on the server.",
     "noLocation": "No location",

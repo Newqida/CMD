@@ -15,6 +15,7 @@
 #
 # Non-interactive (for automation): pass the answers as environment variables and CMD_NONINTERACTIVE=1 —
 #   ADMIN_USERNAME ADMIN_PASSWORD PROMETHEUS_URL and, for a Proxmox site,
+#   (CMD_INSTALL_DEPS=1 also lets it install missing packages — docker, python3, openssl, ssh — itself)
 #   PROXMOX_HOST PROXMOX_NODE PROXMOX_TOKEN_ID PROXMOX_TOKEN_SECRET (PROXMOX_HOST alone switches
 #   CMD_SOURCE to proxmox); optionally PROXMOX_PORT LOKI_URL ALERTMANAGER_URL NEXTAUTH_URL CMD_PORT
 set -euo pipefail
@@ -49,9 +50,6 @@ trap on_exit EXIT
 trap 'exit 130' INT TERM
 
 say "1. Checking the environment"
-for c in docker python3 openssl ssh-keygen; do command -v "$c" >/dev/null || die "not found: $c"; done
-docker compose version >/dev/null 2>&1 || die "the docker compose v2 plugin is required"
-docker info >/dev/null 2>&1 || die "the docker daemon does not answer. Start it, and if you are not root add yourself to the docker group: sudo usermod -aG docker \"$(id -un)\" — then log in again"
 
 # Three folders and the key folders must belong to uid 1001 — the unprivileged user inside the containers.
 # Only root can give them away, so a normal user installs CMD through sudo; everything else runs as the user.
@@ -60,6 +58,118 @@ if [[ "$(id -u)" -ne 0 ]]; then
   command -v sudo >/dev/null || die "run this as root, or install sudo: the key folders must be owned by uid 1001, the user inside the containers"
   SUDO="sudo"
   sudo -n true 2>/dev/null || note "sudo will ask for your password: the key folders have to be given to uid 1001"
+fi
+
+# A fresh machine has none of this, and that is the normal case rather than a mistake — so a missing tool
+# is an offer to install it, not a door closed in your face. What is missing is named in one list, with the
+# one command that would fix all of it, and that command is shown before it runs: an installer that silently
+# changes the packages on a machine is worse than one that stops.
+pkg_manager() {
+  for m in apt-get dnf yum pacman zypper apk; do command -v "$m" >/dev/null && { echo "$m"; return; }; done
+}
+# Does this manager know such a package? Guessing a name per distribution ages badly — Ubuntu calls the
+# compose plugin docker-compose-v2, Debian ships plain docker-compose, Docker's own repository
+# docker-compose-plugin — so the candidates are tried against the machine in front of us instead.
+pkg_exists() {
+  local mgr="$1" pkg="$2"
+  case "$mgr" in
+    apt-get) apt-cache show "$pkg" >/dev/null 2>&1 ;;
+    dnf|yum) $mgr info "$pkg" >/dev/null 2>&1 ;;
+    pacman)  pacman -Si "$pkg" >/dev/null 2>&1 ;;
+    zypper)  zypper --non-interactive search -x "$pkg" >/dev/null 2>&1 ;;
+    apk)     apk info "$pkg" >/dev/null 2>&1 || apk search -x "$pkg" 2>/dev/null | grep -q . ;;
+    *) return 1 ;;
+  esac
+}
+first_available() {
+  local mgr="$1"; shift
+  for pkg in "$@"; do pkg_exists "$mgr" "$pkg" && { echo "$pkg"; return; }; done
+}
+# package names differ per distribution; the candidates are in the order we would rather have them
+packages_for() {
+  local mgr="$1" tool="$2"
+  case "$tool" in
+    docker)     echo "$(first_available "$mgr" docker.io docker-ce moby-engine docker) $(packages_for "$mgr" compose)" ;;
+    compose)    first_available "$mgr" docker-compose-v2 docker-compose-plugin docker-cli-compose docker-compose ;;
+    python3)    first_available "$mgr" python3 python ;;
+    openssl)    echo "openssl" ;;
+    ssh-keygen) first_available "$mgr" openssh-client openssh openssh-clients ;;
+  esac
+}
+install_command() {
+  local mgr="$1" as="${SUDO:+$SUDO }"; shift   # as root the command is printed without a stray "sudo "
+  case "$mgr" in
+    apt-get) echo "${as}apt-get update && ${as}apt-get install -y $*" ;;
+    dnf|yum) echo "${as}$mgr install -y $*" ;;
+    pacman)  echo "${as}pacman -Sy --needed --noconfirm $*" ;;
+    zypper)  echo "${as}zypper install -y $*" ;;
+    apk)     echo "${as}apk add $*" ;;
+  esac
+}
+# yes/no with a default of yes; in non-interactive mode nothing is installed behind anyone's back
+confirm() {
+  local q="$1" answer=""
+  # automation says yes in advance, once, in writing — never by default
+  [[ "${CMD_INSTALL_DEPS:-}" == "1" ]] && { note "$q — yes (CMD_INSTALL_DEPS=1)"; return 0; }
+  [[ "${CMD_NONINTERACTIVE:-}" == "1" ]] && return 1
+  [[ -t 0 ]] || return 1
+  read -r -p "  $q [Y/n] " answer || return 1
+  [[ -z "$answer" || "$answer" =~ ^[YyДд] ]]
+}
+
+MISSING=()
+for c in docker python3 openssl ssh-keygen; do command -v "$c" >/dev/null || MISSING+=("$c"); done
+if command -v docker >/dev/null && ! docker compose version >/dev/null 2>&1; then MISSING+=("compose"); fi
+
+if [[ ${#MISSING[@]} -gt 0 ]]; then
+  note "missing: ${MISSING[*]}"
+  MGR="$(pkg_manager)"
+  PKGS=""
+  if [[ -n "$MGR" ]]; then
+    for tool in "${MISSING[@]}"; do PKGS+=" $(packages_for "$MGR" "$tool")"; done
+    PKGS="$(echo "$PKGS" | tr ' ' '\n' | awk 'NF && !seen[$0]++' | tr '\n' ' ')"
+  fi
+  if [[ -z "$MGR" || -z "${PKGS// /}" ]]; then
+    die "install them and run ./install.sh again — this machine's package manager is not one I know how to drive"
+  fi
+  CMDLINE="$(install_command "$MGR" $PKGS)"
+  note "this would install them:"
+  note "  $CMDLINE"
+  if confirm "install the missing packages now?"; then
+    eval "$CMDLINE" || die "the packages could not be installed — install them by hand and run ./install.sh again"
+    STILL=()
+    for c in docker python3 openssl ssh-keygen; do command -v "$c" >/dev/null || STILL+=("$c"); done
+    command -v docker >/dev/null && ! docker compose version >/dev/null 2>&1 && STILL+=("the docker compose v2 plugin")
+    if [[ ${#STILL[@]} -gt 0 ]]; then
+      die "still missing after the install: ${STILL[*]}. On some distributions Docker comes from Docker's own repository — see https://docs.docker.com/engine/install/"
+    fi
+    note "installed: $PKGS"
+  else
+    die "nothing was installed. Run the command above, then ./install.sh again (CMD_INSTALL_DEPS=1 lets this script do it)"
+  fi
+fi
+
+# Debian installs compose v2 as a plain /usr/bin/docker-compose rather than as a CLI plugin, and then
+# `docker compose` — which CMD, its scripts and its documentation all use — does not exist. The plugin
+# folder is Docker's own documented mechanism, so the link is offered rather than a distribution lectured.
+if ! docker compose version >/dev/null 2>&1 && command -v docker-compose >/dev/null; then
+  if docker-compose version 2>/dev/null | grep -qE 'v?2\.'; then
+    PLUGIN_DIR=/usr/libexec/docker/cli-plugins
+    note "this machine has compose v2 as 'docker-compose', but not as 'docker compose'"
+    if confirm "link it in ($PLUGIN_DIR/docker-compose)?"; then
+      $SUDO mkdir -p "$PLUGIN_DIR" && $SUDO ln -sf "$(command -v docker-compose)" "$PLUGIN_DIR/docker-compose"
+    fi
+  fi
+fi
+docker compose version >/dev/null 2>&1 || die "the docker compose v2 plugin is required: 'docker compose version' has to work"
+
+# The daemon being down is its own thing: the package is there, nobody started it.
+if ! docker info >/dev/null 2>&1; then
+  if command -v systemctl >/dev/null && confirm "the docker daemon does not answer. Start it now ($SUDO systemctl enable --now docker)?"; then
+    $SUDO systemctl enable --now docker || true
+    sleep 2
+  fi
+  docker info >/dev/null 2>&1 || die "the docker daemon does not answer. Start it, and if you are not root add yourself to the docker group: sudo usermod -aG docker \"$(id -un)\" — then log in again"
 fi
 note "docker, docker compose, python3, openssl — present"
 
@@ -183,6 +293,12 @@ for k in terminal-keys host-shutdown-key firewall-key; do
   $SUDO chown -R 1001:1001 "$k"
 done
 note "where to put the public keys — see INSTALL.md, section \"SSH keys\""
+
+# The hub's own CA for agents (platform/protocols.md, «Взаимный TLS»): signs the client certificate an
+# agent gets at enrolment, and the certificate of the agents' own TLS listener in nginx. Never overwritten
+# on a second run — overwriting it would lock out every agent at once.
+bash scripts/agent-ca-init.sh 2>&1 | sed 's/^/  /'
+note "agents' certificate authority: data/agent-ca (CMD_AGENT_SANS in .env adds the names agents dial)"
 
 say "4. Site description (site.json)"
 if [[ -e site.json ]]; then

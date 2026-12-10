@@ -12,12 +12,19 @@ commands, the backup timer on the hypervisor) are Linux-only and stay hidden els
 
 | What | Why | Required |
 |---|---|---|
-| A machine or container with Docker and `docker compose` v2, `python3`, `openssl`, `ssh-keygen` | CMD runs here (seven containers) | **yes — and this is the only must** |
+| A machine or container with Docker and `docker compose` v2, `python3`, `openssl`, `ssh-keygen` | CMD runs here (seven containers) | **yes — and this is the only must**; `./install.sh` offers to install whatever of it is missing |
 | Your servers running the agent (`agent/`) | what each server is, kept current by itself, and its metrics | no, but this is what CMD is for |
 | Proxmox VE and an API token with the `PVEAuditor` role | list of containers and VMs, node state, PVE backups | only for a Proxmox site |
 | Prometheus with `node_exporter` (and `pve-exporter` on a Proxmox site) | the charts and cards as they are drawn today | no — without it they stay empty |
 | A second Proxmox token with `VM.PowerMgmt` | start / stop buttons for containers and VMs | no |
 | Loki, Alertmanager, Grafana | gateway logs, alerts, "details" links | no |
+
+On a machine that has none of this yet, `./install.sh` names everything that is missing, works out the
+package names for that distribution itself and shows the one command that would install them before asking
+whether to run it. It installs nothing on its own: for automation, `CMD_INSTALL_DEPS=1` is that permission
+given in advance. On distributions where compose v2 is only a `docker-compose` binary and not a `docker
+compose` plugin (Debian is one), it offers to link it into Docker's plugin folder, because everything in
+CMD and in these docs is written as `docker compose`.
 
 Installing with no source at all is a supported choice, not a half-install: answer `none` to the first question, and add
 sources later — filling them into `.env` and restarting is enough, `./install.sh --check` says what is seen.
@@ -210,7 +217,7 @@ what is not configured:
 - `cc-host-cmd` — `FAN_DRIVER=dell` enables fan control (Dell PowerEdge iDRAC, through the local BMC; other vendors: add a
   driver function in the script), `POWER_CONTROL=yes` lets an admin power the host off or restart it from CMD (both go
   through systemd, so guests and services are stopped properly). Fan buttons appear on the Dashboard only when the server
-  has "Fan control from CMD" ticked on the Site page.
+  has "Fan control from CMD" ticked on the Setup page.
 - `cc-firewall-cmd` — `SCRIPTS="…"` lists your firewall files shown on the Firewall tab (default `/etc/iptables/rules.v4
   /etc/nftables.conf`), `BANLIST=` is the ban list file your boot-time firewall should load.
 
@@ -265,9 +272,60 @@ with the ready command beside it, and the list of servers — version, system, s
 whether it has gone quiet, and a Revoke button. Over the API the same thing is
 `POST /api/agents/tokens`, `GET /api/agents` and `DELETE /api/agents/<id>`.
 
+There are three ways in, and they differ only in how the files reach the server.
+
+**One command, when the server can reach the hub.** The hub serves the installer and the binary itself, so
+nothing is copied by hand:
+
 ```bash
-# on the CMD host, once: build the binary (Go is not needed — it builds in a container)
-cd agent && ./build.sh                             # dist/cmd-agent-<version>-linux-amd64
+# on the CMD host, once: build the binaries the hub will hand out (Go is not needed — it builds in a container)
+cd agent && ./build.sh all && ./fetch-vmagent.sh
+
+# on the server, as root — the token comes from Settings → Agents
+curl -fsSL https://cmd.example.com/install | sh -s -- --token cmd-enrol-…
+```
+
+`/install` is a bootstrap: it works out the architecture, fetches the agent, the units and `install.sh`
+from that same hub, checks the download against the hub's checksum and runs the installer. Every option
+after `--token` is passed through (`--device srv-01`, `--metrics scrape`, `--no-metrics`, `--scrape
+127.0.0.1:9104`). It is served without a session on purpose — there is no secret in it; the invitation is
+the secret and it is typed by whoever runs the command. The hub says what it can hand out: if the binary for
+that architecture was never built, the command stops with "run agent/build.sh all" instead of half-installing
+something.
+
+**A package, for a fleet.** `.deb` and `.rpm` are built on the hub with `agent/package.sh` and served from
+the same place. The package puts the files in place; enrolling is a separate step, because the invitation
+belongs to an admin and not to a package:
+
+```bash
+# on the CMD host
+cd agent && ./package.sh                      # dist/cmd-agent_<version>_amd64.deb and the .rpm
+
+# on the server
+apt install https://cmd.example.com/install/cmd-agent-amd64.deb     # or dnf install …/cmd-agent-x86_64.rpm
+cmd-agent enrol --hub https://cmd.example.com --token cmd-enrol-…
+systemctl enable --now cmd-agent.timer
+```
+
+A packaged install puts the binary in `/usr/bin` (`/usr/local` is for what no package manager owns) and
+leaves `/var/lib/cmd-agent` alone when it is removed: the token and the client certificate are the server's
+identity, and removing a package is not the decision to give that up — revoking the server in CMD is.
+
+For a whole fleet at once there is an Ansible playbook, `cmd-agent-install.yml`, which does exactly the
+three commands above on every host of the inventory and skips a host that is already enrolled:
+
+```bash
+docker exec cc-runner ansible-playbook -i /runner/ansible/inventory.yml \
+  /runner/ansible/playbooks/cmd-agent-install.yml \
+  -e cmd_hub=https://cmd.example.com -e cmd_token=cmd-enrol-…
+```
+
+Create the invitation with as many uses as you have servers (Settings → Agents, "how many servers").
+
+**By hand, when the server cannot reach the hub at all** (an isolated network, no DNS yet):
+
+```bash
+cd agent && ./build.sh
 
 # copy the folder to the server (it needs neither Go nor Docker — only the binary and systemd)
 rsync -a ../agent/ root@server:/root/cmd-agent/      # the trailing slashes matter: contents, not the folder
@@ -278,12 +336,25 @@ cd /root/cmd-agent && sudo ./install.sh --hub https://cmd.example.com --token cm
 
 Two things people trip over:
 
-- **The server was enrolled before.** The installer sees the token it already has and changes nothing, even
-  when the hub is now a different one. `--force` is what re-enrols it and rewrites both the settings and what
-  to scrape.
+- **The server was enrolled before.** Nothing special is needed any more: the installer compares the hub it
+  was given with the one in the settings, tries the token it finds, and enrols the server again when the hub
+  changed or the hub no longer accepts that token. `--force` now only rewrites the settings file and
+  `scrape.yml`. To take the agent off a server completely: `cd /opt/cmd-agent && ./install.sh --uninstall`
+  (the server stays in CMD until it is revoked there).
 - **The exporter is not on `127.0.0.1:9100`.** Common when node_exporter was installed earlier for another
   monitoring system. Pass `--scrape address:port`, or the server enrols and its charts stay empty.
   `ss -lntp | grep exporter` says who listens where.
+- **This site already has its own Prometheus.** `--metrics scrape` installs nothing for metrics and says
+  what to point that Prometheus at; the server still reports its inventory. CMD then shows no graphs for it,
+  which is said on the server's page rather than looking like a fault. `--metrics none` leaves out metrics
+  altogether.
+
+**The server finds itself on the shelf.** Nobody needs to type `CMD_DEVICE` any more: the snapshot carries
+the chassis serial, and a registry device with that serial is the device this server is. From then on its
+disks and cards land on that device instead of proposing a new one. A device that already answers for
+another live server is left alone, and when two servers report the same serial or SMBIOS UUID, Settings →
+Agents says so on both of them — CMD merges nothing by itself, because a badly cloned virtual machine can
+carry its template's UUID.
 
 `rsync -a` keeps the executable bit. Copied another way (scp without `-p`, a file manager, a share) the
 installer arrives unexecutable and says `./install.sh: Permission denied` — `chmod +x install.sh` fixes it,
@@ -325,6 +396,27 @@ How to give the hub such an address depends on the site, so here is the whole se
 Whatever you pick, two things hold. The address is just a line in `/etc/default/cmd-agent` (`CMD_HUB_URL`) and can be
 changed later — re-enrolling is not needed. And plain HTTP belongs in a closed network or inside a tunnel only: the
 token travels in a header, so across the internet it needs TLS.
+
+#### Mutual TLS — the agents' own listener
+
+The hub signs a client certificate for every agent at enrolment, and from then on an agent's call carries that
+certificate **as well as** its token. Two things follow for the installation:
+
+- **The certificate authority is made for you.** `install.sh` runs `scripts/agent-ca-init.sh`, which creates
+  `data/agent-ca/` — the CA (ten years, its key never leaves the hub) and the certificate of the listener below.
+  It is never overwritten on a second run: overwriting it would lock out every agent at once. Back it up with the
+  database. `CMD_AGENT_SANS` adds the names and addresses agents dial, when they are not the host of
+  `NEXTAUTH_URL` and this machine's own addresses.
+- **Client certificates need a listener of their own**, published by compose on `CMD_AGENT_PORT` (28443 by
+  default) and reachable at `CMD_AGENT_URL`, which is what the agent is told to use. The port people open in a
+  browser stays exactly as it was — turn client-certificate checking on there, and every browser starts asking
+  every user for a certificate. Nothing listens on the agents' port until the CA exists, and while
+  `CMD_AGENT_URL` is empty the hub signs **no** certificate at all: an agent holding one with nowhere to
+  present it would be refused everywhere, so agents stay on their token until that address is set.
+
+A certificate cannot survive a corporate proxy that opens TLS — such a proxy is a man in the middle by
+construction — so `CMD_AGENT_MTLS=0` on the agent keeps that server on its token, and CMD marks it as
+"token only" in Settings → Agents rather than hiding the fact.
 
 The tunnel, in full, because it is the one that needs no preparation at all:
 
@@ -446,7 +538,7 @@ database backup.
 
 A site with no Prometheus of its own reads its own store: the installer writes `http://victoria:8428` into
 `site.json → prometheus.url`, and that is where the agents' metrics are. VictoriaMetrics answers the same query API,
-so charts, tiles and the Site page need no change. Fill in your own Prometheus address instead and CMD reads that
+so charts, tiles and the Setup page need no change. Fill in your own Prometheus address instead and CMD reads that
 one — one source at a time, not both.
 
 Two things follow from how vmagent is set up. It scrapes `127.0.0.1:9100` on every server, so the `instance` label
@@ -544,7 +636,7 @@ Entries beat the role, on purpose: a new admin can be handed one site to run and
 applied on the server, to the equipment registry, the server list and the map alike, not only to what the
 menu offers.
 
-## Auto-discovery and the Site page
+## Auto-discovery and the Setup page
 
 ```bash
 scripts/discover.py --prometheus http://HOST:9090 --report   # what was found and what is missing

@@ -17,6 +17,22 @@ export interface PromRangeResult {
   values: Array<[number, string]>
 }
 
+export type BasicAuth = { username: string; password: string }
+
+/**
+ * Which login to knock with. A stored connection says WHERE a service is; it says WHO only when somebody
+ * actually typed a login into it. An empty login is not a decision to knock anonymously — it is a field
+ * nobody filled, so the credentials from `.env` still stand behind it.
+ *
+ * Getting this backwards is not a small bug: a stored connection with no login cancelled working
+ * credentials, every collector got HTTP 401 from a Prometheus that was up and merely wanted a password,
+ * and the whole site went blank with "the collector did not answer" (10 December, on the live install).
+ */
+export function pickAuth(stored: BasicAuth | undefined, fromEnv: BasicAuth | undefined): BasicAuth | undefined {
+  if (stored && stored.username && stored.password) return stored
+  return fromEnv
+}
+
 // The address comes from the site settings, which the Site editor can change at runtime: the client is
 // rebuilt when the address or login changes, so an edit applies without a restart.
 let promHttp: { key: string; http: AxiosInstance } | null = null
@@ -24,7 +40,7 @@ function prom(): AxiosInstance {
   // a connection stored for this site wins over .env: changing it in Settings applies without a restart
   const stored = endpoint('prometheus')
   const baseURL = stored?.url ?? process.env.PROMETHEUS_URL ?? loadInventory().prometheus.url
-  const auth = stored ? stored.auth : prometheusAuth()
+  const auth = pickAuth(stored?.auth, prometheusAuth())
   const token = stored?.token
   const key = `${baseURL}|${auth?.username ?? ''}|${auth?.password ?? ''}|${token ? 'bearer' : ''}`
   if (promHttp?.key !== key) {
@@ -84,13 +100,14 @@ function loki(): AxiosInstance {
   const stored = endpoint('loki')
   const baseURL = stored?.url || process.env.LOKI_URL || loadInventory().loki.url
   const token = stored?.token
-  const key = `${baseURL}|${token ? 'bearer' : ''}`
+  const auth = pickAuth(stored?.auth, prometheusAuth())
+  const key = `${baseURL}|${auth?.username ?? ''}|${auth?.password ?? ''}|${token ? 'bearer' : ''}`
   if (lokiHttp?.key !== key) {
     lokiHttp = {
       key,
       http: axios.create({
         baseURL, timeout: 15000,
-        auth: stored?.auth,
+        auth,                                    // same rule as Prometheus: an empty login hides nothing
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       }),
     }

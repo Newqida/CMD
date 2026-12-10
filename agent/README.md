@@ -348,6 +348,28 @@ A Windows machine is sampled from a Windows collector (PowerShell reads a remote
 Linux, `sample` of a Windows host says so instead of pretending. The source matrix the samples feed is
 `platform/sources.md` in the project documents.
 
+## Metrics on Windows — windows_exporter next to vmagent
+
+The same shape as Linux, in the names Windows uses. `install.ps1 -Metrics push` installs two services under
+the local system account:
+
+- **windows_exporter** on `127.0.0.1:9182` — what a Windows machine is measured with, the way node_exporter
+  measures a Linux one. Loopback only: nothing is opened to the network.
+- **vmagent** — scrapes that, and pushes Prometheus remote-write to the hub with this server's own token as
+  the bearer. Revoking the server in CMD stops its metrics too, as on Linux.
+
+Neither binary is ours and neither is downloaded by the server being installed: on the CMD host run
+`./fetch-windows-metrics.sh`, which puts both into `dist/` with their published checksums checked, and
+`install.ps1` takes them from there with everything else.
+
+CMD asks a Windows server for different metric names than a Linux one — `windows_cpu_time_total` rather
+than `node_cpu_seconds_total`, disks labelled `volume` rather than `mountpoint`, and no load average at all,
+because Windows has none. The choice is made from the OS the agent reports, in `app/src/lib/serverMetrics.ts`.
+
+    .\install.ps1 -Hub https://cmd.example.com -Token cmd-enrol-… -Metrics push
+    Get-Service cmd-windows-exporter, cmd-vmagent
+    .\install.ps1 -Uninstall      # takes both services with it
+
 ## Power — switching iron off at a site nobody can reach into
 
 Everything else in this agent reports. This is the one thing it does, and three separate consents have to
@@ -388,7 +410,6 @@ never arrives, so an agent that was offline comes back to nothing instead of to 
   a disk by whatever identifies it. If such a disk is also seen by another source under a real serial, it can
   appear twice until the hub matches disks by serial *or* WWN.
 - **Platform adapters** (Proxmox, libvirt, Docker) and the collector mode (Redfish, IPMI, SNMP, vCenter).
-- **Metrics on Windows.** `windows_exporter` plus vmagent as a service; the inventory side is done.
 - **Telemetry from a collected box** (a UPS's battery, a PDU's amps). Identity is reported; the numbers
   still travel the exporter road.
 - **Disks behind a Windows storage controller.** `Win32_DiskDrive` shows the virtual disk, the same blind

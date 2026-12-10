@@ -8,6 +8,7 @@ import { query, queryRange } from '@/lib/collect/prom'
 import { prometheusConfigured } from '@/lib/inventory'
 import { listAgents, serverLabel } from '@/lib/agents'
 import { listEvents, type AgentEventRow } from './agentEvents'
+import { familyFor, serverQueries, FLEET_QUERIES } from './serverMetrics'
 import { readSnapshots } from '@/lib/registry/snapshot'
 
 export interface ServerSummary {
@@ -102,10 +103,13 @@ async function byHost(promql: string): Promise<Map<string, number>> {
   return out
 }
 
-const CPU_BY_HOST = '100 - avg by (cmd_host) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100'
-const MEM_USED_BY_HOST = 'sum by (cmd_host) (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)'
-const MEM_TOTAL_BY_HOST = 'sum by (cmd_host) (node_memory_MemTotal_bytes)'
-const UPTIME_BY_HOST = 'max by (cmd_host) (time() - node_boot_time_seconds)'
+/** The same figure asked in both metric families, merged: a Linux fleet and a Windows one in one list. */
+async function byHostInBothFamilies(queries: string[]): Promise<Map<string, number>> {
+  const maps = await Promise.all(queries.map(byHost))
+  const out = new Map<string, number>()
+  for (const m of maps) for (const [host, v] of m) out.set(host, v)
+  return out
+}
 
 /** Every server that has ever enrolled, newest figures attached, grouped by location.
  *  Locations are sorted by name and the servers inside them by what they are called; servers with no
@@ -113,7 +117,8 @@ const UPTIME_BY_HOST = 'max by (cmd_host) (time() - node_boot_time_seconds)'
 export async function listServers(): Promise<ServerLocation[]> {
   const [agents, cpu, memUsed, memTotal, uptime] = await Promise.all([
     listAgents(),
-    byHost(CPU_BY_HOST), byHost(MEM_USED_BY_HOST), byHost(MEM_TOTAL_BY_HOST), byHost(UPTIME_BY_HOST),
+    byHostInBothFamilies(FLEET_QUERIES.cpuPct), byHostInBothFamilies(FLEET_QUERIES.memUsed),
+    byHostInBothFamilies(FLEET_QUERIES.memTotal), byHostInBothFamilies(FLEET_QUERIES.uptime),
   ])
   const now = Date.now()
   const summaries: ServerSummary[] = agents.map((a) => ({
@@ -263,20 +268,24 @@ export async function getServer(id: string): Promise<ServerDetail | null> {
   const now = Math.floor(Date.now() / 1000)
   const start = now - 24 * 60 * 60
 
+  // which exporter is on this machine decides every name below (lib/serverMetrics.ts)
+  const q = serverQueries(a.hostname, familyFor(a.os))
+
   const [cpu, memUsed, memTotal, uptime, load1, threads, netIn, netOut, fsSize, fsAvail, cpuRange, memRange, up,
          temps, fans, powerW, guests, snapshots, events] = await Promise.all([
-    one(`100 - avg(rate(node_cpu_seconds_total{cmd_host="${host}",mode="idle"}[5m])) * 100`),
-    one(`node_memory_MemTotal_bytes${sel} - node_memory_MemAvailable_bytes${sel}`),
-    one(`node_memory_MemTotal_bytes${sel}`),
-    one(`time() - node_boot_time_seconds${sel}`),
-    one(`node_load1${sel}`),
-    one(`count(node_cpu_seconds_total{cmd_host="${host}",mode="idle"})`),
-    one(`sum(rate(node_network_receive_bytes_total{cmd_host="${host}",device!~"lo|veth.*|docker.*"}[5m]))`),
-    one(`sum(rate(node_network_transmit_bytes_total{cmd_host="${host}",device!~"lo|veth.*|docker.*"}[5m]))`),
-    rows(`node_filesystem_size_bytes{cmd_host="${host}",fstype!~"tmpfs|overlay|squashfs|ramfs"}`),
-    rows(`node_filesystem_avail_bytes{cmd_host="${host}",fstype!~"tmpfs|overlay|squashfs|ramfs"}`),
-    range(`100 - avg(rate(node_cpu_seconds_total{cmd_host="${host}",mode="idle"}[5m])) * 100`, start, now),
-    range(`node_memory_MemTotal_bytes${sel} - node_memory_MemAvailable_bytes${sel}`, start, now),
+    one(q.cpuPct),
+    one(q.memUsed),
+    one(q.memTotal),
+    one(q.uptime),
+    // a Windows server has no load average: null, never a zero that would read as "idle"
+    q.load1 ? one(q.load1) : Promise.resolve(null),
+    one(q.threads),
+    one(q.netIn),
+    one(q.netOut),
+    rows(q.fsSize, q.fsLabel),
+    rows(q.fsAvail, q.fsLabel),
+    range(q.cpuPct, start, now),
+    range(q.memUsed, start, now),
     one(`max(up${sel})`),
     labelled(`ipmi_temperature_celsius${sel}`, 'name'),
     labelled(`ipmi_fan_speed_rpm${sel}`, 'name'),
@@ -326,11 +335,12 @@ export async function getServer(id: string): Promise<ServerDetail | null> {
   }
 }
 
-async function rows(promql: string): Promise<{ mount: string; value: number }[]> {
+/** Filesystems. The label that names one is the family's business: `mountpoint` on Linux, `volume` on Windows. */
+async function rows(promql: string, label: 'mountpoint' | 'volume' = 'mountpoint'): Promise<{ mount: string; value: number }[]> {
   if (!prometheusConfigured()) return []
   try {
     return (await query(promql))
-      .map((r) => ({ mount: r.metric.mountpoint ?? '', value: Number(r.value[1]) }))
+      .map((r) => ({ mount: r.metric[label] ?? '', value: Number(r.value[1]) }))
       .filter((r) => r.mount && Number.isFinite(r.value))
   } catch {
     return []

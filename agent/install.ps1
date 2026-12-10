@@ -14,8 +14,11 @@
   into the binary, and the agent is deliberately standard library only — the same reason the Linux side uses
   a systemd timer instead of a daemon.
 
-  Metrics are not set up here. On Windows they need windows_exporter plus vmagent, which is a separate step;
-  the agent's own snapshots (what this server is, its disks, its cards) work without them.
+  Metrics too, with -Metrics push: windows_exporter reads this machine the way node_exporter reads a Linux
+  one, and vmagent scrapes it on 127.0.0.1 and pushes Prometheus remote-write into CMD. Both come from
+  dist\ as well (fetch-windows-metrics.sh on the CMD host puts them there), so this machine still needs
+  nothing from the internet. Without them the agent's own snapshots — what this server is, its disks, its
+  cards — work exactly as before; there are simply no graphs.
 
 .EXAMPLE
   .\install.ps1 -Hub https://cmd.example.com -Token cmd-enrol-0123...
@@ -39,6 +42,12 @@ param(
   # the account that may read the other machines of this site (a collector); its password is asked for once
   # and kept in a file only Administrators and SYSTEM can read
   [string]$CollectUser = '',
+  # How this server's metrics reach CMD:
+  #   push — windows_exporter plus vmagent as services here, pushing remote-write to the hub (needs both
+  #          binaries in dist\)
+  #   none — inventory only, the default, which is what every Windows agent did before
+  [ValidateSet('push', 'none')]
+  [string]$Metrics = 'none',
   # overwrite the settings file and enrol again
   [switch]$Force,
   # remove the task, the binary and the data folder
@@ -50,6 +59,8 @@ Set-StrictMode -Version Latest
 
 $TaskName        = 'CMD agent'
 $CollectTaskName = 'CMD agent collector'
+$ExporterService = 'cmd-windows-exporter'
+$VmagentService  = 'cmd-vmagent'
 $InstallDir = Join-Path $env:ProgramFiles 'cmd-agent'
 $DataDir    = Join-Path $env:ProgramData  'cmd-agent'
 $Exe        = Join-Path $InstallDir 'cmd-agent.exe'
@@ -57,6 +68,10 @@ $Conf       = Join-Path $DataDir 'cmd-agent.conf'
 $TokenFile  = Join-Path $DataDir 'token'
 $Targets    = Join-Path $DataDir 'targets.conf'
 $Password   = Join-Path $DataDir 'collect-password'
+$ExporterExe = Join-Path $InstallDir 'windows_exporter.exe'
+$VmagentExe  = Join-Path $InstallDir 'vmagent.exe'
+$ScrapeConf  = Join-Path $DataDir 'vmagent-scrape.yml'
+$VmagentData = Join-Path $DataDir 'vmagent'
 
 function Assert-Admin {
   $me = New-Object Security.Principal.WindowsPrincipal([Security.Principal.WindowsIdentity]::GetCurrent())
@@ -66,6 +81,14 @@ function Assert-Admin {
 }
 
 function Remove-Agent {
+  foreach ($svc in @($VmagentService, $ExporterService)) {
+    if (Get-Service -Name $svc -ErrorAction SilentlyContinue) {
+      Stop-Service -Name $svc -Force -ErrorAction SilentlyContinue
+      # sc.exe, not Remove-Service: that cmdlet only exists from PowerShell 6, and 2012 R2 ships 4
+      & sc.exe delete $svc | Out-Null
+      Write-Host "removed the service '$svc'"
+    }
+  }
   foreach ($name in @($TaskName, $CollectTaskName)) {
     if (Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue) {
       Unregister-ScheduledTask -TaskName $name -Confirm:$false
@@ -210,5 +233,92 @@ if ($CollectUser) {
   Write-Host "scheduled task '$CollectTaskName' registered: the machines in targets.conf every $IntervalSeconds seconds"
   Write-Host "check it now with: & '$Exe' collect"
 }
+
+# ---------------------------------------------------------------------------------------------------
+# Metrics: windows_exporter plus vmagent, both as services under the local system account.
+#
+# The shape is the Linux one (install.sh): the exporter listens on 127.0.0.1 only, vmagent scrapes it there
+# and pushes remote-write to the hub with this server's own token as the bearer. So nothing has to be opened
+# to the network, and revoking the server in CMD stops its metrics too.
+#
+# Services rather than scheduled tasks here, because both of these are long-running processes — unlike the
+# agent itself, which is one shot an hour. sc.exe does the work: New-Service exists everywhere, but
+# -StartupType Automatic plus a restart policy does not, and 2012 R2 has to work as well as 2022.
+# ---------------------------------------------------------------------------------------------------
+function Find-MetricBinary([string]$pattern, [string]$what, [string]$how) {
+  $path = Join-Path (Join-Path $PSScriptRoot 'dist') $pattern
+  $found = Get-ChildItem -Path $path -ErrorAction SilentlyContinue | Sort-Object Name | Select-Object -Last 1
+  if (-not $found) { throw "no $what in dist\ — on the CMD host run: $how, then copy the agent folder over" }
+  return $found.FullName
+}
+
+function Install-Metrics {
+  $exporterSrc = Find-MetricBinary 'windows_exporter-*-amd64.exe' 'windows_exporter' './fetch-windows-metrics.sh'
+  $vmagentSrc  = Find-MetricBinary 'vmagent-*-windows-amd64.exe'  'vmagent'          './fetch-windows-metrics.sh'
+
+  Copy-Item -Path $exporterSrc -Destination $ExporterExe -Force
+  Copy-Item -Path $vmagentSrc  -Destination $VmagentExe  -Force
+  New-Item -ItemType Directory -Force -Path $VmagentData | Out-Null
+  Write-Host "installed $ExporterExe and $VmagentExe"
+
+  if ((Test-Path $ScrapeConf) -and -not $Force) {
+    Write-Host "$ScrapeConf already exists - left alone (-Force overwrites it)"
+  } else {
+    @(
+      '# What vmagent scrapes on THIS server. Only 127.0.0.1: nothing is opened to the network,',
+      '# because vmagent pushes the result out to CMD itself.',
+      '# Add a target and restart the service: Restart-Service cmd-vmagent',
+      'global:',
+      '  scrape_interval: 30s',
+      '  scrape_timeout: 10s',
+      '',
+      'scrape_configs:',
+      '  - job_name: windows',
+      '    static_configs:',
+      "      - targets: ['127.0.0.1:9182']",
+      '',
+      '  # vmagent own health, so a queue that keeps growing is visible in CMD and not only in the logs.',
+      '  - job_name: vmagent',
+      '    static_configs:',
+      "      - targets: ['127.0.0.1:8429']"
+    ) | Set-Content -Path $ScrapeConf -Encoding ASCII
+    Write-Host "wrote $ScrapeConf"
+  }
+
+  # the exporter: loopback only, and the same collectors a Linux node_exporter would give us
+  $exporterArgs = '--web.listen-address=127.0.0.1:9182 ' +
+                  '--collectors.enabled="cpu,cs,logical_disk,memory,net,os,system,service,textfile"'
+  Register-CmdService $ExporterService 'CMD metrics - windows_exporter (loopback only)' "`"$ExporterExe`" $exporterArgs"
+
+  # vmagent: scrape locally, push to the hub, keep the queue on disk while the hub is away
+  $remote = "$Hub/api/agent/metrics"
+  $vmagentArgs = "-promscrape.config=`"$ScrapeConf`" " +
+                 "-remoteWrite.url=`"$remote`" " +
+                 "-remoteWrite.bearerTokenFile=`"$TokenFile`" " +
+                 "-remoteWrite.tmpDataPath=`"$VmagentData`" " +
+                 '-remoteWrite.maxDiskUsagePerURL=1GB ' +
+                 '-httpListenAddr=127.0.0.1:8429'
+  if ($Insecure) { $vmagentArgs += ' -remoteWrite.tlsInsecureSkipVerify' }
+  Register-CmdService $VmagentService 'CMD metrics - vmagent pushes this server metrics to the hub' "`"$VmagentExe`" $vmagentArgs"
+
+  Write-Host 'metrics are set up: the graphs on this server page in CMD fill in within a minute or two'
+}
+
+# One service, created or updated, started, and told to come back after a crash.
+function Register-CmdService([string]$name, [string]$description, [string]$command) {
+  if (Get-Service -Name $name -ErrorAction SilentlyContinue) {
+    Stop-Service -Name $name -Force -ErrorAction SilentlyContinue
+    & sc.exe config $name binPath= $command start= auto | Out-Null
+  } else {
+    & sc.exe create $name binPath= $command start= auto | Out-Null
+  }
+  & sc.exe description $name $description | Out-Null
+  # restart after a crash, three times, then leave it alone: a service that cannot start must be looked at
+  & sc.exe failure $name reset= 86400 actions= restart/5000/restart/30000/restart/60000 | Out-Null
+  Start-Service -Name $name
+  Write-Host "service '$name' is $((Get-Service -Name $name).Status)"
+}
+
+if ($Metrics -eq 'push') { Install-Metrics }
 
 Write-Host 'done. The server shows up in CMD on the map and in Settings -> Agents.'

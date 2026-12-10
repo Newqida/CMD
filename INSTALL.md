@@ -490,6 +490,30 @@ A collected machine then looks like any other server in CMD: on the map, in the 
 registry's discovery, saying who reports it. It has **no token of its own** — it never calls CMD, so there is
 nothing it could authenticate with. Revoke the collector and its machines simply stop being updated.
 
+### Metrics from a Windows server
+
+The same two moving parts as on Linux, under the names Windows uses. On the CMD host, once:
+
+```bash
+cd agent && ./fetch-windows-metrics.sh      # windows_exporter + vmagent into dist/, checksums checked
+```
+
+Then on the server itself:
+
+```powershell
+.\install.ps1 -Hub https://cmd.example.com -Token cmd-enrol-… -Metrics push
+```
+
+That installs `windows_exporter` on `127.0.0.1:9182` and `vmagent` as services: the exporter is loopback
+only, vmagent scrapes it and pushes remote-write to the hub with this server's own token. Nothing is opened
+to the network and nothing is downloaded by the server being installed.
+
+CMD asks a Windows server for different metric names than a Linux one (`windows_cpu_time_total` instead of
+`node_cpu_seconds_total`, disks labelled `volume` instead of `mountpoint`, and no load average, because
+Windows has none). It picks them from the OS the agent reports, so there is nothing to configure — but a
+server whose OS CMD does not recognise is read as Linux, which costs an empty panel rather than a wrong
+number.
+
 ### Power at a site CMD cannot reach into
 
 CMD never opens a connection into a site's network; the agent calls out. So "switch that machine off" is

@@ -113,6 +113,6 @@ why when the subject is not enough, and keep one change to one commit where you 
 
 ## Where things are
 
-Start with [README.md](README.md) for what CMD is, [INSTALL.md](INSTALL.md) for a working installation to
-develop against, and [CONVENTIONS.md](CONVENTIONS.md) for naming and configuration rules. Modules live in
+Start with [README.md](README.md) for what CMD is and [INSTALL.md](INSTALL.md) for a working installation
+to develop against. Modules live in
 `app/src/modules/<id>/`, device templates in `app/src/devices/templates/`, the agent in `agent/`.

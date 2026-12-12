@@ -1,7 +1,5 @@
 # Command Center (CMD)
 
-*По-русски: [README.ru.md](README.ru.md)*
-
 One place to see your machines: servers and the devices around them, hardware state drawn "as in the rack",
 containers and VMs and their power, network and flows, monitoring, backups and a web terminal.
 
@@ -114,7 +112,8 @@ git pull && docker compose up -d --build
 ./install.sh --check
 ```
 
-Details — [INSTALL.md](INSTALL.md) (in Russian: [INSTALL.ru.md](INSTALL.ru.md)); naming and configuration rules — [CONVENTIONS.md](CONVENTIONS.md).
+Details — [INSTALL.md](INSTALL.md). The rest of the project documentation — the plan, the protocol
+notes, the design files and the change history — is kept outside this repository, with the maintainer.
 
 ## Project layout
 
@@ -183,7 +182,7 @@ and a `match` field — a regular expression for the model name, so auto-discove
 
 ## Versions
 
-`x.y.z` is a release, `x.y.z-beta.N` is a preview. 1.0.0 is the first release — see [CHANGELOG.md](CHANGELOG.md). A clean install on other hardware is still to be tried; reports are welcome.
+`x.y.z` is a release, `x.y.z-beta.N` is a preview. 1.0.0 is the first release. A clean install on other hardware is still to be tried; reports are welcome.
 
 ## License
 

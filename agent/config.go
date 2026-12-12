@@ -23,7 +23,7 @@ const (
 )
 
 // Config comes from the settings file, then the environment, then the flags — later wins.
-// The same KEY=value shape every CMD host script uses (CONVENTIONS.md).
+// The same KEY=value shape every CMD host script uses.
 type Config struct {
 	HubURL    string
 	Hostname  string

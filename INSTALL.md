@@ -143,8 +143,11 @@ Without it the container says exactly this and stops, rather than failing in a w
 
 It is a server like any other, and it is the one machine whose address is never in doubt — so a fresh
 install enrols it into its own CMD at the end, without anyone making an invitation by hand. It appears in
-Settings → Agents and on the servers page like every other machine, with its metrics if `node_exporter`
-is there.
+Settings → Agents and on the servers page like every other machine — with its metrics, because the agent
+installs `node_exporter` as well when nothing answers on `127.0.0.1:9100`
+(`agent/install-node-exporter.sh`: the distribution's package where there is one, otherwise the upstream
+release pinned and checked; `--no-node-exporter` declines it, and a machine that already has an exporter
+is left alone).
 
 ```bash
 CMD_SELF_AGENT=0 ./install.sh            # do not; the install is otherwise unchanged
@@ -563,7 +566,8 @@ it: **`scripts`, `terminal`, `firewall`, `security`**.
 ## Metric collectors (`deploy/`)
 
 Installed on the target machine as root; they write a file for `node_exporter`
-(which must run with `--collector.textfile.directory=/var/lib/node_exporter/textfile`).
+(which must run with `--collector.textfile.directory=/var/lib/node_exporter/textfile` — the exporter the
+agent installs does, so on a machine with the agent there is nothing to arrange).
 
 | Module | Command | Where | Settings |
 |---|---|---|---|

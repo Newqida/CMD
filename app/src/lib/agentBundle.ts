@@ -33,6 +33,11 @@ const PLAIN_FILES: Record<string, { file: string; type: string }> = {
   'cmd-agent.timer': { file: 'cmd-agent.timer', type: 'text/plain; charset=utf-8' },
   'cmd-vmagent.service': { file: 'cmd-vmagent.service', type: 'text/plain; charset=utf-8' },
   'vmagent-scrape.yml': { file: 'vmagent-scrape.yml', type: 'text/plain; charset=utf-8' },
+  // the exporter vmagent reads: install.sh runs this itself when nothing answers on 9100
+  'install-node-exporter.sh': {
+    file: 'install-node-exporter.sh',
+    type: 'text/x-shellscript; charset=utf-8',
+  },
   // macOS: its own installer, because launchd is not systemd, and the two jobs it loads
   'install-macos.sh': { file: 'install-macos.sh', type: 'text/x-shellscript; charset=utf-8' },
   'com.command-center.agent.plist': {

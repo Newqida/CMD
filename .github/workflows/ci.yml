@@ -292,6 +292,22 @@ jobs:
               echo "$list" | grep -qx "$f" || { echo "$rpm is missing $f"; exit 1; }
             done
           done
+      # A runner is an ordinary Linux machine with systemd, so the exporter is installed here for real,
+      # on the road a Debian or Ubuntu machine takes. The upstream road — pinned release, checksum — is
+      # the same script a few lines further down and is checked by hand on a machine without apt.
+      - name: node_exporter installs and answers
+        run: |
+          sudo bash agent/install-node-exporter.sh
+          curl -fsS --retry 5 --retry-delay 2 http://127.0.0.1:9100/metrics | grep -q '^node_' \
+            || { echo "nothing answers on 9100"; systemctl status prometheus-node-exporter --no-pager || true; exit 1; }
+          # the textfile folder is where CMD's own collectors write, and the exporter must be reading it
+          sudo test -d /var/lib/node_exporter/textfile
+          grep -q 'collector.textfile.directory' /etc/default/prometheus-node-exporter
+      - name: Running it again on a machine that already has one changes nothing
+        run: |
+          before="$(sudo cat /etc/default/prometheus-node-exporter)"
+          sudo bash agent/install-node-exporter.sh | grep -q 'already answers'
+          [ "$before" = "$(sudo cat /etc/default/prometheus-node-exporter)" ]
       - name: The arm64 packages hold an arm64 binary, not this machine's
         # what a cross-built package gets wrong when --target is doing less than it appears to
         run: |

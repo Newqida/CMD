@@ -319,8 +319,20 @@ The push goes to `POST /api/agent/metrics` on the hub, which asks the app whethe
 agent and then stamps `cmd_agent` and `cmd_host` on every series itself — a server cannot write metrics as
 another server. Revoking the agent stops its metrics with the same button that stops its snapshots.
 
-`node_exporter` is not part of CMD: install it from your distribution's package and leave it on
-`127.0.0.1:9100`.
+`node_exporter` is not part of CMD and is not written here — and vmagent carries nothing until something
+answers on `127.0.0.1:9100`, so `install.sh` installs it: the distribution's own package where there is
+one, otherwise the upstream release pinned and checked against its SHA-256
+(`install-node-exporter.sh`, which also runs on its own).
+
+| | |
+|---|---|
+| where it listens | `127.0.0.1:9100`. CMD reads it from the machine itself and pushes; `CMD_NODE_EXPORTER_LISTEN=0.0.0.0:9100` widens it for somebody else's Prometheus |
+| textfiles | `/var/lib/node_exporter/textfile` — the same folder `deploy/install-exporter.sh` writes CMD's own collectors into, so a disk shelf or a switch reaches the graphs through the same exporter |
+| when something already answers on 9100 | nothing is installed, nothing is changed. A machine that is monitored already keeps its own arrangement |
+| to decline it | `--no-node-exporter`, or `CMD_NODE_EXPORTER=0` |
+
+This was a line of output asking the admin to go and install something, and that is the kind of step that
+does not get done: the server appeared in CMD with its iron and no graphs.
 
 ## Re-installing, and taking it off again
 

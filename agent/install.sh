@@ -8,6 +8,7 @@
 #   ./install.sh --hub … --token … --metrics scrape          # this site's own Prometheus scrapes the server
 #   ./install.sh --hub … --token … --metrics none            # inventory only (same as --no-metrics)
 #   ./install.sh --hub … --token … --power                   # a collector that may also switch iron off
+#   ./install.sh --hub … --token … --no-node-exporter        # do not install node_exporter here
 #   ./install.sh --uninstall                                 # remove the agent and everything it wrote
 #
 # What it does: puts the binary in /usr/local/bin, writes /etc/default/cmd-agent (never overwriting it),
@@ -29,6 +30,10 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""; power=""
+# node_exporter is what makes the machine's own metrics exist; vmagent only carries them. On by default
+# on the push road, because a server that reports its iron and shows no graphs is the thing people then
+# write in asking about. CMD_NODE_EXPORTER=0 or --no-node-exporter leaves the machine's monitoring alone.
+nodeexp="${CMD_NODE_EXPORTER:-1}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --hub) hub="$2"; shift 2 ;;
@@ -40,6 +45,8 @@ while [ $# -gt 0 ]; do
     # granting the right is only half of it (agent/power.go). It writes CMD_AGENT_POWER=on into the
     # settings and enables a second timer that asks the hub every half minute whether anything is waiting.
     --power) power="1"; shift ;;
+    --node-exporter) nodeexp="1"; shift ;;
+    --no-node-exporter) nodeexp="0"; shift ;;
     --uninstall) uninstall="1"; shift ;;
     --no-metrics) metrics="none"; shift ;;
     # How this server's metrics reach anybody (platform plan, stage 4):
@@ -333,7 +340,16 @@ CONF
   systemctl enable --now cmd-vmagent
   sleep 2
   echo "metrics: cmd-vmagent is $(systemctl is-active cmd-vmagent)"
+  # And the exporter vmagent reads, without which all of the above carries nothing. It was a sentence of
+  # output asking the admin to go and install something — the kind of step that never gets done, and the
+  # reason a server would sit in CMD with its iron and no graphs.
   if ! curl -fsS -m 3 -o /dev/null http://127.0.0.1:9100/metrics 2>/dev/null; then
-    echo "  note: nothing answers on 127.0.0.1:9100 — install node_exporter and the metrics start flowing by themselves"
+    # run through bash rather than as a program: the file arrives here by tar, by pct push and by the
+    # hub's own bootstrap, and not all of those keep the executable bit
+    if [ "$nodeexp" = "1" ] && [ -f ./install-node-exporter.sh ]; then
+      bash ./install-node-exporter.sh || echo "  note: node_exporter was not installed — the graphs stay empty until something answers on 127.0.0.1:9100"
+    else
+      echo "  note: nothing answers on 127.0.0.1:9100 — install node_exporter (./install-node-exporter.sh) and the metrics start flowing by themselves"
+    fi
   fi
 fi

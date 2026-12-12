@@ -2450,6 +2450,8 @@
     "collectorHint": "The agent will also be allowed to report other machines of this site — the ones nothing can be installed on: an old Windows over WMI, a box that is not yours.",
     "installWindowsTitle": "On Windows",
     "installWindowsHint": "In PowerShell as an administrator, in the agent folder copied from the hub.",
+    "installMacTitle": "On a Mac",
+    "installMacHint": "As root in the agent folder copied from the hub; the one command above works on a Mac too.",
     "isCollector": "site collector",
     "collectedByX": "collected by {by}",
     "installFolderTitle": "When the server cannot reach the hub",

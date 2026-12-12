@@ -140,7 +140,7 @@ fi
 # one command that would fix all of it, and that command is shown before it runs: an installer that silently
 # changes the packages on a machine is worse than one that stops.
 pkg_manager() {
-  for m in apt-get dnf yum pacman zypper apk; do command -v "$m" >/dev/null && { echo "$m"; return; }; done
+  for m in apt-get dnf yum pacman zypper apk brew; do command -v "$m" >/dev/null && { echo "$m"; return; }; done
 }
 # Does this manager know such a package? Guessing a name per distribution ages badly — Ubuntu calls the
 # compose plugin docker-compose-v2, Debian ships plain docker-compose, Docker's own repository
@@ -153,6 +153,7 @@ pkg_exists() {
     pacman)  pacman -Si "$pkg" >/dev/null 2>&1 ;;
     zypper)  zypper --non-interactive search -x "$pkg" >/dev/null 2>&1 ;;
     apk)     apk info "$pkg" >/dev/null 2>&1 || apk search -x "$pkg" 2>/dev/null | grep -q . ;;
+    brew)    brew info --formula "$pkg" >/dev/null 2>&1 ;;
     *) return 1 ;;
   esac
 }
@@ -164,10 +165,14 @@ first_available() {
 packages_for() {
   local mgr="$1" tool="$2"
   case "$tool" in
-    docker)     echo "$(first_available "$mgr" docker.io docker-ce moby-engine docker) $(packages_for "$mgr" compose)" ;;
+    # Homebrew has no Docker engine to install — only the CLI, which would leave a machine that has the
+    # command and nothing to answer it. On a Mac the engine is Docker Desktop or Colima, and the guard
+    # below says so instead.
+    docker)     [[ "$mgr" == brew ]] && return
+                echo "$(first_available "$mgr" docker.io docker-ce moby-engine docker) $(packages_for "$mgr" compose)" ;;
     compose)    first_available "$mgr" docker-compose-v2 docker-compose-plugin docker-cli-compose docker-compose ;;
     python3)    first_available "$mgr" python3 python ;;
-    openssl)    echo "openssl" ;;
+    openssl)    [[ "$mgr" == brew ]] && { echo "openssl@3"; return; }; echo "openssl" ;;
     ssh-keygen) first_available "$mgr" openssh-client openssh openssh-clients ;;
   esac
 }
@@ -179,6 +184,8 @@ install_command() {
     pacman)  echo "${as}pacman -Sy --needed --noconfirm $*" ;;
     zypper)  echo "${as}zypper install -y $*" ;;
     apk)     echo "${as}apk add $*" ;;
+    # Homebrew refuses to run as root, and it is right to: it installs into a prefix the person owns.
+    brew)    echo "brew install $*" ;;
   esac
 }
 # yes/no with a default of yes; in non-interactive mode nothing is installed behind anyone's back
@@ -207,6 +214,13 @@ if [[ ${#MISSING[@]} -gt 0 ]]; then
   if [[ -n "$MGR" ]]; then
     for tool in "${MISSING[@]}"; do PKGS+=" $(packages_for "$MGR" "$tool")"; done
     PKGS="$(echo "$PKGS" | tr ' ' '\n' | awk 'NF && !seen[$0]++' | tr '\n' ' ')"
+  fi
+  # On a Mac the one thing that cannot be installed from here is the Docker engine itself.
+  if [[ "$(uname -s)" == "Darwin" ]] && printf '%s\n' "${MISSING[@]}" | grep -qx docker; then
+    note "CMD runs in Docker, and macOS needs one of these — they are not something this script can install:"
+    note "  Docker Desktop:  https://www.docker.com/products/docker-desktop/"
+    note "  or Colima:       brew install colima docker docker-compose && colima start --cpu 2 --memory 4"
+    die "install one of them, start it, and run ./install.sh again"
   fi
   if [[ -z "$MGR" || -z "${PKGS// /}" ]]; then
     die "install them and run ./install.sh again — this machine's package manager is not one I know how to drive"
@@ -342,7 +356,12 @@ else
   ask ADMIN_USERNAME "CMD admin login" "admin"
   ask ADMIN_PASSWORD "Admin password (empty — generate one)" "" secret
   ask CMD_PORT "CMD port on this machine" "48000"
-  ask NEXTAUTH_URL "Address CMD is opened at in the browser" "http://$(hostname -I 2>/dev/null | awk '{print $1}'):${CMD_PORT}"
+  # Linux has hostname -I. macOS has neither that flag nor one answer — and with Docker Desktop the
+  # published port is on localhost anyway, while the Mac's own address changes under it every time it
+  # joins another network, which is the one answer that would be wrong by tomorrow.
+  DEFAULT_HOST="$(hostname -I 2>/dev/null | awk '{print $1}')"
+  [[ "$(uname -s)" == "Darwin" ]] && DEFAULT_HOST="localhost"
+  ask NEXTAUTH_URL "Address CMD is opened at in the browser" "http://${DEFAULT_HOST:-127.0.0.1}:${CMD_PORT}"
   if [[ "$CMD_SOURCE" == "proxmox" ]]; then
     [[ -n "$PROXMOX_HOST" && -n "$PROXMOX_NODE" && -n "$PROXMOX_TOKEN_ID" && -n "$PROXMOX_TOKEN_SECRET" ]] \
       || die "for a Proxmox site the address, node and token are all required (or answer none)"

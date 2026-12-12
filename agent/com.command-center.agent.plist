@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CMD agent on macOS: sends an inventory snapshot regularly, as the systemd timer does on Linux.
+     Installed into /Library/LaunchDaemons by install-macos.sh, which fills in nothing — this file is
+     used as it is, so what is on a Mac can be read and compared with what is in the repository.
+
+     RunAtLoad and StartInterval together are launchd's answer to OnBootSec plus OnUnitActiveSec: one run
+     when the daemon is loaded, then every hour. Hardware does not change often, and a change that happens
+     between two runs still shows up on the next one. A Mac that was asleep runs it once on waking, which
+     is the behaviour Persistent=true gives on Linux. -->
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.command-center.agent</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/usr/local/bin/cmd-agent</string>
+        <string>once</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>StartInterval</key>
+    <integer>3600</integer>
+    <!-- The agent reads hardware facts and writes only its own folder; it needs root for ioreg and
+         smartctl, and nothing else. launchd has no sandbox of systemd's kind, so the restraint that
+         matters is the one in the code: nothing here is writable but /usr/local/var/lib/cmd-agent. -->
+    <key>WorkingDirectory</key>
+    <string>/usr/local/var/lib/cmd-agent</string>
+    <key>StandardOutPath</key>
+    <string>/usr/local/var/log/cmd-agent.log</string>
+    <key>StandardErrorPath</key>
+    <string>/usr/local/var/log/cmd-agent.log</string>
+    <key>ProcessType</key>
+    <string>Background</string>
+</dict>
+</plist>

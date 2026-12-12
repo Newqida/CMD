@@ -58,7 +58,7 @@ case "$OS" in
     else
       note "CMD needs either Docker Desktop (docker.com/products/docker-desktop) or Colima:"
       note "  brew install colima docker docker-compose && colima start --cpu 2 --memory 4"
-      note "then run this command again. Without Docker at all: INSTALL.md, \"CMD on macOS\""
+      note "then run this command again. A hub on a Mac without Docker is not here yet (INSTALL.md)"
       exit 1
     fi
     ;;

@@ -16,7 +16,13 @@ import { Readable } from 'node:stream'
 /** The agent folder as the app sees it (docker-compose mounts it read-only). */
 export const agentDir = (): string => process.env.AGENT_DIR ?? '/agent-src'
 
-export const PLATFORMS = ['linux-amd64', 'linux-arm64', 'windows-amd64'] as const
+export const PLATFORMS = [
+  'linux-amd64',
+  'linux-arm64',
+  'windows-amd64',
+  'darwin-arm64',
+  'darwin-amd64',
+] as const
 export type Platform = (typeof PLATFORMS)[number]
 
 /** The files beside the installer that it needs: units, the scrape template, and itself. */
@@ -27,6 +33,16 @@ const PLAIN_FILES: Record<string, { file: string; type: string }> = {
   'cmd-agent.timer': { file: 'cmd-agent.timer', type: 'text/plain; charset=utf-8' },
   'cmd-vmagent.service': { file: 'cmd-vmagent.service', type: 'text/plain; charset=utf-8' },
   'vmagent-scrape.yml': { file: 'vmagent-scrape.yml', type: 'text/plain; charset=utf-8' },
+  // macOS: its own installer, because launchd is not systemd, and the two jobs it loads
+  'install-macos.sh': { file: 'install-macos.sh', type: 'text/x-shellscript; charset=utf-8' },
+  'com.command-center.agent.plist': {
+    file: 'com.command-center.agent.plist',
+    type: 'text/xml; charset=utf-8',
+  },
+  'com.command-center.agent-power.plist': {
+    file: 'com.command-center.agent-power.plist',
+    type: 'text/xml; charset=utf-8',
+  },
 }
 
 /** A binary is asked for by what it is and which platform, never by its file name with its version in it. */
@@ -75,7 +91,7 @@ export async function bundleFile(key: string): Promise<BundleFile | null> {
     return size === null ? null : { path: found, name: path.basename(found), type: pkg.type, size }
   }
 
-  const match = /^(cmd-agent|vmagent)-(linux-amd64|linux-arm64|windows-amd64)$/.exec(key)
+  const match = new RegExp(`^(cmd-agent|vmagent)-(${PLATFORMS.join('|')})$`).exec(key)
   if (!match) return null
   const [, what, platform] = match
   const found = await binaryFor(BINARY_PREFIXES[what], platform as Platform)

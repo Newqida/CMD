@@ -116,6 +116,7 @@ export default function EnrolTokensSection() {
   const command = secret ? `curl -fsSL ${hub}/install | sh -s -- --token ${secret}` : ''
   const folderCommand = secret ? `./install.sh --hub ${hub} --token ${secret}` : ''
   const windowsCommand = secret ? `.\\install.ps1 -Hub ${hub} -Token ${secret}` : ''
+  const macCommand = secret ? `sudo ./install-macos.sh --hub ${hub} --token ${secret}` : ''
 
   return (
     <div className="bg-surface border border-border rounded-sm divide-y divide-border">
@@ -219,6 +220,11 @@ export default function EnrolTokensSection() {
               <p className="text-text-primary text-body">{t('installWindowsTitle')}</p>
               <p className="text-text-muted text-xs mt-0.5">{t('installWindowsHint')}</p>
               <Copyable value={windowsCommand} />
+            </div>
+            <div>
+              <p className="text-text-primary text-body">{t('installMacTitle')}</p>
+              <p className="text-text-muted text-xs mt-0.5">{t('installMacHint')}</p>
+              <Copyable value={macCommand} />
             </div>
           </div>
         )}

@@ -346,6 +346,18 @@ CMD itself is seven Linux containers, so on Windows it runs under Docker Desktop
 backend has no shell to run the wizard in), and on macOS under Docker Desktop as it is. The host-level features (power,
 firewall, the backup timer on the hypervisor) stay hidden there — everything else is the same.
 
+On macOS the installer answers `http://localhost:48000` to the browser-address question by itself: Docker
+publishes the port there, and the Mac's own address changes every time it joins another network. It also
+knows Homebrew, so a missing `python3` or `openssl` is offered the same way as on Linux — with one
+exception it says out loud, because Homebrew cannot install it: the Docker engine itself. That is Docker
+Desktop or Colima (`brew install colima docker docker-compose && colima start --cpu 2 --memory 4`).
+
+**A Mac as a server, rather than as the hub**, needs none of this: the agent installs on macOS with the
+same one command, and the Mac then appears in CMD like any other server — `agent/README.md`, "macOS".
+
+**A hub on macOS without Docker** — launchd services in place of the containers — is not here yet. The
+services road is Linux and systemd today (see above); on a Mac, CMD runs in Docker.
+
 On Windows 11, do all of it **inside the WSL distribution**, not in PowerShell:
 
 ```bash

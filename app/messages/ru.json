@@ -2450,6 +2450,8 @@
     "collectorHint": "Агент сможет отчитываться и за другие машины этой площадки — те, на которые ничего не поставить: старый Windows по WMI, чужая коробка.",
     "installWindowsTitle": "Для Windows",
     "installWindowsHint": "В PowerShell от администратора, в папке agent, скопированной с хаба.",
+    "installMacTitle": "На Mac",
+    "installMacHint": "От root в папке агента, скопированной с хаба; команда выше работает и на Mac.",
     "isCollector": "сборщик площадки",
     "collectedByX": "собирает {by}",
     "installFolderTitle": "Если хаб недоступен с сервера",

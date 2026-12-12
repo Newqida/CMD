@@ -3,6 +3,7 @@
 #   ./build.sh                     linux/amd64
 #   ./build.sh arm64               linux/arm64
 #   ./build.sh amd64 windows       windows/amd64 (cmd-agent-<version>-windows-amd64.exe)
+#   ./build.sh arm64 darwin        macOS on Apple Silicon (amd64 darwin for an Intel Mac)
 #   ./build.sh all                 every platform CMD ships
 # CGO is off, so the binary depends on no library on the host and runs on old systems too.
 set -euo pipefail
@@ -36,6 +37,10 @@ if [ "${1:-amd64}" = all ]; then
   one linux amd64
   one linux arm64
   one windows amd64
+  # Both Macs: Apple Silicon first, because that is what a Mac bought in the last five years is. The hub
+  # hands out whichever the machine asking for it needs (app/src/lib/agentBundle.ts).
+  one darwin arm64
+  one darwin amd64
 else
   one "${2:-linux}" "${1:-amd64}"
 fi

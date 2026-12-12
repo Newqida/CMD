@@ -2450,6 +2450,8 @@
     "collectorHint": "Agent będzie mógł raportować także inne maszyny tej lokalizacji — te, na których nic nie da się zainstalować: stary Windows przez WMI, obca maszyna.",
     "installWindowsTitle": "Dla Windows",
     "installWindowsHint": "W PowerShell jako administrator, w folderze agent skopiowanym z huba.",
+    "installMacTitle": "Na Macu",
+    "installMacHint": "Jako root w folderze agenta skopiowanym z huba; polecenie powyżej działa też na Macu.",
     "isCollector": "kolektor lokalizacji",
     "collectedByX": "zbiera {by}",
     "installFolderTitle": "Gdy serwer nie ma dostępu do huba",

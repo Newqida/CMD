@@ -4,10 +4,13 @@ One static binary that tells a CMD hub what this server is. It **reports and not
 here that receives a command, so a security team can check that claim in the binary itself.
 
 Standard library only — no dependencies to install, nothing to compile on the host, and it runs on old
-distributions as well as new ones. **Linux and Windows**, one source tree: what differs is only where the
-data is read from, and the hub sees the same snapshot either way.
+distributions as well as new ones. **Linux, Windows and macOS**, one source tree: what differs
+is only where the data is read from, and the hub sees the same snapshot whichever machine sent it.
 
 ## What it sends
+
+A fourth column would make this table unreadable, so macOS is listed under "macOS" further down: the
+groups are the same, read with `sysctl`, `ioreg`, `diskutil` and `sw_vers`.
 
 | Group | What | Read from on Linux | Read from on Windows |
 |---|---|---|---|
@@ -121,6 +124,45 @@ too old for the agent, or where nothing may be installed at all, the hub reads i
 
 Without systemd, run `cmd-agent once` from cron, or `cmd-agent run` as a service; metrics then need vmagent
 started by hand (the flags are in `cmd-vmagent.service`).
+
+### macOS
+
+A Mac is a server like any other here: the same binary, the same enrolment, the same snapshot — launchd in
+place of systemd. The one command works on a Mac as it does on Linux, because the bootstrap the hub serves
+recognises the system it lands on:
+
+    curl -fsSL https://cmd.example.com/install | sudo sh -s -- --token cmd-enrol-…
+
+By hand, with the folder copied from the hub:
+
+    ./build.sh arm64 darwin                             # on the hub: Apple Silicon (amd64 for an Intel Mac)
+    ./fetch-vmagent.sh arm64 darwin                     # once, if you also want metrics
+    sudo ./install-macos.sh --hub https://cmd.example.com --token cmd-enrol-…
+
+Where things land:
+
+| What | Where |
+|---|---|
+| binary | `/usr/local/bin/cmd-agent` |
+| settings | `/usr/local/etc/cmd-agent.conf` |
+| token, certificate, spool | `/usr/local/var/lib/cmd-agent/` (mode 700) |
+| launchd jobs | `/Library/LaunchDaemons/com.command-center.agent[-power].plist` |
+| logs | `/usr/local/var/log/cmd-agent.log` |
+| a copy to re-run or remove with | `/opt/cmd-agent/` |
+
+What a Mac answers with, instead of `/sys` and `dmidecode`: `sysctl -n hw.model` for the model, `ioreg` for
+the serial the warranty is written against and the hardware UUID, `diskutil info -all` for the disks,
+`sw_vers` for the system. SMART needs `brew install smartmontools`, as it needs the package on Linux.
+
+Two honest differences from Linux. The agent runs as root under launchd and has no sandbox of systemd's
+kind — macOS has nothing equivalent to offer, so what restrains it is the code: it writes its own folder
+and nothing else. And `vmagent`, where metrics are turned on, runs as root as well rather than under an
+account of its own, because creating one with `dscl` would be a second thing to maintain for no gain in
+what it can reach: localhost scraping and one outbound connection.
+
+Removal is one command, and it takes everything this installer wrote with it:
+
+    sudo /opt/cmd-agent/install-macos.sh --uninstall
 
 ## Commands
 
@@ -255,7 +297,7 @@ Install `wireguard-tools` first if you want the tunnel up at enrolment; without 
 configuration, says so, and carries on over the address it already has. Enrolling again replaces the
 configuration, because the hub issues a new key pair each time and stops letting the old one in.
 
-## Metrics — vmagent next to the agent (Linux)
+## Metrics — vmagent next to the agent (Linux and macOS)
 
 Metrics are not this binary's job, and that is deliberate: the agent sends inventory, metrics travel as
 Prometheus remote-write from `vmagent`, which already does the on-disk queue, the retries and the relabelling.
@@ -430,6 +472,7 @@ never arrives, so an agent that was offline comes back to nothing instead of to 
 
     ./build.sh                  # linux/amd64 into dist/, with a .sha256 beside it
     ./build.sh arm64            # linux/arm64
+    ./build.sh arm64 darwin     # macOS on Apple Silicon
     ./build.sh amd64 windows    # windows/amd64, as cmd-agent-<version>-windows-amd64.exe
     ./build.sh all              # all three
 

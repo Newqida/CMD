@@ -56,7 +56,11 @@ token="$(curl -s -b "$JAR" -X POST -H 'Content-Type: application/json' \
 [[ -n "$token" ]] || die "CMD did not give out an invitation — is this account an admin?"
 note "invitation made: one use, valid an hour"
 
-[[ -x agent/install.sh ]] || die "agent/install.sh is missing — this is not a complete installation folder"
+# The same agent, by the installer this machine understands: launchd on a Mac, systemd on Linux. The
+# enrolment itself — the invitation, the token, the certificate — is the binary's work and the same here.
+INSTALLER="agent/install.sh"
+[[ "$(uname -s)" == "Darwin" ]] && INSTALLER="agent/install-macos.sh"
+[[ -x "$INSTALLER" ]] || die "$INSTALLER is missing — this is not a complete installation folder"
 note "installing the agent on this machine, hub $HUB"
-agent/install.sh --hub "$HUB" --token "$token" --metrics "$METRICS"
+"$INSTALLER" --hub "$HUB" --token "$token" --metrics "$METRICS"
 note "done — this machine now appears in CMD like any other server (Settings → Agents)"

@@ -1,23 +1,49 @@
 # Contributing to Command Center
 
-Thanks for helping. This file is the whole process: how this repository works, one command before you
-push, and a few rules about what belongs in the code.
+Thanks for helping. This file is the whole process: where the work happens, how to get a CMD of your own
+to develop against, one command to run before you push, and the rules a change has to keep.
 
-## Read this first: how this repository is published
+## Where the work happens
 
-This repository is a **published copy of a repository that lives on the maintainer's own site**, not the
-place the work happens. Every release is exported from there and committed here as one commit, so:
+**Here.** This repository is the project, not a published copy of one, and a pull request that is accepted
+is merged like any other — you keep the commit and the authorship.
 
-- **A merged pull request would be overwritten by the next release.** Please do not expect PRs to be
-  merged here — nothing is lost, but the merge commit is not what ends up in the next export.
-- **A pull request is still the best way to contribute.** It is taken as a patch: the maintainer applies
-  it in the internal repository with your name as the author (`git commit --author`), and it reaches this
-  repository with the next release. The PR is then closed as applied, with the release it went into.
-  A patch from `git format-patch`, or an issue with a clear description, works just as well.
-- **Issues, questions and reviews are normal pull-request-shaped work** and need none of the above.
+It was not always so. Until December 2026 the work happened in a private installation and reached this
+repository one release at a time, because the private history carried the addresses and host names of one
+particular site. That history stays where it is; everything since is written here first. If you read the
+old version of this file, or an issue that refers to patches being "applied rather than merged", that is
+what it meant.
 
-The reason is dull: the internal history carries addresses and names of one particular site from the early
-days of the project, so it cannot be published as it is. That may change; this file will change with it.
+## A CMD of your own, in one command
+
+You do not need a server, a hypervisor, or anything beyond Docker. CMD installs against nothing at all and
+waits for machines to report themselves:
+
+```bash
+git clone https://github.com/Newqida/CMD.git && cd CMD
+sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=8080 bash install.sh
+```
+
+That writes `.env`, `site.json` and `inventory.json`, builds the images and starts seven containers. Sign
+in at `http://127.0.0.1:8080`; the admin password was generated into `.env`, on the `ADMIN_PASSWORD` line,
+and deleting that line after the first sign-in is a good habit. `scripts/smoke-test.sh http://127.0.0.1:8080 .env`
+says whether the install is sound. The same command is the last job of CI, so if it fails for you on a
+machine with Docker, that is a bug worth an issue.
+
+Day to day, `docker compose up -d --build app` rebuilds just the application, and `docker compose logs -f app`
+follows it. `docker compose down` stops the stack and keeps its data; **`down -v` deletes the database**,
+which is rarely what anyone means.
+
+For work that does not need the whole stack, the application alone is an ordinary Next.js project:
+
+```bash
+cd app && npm ci && npx prisma generate
+npm run dev          # a development server, against the database from docker compose
+npm test             # unit tests (Vitest)
+```
+
+Running two CMDs on one machine is fine — give the second one a different `CMD_PORT` and its own
+`container_name` for each service in `docker-compose.override.yml`, or the two will fight over the names.
 
 ## Branches
 
@@ -27,21 +53,22 @@ days of the project, so it cannot be published as it is. That may change; this f
 | `dev` | what goes into the next release; `main` is always an ancestor of it |
 
 A release moves `main` to the state of `dev` and tags it. Previews are tagged `vX.Y.Z-beta.N` on `dev`.
-Branch your own work off `dev`.
+Branch your own work off `dev`, and keep the branch to one subject.
 
 ## Before you push: `scripts/preflight.sh`
 
-CI runs seven kinds of check. The same checks run locally, in about two minutes:
+CI runs five jobs. Everything in the first three of them runs locally too, in about two minutes:
 
 ```bash
 scripts/preflight.sh              # checks the COMMITTED tree — what a push actually sends
 scripts/preflight.sh --worktree   # checks your files as they are now
-scripts/preflight.sh --fast       # skips the two checks that need Docker
+scripts/preflight.sh --fast       # skips everything that needs Docker
 ```
 
 It checks: nothing site-specific or secret is committed, shell and Python syntax, device templates and the
 example configs, every UI string present in all three languages, TypeScript types, lint, unit tests, dead
-code, and that the migrations apply to an empty database and match `schema.prisma`.
+code, that the migrations apply to an empty database and match `schema.prisma`, and that the agent builds,
+vets and tests for both Linux and Windows.
 
 It needs `python3`, Docker, and `app/node_modules` (`cd app && npm ci` once). Green here means CI will be
 green, except for the two things only CI can do: building the Docker images and a fresh install from scratch.
@@ -61,7 +88,8 @@ The hook refuses the push when a check fails; `git push --no-verify` is the deli
 - **Every UI string is a key** in `app/messages/{en,ru,pl}.json`, in all three languages. No text in code.
 - **A new API route checks the role itself** (`requireRole`), or carries its own credential and is listed in
   `app/test/routeGuards.test.ts` as such.
-- **A schema change comes with a migration.** `npm run db:migrate -- --name what_changed`.
+- **A schema change comes with a migration.** `npm run db:migrate -- --name what_changed`. A migration added
+  after `9_` needs a name that still sorts last — `a0_`, `a1_`, and so on — because Prisma orders them as text.
 - **No secrets, keys or `.env` files**, ever, in any commit.
 
 ## Commits
@@ -70,19 +98,21 @@ The hook refuses the push when a check fails; `git push --no-verify` is the deli
 <type>: <what changed>
 ```
 
-`feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`. Write what changed and why in the body when
-the subject is not enough. One change per commit where you can manage it.
+`feat`, `fix`, `refactor`, `docs`, `test`, `chore`, `perf`, `ci`. Write them in English, including the body:
+the code and its history are read by people who do not share a first language with you. Say what changed and
+why when the subject is not enough, and keep one change to one commit where you can manage it.
+
+## Pull requests
+
+- Branch off `dev`.
+- `scripts/preflight.sh` green before you open it.
+- Say what you changed, how you checked it, and what you did *not* check. The last part is the useful one.
+- CI must be green before review. A red `deadcode` usually means an export nothing imports yet; a red
+  `migrations` means `schema.prisma` moved without a migration beside it.
+- A review is about whether the change is right, not whether it is yours. Expect questions, and ask your own.
 
 ## Where things are
 
 Start with [README.md](README.md) for what CMD is, [INSTALL.md](INSTALL.md) for a working installation to
 develop against, and [CONVENTIONS.md](CONVENTIONS.md) for naming and configuration rules. Modules live in
 `app/src/modules/<id>/`, device templates in `app/src/devices/templates/`, the agent in `agent/`.
-
-## Pull requests
-
-- Branch off `dev`, keep the branch to one subject.
-- `scripts/preflight.sh` green before you open it.
-- Say what you changed, how you checked it, and what you did *not* check.
-- CI must be green before review; a red `deadcode` usually means an export nothing imports yet.
-- Expect it to be **applied rather than merged** — see the first section. You keep the authorship.

@@ -43,11 +43,20 @@ about how CMD is installed:
 | Docker | `install.sh` | CI, "Fresh install" |
 | systemd services | `install.sh --native` | CI, "Without Docker" — a real install on the runner |
 | a container on Proxmox | `scripts/proxmox/create-ct.sh` | a stubbed `pct`/`pveum`/`pveam` run, and by hand on a node |
+| Windows | `install.ps1` → WSL2 → `bootstrap.sh` | PowerShell parses it in CI; the rest by hand on Windows |
+| a virtual machine | `deploy/cloud-init/cmd.yaml` → `bootstrap.sh` | CI parses the YAML and the script in it |
+| a Mac as a server | `agent/install-macos.sh` | `GOOS=darwin` build and vet in CI; the rest by hand on a Mac |
 
 `bootstrap.sh` decides which road this machine is on and then gets out of the way: it never writes `.env`,
 never starts a container, never asks a question of its own. `create-ct.sh` makes the container and hands
 the same `install.sh` the answers it took from the node it is standing on. So a change to how CMD is
 installed belongs in `install.sh`, where both roads meet, and not in the mile before it.
+
+Three roads cannot be driven in CI at all — a hypervisor, a Mac, a Windows — and for those the rule is
+that everything which *can* be checked without the machine is: the Go build and vet for darwin, the
+PowerShell parser for the installers, the YAML and the shell inside the cloud-init file, and bash 3.2
+(the bash a Mac has) for anything a Mac runs. What is left needs the machine, and is said so plainly in
+the commit that adds it rather than implied to be tested.
 
 The Proxmox scripts cannot be tested on a hypervisor in CI, so they are tested against stubs that record
 what they were called with — `pct create` arguments, the `/dev/net/tun` lines, which answers reached

@@ -86,6 +86,35 @@ step "2. Scripts, templates, translations"
 run "python syntax" bash -c "cd '$TREE' && python3 -m py_compile scripts/*.py deploy/exporters/*/*.py app/scripts/check-i18n.py"
 run "device templates and example configs" python3 "$TREE/scripts/check-templates.py"
 run "every UI string exists in ru / en / pl" bash -c "cd '$TREE/app' && python3 scripts/check-i18n.py --strict"
+# The Windows installers and the cloud-init file, as CI checks them. Neither can be run here — there is no
+# Windows and no hypervisor — but a file that does not parse is a file that was never going to work, and
+# that much is free. PowerShell comes from a container, since this machine has none.
+if command -v docker >/dev/null; then
+  run "PowerShell syntax (the Windows installers)" docker run --rm -v "$TREE":/w:ro -w /w \
+    mcr.microsoft.com/powershell:latest pwsh -NoProfile -Command '
+      $bad = $false
+      foreach ($f in @("install.ps1", "agent/install.ps1")) {
+        $errors = $null
+        [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errors) | Out-Null
+        if ($errors) { $bad = $true; $errors | ForEach-Object { Write-Host ("{0}: {1}" -f $f, $_.Message) } }
+      }
+      if ($bad) { exit 1 }'
+fi
+# The YAML, and the shell script inside it: a cloud-init file is read by a machine nobody is watching.
+# In a container, because pyyaml is not something every machine has and installing it here would be rude.
+if command -v docker >/dev/null; then
+  run "cloud-init user data, and the shell in it" docker run --rm -v "$TREE":/w:ro -w /w python:3.13-alpine \
+    sh -c 'pip install --quiet --disable-pip-version-check pyyaml >/dev/null 2>&1 \
+      && apk add --no-progress -q bash >/dev/null 2>&1 \
+      && python -c "
+import io, subprocess, sys, tempfile, yaml
+data = yaml.safe_load(io.open(\"deploy/cloud-init/cmd.yaml\", encoding=\"utf-8\"))
+script = data[\"runcmd\"][0][2]
+with tempfile.NamedTemporaryFile(\"w\", suffix=\".sh\", delete=False) as f:
+    f.write(script)
+sys.exit(subprocess.call([\"bash\", \"-n\", f.name]))
+"'
+fi
 
 if [ -n "$FAST" ]; then
   step "3-5. App suite, migrations and the agent build — skipped (--fast)"

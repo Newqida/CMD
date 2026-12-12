@@ -358,7 +358,36 @@ same one command, and the Mac then appears in CMD like any other server — `age
 **A hub on macOS without Docker** — launchd services in place of the containers — is not here yet. The
 services road is Linux and systemd today (see above); on a Mac, CMD runs in Docker.
 
-On Windows 11, do all of it **inside the WSL distribution**, not in PowerShell:
+On Windows there is one command too, and it is PowerShell's. In an **elevated** PowerShell:
+
+```powershell
+.\install.ps1
+```
+
+It sets up what CMD needs and then gets out of the way: WSL2, a Debian inside it, systemd inside that
+Debian (one line in `/etc/wsl.conf` — Docker Engine is a service and a service needs an init), and then
+the same `scripts/bootstrap.sh` as everywhere else, which installs Docker and CMD. At the end it prints
+the address, the login and the password. `-Distro`, `-Port` and `-Ref` decide the few things it chooses;
+`-OpenToNetwork` also makes CMD reachable from other machines.
+
+**Docker Desktop is neither required nor installed.** It is not supported on Windows Server at all, which
+is why this road does not depend on it; where it is already running with WSL integration, the installer
+finds that Docker and uses it. This is also what makes Windows Server 2022 and 2025 ordinary cases rather
+than exceptions.
+
+Three things worth knowing, whichever way you install:
+
+- **Everything lives inside WSL, in the Linux filesystem.** On `/mnt/c` Docker cannot give the folders to
+  uid 1001 (Windows has no such owner), and a repository cloned by Git for Windows gets CRLF line
+  endings, which `bash` does not run. The installer keeps clear of `/mnt/c` for both reasons.
+- **The address is `http://localhost:48000`.** WSL2 forwards it from Windows; the Linux address inside
+  changes at every boot, which is why it is not the one to write down.
+- **Reaching it from the rest of the network** needs a portproxy rule on the Windows side, because that
+  Linux address is private to this machine. `-OpenToNetwork` adds it and the firewall rule, prints both,
+  and says how to take them away again — and that it has to be redone after a restart.
+
+By hand, inside the WSL distribution, is still a supported road and the one to fall back on when
+something above goes wrong:
 
 ```bash
 sudo apt update && sudo apt install -y git python3 openssl openssh-client
@@ -366,15 +395,6 @@ cd ~                                  # the Linux home, NOT /mnt/c
 git clone https://github.com/<owner>/<repository>.git command-center && cd command-center
 ./install.sh
 ```
-
-Two things to know:
-
-- **Clone inside WSL, in `~`.** On `/mnt/c` Docker cannot give the folders to uid 1001 (Windows has no such owner), and
-  a repository cloned by Git for Windows gets CRLF line endings, which `bash` does not run.
-- **The address.** Answer `http://localhost:48000` to the browser-address question: WSL2 forwards that port to Windows,
-  while the IP the wizard offers by default is the WSL one and changes at every reboot.
-- Docker Desktop's WSL integration must be on for this distribution (Settings → Resources → WSL integration);
-  the default user there is already in the `docker` group.
 
 What the wizard does:
 1. checks the environment;
@@ -391,6 +411,39 @@ What the wizard does:
 
 Running it again is safe: existing `.env`, `site.json` and keys are not overwritten.
 Prepare the files only: `./install.sh --no-start`. Check only: `./install.sh --check`.
+
+### A virtual machine (VMware, KVM / libvirt, Hyper-V, a cloud)
+
+Inside a guest, CMD is an ordinary Linux install — there is no hypervisor-specific anything, and the one
+command is the whole of it. What a virtual machine adds is that a hypervisor can do the install for you,
+through cloud-init, from the distribution's own cloud image: `deploy/cloud-init/cmd.yaml` is that user
+data, and it carries no second installer — it fetches `scripts/bootstrap.sh` and runs it.
+
+```bash
+# libvirt / KVM, from a Debian cloud image
+virt-install --name cmd --memory 4096 --vcpus 2 --os-variant debian13 \
+  --disk size=24,backing_store=/var/lib/libvirt/images/debian-13-genericcloud-amd64.qcow2 \
+  --cloud-init user-data=deploy/cloud-init/cmd.yaml --import --noautoconsole
+```
+
+```bash
+# Proxmox VE, as a VM rather than a container (the container road is scripts/proxmox/create-ct.sh)
+cp deploy/cloud-init/cmd.yaml /var/lib/vz/snippets/cmd.yaml
+qm set <vmid> --cicustom "user=local:snippets/cmd.yaml"
+```
+
+On VMware (vSphere 7+ with a cloud image), OpenStack or any cloud, the same file goes in as the instance's
+user data. The machine comes up with CMD installed, `/etc/motd` saying where it is, and the install's own
+log in `/var/log/cmd-install.log`. The generated admin password is read once with
+`sudo sed -n 's/^ADMIN_PASSWORD=//p' /opt/command-center/.env`; putting a password into user data instead
+is possible and is written in the file, with the reason not to.
+
+Four cores and 4 GB are comfortable; 2 GB is enough to run but not to build the application. The disk
+wants 24 GB with Docker.
+
+**A ready-made image with CMD inside it** — an OVA or a qcow2 to download — is not here. Cloud-init on a
+distribution's own image does the same job without anyone having to build, host and trust a multi-gigabyte
+artefact, and it stays current by construction, because it installs the latest release at first boot.
 
 ## Site files
 

@@ -1,0 +1,54 @@
+#cloud-config
+# CMD in a virtual machine, from a distribution's own cloud image — no image of ours to build, host or
+# trust. Hand this to any hypervisor that speaks cloud-init and the machine comes up with CMD installed.
+#
+#   libvirt / KVM:
+#     virt-install --name cmd --memory 4096 --vcpus 2 --os-variant debian13 \
+#       --disk size=24,backing_store=/var/lib/libvirt/images/debian-13-genericcloud-amd64.qcow2 \
+#       --cloud-init user-data=deploy/cloud-init/cmd.yaml --import --noautoconsole
+#
+#   Proxmox VE (a VM rather than a container — the container road is scripts/proxmox/create-ct.sh):
+#     cp deploy/cloud-init/cmd.yaml /var/lib/vz/snippets/cmd.yaml
+#     qm set <vmid> --cicustom "user=local:snippets/cmd.yaml"
+#
+#   VMware (vSphere 7+, an OVA deployed from a cloud image), OpenStack, Hetzner, any cloud:
+#     paste it as the instance's user data.
+#
+# What it does on first boot: installs CMD with the one command, on this machine's defaults — port 48000,
+# no platform to read, an admin password generated into .env. Read that password once the machine is up:
+#
+#     sudo sed -n 's/^ADMIN_PASSWORD=//p' /opt/command-center/.env
+#
+# To decide the answers in advance instead, put them in the environment of the install line below
+# (ADMIN_USERNAME, ADMIN_PASSWORD, CMD_PORT, CMD_SOURCE, PROXMOX_* — INSTALL.md, "Install without
+# questions"). A password written into user data is readable to anyone who can read the VM's metadata, so
+# generating it and reading it back afterwards is the safer road unless something already holds secrets.
+
+package_update: true
+packages:
+  - curl
+  - ca-certificates
+
+# Nothing here is CMD-specific but the last line: the point of this file is that the installer is the one
+# in the repository, not a second installation written in YAML that would drift from it.
+runcmd:
+  # Nothing here is CMD-specific but one line: the point of this file is that the installer is the one in
+  # the repository, not a second installation written in YAML that would drift from it within a month.
+  - - bash
+    - -c
+    - |
+      set -e
+      curl -fsSL https://raw.githubusercontent.com/Newqida/CMD/main/scripts/bootstrap.sh -o /root/cmd-bootstrap.sh
+      CMD_SOURCE=none CMD_PORT=48000 bash /root/cmd-bootstrap.sh >> /var/log/cmd-install.log 2>&1
+      # So that whoever logs in next is told where CMD is, rather than having to find out.
+      address=$(hostname -I | awk '{print $1}')
+      {
+        printf 'CMD is installed: http://%s:48000\n' "$address"
+        printf 'admin password:   sudo sed -n "s/^ADMIN_PASSWORD=//p" /opt/command-center/.env\n'
+        printf 'install log:      /var/log/cmd-install.log\n'
+      } > /etc/motd
+
+final_message: |
+  CMD was installed on first boot. The log of it is /var/log/cmd-install.log.
+  Open http://<this machine>:48000 — the admin password is the ADMIN_PASSWORD line of
+  /opt/command-center/.env, and deleting that line after the first sign-in is a good habit.

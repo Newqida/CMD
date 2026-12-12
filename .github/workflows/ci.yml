@@ -78,6 +78,27 @@ jobs:
         run: for f in $(git ls-files '*.sh') deploy/host/cmd-backup/cmd-backup; do bash -n "$f"; done
       - name: Python syntax
         run: python3 -m py_compile scripts/*.py deploy/exporters/*/*.py app/scripts/check-i18n.py
+      - name: PowerShell syntax (the Windows installers)
+        shell: pwsh
+        run: |
+          $bad = $false
+          foreach ($f in @('install.ps1', 'agent/install.ps1')) {
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f), [ref]$null, [ref]$errors) | Out-Null
+            if ($errors) { $bad = $true; $errors | ForEach-Object { Write-Host ("{0}: {1}" -f $f, $_.Message) } }
+          }
+          if ($bad) { exit 1 }
+      - name: cloud-init user data, and the shell script inside it
+        run: |
+          python3 -m pip install --quiet pyyaml
+          python3 - <<'CHECK'
+          import io, subprocess, sys, tempfile, yaml
+          data = yaml.safe_load(io.open('deploy/cloud-init/cmd.yaml', encoding='utf-8'))
+          script = data['runcmd'][0][2]
+          with tempfile.NamedTemporaryFile('w', suffix='.sh', delete=False) as f:
+              f.write(script)
+          sys.exit(subprocess.call(['bash', '-n', f.name]))
+          CHECK
       - name: Device templates and example configs
         run: python3 scripts/check-templates.py
       - name: No private keys or env files in the tree

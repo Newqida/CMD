@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Builds .deb and .rpm packages of the agent, into dist/.
 #
-#   ./package.sh            both, for amd64 (and the arm64 .deb when that binary exists)
+#   ./package.sh            every package whose binary is in dist/ (amd64 and arm64, .deb and .rpm)
 #   ./package.sh deb        only the .deb
 #   ./package.sh rpm        only the .rpm
 #
@@ -140,10 +140,11 @@ PRERM
   echo "built $out ($(du -h "$out" | cut -f1))"
 }
 
-build_rpm() {
-  local binary="dist/cmd-agent-$version-linux-amd64"
+build_rpm() { # $1 arch as rpm names it, $2 arch as the binary is named
+  local arch="$1" goarch="$2"
+  local binary="dist/cmd-agent-$version-linux-$goarch"
   if [ ! -s "$binary" ]; then
-    echo "no $binary — run ./build.sh first; skipping the .rpm"
+    echo "no $binary — run ./build.sh $goarch first; skipping the $arch .rpm"
     return 0
   fi
 
@@ -165,7 +166,6 @@ Release:        1%{?dist}
 Summary:        CMD agent - reports a server's inventory to a CMD hub
 License:        MIT
 URL:            ${PACKAGE_HOMEPAGE}
-BuildArch:      x86_64
 Recommends:     curl
 Recommends:     dmidecode
 Recommends:     smartmontools
@@ -198,6 +198,8 @@ install -D -m 644 %{_topdir}/files/LICENSE %{buildroot}%{_datadir}/licenses/cmd-
 %{_bindir}/cmd-agent
 /usr/lib/systemd/system/cmd-agent.service
 /usr/lib/systemd/system/cmd-agent.timer
+/usr/lib/systemd/system/cmd-agent-power.service
+/usr/lib/systemd/system/cmd-agent-power.timer
 /usr/lib/systemd/system/cmd-vmagent.service
 %dir %{_datadir}/cmd-agent
 %{_datadir}/cmd-agent/vmagent-scrape.yml
@@ -222,9 +224,9 @@ fi
 SPEC
 
   if have_tool rpmbuild; then
-    rpmbuild --define "_topdir $PWD/$top" -bb "$top/SPECS/cmd-agent.spec"
+    rpmbuild --target "$arch" --define "_topdir $PWD/$top" -bb "$top/SPECS/cmd-agent.spec"
   else
-    in_container almalinux:9 sh -c "dnf install -q -y rpm-build >/dev/null && rpmbuild --define '_topdir /work/$top' -bb /work/$top/SPECS/cmd-agent.spec"
+    in_container almalinux:9 sh -c "dnf install -q -y rpm-build >/dev/null && rpmbuild --target '$arch' --define '_topdir /work/$top' -bb /work/$top/SPECS/cmd-agent.spec"
   fi
 
   local built
@@ -239,7 +241,7 @@ SPEC
 
 case "$what" in
   deb) build_deb amd64 amd64; build_deb arm64 arm64 ;;
-  rpm) build_rpm ;;
-  all) build_deb amd64 amd64; build_deb arm64 arm64; build_rpm ;;
+  rpm) build_rpm x86_64 amd64; build_rpm aarch64 arm64 ;;
+  all) build_deb amd64 amd64; build_deb arm64 arm64; build_rpm x86_64 amd64; build_rpm aarch64 arm64 ;;
   *) echo "usage: ./package.sh [deb|rpm|all]" >&2; exit 1 ;;
 esac

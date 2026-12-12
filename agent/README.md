@@ -348,10 +348,11 @@ it there closes its access.
 
 ## Packages, and installing a fleet
 
-`./package.sh` builds `.deb` and `.rpm` into `dist/`, and the hub serves them beside the binary
-(`/install/cmd-agent-amd64.deb`, `/install/cmd-agent-x86_64.rpm`). A package exists because a fleet is
-managed by whatever already manages those machines — apt, dnf, Ansible's package module — and piping a
-script to `sh` is not how a hundred machines are handled.
+`./package.sh` builds `.deb` and `.rpm` into `dist/`, for both architectures of each — the hub serves all
+four beside the binary (`/install/cmd-agent-amd64.deb`, `-arm64.deb`, `/install/cmd-agent-x86_64.rpm`,
+`-aarch64.rpm`). A package exists because a fleet is managed by whatever already manages those machines —
+apt, dnf, Ansible's package module — and piping a script to `sh` is not how a hundred machines are handled.
+Each needs its binary built first: `./build.sh all`.
 
 A package installs the files and nothing else. Enrolling needs a one-time invitation that only an admin has,
 so it stays a separate step:

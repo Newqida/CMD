@@ -55,11 +55,13 @@ const BINARY_PREFIXES: Record<string, string> = { 'cmd-agent': 'cmd-agent', vmag
  *
  *   /install/cmd-agent-amd64.deb        → dist/cmd-agent_<version>_amd64.deb
  *   /install/cmd-agent-x86_64.rpm       → dist/cmd-agent-<version>-1.el9.x86_64.rpm
+ *   /install/cmd-agent-aarch64.rpm      → the same for an arm64 machine
  */
 const PACKAGES: Record<string, { match: RegExp; type: string }> = {
   'cmd-agent-amd64.deb': { match: /^cmd-agent_.*_amd64\.deb$/, type: 'application/vnd.debian.binary-package' },
   'cmd-agent-arm64.deb': { match: /^cmd-agent_.*_arm64\.deb$/, type: 'application/vnd.debian.binary-package' },
   'cmd-agent-x86_64.rpm': { match: /^cmd-agent-.*\.x86_64\.rpm$/, type: 'application/x-rpm' },
+  'cmd-agent-aarch64.rpm': { match: /^cmd-agent-.*\.aarch64\.rpm$/, type: 'application/x-rpm' },
 }
 
 export interface BundleFile {

@@ -32,6 +32,12 @@ these places:
 Both roads are tested the same way: `scripts/preflight.sh` and CI build and install CMD in containers, and
 a native install is checked on a throwaway machine with systemd before anything here changes.
 
+The agent is built for every platform in CI as well — Linux, Windows and macOS from one source tree, vetted
+for each — together with its four packages, which are opened and checked for the files they should hold.
+That last part exists because nothing built the packages on a schedule, and the `.rpm` had quietly stopped
+building for months while the hub went on offering it: `rpm` refuses to package a file the spec did not
+list, and `dpkg-deb` does not, so one road broke silently and the other did not.
+
 ## The roads in
 
 There is one installer. Everything else is the first mile to it, and none of it may grow a second opinion

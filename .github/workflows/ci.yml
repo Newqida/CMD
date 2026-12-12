@@ -243,3 +243,65 @@ jobs:
       - name: The image carries no site of its own, and no local-only file
         run: |
           ! docker run --rm --entrypoint sh cmd-installer -c 'test -e /src/.env || test -e /src/site.json || test -e /src/.publish-deny || test -e /src/app/node_modules'
+
+  agent:
+    name: Agent — builds, vet, tests, and the four packages
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      # Three platforms from one source tree, so a change to a shared file has to compile for all of
+      # them. vet rather than build alone: a darwin file that compiles and uses a Windows-only helper is
+      # what vet catches and the compiler, on this machine, does not.
+      - name: Vet, for Linux, Windows and macOS
+        run: |
+          cd agent
+          go vet ./...
+          GOOS=windows go vet ./...
+          GOOS=darwin go vet ./...
+      - name: Tests
+        run: cd agent && go test ./...
+      - name: Build every platform CMD ships
+        run: cd agent && ./build.sh all
+      # The packages, which nothing built on a schedule until now — and so the .rpm could stop building
+      # for months while the hub went on offering it. This is that gap closed.
+      - name: The packages
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq rpm
+          cd agent && ./package.sh
+      - name: Each package holds the binary, the five units and the scrape template
+        run: |
+          cd agent/dist
+          for deb in cmd-agent_*_amd64.deb cmd-agent_*_arm64.deb; do
+            list="$(dpkg-deb -c "$deb")"
+            for f in usr/bin/cmd-agent usr/lib/systemd/system/cmd-agent.service \
+                     usr/lib/systemd/system/cmd-agent.timer usr/lib/systemd/system/cmd-agent-power.service \
+                     usr/lib/systemd/system/cmd-agent-power.timer usr/lib/systemd/system/cmd-vmagent.service \
+                     usr/share/cmd-agent/vmagent-scrape.yml; do
+              echo "$list" | grep -q "./$f$" || { echo "$deb is missing $f"; exit 1; }
+            done
+          done
+          for rpm in cmd-agent-*.x86_64.rpm cmd-agent-*.aarch64.rpm; do
+            list="$(rpm -qlp "$rpm")"
+            for f in /usr/bin/cmd-agent /usr/lib/systemd/system/cmd-agent.service \
+                     /usr/lib/systemd/system/cmd-agent.timer /usr/lib/systemd/system/cmd-agent-power.service \
+                     /usr/lib/systemd/system/cmd-agent-power.timer /usr/lib/systemd/system/cmd-vmagent.service \
+                     /usr/share/cmd-agent/vmagent-scrape.yml; do
+              echo "$list" | grep -qx "$f" || { echo "$rpm is missing $f"; exit 1; }
+            done
+          done
+      - name: The arm64 packages hold an arm64 binary, not this machine's
+        # what a cross-built package gets wrong when --target is doing less than it appears to
+        run: |
+          cd agent/dist
+          rpm2cpio cmd-agent-*.aarch64.rpm > /tmp/a.cpio
+          mkdir -p /tmp/a && (cd /tmp/a && cpio -idm --quiet < /tmp/a.cpio)
+          python3 - <<'CHECK'
+          import sys
+          with open('/tmp/a/usr/bin/cmd-agent', 'rb') as f:
+              machine = int.from_bytes(f.read(20)[18:20], 'little')
+          print('ELF machine', hex(machine))
+          sys.exit(0 if machine == 0xB7 else 1)
+          CHECK

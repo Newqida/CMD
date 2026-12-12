@@ -271,6 +271,28 @@ services:
       timeout: 5s
       retries: 5
 
+  # The private link agents come in through. Off unless asked for: "docker compose --profile vpn up -d",
+  # after scripts/vpn.sh init has made the keys. Nothing of CMD runs in it — see vpn/Dockerfile.
+  vpn:
+    profiles: ["vpn"]
+    build:
+      context: ./vpn
+    container_name: cc-vpn
+    restart: unless-stopped
+    # WireGuard needs to create an interface and set routes inside its own namespace, and nothing else.
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN]
+    security_opt: [no-new-privileges:true]
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "${CMD_VPN_PORT:-48400}:${CMD_VPN_PORT:-48400}/udp"
+    volumes:
+      # The keys and the peer list stay on the host: the image is replaceable, they are not.
+      - ./data/vpn:/etc/wireguard
+    networks:
+      - cc-network
+
   nginx:
     image: nginx:alpine
     container_name: cc-nginx

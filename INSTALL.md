@@ -52,6 +52,49 @@ sudo -v                           # sudo rights, used for that one chown
 If you do run the whole wizard with `sudo`, everything will work, but `.env` and the project then belong to root — so
 every later `docker compose` command needs `sudo` too.
 
+### A private link to agents (WireGuard)
+
+An agent already reaches CMD over HTTPS with a client certificate, and CMD never reaches into the agent's
+network. The tunnel adds one thing to that: the agents' listener no longer has to be open to the world.
+
+It is off unless you ask for it.
+
+```bash
+scripts/vpn.sh init                      # the hub's key pair and wg0.conf, once
+docker compose --profile vpn up -d       # start the tunnel
+scripts/vpn.sh peer add srv-01           # a peer for one agent — its configuration is printed ONCE
+scripts/vpn.sh peer list                 # who may come in
+scripts/vpn.sh peer remove srv-01        # revoke one; the running tunnel notices within 15 seconds
+scripts/vpn.sh show                      # what the running tunnel says
+```
+
+Inside the tunnel CMD is `10.77.0.1` and each agent gets its own address from `10.77.0.0/24`
+(`CMD_VPN_NET` moves the range). The agent is then pointed at `https://10.77.0.1:…` instead of a public
+address, and the hub's `CMD_AGENT_PORT` can be closed on the firewall.
+
+What the tunnel does and does not do:
+
+- **Each peer is allowed exactly its own address.** Forwarding stays off inside the container, so an agent
+  reaches CMD and nothing else, and two agents cannot reach each other.
+- **The keys live in `data/vpn`, mode 600, on the host.** They are not in the image and not in the
+  database. Back them up with the rest of `data/`; a lost peer key means removing the peer and adding it
+  again.
+- **Nothing of CMD runs in that container** — WireGuard and the tools to bring it up, nothing else.
+- **Revoking is two acts on purpose.** Revoking the agent in Settings stops it being believed; removing
+  its peer here stops it connecting at all. Do both when a machine is gone for good.
+- **A peer is still issued by hand.** Handing the configuration out at enrolment, with the client
+  certificate, is the next step and is not built yet.
+
+In an LXC container (a Proxmox CT, for instance) WireGuard needs the tunnel device, which such a container
+does not have by default. Add to the container's configuration on the host and restart it:
+
+```
+lxc.cgroup2.devices.allow: c 10:200 rwm
+lxc.mount.entry: /dev/net/tun dev/net/tun none bind,create=file
+```
+
+Without it the container says exactly this and stops, rather than failing in a way nobody can read.
+
 ### The machine CMD runs on
 
 It is a server like any other, and it is the one machine whose address is never in doubt — so a fresh

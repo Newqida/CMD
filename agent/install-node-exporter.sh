@@ -84,7 +84,12 @@ if command -v prometheus-node-exporter >/dev/null || [ -x /usr/bin/prometheus-no
   if [ -e "$DEFAULTS" ] && grep -qE '^ARGS="[^"]+"' "$DEFAULTS"; then
     note "$DEFAULTS already carries its own arguments — left alone"
   elif [ -e "$DEFAULTS" ] && grep -q '^ARGS=' "$DEFAULTS"; then
-    sed -i "s|^ARGS=.*|ARGS=\"$args\"  # CMD: vmagent reads this exporter here and pushes, so the loopback is enough|" "$DEFAULTS"
+    # The comment goes on a line of its own, and that is not a matter of taste: systemd reads this file
+    # as an EnvironmentFile and does not strip a trailing comment after the value, so `ARGS="…"  # why`
+    # reaches the exporter as an argument and it exits with "unexpected CMD:, try --help". The service
+    # then fails, nothing answers on 9100, and the install looks like it worked. CI found it on a real
+    # machine; a container that only sources the file with sh never will.
+    sed -i "s|^ARGS=.*|# CMD reads this exporter from the machine itself and pushes, so the loopback is enough.\nARGS=\"$args\"|" "$DEFAULTS"
     note "$DEFAULTS: the empty ARGS filled in — $LISTEN, textfiles from $TEXTFILE"
   else
     printf '# Written by CMD (agent/install-node-exporter.sh). CMD reads this exporter from the machine\n# itself and pushes what it finds, so the loopback is enough; widen it if somebody else scrapes too.\nARGS="%s"\n' "$args" >> "$DEFAULTS"
@@ -149,6 +154,11 @@ sleep 1
 if answers "${LISTEN/0.0.0.0/127.0.0.1}"; then
   note "metrics: $service answers on $LISTEN — CMD's vmagent will pick them up within the minute"
 else
-  note "metrics: $service is $(systemctl is-active "$service" 2>/dev/null || echo unknown) but nothing answers on $LISTEN yet"
+  state="$(systemctl is-active "$service" 2>/dev/null || true)"
+  note "metrics: $service is ${state:-unknown} and nothing answers on $LISTEN"
   note "  what it says: journalctl -u $service -n 20"
+  # Not exit 0. A service that was installed and does not answer is a failure, and install.sh turns this
+  # into its own note rather than stopping the enrolment over it — but something has to say so out loud,
+  # or the install reads as if the metrics are on their way when they are not.
+  exit 1
 fi

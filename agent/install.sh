@@ -22,6 +22,10 @@
 # enrolment is only redone when it has to be — a different hub, or a hub that no longer knows this server.
 # --force rewrites the settings file and scrape.yml as well.
 set -euo pipefail
+# Resolved before the cd, and used instead of $0 further down: $0 is whatever the caller typed, so after
+# the cd a relative one points nowhere — which is exactly what happened when the hub's installer called
+# this as "agent/install.sh" and the copy into /opt/cmd-agent failed on a file it could no longer see.
+SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""; power=""
@@ -47,7 +51,7 @@ while [ $# -gt 0 ]; do
     --metrics) metrics="$2"; shift 2 ;;
     --metrics-queue) queue="$2"; shift 2 ;;
     --scrape) scrapes="$scrapes $2"; shift 2 ;;
-    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,22p' "$SELF"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -103,7 +107,7 @@ echo "installed /usr/local/bin/cmd-agent ($(/usr/local/bin/cmd-agent version))"
 KEEP=/opt/cmd-agent
 if [ "$PWD" != "$KEEP" ]; then
   install -d -m 755 "$KEEP" "$KEEP/dist"
-  install -m 755 "$0" "$KEEP/install.sh"
+  install -m 755 "$SELF" "$KEEP/install.sh"
   for f in cmd-agent.service cmd-agent.timer cmd-agent-power.service cmd-agent-power.timer \
            cmd-vmagent.service vmagent-scrape.yml README.md; do
     [ -e "$f" ] && install -m 644 "$f" "$KEEP/$f"

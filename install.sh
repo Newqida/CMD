@@ -432,6 +432,17 @@ for _ in $(seq 1 60); do
 done
 set -a; . ./.env; set +a
 say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}   login: ${ADMIN_USERNAME}   (password — in .env)"
+# The machine CMD is installed on is a server like any other, and it is the one machine whose address is
+# never in doubt — so it enrols itself rather than waiting for someone to make an invitation by hand.
+# CMD_SELF_AGENT=0 turns it off; it is skipped, with a line saying so, when anything goes wrong, because a
+# CMD that is up must not be reported as a failed install over an extra agent.
+if [[ "${CMD_SELF_AGENT:-1}" != "0" ]]; then
+  say "8. This machine as a server of its own"
+  if scripts/enrol-self.sh --metrics "${CMD_SELF_METRICS:-push}"; then :; else
+    note "could not enrol this machine — CMD itself is fine; try later: scripts/enrol-self.sh"
+  fi
+fi
+
 if [[ "${CMD_SOURCE:-none}" == "proxmox" ]]; then
   note "Next: INSTALL.md — metric collectors (deploy/), SSH keys, Prometheus."
 else

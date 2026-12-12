@@ -52,6 +52,25 @@ sudo -v                           # sudo rights, used for that one chown
 If you do run the whole wizard with `sudo`, everything will work, but `.env` and the project then belong to root — so
 every later `docker compose` command needs `sudo` too.
 
+### The machine CMD runs on
+
+It is a server like any other, and it is the one machine whose address is never in doubt — so a fresh
+install enrols it into its own CMD at the end, without anyone making an invitation by hand. It appears in
+Settings → Agents and on the servers page like every other machine, with its metrics if `node_exporter`
+is there.
+
+```bash
+CMD_SELF_AGENT=0 ./install.sh            # do not; the install is otherwise unchanged
+CMD_SELF_METRICS=none ./install.sh       # enrol it, but inventory only
+scripts/enrol-self.sh                    # do it later, or again, from the installation folder
+```
+
+Nothing about it is privileged: it signs in as the admin from `.env`, makes an ordinary one-use
+invitation that is valid for an hour, and hands it to `agent/install.sh`. The hub cannot tell this agent
+from any other, and revoking it in Settings closes it the same way. When `ADMIN_PASSWORD` has been
+deleted from `.env` — which it should be, after the first sign-in — the script says so and stops, and the
+usual invitation from Settings is the way in.
+
 ### Where CMD lives on disk
 
 Wherever you clone or unpack it, `install.sh` puts the installation in one standard place and carries on

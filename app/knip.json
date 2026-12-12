@@ -4,5 +4,7 @@
     "types": "off",
     "duplicates": "warn"
   },
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
+  "ignoreBinaries": ["openssl"],
+  "ignoreUnresolved": ["./.next/types/routes.d.ts", "./.next/types/root-params.d.ts"]
 }

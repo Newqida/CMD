@@ -200,7 +200,7 @@ being updated.
 | `CMD_AGENT_TOKEN_FILE` | `/var/lib/cmd-agent/token`, on Windows `…\cmd-agent\token` | this server's own token, mode 600 — on Windows the folder is open to Administrators and SYSTEM only |
 | `CMD_AGENT_INSECURE` | `0` | `1` accepts a hub certificate that cannot be verified (self-signed, internal address) |
 | `CMD_AGENT_MTLS` | `1` | `0` turns mutual TLS off for this server — the token alone. For a network whose proxy opens TLS, where a client certificate cannot survive |
-| `CMD_AGENT_URL` | — | the agents' own listener on the hub, `https://…:28443`. Empty: taken from the enrolment answer and kept in `hub-mtls-url` |
+| `CMD_AGENT_URL` | — | the agents' own listener on the hub, `https://…:48100`. Empty: taken from the enrolment answer and kept in `hub-mtls-url` |
 | `CMD_AGENT_CERT_FILE` | `/var/lib/cmd-agent/client.crt` | the certificate the hub signed for this server |
 | `CMD_AGENT_KEY_FILE` | `/var/lib/cmd-agent/client.key` | its private key, mode 640 — never sent anywhere |
 | `CMD_AGENT_CA_FILE` | `/var/lib/cmd-agent/hub-ca.crt` | the hub's own CA, the only root these calls trust |

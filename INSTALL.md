@@ -52,13 +52,39 @@ sudo -v                           # sudo rights, used for that one chown
 If you do run the whole wizard with `sudo`, everything will work, but `.env` and the project then belong to root — so
 every later `docker compose` command needs `sudo` too.
 
+### The ports CMD uses
+
+Every port CMD opens itself is in **48000–48999**, grouped by what it is for, so that a firewall rule, a
+port-forward or a question on the phone can name a range and be right:
+
+| Range | What lives there | Today |
+|---|---|---|
+| 48000–48099 | what a person opens | `48000` the web interface (`CMD_PORT`) |
+| 48100–48199 | agents | `48100` the agents' own listener, client certificates only (`CMD_AGENT_PORT`) |
+| 48200–48299 | metrics | reserved; VictoriaMetrics is not published outside the compose network today |
+| 48300–48399 | the inner services | reserved; the terminal and the runner are not published today |
+| 48400–48499 | the private link to agents | `48400/udp` reserved for WireGuard |
+| 48500–48999 | free | — |
+
+Two things worth knowing. The range sits inside the one Linux uses for outgoing connections
+(32768–60999), so `install.sh` reserves it in `/etc/sysctl.d/90-cmd-ports.conf`; without that, a port can
+be busy when CMD starts, for no reason anyone would guess. And the **standard applies to CMD's own
+ports, not to other people's**: `node_exporter` stays on 9100, `windows_exporter` on 9182, vmagent on
+8429, Proxmox on 8006. Renumbering those would break every installation that already follows the
+convention everyone else uses.
+
+An installation made before this standard keeps its ports: `install.sh` never rewrites an existing `.env`.
+To move an existing CMD onto the standard, change `CMD_PORT` and `CMD_AGENT_PORT` there, fix
+`NEXTAUTH_URL` to match, and `docker compose up -d`. Agents that already know the old address keep using
+it until they are told the new one.
+
 ### Install without questions
 
 For CI and for rolling CMD out to many machines: set `CMD_NONINTERACTIVE=1` and give the answers as
 environment variables. Anything you leave out takes the default the installer would have offered.
 
 ```bash
-sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=8080 \
+sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=48000 \
          ADMIN_USERNAME=admin ADMIN_PASSWORD='…' bash install.sh
 ```
 
@@ -66,7 +92,7 @@ sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=8080 \
 |---|---|---|
 | `CMD_SOURCE` | `proxmox` or `none` (servers report through the agent) | `none` |
 | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | the first admin account; an empty password is generated and printed | `admin` / generated |
-| `CMD_PORT` | the port CMD listens on | `8080` |
+| `CMD_PORT` | the port CMD listens on | `48000` |
 | `NEXTAUTH_URL` | the address people open CMD at | this machine's IP and port |
 | `PROXMOX_HOST`, `PROXMOX_PORT`, `PROXMOX_NODE`, `PROXMOX_TOKEN_ID`, `PROXMOX_TOKEN_SECRET` | the platform to read, with `CMD_SOURCE=proxmox` | — |
 | `PROXMOX_POWER_TOKEN_ID`, `PROXMOX_POWER_TOKEN_SECRET` | a second token, if CMD may start and stop guests | — |
@@ -93,7 +119,7 @@ Two things to know:
 
 - **Clone inside WSL, in `~`.** On `/mnt/c` Docker cannot give the folders to uid 1001 (Windows has no such owner), and
   a repository cloned by Git for Windows gets CRLF line endings, which `bash` does not run.
-- **The address.** Answer `http://localhost:8080` to the browser-address question: WSL2 forwards that port to Windows,
+- **The address.** Answer `http://localhost:48000` to the browser-address question: WSL2 forwards that port to Windows,
   while the IP the wizard offers by default is the WSL one and changes at every reboot.
 - Docker Desktop's WSL integration must be on for this distribution (Settings → Resources → WSL integration);
   the default user there is already in the `docker` group.
@@ -407,7 +433,7 @@ certificate **as well as** its token. Two things follow for the installation:
   It is never overwritten on a second run: overwriting it would lock out every agent at once. Back it up with the
   database. `CMD_AGENT_SANS` adds the names and addresses agents dial, when they are not the host of
   `NEXTAUTH_URL` and this machine's own addresses.
-- **Client certificates need a listener of their own**, published by compose on `CMD_AGENT_PORT` (28443 by
+- **Client certificates need a listener of their own**, published by compose on `CMD_AGENT_PORT` (48100 by
   default) and reachable at `CMD_AGENT_URL`, which is what the agent is told to use. The port people open in a
   browser stays exactly as it was — turn client-certificate checking on there, and every browser starts asking
   every user for a certificate. Nothing listens on the agents' port until the CA exists, and while
@@ -421,8 +447,8 @@ construction — so `CMD_AGENT_MTLS=0` on the agent keeps that server on its tok
 The tunnel, in full, because it is the one that needs no preparation at all:
 
 ```bash
-# on the hub: publish its port 8080 as 127.0.0.1:18080 on the server
-ssh -N -R 18080:127.0.0.1:8080 root@server
+# on the hub: publish its port 48000 as 127.0.0.1:18080 on the server
+ssh -N -R 18080:127.0.0.1:48000 root@server
 # then on the server
 sudo ./install.sh --hub http://127.0.0.1:18080 --token cmd-enrol-…
 ```
@@ -625,7 +651,7 @@ A run missed while the host was off happens at the next boot; the script waits u
 
 ## Access
 
-- By default CMD listens on `http://<host>:8080` (`CMD_PORT`). Expose it only through your own HTTPS reverse proxy.
+- By default CMD listens on `http://<host>:48000` (`CMD_PORT`). Expose it only through your own HTTPS reverse proxy.
 - Login is protected against brute force: five failures from one address block that address for 15 minutes (`LOGIN_MAX_FAILS`, `LOGIN_LOCK_MINUTES` in `.env`). Behind Cloudflare the visitor's address is taken correctly (`nginx/conf.d/00-realip-cloudflare.conf`; refresh the Cloudflare ranges now and then).
 - After the first sign-in delete `ADMIN_PASSWORD` from `.env`: it is only used to create the first admin.
 - ZeroTier: for live members on the VPN tab set `ZEROTIER_API_TOKEN` (my.zerotier.com → Account → API Access Tokens).

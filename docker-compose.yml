@@ -285,9 +285,9 @@ services:
       # reverse proxies allowed to set X-Forwarded-For (nginx/realip.sh); empty — every private network
       CMD_TRUSTED_PROXY: ${CMD_TRUSTED_PROXY:-}
     ports:
-      - "${CMD_PORT:-8080}:80"
+      - "${CMD_PORT:-48000}:80"
       # Agents only, client certificate checked here. Nothing listens on it until the CA exists.
-      - "${CMD_AGENT_PORT:-28443}:8443"
+      - "${CMD_AGENT_PORT:-48100}:8443"
     depends_on:
       app:
         condition: service_healthy

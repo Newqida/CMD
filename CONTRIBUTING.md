@@ -21,12 +21,12 @@ waits for machines to report themselves:
 
 ```bash
 git clone https://github.com/Newqida/CMD.git && cd CMD
-sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=8080 bash install.sh
+sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=48000 bash install.sh
 ```
 
 That writes `.env`, `site.json` and `inventory.json`, builds the images and starts seven containers. Sign
-in at `http://127.0.0.1:8080`; the admin password was generated into `.env`, on the `ADMIN_PASSWORD` line,
-and deleting that line after the first sign-in is a good habit. `scripts/smoke-test.sh http://127.0.0.1:8080 .env`
+in at `http://127.0.0.1:48000`; the admin password was generated into `.env`, on the `ADMIN_PASSWORD` line,
+and deleting that line after the first sign-in is a good habit. `scripts/smoke-test.sh http://127.0.0.1:48000 .env`
 says whether the install is sound. The same command is the last job of CI, so if it fails for you on a
 machine with Docker, that is a bug worth an issue.
 

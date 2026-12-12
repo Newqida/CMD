@@ -214,7 +214,7 @@ else
   esac
   ask ADMIN_USERNAME "CMD admin login" "admin"
   ask ADMIN_PASSWORD "Admin password (empty — generate one)" "" secret
-  ask CMD_PORT "CMD port on this machine" "8080"
+  ask CMD_PORT "CMD port on this machine" "48000"
   ask NEXTAUTH_URL "Address CMD is opened at in the browser" "http://$(hostname -I 2>/dev/null | awk '{print $1}'):${CMD_PORT}"
   if [[ "$CMD_SOURCE" == "proxmox" ]]; then
     [[ -n "$PROXMOX_HOST" && -n "$PROXMOX_NODE" && -n "$PROXMOX_TOKEN_ID" && -n "$PROXMOX_TOKEN_SECRET" ]] \
@@ -352,6 +352,21 @@ python3 scripts/check-site.py || note "there are errors — CMD will start, but 
 
 if [[ "$MODE" == "--no-start" ]]; then say "Files are ready. Start: docker compose up -d --build"; exit 0; fi
 
+# CMD's ports live in 48000-48999 (see INSTALL.md, "The ports CMD uses"). That range is inside the one
+# Linux hands out to outgoing connections (32768-60999), so a client socket can be holding 48000 at the
+# moment CMD starts, and the bind fails for no reason anyone will guess. Reserving the range costs nothing
+# and ends that class of bug. Best effort: in some containers the knob is read-only, and CMD runs anyway.
+reserve_ports() {
+  local conf=/etc/sysctl.d/90-cmd-ports.conf want=48000-48999
+  [[ -w /etc/sysctl.d ]] 2>/dev/null || return 0
+  local now; now="$(sysctl -n net.ipv4.ip_local_reserved_ports 2>/dev/null || true)"
+  case ",$now," in *",$want,"*) return 0 ;; esac
+  printf '# CMD keeps its own ports out of the range Linux uses for outgoing connections.\nnet.ipv4.ip_local_reserved_ports = %s\n' "${now:+$now,}$want" > "$conf" 2>/dev/null || return 0
+  if sysctl -p "$conf" >/dev/null 2>&1; then note "ports $want reserved from the ephemeral range ($conf)"
+  else rm -f "$conf"; note "could not reserve ports $want on this kernel — harmless, but a busy port can delay a start"; fi
+}
+reserve_ports
+
 say "7. Build and start"
 # From here the files stay: the containers are about to be created with the secrets that are in .env, so
 # throwing it away would leave a database nobody can open. A failure here is fixed and the install re-run.
@@ -363,7 +378,7 @@ for _ in $(seq 1 60); do
   printf '.'; sleep 5
 done
 set -a; . ./.env; set +a
-say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-8080}}   login: ${ADMIN_USERNAME}   (password — in .env)"
+say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}   login: ${ADMIN_USERNAME}   (password — in .env)"
 if [[ "${CMD_SOURCE:-none}" == "proxmox" ]]; then
   note "Next: INSTALL.md — metric collectors (deploy/), SSH keys, Prometheus."
 else

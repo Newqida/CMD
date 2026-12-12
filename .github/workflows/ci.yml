@@ -122,9 +122,9 @@ jobs:
       # only says so in a line that is easy to miss — the answers never reached install.sh, it tried to ask
       # with nobody there to answer, and the job had been failing on that since the day it was written.
       - name: install.sh without questions (no platform, no Prometheus — CMD must still start)
-        run: sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=8080 bash install.sh
+        run: sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=48000 bash install.sh
       - name: Health, migrations, sign-in, closed routes
-        run: sudo bash scripts/smoke-test.sh http://127.0.0.1:8080 .env
+        run: sudo bash scripts/smoke-test.sh http://127.0.0.1:48000 .env
       - name: Container logs
         if: failure()
         # never fail on top of the real failure: without .env compose cannot even read the file

@@ -117,7 +117,7 @@ sys.exit(subprocess.call([\"bash\", \"-n\", f.name]))
 fi
 
 if [ -n "$FAST" ]; then
-  step "3-5. App suite, migrations and the agent build — skipped (--fast)"
+  step "3-6. App suite, migrations, the agent build and its packages — skipped (--fast)"
 else
   command -v docker >/dev/null || { echo "docker not found — rerun with --fast" >&2; exit 1; }
   NODE_IMAGE="${PREFLIGHT_NODE_IMAGE:-node:24-trixie-slim}"
@@ -155,7 +155,7 @@ else
   # 5. The agent builds for every platform it is shipped for. Its source is split by build tag
   # (inventory_linux.go / inventory_windows.go), and a mistake on one side is invisible on the other:
   # only a build per platform catches it.
-  step "5. Agent — builds for Linux and Windows"
+  step "5. Agent — builds for Linux, Windows and macOS"
   GO_IMAGE="${PREFLIGHT_GO_IMAGE:-golang:1.23-bookworm}"
   agent_go() {
     docker run --rm -v "$TREE/agent":/src -w /src -e HOME=/tmp -e GOCACHE=/tmp/gocache -e CGO_ENABLED=0 \
@@ -163,9 +163,26 @@ else
   }
   run "agent builds for linux"    agent_go linux build -o /tmp/cmd-agent .
   run "agent builds for windows"  agent_go windows build -o /tmp/cmd-agent.exe .
+  run "agent builds for macos"    agent_go darwin build -o /tmp/cmd-agent-darwin .
   run "agent vet (linux)"         agent_go linux vet ./...
   run "agent vet (windows)"       agent_go windows vet ./...
+  run "agent vet (macos)"         agent_go darwin vet ./...
   run "agent tests"               agent_go linux test ./...
+
+  # The packages, because CI builds them and this is meant to be the superset of CI. It is also the check
+  # that caught the .rpm not building at all: rpm refuses a file the spec does not list, and nothing here
+  # had opened a package in months.
+  step "6. Agent packages"
+  packages() (
+    cd "$TREE/agent"
+    ./build.sh amd64 >/dev/null && ./build.sh arm64 >/dev/null
+    ./package.sh >/dev/null
+    for f in dist/cmd-agent_*_amd64.deb dist/cmd-agent_*_arm64.deb \
+             dist/cmd-agent-*.x86_64.rpm dist/cmd-agent-*.aarch64.rpm; do
+      [ -s "$f" ] || { echo "missing: $f" >&2; return 1; }
+    done
+  )
+  run "four packages build, for both architectures" packages
 fi
 
 echo

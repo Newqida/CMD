@@ -32,6 +32,27 @@ these places:
 Both roads are tested the same way: `scripts/preflight.sh` and CI build and install CMD in containers, and
 a native install is checked on a throwaway machine with systemd before anything here changes.
 
+## The roads in
+
+There is one installer. Everything else is the first mile to it, and none of it may grow a second opinion
+about how CMD is installed:
+
+| Road | What runs it | What tests it |
+|---|---|---|
+| one command on a bare machine | `scripts/bootstrap.sh` | CI, "One command" — piped into `bash` with no terminal, the commit under test standing in for the release |
+| Docker | `install.sh` | CI, "Fresh install" |
+| systemd services | `install.sh --native` | CI, "Without Docker" — a real install on the runner |
+| a container on Proxmox | `scripts/proxmox/create-ct.sh` | a stubbed `pct`/`pveum`/`pveam` run, and by hand on a node |
+
+`bootstrap.sh` decides which road this machine is on and then gets out of the way: it never writes `.env`,
+never starts a container, never asks a question of its own. `create-ct.sh` makes the container and hands
+the same `install.sh` the answers it took from the node it is standing on. So a change to how CMD is
+installed belongs in `install.sh`, where both roads meet, and not in the mile before it.
+
+The Proxmox scripts cannot be tested on a hypervisor in CI, so they are tested against stubs that record
+what they were called with — `pct create` arguments, the `/dev/net/tun` lines, which answers reached
+`install.sh` — and then once by hand on a real node. When you change them, do both.
+
 ## A CMD of your own, in one command
 
 You do not need a server, a hypervisor, or anything beyond Docker. CMD installs against nothing at all and

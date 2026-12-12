@@ -109,6 +109,23 @@ fi
 
 say "1. Checking the environment"
 
+# A Proxmox node is the one machine where the default road is the wrong one. Proxmox does not support
+# Docker on the host — it shares the kernel with the guests, and a broken docker there is a broken
+# hypervisor — so the two roads here are a container of CMD's own, or the services road on the host.
+# This is a question, not a refusal: the machine belongs to the person in front of it.
+ON_PVE=""; command -v pveversion >/dev/null 2>&1 && ON_PVE=1
+if [[ -n "$ON_PVE" && -z "$NATIVE" ]]; then
+  note "this is a Proxmox node, and Proxmox does not support Docker on the host"
+  note "  a container of its own:  bash scripts/proxmox/create-ct.sh   (recommended)"
+  note "  on the host, no Docker:  ./install.sh --native"
+  if [[ "${CMD_NONINTERACTIVE:-}" == "1" ]]; then
+    note "carrying on with Docker here, because that is what this run was told to do"
+  else
+    read -r -p "  install with Docker on this host anyway? [y/N] " answer || answer=""
+    [[ "$answer" =~ ^[YyДд] ]] || die "nothing was changed. Take one of the two roads above"
+  fi
+fi
+
 # Three folders and the key folders must belong to uid 1001 — the unprivileged user inside the containers.
 # Only root can give them away, so a normal user installs CMD through sudo; everything else runs as the user.
 SUDO=""
@@ -276,9 +293,38 @@ else
   # A platform to read is optional. "none" is a complete installation: the servers themselves report
   # through the agent, and a source can be added later (Settings, then ./install.sh --check).
   [[ -n "${PROXMOX_HOST:-}" ]] && CMD_SOURCE="proxmox"      # automation that passes the Proxmox answers means it
-  ask CMD_SOURCE "Virtualisation CMD reads on this site: proxmox, or none — servers report themselves through the agent" "none"
+  [[ -n "$ON_PVE" ]] && note "this machine is a Proxmox node — its address, its name and a token can be taken from here"
+  ask CMD_SOURCE "Virtualisation CMD reads on this site: proxmox, or none — servers report themselves through the agent" "$([[ -n "$ON_PVE" ]] && echo proxmox || echo none)"
   case "$CMD_SOURCE" in
     proxmox)
+      # On the node itself, as root, the four questions below are already answered by the machine, and the
+      # token is two commands rather than a trip through the web UI. It is still asked for: creating an
+      # account on someone's cluster is a change to it, and CMD_PVE_TOKEN=1 is that permission in advance.
+      if [[ -n "$ON_PVE" && "$(id -u)" -eq 0 && -z "${PROXMOX_TOKEN_ID:-}" ]]; then
+        WANT_TOKEN=""
+        if [[ "${CMD_PVE_TOKEN:-}" == "1" ]]; then WANT_TOKEN=1
+        elif [[ "${CMD_NONINTERACTIVE:-}" != "1" && -t 0 ]]; then
+          read -r -p "  create the read-only token for CMD now (cmd@pve!cmd, PVEAuditor)? [Y/n] " answer || answer=""
+          [[ -z "$answer" || "$answer" =~ ^[YyДд] ]] && WANT_TOKEN=1
+        fi
+        if [[ -n "$WANT_TOKEN" ]]; then
+          if TOKEN="$(bash scripts/proxmox/token.sh)"; then
+            PROXMOX_TOKEN_ID="${TOKEN%%$'\t'*}"; PROXMOX_TOKEN_SECRET="${TOKEN##*$'\t'}"
+            PROXMOX_HOST="${PROXMOX_HOST:-$(hostname -f 2>/dev/null || hostname)}"
+            PROXMOX_NODE="${PROXMOX_NODE:-$(hostname)}"
+            # The cluster CA, so the API certificate is verified instead of trusted blindly. The path
+            # differs by road: the containers see data/pve as /pve, the services see the real folder.
+            if [[ -f /etc/pve/pve-root-ca.pem ]]; then
+              mkdir -p data/pve && cp /etc/pve/pve-root-ca.pem data/pve/pve-root-ca.pem
+              if [[ -n "$NATIVE" ]]; then PROXMOX_CA_FILE="$CMD_HOME/data/pve/pve-root-ca.pem"
+              else PROXMOX_CA_FILE=/pve/pve-root-ca.pem; fi
+              note "the cluster CA was copied into data/pve — the API certificate will be verified"
+            fi
+          else
+            note "the token was not created — answer the questions below with one made in the web UI"
+          fi
+        fi
+      fi
       ask PROXMOX_HOST "Proxmox address (IP or name)" ""
       ask PROXMOX_PORT "Proxmox API port" "8006"
       ask PROXMOX_NODE "Proxmox node name (as in the web UI)" ""
@@ -330,8 +376,9 @@ PROXMOX_TOKEN_ID=${PROXMOX_TOKEN_ID}
 PROXMOX_TOKEN_SECRET=${PROXMOX_TOKEN_SECRET}
 PROXMOX_POWER_TOKEN_ID=${PROXMOX_POWER_TOKEN_ID:-}
 PROXMOX_POWER_TOKEN_SECRET=${PROXMOX_POWER_TOKEN_SECRET:-}
-# Proxmox cluster CA: copy /etc/pve/pve-root-ca.pem to data/pve/ and set /pve/pve-root-ca.pem (INSTALL.md)
-PROXMOX_CA_FILE=
+# Proxmox cluster CA: copy /etc/pve/pve-root-ca.pem to data/pve/ and set /pve/pve-root-ca.pem (INSTALL.md).
+# Installed on the node itself, or into a container by scripts/proxmox/create-ct.sh, this is already filled in.
+PROXMOX_CA_FILE=${PROXMOX_CA_FILE:-}
 ADMIN_USERNAME=${ADMIN_USERNAME}
 ADMIN_PASSWORD=${ADMIN_PASSWORD}
 CMD_SYNC_TOKEN=$(openssl rand -hex 24)

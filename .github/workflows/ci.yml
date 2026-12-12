@@ -73,7 +73,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Shell syntax
-        run: for f in install.sh deploy/install-exporter.sh scripts/*.sh app/scripts/*.sh agent/*.sh deploy/host/cmd-backup/cmd-backup; do bash -n "$f"; done
+        # every .sh in the tree, at any depth: the native and Proxmox scripts live in folders of their own,
+        # and a glob that stopped at scripts/*.sh had quietly stopped checking them
+        run: for f in $(git ls-files '*.sh') deploy/host/cmd-backup/cmd-backup; do bash -n "$f"; done
       - name: Python syntax
         run: python3 -m py_compile scripts/*.py deploy/exporters/*/*.py app/scripts/check-i18n.py
       - name: Device templates and example configs
@@ -164,4 +166,25 @@ jobs:
       - name: Container logs
         if: failure()
         # never fail on top of the real failure: without .env compose cannot even read the file
+        run: cd /opt/command-center && sudo docker compose logs --no-color --tail 200 || true
+
+  bootstrap:
+    name: One command — curl | bash fetches and installs
+    runs-on: ubuntu-latest
+    needs: [docker]
+    steps:
+      - uses: actions/checkout@v4
+      # The one-command road as a person actually takes it: piped into bash, with no terminal and no clone.
+      # Piped, the script's stdin is the download itself — so this is also the test that its questions do
+      # not try to read the rest of the script as their answers.
+      # CMD_REF is the commit under test, not a release: otherwise this job would install whatever the
+      # latest release happens to be and say nothing at all about the change being tested.
+      - name: curl | bash (the commit under test standing in for the release)
+        run: cat scripts/bootstrap.sh | sudo env CMD_REF=${{ github.sha }} CMD_SOURCE=none CMD_PORT=48000 CMD_SELF_AGENT=0 bash
+      - name: It installed itself into /opt/command-center
+        run: test -f /opt/command-center/.env && test -f /opt/command-center/docker-compose.yml
+      - name: Health, migrations, sign-in, closed routes
+        run: sudo bash /opt/command-center/scripts/smoke-test.sh http://127.0.0.1:48000 /opt/command-center/.env
+      - name: Container logs
+        if: failure()
         run: cd /opt/command-center && sudo docker compose logs --no-color --tail 200 || true

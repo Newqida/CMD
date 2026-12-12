@@ -79,7 +79,8 @@ if [ "$MODE" = "head" ]; then
 fi
 
 step "2. Scripts, templates, translations"
-( cd "$TREE" && for f in install.sh deploy/install-exporter.sh scripts/*.sh app/scripts/*.sh agent/*.sh deploy/host/cmd-backup/cmd-backup; do
+# every .sh at any depth, as CI does it: the native and Proxmox scripts live in folders of their own
+( cd "$TREE" && for f in $(find . -name '*.sh' -not -path './node_modules/*' -not -path './app/node_modules/*') deploy/host/cmd-backup/cmd-backup; do
     [ -e "$f" ] || continue; bash -n "$f" || exit 1; done ) \
   && pass "shell syntax" || fail "shell syntax"
 run "python syntax" bash -c "cd '$TREE' && python3 -m py_compile scripts/*.py deploy/exporters/*/*.py app/scripts/check-i18n.py"

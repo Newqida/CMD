@@ -12,7 +12,7 @@ commands, the backup timer on the hypervisor) are Linux-only and stay hidden els
 
 | What | Why | Required |
 |---|---|---|
-| A machine or container with Docker and `docker compose` v2, `python3`, `openssl`, `ssh-keygen` | CMD runs here (seven containers) | **yes — and this is the only must**; `./install.sh` offers to install whatever of it is missing. Without Docker: `./install.sh --native` installs the same CMD as systemd services (see below) |
+| A machine or container with Docker and `docker compose` v2, `python3`, `openssl`, `ssh-keygen` | CMD runs here (seven containers) | **yes — and this is the only must**; `./install.sh` offers to install whatever of it is missing, and the one-command install below installs it. Without Docker: `./install.sh --native` installs the same CMD as systemd services (see below). On a Proxmox node: a container of CMD's own (see "Proxmox VE") |
 | Your servers running the agent (`agent/`) | what each server is, kept current by itself, and its metrics | no, but this is what CMD is for |
 | Proxmox VE and an API token with the `PVEAuditor` role | list of containers and VMs, node state, PVE backups | only for a Proxmox site |
 | Prometheus with `node_exporter` (and `pve-exporter` on a Proxmox site) | the charts and cards as they are drawn today | no — without it they stay empty |
@@ -51,6 +51,35 @@ sudo -v                           # sudo rights, used for that one chown
 
 If you do run the whole wizard with `sudo`, everything will work, but `.env` and the project then belong to root — so
 every later `docker compose` command needs `sudo` too.
+
+### One command, on a machine that has nothing
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Newqida/CMD/main/scripts/bootstrap.sh | bash
+```
+
+That is the whole install on a new machine. The script works out what the machine is, installs what is
+missing, fetches the latest release and hands over to `install.sh` — the same installer, the same
+questions, the same result. It is the first mile, not a second way to install CMD.
+
+What it decides by itself:
+
+| It finds | It does |
+|---|---|
+| Docker working | the containers road — the ordinary install |
+| no Docker, an ordinary Linux | installs Docker with the rest |
+| an LXC container without Docker | the services road (`--native`): Docker inside a container would need `nesting=1` set on the host |
+| a Proxmox node | makes a container of CMD's own — see below; `CMD_ON_HOST=1` installs on the host instead, without Docker |
+| macOS | says which Docker to install (Docker Desktop or Colima) and stops — it will not install one for you |
+
+Anything can be decided for it beforehand: `CMD_REF=dev` installs a branch or tag instead of the latest
+release, `CMD_NATIVE=1` takes the services road anywhere, `CMD_INSTALL_DEPS=0` forbids installing
+packages, and every answer `install.sh` takes (`ADMIN_USERNAME`, `CMD_PORT`, `CMD_SOURCE` …) can be given
+in advance — see "Install without questions". `CMD_REPO=owner/name` installs from a fork.
+
+Piped into `bash` the script's own stdin is the download, so it takes the terminal back from `/dev/tty`
+to ask its questions; where there is no terminal at all — a CI job, cloud-init — it installs on the
+defaults and says so. Run from inside a clone it installs **that** clone, and downloads nothing.
 
 ### A private link to agents (WireGuard)
 
@@ -237,6 +266,57 @@ Two of the seven containers were about Docker itself, so there is nothing to rep
 
 Everything else — agents, metrics, the terminal, Ansible, backups, the registry, the private link — works
 exactly as it does in containers. The agents cannot tell the difference: they talk to nginx either way.
+
+### Proxmox VE
+
+Proxmox does not support Docker on the host: a container engine there shares the kernel with the guests,
+and a broken Docker is then a broken hypervisor. So on Proxmox CMD goes into a container of its own, and
+one script on the node does all of it:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Newqida/CMD/main/scripts/bootstrap.sh | bash
+# or, from a clone on the node:  bash scripts/proxmox/create-ct.sh
+```
+
+It makes a Debian 13 LXC container, installs CMD inside it and prints the address, the login and the
+password. Run interactively it shows the settings it chose and asks once whether to use them; every one of
+them can also be given beforehand, and then it asks nothing:
+
+| Variable | What | Default |
+|---|---|---|
+| `CMD_CT_ID` | VMID | the next free one |
+| `CMD_CT_HOSTNAME` | the container's name | `cmd` |
+| `CMD_CT_CORES` / `CMD_CT_MEMORY` | cores, memory in MB | `2` / `4096` — the application is built inside |
+| `CMD_CT_DISK` | disk, GB | `24` with Docker, `20` without |
+| `CMD_CT_STORAGE` | storage for the disk | `local-lvm`, or the first that takes a container disk |
+| `CMD_CT_BRIDGE` / `CMD_CT_IP` | network | `vmbr0` / `dhcp` (or `10.0.0.50/24,gw=10.0.0.1`) |
+| `CMD_NATIVE=1` | systemd services inside instead of Docker | Docker |
+| `CMD_PVE_TOKEN=0` | do not create a token for reading this Proxmox | it creates one |
+
+Three things it does that are worth knowing about:
+
+- **The token.** Standing on the node as root, the read-only token CMD reads Proxmox with is two commands
+  rather than a trip through the web UI, so it offers to create it: `cmd@pve!cmd`, role `PVEAuditor`,
+  read-only on `/`. Take it away again with `pveum user token remove cmd@pve cmd`. The same script can be
+  run on its own — `bash scripts/proxmox/token.sh` — on a node whose CMD lives elsewhere.
+- **The certificate.** The cluster's own CA (`/etc/pve/pve-root-ca.pem`) travels into the container, so the
+  API certificate is verified instead of trusted blindly. That needs the node to be reachable *by name*
+  from inside the container, because the certificate carries its name and not its address; where no name
+  resolves, CMD is given the address and the certificate stays unverified, and the script says so.
+- **`/dev/net/tun`.** The two lines the WireGuard tunnel needs are added to the container's configuration
+  while it is being made, so turning the tunnel on later is a decision inside CMD and not a trip back to
+  the host.
+
+Nesting (`nesting=1,keyctl=1`) is set only on the Docker road — a container that does not need a privilege
+is not given one.
+
+**On the host itself**, where Docker is unwelcome, the services road is the one that fits:
+`./install.sh --native`. On a Proxmox node `./install.sh` without `--native` says all of this and asks
+before going on. Installed on the node, the install takes the node's own address, its name and the token
+from the machine it is standing on, so the Proxmox questions answer themselves.
+
+**In an LXC container of your own**, made by hand: `nesting=1` for the Docker road (the `keyctl=1` feature
+as well), or nothing at all for `--native`. The VPN needs `/dev/net/tun` passed through either way.
 
 ### Install without questions
 

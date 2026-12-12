@@ -45,11 +45,24 @@ is useful; the blocks that have no source stay hidden and the **Site** page says
 
 ### 2. Install
 
+One command on a machine that has nothing — it works out what the machine is, installs what is missing
+and fetches the latest release:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Newqida/CMD/main/scripts/bootstrap.sh | bash
+```
+
+Or from a clone, which is the same installer:
+
 ```bash
 git clone https://github.com/<owner>/<repository>.git command-center
 cd command-center
 sudo ./install.sh
 ```
+
+Without Docker — the same CMD as systemd services: `sudo ./install.sh --native`.
+On a Proxmox node CMD goes into a container of its own: `bash scripts/proxmox/create-ct.sh`
+([INSTALL.md](INSTALL.md), "Proxmox VE").
 
 The first question is what CMD should read on this site: `proxmox`, or **`none`** — a complete installation
 where the servers report themselves through the agent. Then the admin login, the port, and `.env` with

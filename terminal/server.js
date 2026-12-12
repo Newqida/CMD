@@ -22,6 +22,7 @@ import { Client as SSHClient } from 'ssh2'
 import { parse as parseCookie } from 'cookie'
 import { hkdf, createHmac } from 'node:crypto'
 import { promisify } from 'node:util'
+import { spawn } from 'node:child_process'
 import Docker from 'dockerode'
 
 const PORT = parseInt(process.env.TERMINAL_PORT ?? '3001', 10)
@@ -43,6 +44,14 @@ let ALLOWED_HOSTS = new Map(ENV_HOSTS)
 // Empty — the feature is disabled.
 const ALLOWED_CONTAINERS = new Set(
   (process.env.ALLOWED_CONTAINERS ?? '')
+    .split(',').map(s => s.trim()).filter(Boolean),
+)
+
+// The same idea for an install without Docker: the services whose journal may be read, by exact name.
+// Nothing here is ever passed to a shell — journalctl is started with its arguments as a list, and the
+// unit has to be one of these to begin with.
+const ALLOWED_UNITS = new Set(
+  (process.env.ALLOWED_UNITS ?? '')
     .split(',').map(s => s.trim()).filter(Boolean),
 )
 
@@ -85,6 +94,7 @@ try {
 
 console.log(`[boot] hosts from env: ${[...ENV_HOSTS.keys()].join(', ') || '(none)'}`)
 console.log(`[boot] allowed containers: ${[...ALLOWED_CONTAINERS].join(', ') || '(none — logs disabled)'}`)
+console.log(`[boot] allowed units: ${[...ALLOWED_UNITS].join(', ') || '(none — journald logs disabled)'}`)
 
 // -----------------------------------------------------------------------------
 // NextAuth JWT verification.
@@ -365,6 +375,12 @@ wssLogs.on('connection', async (ws, req, session) => {
   const container = url.searchParams.get('container') ?? ''
   const tail      = Math.min(parseInt(url.searchParams.get('tail') ?? '200', 10) || 200, 5000)
 
+  // Without Docker the same page reads the journal of a systemd service instead. The target arrives in
+  // the same parameter, so the browser does not have to know which kind of install it is talking to.
+  if (ALLOWED_UNITS.has(container)) {
+    streamJournal(ws, session, container, tail)
+    return
+  }
   if (!ALLOWED_CONTAINERS.has(container)) {
     ws.send(`\x1b[31mContainer "${container}" not in allow-list\x1b[0m\r\n`)
     ws.close(4404, 'container not allowed')
@@ -430,6 +446,34 @@ wssLogs.on('connection', async (ws, req, session) => {
   })
 })
 
-httpServer.listen(PORT, '0.0.0.0', () => {
-  console.log(`[boot] cc-terminal WS listening on :${PORT}`)
+// journalctl -u <unit> -f, for an install without Docker. The unit is already known to be in the
+// allow-list; arguments go as a list, never through a shell, so a name cannot become a command.
+function streamJournal(ws, session, unit, tail) {
+  console.log(`[logs] ${session.name ?? '?'} → journalctl -u ${unit} (tail=${tail})`)
+  const child = spawn('journalctl', ['-u', unit, '-n', String(tail), '-f', '--no-pager', '--output', 'short-iso'],
+    { stdio: ['ignore', 'pipe', 'pipe'] })
+
+  const send = chunk => { if (ws.readyState === ws.OPEN) ws.send(chunk.toString().replace(/\n/g, '\r\n')) }
+  child.stdout.on('data', send)
+  child.stderr.on('data', send)
+  child.on('error', err => {
+    if (ws.readyState !== ws.OPEN) return
+    // The usual cause is readable in one line: the service account is not in the systemd-journal group.
+    ws.send(`\r\n\x1b[31m[journalctl could not be started: ${err.message}]\x1b[0m\r\n`)
+    ws.close(4500, 'journalctl unavailable')
+  })
+  child.on('close', code => {
+    if (ws.readyState !== ws.OPEN) return
+    ws.send(`\r\n\x1b[90m[log stream ended${code ? `, exit ${code}` : ''}]\x1b[0m\r\n`)
+    ws.close(1000, 'log stream ended')
+  })
+  ws.on('close', () => { child.kill('SIGTERM') })
+}
+
+// In containers this service sits on an internal network, where 0.0.0.0 means "the other containers".
+// Without Docker the same line would be the whole network, so the address is a setting and a native
+// install binds it to the loopback — nginx is the only thing that ever calls here.
+const BIND = process.env.TERMINAL_BIND ?? '0.0.0.0'
+httpServer.listen(PORT, BIND, () => {
+  console.log(`[boot] cc-terminal WS listening on ${BIND}:${PORT}`)
 })

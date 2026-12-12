@@ -12,7 +12,7 @@ commands, the backup timer on the hypervisor) are Linux-only and stay hidden els
 
 | What | Why | Required |
 |---|---|---|
-| A machine or container with Docker and `docker compose` v2, `python3`, `openssl`, `ssh-keygen` | CMD runs here (seven containers) | **yes — and this is the only must**; `./install.sh` offers to install whatever of it is missing |
+| A machine or container with Docker and `docker compose` v2, `python3`, `openssl`, `ssh-keygen` | CMD runs here (seven containers) | **yes — and this is the only must**; `./install.sh` offers to install whatever of it is missing. Without Docker: `./install.sh --native` installs the same CMD as systemd services (see below) |
 | Your servers running the agent (`agent/`) | what each server is, kept current by itself, and its metrics | no, but this is what CMD is for |
 | Proxmox VE and an API token with the `PVEAuditor` role | list of containers and VMs, node state, PVE backups | only for a Proxmox site |
 | Prometheus with `node_exporter` (and `pve-exporter` on a Proxmox site) | the charts and cards as they are drawn today | no — without it they stay empty |
@@ -181,6 +181,62 @@ An installation made before this standard keeps its ports: `install.sh` never re
 To move an existing CMD onto the standard, change `CMD_PORT` and `CMD_AGENT_PORT` there, fix
 `NEXTAUTH_URL` to match, and `docker compose up -d`. Agents that already know the old address keep using
 it until they are told the new one.
+
+### CMD without Docker
+
+Docker is not a requirement of CMD's, only the simplest way to get seven pieces running at once. A machine
+that has no Docker and is not getting any — a company policy, an LXC container, a host where it is simply
+not wanted — installs the same CMD as systemd services:
+
+```bash
+sudo ./install.sh --native
+```
+
+Everything up to the last step is identical: the same questions, the same `.env`, the same keys and
+certificate authority. Only the last step differs — instead of building images it installs PostgreSQL and
+nginx from the distribution, fetches a pinned Node and VictoriaMetrics, builds the application, and writes
+four units:
+
+| Service | What it is | Listens on |
+|---|---|---|
+| `cmd-app` | the application | 127.0.0.1:3000 |
+| `cmd-terminal` | the SSH terminal and log stream behind `/ws/` | 127.0.0.1:3001 |
+| `cmd-runner` | admin scripts and Ansible | 127.0.0.1:3002 |
+| `cmd-victoria` | the store for metrics agents push | 127.0.0.1:8428 |
+
+The machine's own nginx serves the site — CMD adds `conf.d/cmd.conf`, generated from the very
+configuration the container version uses, and touches nothing else, so a machine that already serves
+something else keeps serving it. PostgreSQL is the distribution's, with a role and a database of CMD's own;
+an existing one is never reset.
+
+```bash
+sudo systemctl status cmd-app          # is it up
+journalctl -u cmd-app -f               # what it says
+sudo ./install.sh --native             # again, after a git pull: rebuilds and restarts
+```
+
+Three things are worth knowing before choosing this road:
+
+- **Node and VictoriaMetrics come from their authors, pinned.** The version and its SHA-256 are in
+  `scripts/native/runtime.sh`, and a download that does not match the hash is refused. No repository is
+  added to the machine: what the rest of the system installs software from does not change.
+- **The services run as `cmd`**, a system account with no shell, created by the installer
+  (`CMD_SERVICE_USER` renames it). Each unit gets a sandbox in place of what the container gave: no new
+  privileges, no capabilities, a read-only system with the install's own folders named as exceptions.
+- **An update is the same command.** Pull and run it again: the build is redone, the units rewritten, the
+  services restarted. The database, the keys and `.env` are left as they are.
+
+#### What a native install does not have
+
+Two of the seven containers were about Docker itself, so there is nothing to replace:
+
+- **`cc-docker-proxy`** existed to give the terminal read-only access to the Docker API. Gone.
+- **Container log streaming** on the Logs page reads that API. Natively the page lists the four services
+  and `nginx` and `postgresql` instead, and streams their journal — the same window, a different source.
+  It needs the `cmd` account in the `systemd-journal` group, which the installer arranges.
+
+Everything else — agents, metrics, the terminal, Ansible, backups, the registry, the private link — works
+exactly as it does in containers. The agents cannot tell the difference: they talk to nginx either way.
 
 ### Install without questions
 

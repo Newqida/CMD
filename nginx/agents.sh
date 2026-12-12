@@ -10,8 +10,11 @@
 # opening CMD gets asked for a certificate by their browser.
 set -eu
 
-CA_DIR=/agent-ca
-OUT_DIR=/etc/nginx/site/servers
+# The defaults are the container's; a native install passes its own, because there the CA is a folder on
+# the host and the generated server block has to land where the system nginx already looks (INSTALL.md,
+# "CMD without Docker").
+CA_DIR="${CMD_AGENT_CA_DIR:-/agent-ca}"
+OUT_DIR="${CMD_NGINX_OUT_DIR:-/etc/nginx/site/servers}"
 PORT="${CMD_AGENT_TLS_PORT:-8443}"
 
 mkdir -p "$OUT_DIR"

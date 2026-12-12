@@ -1,0 +1,54 @@
+# CMD without Docker — the application itself. Installed by scripts/install-native.sh, which replaces
+# @HOME@ with where CMD lives and @USER@ with the account it runs as.
+#
+# The sandbox below is the native answer to what the container gave for free: no new privileges, a private
+# /tmp, a read-only system with named exceptions, and no capabilities at all.
+[Unit]
+Description=CMD — application
+Documentation=https://github.com/Newqida/CMD
+After=network-online.target postgresql.service
+Wants=network-online.target
+# Without the database the server still starts and reports itself degraded, so this is Wants, not Requires:
+# a database that comes up a minute late must not leave the site down for good.
+Wants=postgresql.service
+
+[Service]
+Type=simple
+User=@USER@
+Group=@USER@
+WorkingDirectory=@HOME@/runtime/app
+EnvironmentFile=@HOME@/cmd-native.env
+# Node is not a system package here, so it has to be on PATH: the migration script and Ansible both call
+# "node" and "ansible-playbook" by name. Without this the schema was never applied and the only sign was
+# a page full of "table does not exist" — found exactly that way on the first real install.
+Environment=PATH=@HOME@/runtime/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# The schema is brought up to date before the server starts, and a failure does not keep the site shut —
+# it leaves the marker that makes /api/health report "degraded", exactly as the container does.
+ExecStartPre=-/bin/sh -c 'rm -f /tmp/cmd-db-migrate.failed; ./scripts/db-migrate.sh || touch /tmp/cmd-db-migrate.failed'
+ExecStart=@HOME@/runtime/node/bin/node server.js
+Restart=on-failure
+RestartSec=5s
+# The build is large and the first request compiles nothing, but migrations can take a while on a big
+# database; give them room before systemd calls the start a failure.
+TimeoutStartSec=300
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=@HOME@/data @HOME@/runtime/app
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+MemoryDenyWriteExecute=false
+CapabilityBoundingSet=
+AmbientCapabilities=
+# ICMP checks go through the unprivileged ping API, which needs this group in net.ipv4.ping_group_range —
+# the installer writes that sysctl unless CMD_NATIVE_PING=0.
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

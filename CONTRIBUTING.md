@@ -14,6 +14,24 @@ particular site. That history stays where it is; everything since is written her
 old version of this file, or an issue that refers to patches being "applied rather than merged", that is
 what it meant.
 
+## Without Docker
+
+`sudo ./install.sh --native` installs the same CMD as systemd services — PostgreSQL and nginx from the
+distribution, a pinned Node and VictoriaMetrics fetched and checked against a hash, four units. It is how
+CMD runs on a machine where Docker is not wanted, and it is worth knowing about when changing anything in
+these places:
+
+- **A path the application reads must come from an environment variable.** In containers they are mount
+  points (`/backups`, `/agent-ca`); natively they are folders inside the install. Every one of them is
+  already a variable with the container path as its default — keep it that way, and add the native value
+  to `scripts/native/environment.sh`.
+- **nginx has one configuration, not two.** `scripts/native/nginx.sh` rewrites the container one; a second
+  copy would drift from it silently.
+- **A new service means a new unit** in `scripts/native/units/`, with the same sandbox the others have.
+
+Both roads are tested the same way: `scripts/preflight.sh` and CI build and install CMD in containers, and
+a native install is checked on a throwaway machine with systemd before anything here changes.
+
 ## A CMD of your own, in one command
 
 You do not need a server, a hypervisor, or anything beyond Docker. CMD installs against nothing at all and

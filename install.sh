@@ -25,9 +25,14 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 ROOT="$PWD"
 # --here may come in any order, and it is not a mode but a decision about where CMD ends up.
 MODE=""; STAY_HERE=""; PASSTHROUGH=()
+# --native installs CMD as systemd services instead of containers, for a machine that has no Docker and
+# is not getting any (INSTALL.md, "CMD without Docker"). Everything up to the last step is the same:
+# the same questions, the same .env, the same keys — only what runs the thing differs.
+NATIVE="${CMD_NATIVE:-}"
 for arg in "$@"; do
   case "$arg" in
     --here) STAY_HERE=1 ;;
+    --native) NATIVE=1; PASSTHROUGH+=("$arg") ;;
     *) [[ -z "$MODE" ]] && MODE="$arg"; PASSTHROUGH+=("$arg") ;;
   esac
 done
@@ -171,8 +176,12 @@ confirm() {
 }
 
 MISSING=()
-for c in docker python3 openssl ssh-keygen; do command -v "$c" >/dev/null || MISSING+=("$c"); done
-if command -v docker >/dev/null && ! docker compose version >/dev/null 2>&1; then MISSING+=("compose"); fi
+# Without Docker the tools are different ones, and the rest of this section — offering to install what is
+# missing, in one command, shown first — is the same either way.
+NEED=(docker python3 openssl ssh-keygen)
+[[ -n "$NATIVE" ]] && NEED=(python3 openssl ssh-keygen curl tar systemctl)
+for c in "${NEED[@]}"; do command -v "$c" >/dev/null || MISSING+=("$c"); done
+if [[ -z "$NATIVE" ]] && command -v docker >/dev/null && ! docker compose version >/dev/null 2>&1; then MISSING+=("compose"); fi
 
 if [[ ${#MISSING[@]} -gt 0 ]]; then
   note "missing: ${MISSING[*]}"
@@ -191,8 +200,8 @@ if [[ ${#MISSING[@]} -gt 0 ]]; then
   if confirm "install the missing packages now?"; then
     eval "$CMDLINE" || die "the packages could not be installed — install them by hand and run ./install.sh again"
     STILL=()
-    for c in docker python3 openssl ssh-keygen; do command -v "$c" >/dev/null || STILL+=("$c"); done
-    command -v docker >/dev/null && ! docker compose version >/dev/null 2>&1 && STILL+=("the docker compose v2 plugin")
+    for c in "${NEED[@]}"; do command -v "$c" >/dev/null || STILL+=("$c"); done
+    [[ -z "$NATIVE" ]] && command -v docker >/dev/null && ! docker compose version >/dev/null 2>&1 && STILL+=("the docker compose v2 plugin")
     if [[ ${#STILL[@]} -gt 0 ]]; then
       die "still missing after the install: ${STILL[*]}. On some distributions Docker comes from Docker's own repository — see https://docs.docker.com/engine/install/"
     fi
@@ -202,10 +211,29 @@ if [[ ${#MISSING[@]} -gt 0 ]]; then
   fi
 fi
 
+# Everything from here to the end of this section is about Docker, and a native install has none of it.
+# What it does need instead — an account for the services, PostgreSQL, nginx, a Node runtime — is step 7's
+# business (scripts/native/bring-up.sh), because none of it is worth installing before the questions are
+# answered and the install is going ahead.
+if [[ -n "$NATIVE" ]]; then
+  [[ "$(uname -s)" == "Linux" ]] || die "--native installs systemd services, so it needs Linux. On macOS and Windows CMD runs in Docker — INSTALL.md"
+  [[ -d /run/systemd/system ]] || die "--native needs systemd (this machine is not running it). With Docker instead: ./install.sh"
+  # The account the services run as. It exists before step 3, because that step gives it the key folders.
+  CMD_SERVICE_USER="${CMD_SERVICE_USER:-cmd}"
+  if ! id -u "$CMD_SERVICE_USER" >/dev/null 2>&1; then
+    $SUDO useradd --system --home-dir "$CMD_HOME" --shell /usr/sbin/nologin "$CMD_SERVICE_USER" 2>/dev/null \
+      || $SUDO useradd --system --home-dir "$CMD_HOME" --shell /sbin/nologin "$CMD_SERVICE_USER" \
+      || die "could not create the account $CMD_SERVICE_USER — make it by hand and run this again"
+    note "created the account the services run as: $CMD_SERVICE_USER"
+  fi
+  OWNER="$(id -u "$CMD_SERVICE_USER"):$(id -g "$CMD_SERVICE_USER")"
+  note "python3, openssl, ssh-keygen, curl, systemd — present; services will run as $CMD_SERVICE_USER"
+fi
+
 # Debian installs compose v2 as a plain /usr/bin/docker-compose rather than as a CLI plugin, and then
 # `docker compose` — which CMD, its scripts and its documentation all use — does not exist. The plugin
 # folder is Docker's own documented mechanism, so the link is offered rather than a distribution lectured.
-if ! docker compose version >/dev/null 2>&1 && command -v docker-compose >/dev/null; then
+if [[ -z "$NATIVE" ]] && ! docker compose version >/dev/null 2>&1 && command -v docker-compose >/dev/null; then
   if docker-compose version 2>/dev/null | grep -qE 'v?2\.'; then
     PLUGIN_DIR=/usr/libexec/docker/cli-plugins
     note "this machine has compose v2 as 'docker-compose', but not as 'docker compose'"
@@ -214,17 +242,17 @@ if ! docker compose version >/dev/null 2>&1 && command -v docker-compose >/dev/n
     fi
   fi
 fi
-docker compose version >/dev/null 2>&1 || die "the docker compose v2 plugin is required: 'docker compose version' has to work"
+[[ -n "$NATIVE" ]] || docker compose version >/dev/null 2>&1 || die "the docker compose v2 plugin is required: 'docker compose version' has to work"
 
 # The daemon being down is its own thing: the package is there, nobody started it.
-if ! docker info >/dev/null 2>&1; then
+if [[ -z "$NATIVE" ]] && ! docker info >/dev/null 2>&1; then
   if command -v systemctl >/dev/null && confirm "the docker daemon does not answer. Start it now ($SUDO systemctl enable --now docker)?"; then
     $SUDO systemctl enable --now docker || true
     sleep 2
   fi
   docker info >/dev/null 2>&1 || die "the docker daemon does not answer. Start it, and if you are not root add yourself to the docker group: sudo usermod -aG docker \"$(id -un)\" — then log in again"
 fi
-note "docker, docker compose, python3, openssl — present"
+[[ -n "$NATIVE" ]] || note "docker, docker compose, python3, openssl — present"
 
 # ask VAR "question" "default value" [secret]
 NOBODY="nobody is there to answer: the input ended. Run ./install.sh in a terminal, or set CMD_NONINTERACTIVE=1 and give the answers as environment variables — see INSTALL.md, \"Install without questions\""
@@ -276,13 +304,17 @@ else
   GEN_ADMIN=""
   if [[ -z "$ADMIN_PASSWORD" ]]; then ADMIN_PASSWORD="$(openssl rand -base64 18 | tr -d '/+=')"; GEN_ADMIN=1; fi
   PG_PASS="$(openssl rand -hex 24)"
+  # In containers the database answers to the name of its own; natively it is PostgreSQL on this machine,
+  # reached over the loopback address rather than a unix socket — Prisma takes a URL either way, and a URL
+  # with a host is the one form that works the same on every distribution's socket path.
+  PG_HOST="postgres:5432"; [[ -n "$NATIVE" ]] && PG_HOST="127.0.0.1:5432"
   umask 077
   cat > .env <<EOF
 # Created by install.sh $(date +%F). Secrets — do not publish.
 POSTGRES_DB=command_center
 POSTGRES_USER=ccuser
 POSTGRES_PASSWORD=${PG_PASS}
-DATABASE_URL="postgresql://ccuser:${PG_PASS}@postgres:5432/command_center"
+DATABASE_URL="postgresql://ccuser:${PG_PASS}@${PG_HOST}/command_center"
 NEXTAUTH_SECRET=$(openssl rand -base64 32)
 NEXTAUTH_URL=${NEXTAUTH_URL}
 # Seals the connection passwords and tokens that sites keep in the database. Keep it: change it and those
@@ -332,7 +364,8 @@ mkdir -p data/backups data/docs/notes data/pve data/ssh data/templates
 # template editor's files, the database backups and the writable wiki folder. chmod goes through sudo as well —
 # otherwise the mode change, and a second run of the installer, trip over a folder that is already 1001's.
 $SUDO chmod 700 data/ssh
-$SUDO chown 1001:1001 data/ssh data/templates data/backups data/docs/notes
+OWNER="${OWNER:-1001:1001}"
+$SUDO chown "$OWNER" data/ssh data/templates data/backups data/docs/notes
 for k in terminal-keys host-shutdown-key firewall-key; do
   mkdir -p "$k"
   # a repeated install: the folder already belongs to 1001, so take it back for the moment of writing the key
@@ -343,14 +376,14 @@ for k in terminal-keys host-shutdown-key firewall-key; do
     note "created key $k/id_ed25519"
   fi
   # cc-app and cc-terminal run as uid 1001 and read the keys (mode 600)
-  $SUDO chown -R 1001:1001 "$k"
+  $SUDO chown -R "$OWNER" "$k"
 done
 note "where to put the public keys — see INSTALL.md, section \"SSH keys\""
 
 # The hub's own CA for agents (platform/protocols.md, «Взаимный TLS»): signs the client certificate an
 # agent gets at enrolment, and the certificate of the agents' own TLS listener in nginx. Never overwritten
 # on a second run — overwriting it would lock out every agent at once.
-bash scripts/agent-ca-init.sh 2>&1 | sed 's/^/  /'
+CMD_CA_OWNER="$OWNER" bash scripts/agent-ca-init.sh 2>&1 | sed 's/^/  /'
 note "agents' certificate authority: data/agent-ca (CMD_AGENT_SANS in .env adds the names agents dial)"
 
 say "4. Site description (site.json)"
@@ -421,15 +454,21 @@ reserve_ports() {
 reserve_ports
 
 say "7. Build and start"
-# From here the files stay: the containers are about to be created with the secrets that are in .env, so
+# From here the files stay: the database is about to be created with the secrets that are in .env, so
 # throwing it away would leave a database nobody can open. A failure here is fixed and the install re-run.
 trap - EXIT INT TERM
-docker compose up -d --build
-printf '  waiting for readiness'
-for _ in $(seq 1 60); do
-  [[ "$(docker inspect -f '{{.State.Health.Status}}' cc-app 2>/dev/null)" == "healthy" ]] && { echo " — ready"; break; }
-  printf '.'; sleep 5
-done
+if [[ -n "$NATIVE" ]]; then
+  # Everything a native install needs and a container install does not — PostgreSQL, nginx, a Node
+  # runtime, the units — is done there, in one place, where it can be read as one story.
+  CMD_SERVICE_USER="$CMD_SERVICE_USER" SUDO="$SUDO" bash scripts/native/bring-up.sh
+else
+  docker compose up -d --build
+  printf '  waiting for readiness'
+  for _ in $(seq 1 60); do
+    [[ "$(docker inspect -f '{{.State.Health.Status}}' cc-app 2>/dev/null)" == "healthy" ]] && { echo " — ready"; break; }
+    printf '.'; sleep 5
+  done
+fi
 set -a; . ./.env; set +a
 say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}   login: ${ADMIN_USERNAME}   (password — in .env)"
 # The machine CMD is installed on is a server like any other, and it is the one machine whose address is

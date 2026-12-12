@@ -21,7 +21,9 @@ CA_DIR="data/agent-ca"
 CA_DAYS=3650
 SERVER_DAYS=730
 # uid:gid of the nextjs user inside cc-app — it reads the key to sign agent certificates
-OWNER="1001:1001"
+# uid 1001 is the unprivileged user inside the containers. A native install runs the application as an
+# account of its own and passes it here, because the same files have to be readable by whoever runs CMD.
+OWNER="${CMD_CA_OWNER:-1001:1001}"
 
 SANS=""
 REISSUE=""

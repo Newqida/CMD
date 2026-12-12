@@ -19,7 +19,8 @@ import { requireReader } from '@/lib/auth'
 
 export const dynamic = 'force-dynamic'
 
-const BACKUP_DIR = '/backups'
+// The same variable the rest of the code uses, so a native install finds the folder where it really is
+const BACKUP_DIR = process.env.PG_BACKUP_DIR ?? '/backups'
 
 interface AmbientPayload {
   backupAgeSec:  number | null

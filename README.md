@@ -61,6 +61,7 @@ template by model, the network ports, the disk shelf, the switches and which mod
 ```bash
 ./install.sh --no-start     # prepare the files, start nothing
 ./install.sh --check        # check an existing installation: configs, templates, Proxmox, Prometheus, modules
+./install.sh --native       # no Docker: the same CMD as systemd services (INSTALL.md)
 ```
 
 Running it again is safe: `.env`, `site.json` and the SSH keys are never overwritten.

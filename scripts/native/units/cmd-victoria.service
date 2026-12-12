@@ -1,0 +1,37 @@
+# CMD without Docker — the store for metrics agents push. One node, not a cluster, the same as the
+# container it replaces. Nothing but nginx ever talks to it, and only on 127.0.0.1.
+[Unit]
+Description=CMD — metrics storage (VictoriaMetrics)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+Group=@USER@
+ExecStart=@HOME@/runtime/bin/victoria-metrics \
+    -storageDataPath=@HOME@/data/victoria \
+    -httpListenAddr=127.0.0.1:8428 \
+    -retentionPeriod=@RETENTION@ \
+    -search.maxQueryDuration=30s \
+    -loggerTimezone=UTC
+Restart=on-failure
+RestartSec=5s
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=@HOME@/data/victoria
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

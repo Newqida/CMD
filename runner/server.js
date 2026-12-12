@@ -80,4 +80,7 @@ const server = createServer(async (req, res) => {
   // the caller went away (browser closed, cancel) — stop the whole process group
   res.on('close', () => { if (!finished) killGroup() })
 })
-server.listen(PORT, '0.0.0.0', () => console.log(`[boot] cc-runner on :${PORT}`))
+// 0.0.0.0 is the internal network in a container; without Docker it would be every network this machine
+// is on, and only the application ever calls the runner — so a native install binds the loopback.
+const BIND = process.env.RUNNER_BIND ?? '0.0.0.0'
+server.listen(PORT, BIND, () => console.log(`[boot] cc-runner on ${BIND}:${PORT}`))

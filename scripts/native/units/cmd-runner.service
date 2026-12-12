@@ -1,0 +1,36 @@
+# CMD without Docker — the one service that is meant to run commands: admin scripts and Ansible
+# playbooks, started only by the application and only with RUNNER_TOKEN.
+#
+# Its sandbox is looser than the others' on purpose, because the job is to run things. What it does NOT
+# get is the application's secrets: the unit reads its own environment file with the token alone, the
+# same separation the container had.
+[Unit]
+Description=CMD — script and Ansible runner
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+Group=@USER@
+WorkingDirectory=@HOME@/runner
+EnvironmentFile=@HOME@/cmd-runner.env
+Environment=PATH=@HOME@/runtime/node/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+ExecStart=@HOME@/runtime/node/bin/node server.js
+Restart=on-failure
+RestartSec=5s
+
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+ReadWritePaths=@HOME@/data/ssh
+ProtectKernelTunables=true
+ProtectKernelModules=true
+RestrictSUIDSGID=true
+LockPersonality=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=multi-user.target

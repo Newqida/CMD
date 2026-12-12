@@ -110,6 +110,38 @@ jobs:
           cache-from: type=gha,scope=runner
           cache-to: type=gha,scope=runner,mode=max
 
+  native-install:
+    name: Without Docker — install.sh --native to a running CMD
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      # The same plainest install, by the other road: systemd services instead of containers. A runner is
+      # an ordinary Linux machine with systemd, so this is the real thing and not a simulation of it.
+      # It needs no Docker at all, which is why this job does not wait for the image to be built.
+      - name: install.sh --native without questions
+        run: sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=48000 CMD_SELF_AGENT=0 bash install.sh --native
+      - name: The services are up
+        run: |
+          for unit in cmd-app cmd-terminal cmd-runner cmd-victoria; do
+            systemctl is-active --quiet "$unit" || { echo "$unit is not running"; exit 1; }
+          done
+      - name: Nothing of CMD's own listens beyond the loopback but nginx
+        # The terminal and the runner sat on an internal network in containers; here that part is played
+        # by the loopback, and a mistake in it would publish a shell bridge to every network the machine
+        # is on. It was published exactly that way until the first real install was looked at.
+        run: |
+          ss -ltn | awk '{print $4}' | grep -E '^(0\.0\.0\.0|\[::\]|\*):(3000|3001|3002|8428)$' && {
+            echo "a service of CMD's is listening outside the loopback"; exit 1; }
+          exit 0
+      - name: Health, migrations, sign-in, closed routes
+        run: sudo bash /opt/command-center/scripts/smoke-test.sh http://127.0.0.1:48000 /opt/command-center/.env
+      - name: What the services say
+        if: failure()
+        run: |
+          for unit in cmd-app cmd-terminal cmd-runner cmd-victoria nginx postgresql; do
+            echo "── $unit"; sudo journalctl -u "$unit" -n 40 --no-pager || true
+          done
+
   fresh-install:
     name: Fresh install — install.sh to a running CMD
     runs-on: ubuntu-latest

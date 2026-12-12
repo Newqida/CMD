@@ -98,6 +98,10 @@ else
   app_in_container() {
     docker run --rm -v "$TREE":/src -v "$ROOT/app/node_modules":/src/app/node_modules -w /src/app -e CI=1 "$NODE_IMAGE" "$@"
   }
+  # The Prisma client is generated code, and a schema change leaves the one on disk a version behind. CI
+  # generates it before every check, so without this a tree could pass here and still turn GitHub red —
+  # which is the one thing this script exists to prevent.
+  run "prisma client matches the schema" app_in_container ./node_modules/.bin/prisma generate
   run "typecheck (tsc)"    app_in_container ./node_modules/.bin/tsc --noEmit
   run "lint (eslint)"      app_in_container ./node_modules/.bin/eslint .
   run "unit tests"         app_in_container ./node_modules/.bin/vitest run --reporter=dot

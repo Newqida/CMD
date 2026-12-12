@@ -123,6 +123,7 @@ model Agent {
   mayPower        Boolean   @default(false)
   events          AgentEvent[]
   powerTasks      PowerTask[]
+  vpnPeer         VpnPeer?
 
   @@index([lastSeenAt])
   @@index([collectorId])
@@ -560,6 +561,22 @@ model ScriptRun {
 // that rule: the agent is a collector, the hub granted it power, and it proved itself with its client
 // certificate as well as its token. A row nobody picked up expires on its own — a power action that arrives
 // late is worse than one that never arrives.
+/// One agent's place in the private link (migration a6_vpn_peers, scripts/vpn.sh, lib/vpn.ts).
+/// Only the public half is here: the private key is generated at enrolment, handed to the agent in that
+/// one answer and never written down — a lost one is replaced by enrolling again, the same as a token.
+model VpnPeer {
+  id        String   @id @default(cuid())
+  agentId   String   @unique
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  /// the peer's WireGuard public key, base64, as wg(8) prints it
+  publicKey String   @unique
+  /// its address inside the tunnel, without a mask — the hub is .1 and allows each peer this one address
+  address   String   @unique
+  issuedAt  DateTime @default(now())
+
+  @@map("vpn_peers")
+}
+
 model PowerTask {
   id          String    @id @default(cuid())
   siteId      Int?

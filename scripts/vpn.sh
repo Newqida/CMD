@@ -17,7 +17,15 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 DIR="${CMD_VPN_DIR:-data/vpn}"
-CONF="$DIR/wg0.conf"
+# Three files, because three different things write them:
+#   wg0.base.conf  the hub's own end — made here, root only, holds the private key
+#   manual.conf    peers added by hand with "peer add" — root only
+#   peers/peers.conf  peers the hub issued at enrolment — written by the application (lib/vpn.ts)
+# The tunnel container reads all three and brings up the sum of them.
+BASE="$DIR/wg0.base.conf"
+MANUAL="$DIR/manual.conf"
+ISSUED="$DIR/peers/peers.conf"
+APP_UID="${CMD_APP_UID:-1001}"
 NET="${CMD_VPN_NET:-10.77.0}"          # a /24; the hub takes .1 and peers start at .2
 PORT="${CMD_VPN_PORT:-48400}"          # the range the port standard keeps for this (INSTALL.md)
 SERVICE="${CMD_VPN_SERVICE:-cc-vpn}"
@@ -38,13 +46,14 @@ endpoint_of() {
 }
 
 init() {
-  [[ -f "$CONF" ]] && die "$CONF already exists — the tunnel is set up (scripts/vpn.sh show)"
-  mkdir -p "$DIR"; chmod 700 "$DIR"
+  [[ -f "$BASE" ]] && die "$BASE already exists — the tunnel is set up (scripts/vpn.sh show)"
+  mkdir -p "$DIR" "$DIR/pub" "$DIR/peers"; chmod 700 "$DIR"
   umask 077
   wg genkey > "$DIR/hub.key"
-  wg pubkey < "$DIR/hub.key" > "$DIR/hub.pub"
-  cat > "$CONF" <<EOF
-# CMD's end of the private link. Written by scripts/vpn.sh — peers are appended below.
+  wg pubkey < "$DIR/hub.key" > "$DIR/pub/hub.pub"
+  cat > "$BASE" <<EOF
+# CMD's end of the private link. Written by scripts/vpn.sh init.
+# The tunnel container brings up this plus manual.conf plus peers/peers.conf.
 # Each peer is allowed exactly its own address: an agent can reach CMD and nothing else, and two agents
 # cannot reach each other.
 [Interface]
@@ -52,30 +61,46 @@ Address = ${NET}.1/24
 ListenPort = ${PORT}
 PrivateKey = $(cat "$DIR/hub.key")
 EOF
-  chmod 600 "$CONF" "$DIR/hub.key"
+  : > "$MANUAL"
+  chmod 600 "$BASE" "$MANUAL" "$DIR/hub.key"
+  # The public key is the one thing the application may read, and the peer list the one thing it writes.
+  # The private key is in neither folder, so a hole in the application cannot reach it.
+  chmod 755 "$DIR/pub"; chmod 644 "$DIR/pub/hub.pub"
+  : > "$ISSUED"; chmod 750 "$DIR/peers"; chmod 640 "$ISSUED"
+  chown -R "$APP_UID" "$DIR/peers" 2>/dev/null || note "could not give $DIR/peers to uid $APP_UID — run this as root, or the hub cannot write its peer list"
   note "hub key pair in $DIR (mode 600) — back it up with the rest of data/"
-  note "public key: $(cat "$DIR/hub.pub")"
+  note "public key: $(cat "$DIR/pub/hub.pub")"
   note "endpoint agents will dial: $(endpoint_of)"
+  note "put that in .env as CMD_VPN_ENDPOINT, or the hub hands out no peers at enrolment"
   note "start it: docker compose --profile vpn up -d"
 }
 
+# The range is split so two hands can hand out addresses without talking to each other: the hub issues
+# .2 upwards as servers enrol (lib/vpn.ts), and everything added here starts at .200. Without the split
+# an agent and a laptop could be given the same address, which fails in a way nobody enjoys diagnosing.
+MANUAL_FIRST=200
+
 next_address() {
-  local used last
-  used="$(grep -o "${NET}\.[0-9]\+" "$CONF" | sed "s|${NET}\.||" | sort -n | tail -1)"
-  last="${used:-1}"
-  [[ "$last" -ge 254 ]] && die "no free address left in ${NET}.0/24 — set CMD_VPN_NET to another /24"
-  printf '%s.%s' "$NET" "$((last + 1))"
+  local host
+  for ((host = MANUAL_FIRST; host <= 254; host++)); do
+    grep -q "${NET}\.${host}/" "$MANUAL" 2>/dev/null && continue
+    grep -q "${NET}\.${host}/" "$ISSUED" 2>/dev/null && continue
+    printf '%s.%s' "$NET" "$host"
+    return 0
+  done
+  die "no address left for a hand-added peer in ${NET}.${MANUAL_FIRST}-254 — set CMD_VPN_NET to another /24"
 }
+
 
 peer_add() {
   local name="${1:-}"
   [[ -n "$name" ]] || die "name the peer: scripts/vpn.sh peer add srv-01"
-  [[ -f "$CONF" ]] || die "no tunnel yet — scripts/vpn.sh init"
-  grep -q "^# peer: $name\$" "$CONF" && die "a peer named $name is already there (scripts/vpn.sh peer list)"
+  [[ -f "$BASE" ]] || die "no tunnel yet — scripts/vpn.sh init"
+  grep -q "^# peer: $name\$" "$MANUAL" 2>/dev/null && die "a peer named $name is already there (scripts/vpn.sh peer list)"
   umask 077
   local key pub addr
   key="$(wg genkey)"; pub="$(printf '%s' "$key" | wg pubkey)"; addr="$(next_address)"
-  cat >> "$CONF" <<EOF
+  cat >> "$MANUAL" <<EOF
 
 # peer: $name
 [Peer]
@@ -89,7 +114,7 @@ Address = ${addr}/32
 PrivateKey = $key
 
 [Peer]
-PublicKey = $(cat "$DIR/hub.pub")
+PublicKey = $(cat "$DIR/pub/hub.pub")
 Endpoint = $(endpoint_of)
 AllowedIPs = ${NET}.1/32
 PersistentKeepalive = 25
@@ -100,19 +125,21 @@ EOF
 }
 
 peer_list() {
-  [[ -f "$CONF" ]] || die "no tunnel yet — scripts/vpn.sh init"
-  printf '%-24s %-20s %s\n' "PEER" "ADDRESS" "PUBLIC KEY"
+  [[ -f "$BASE" ]] || die "no tunnel yet — scripts/vpn.sh init"
+  printf '%-24s %-10s %-16s %s\n' "PEER" "ADDED" "ADDRESS" "PUBLIC KEY"
   # AllowedIPs comes last in a block, so that is where a peer is complete — printing on PublicKey would
   # pair each name with the address of the peer before it.
-  awk '/^# peer: /{name=substr($0,9)} /^PublicKey/{key=$3} /^AllowedIPs/{if(name!=""){printf "%-24s %-20s %s\n", name, $3, key; name=""}}' "$CONF"
+  awk -v how="by hand" '/^# peer: /{name=substr($0,9)} /^PublicKey/{key=$3} /^AllowedIPs/{if(name!=""){printf "%-24s %-10s %-16s %s\n", name, how, $3, key; name=""}}' "$MANUAL" 2>/dev/null
+  # The hub writes its own list with the hostname as the comment, so the same shape reads it.
+  awk -v how="enrolled" '/^# /{name=substr($0,3)} /^PublicKey/{key=$3} /^AllowedIPs/{if(name!=""){printf "%-24s %-10s %-16s %s\n", name, how, $3, key; name=""}}' "$ISSUED" 2>/dev/null
 }
 
 peer_remove() {
   local name="${1:-}"
   [[ -n "$name" ]] || die "name the peer: scripts/vpn.sh peer remove srv-01"
-  grep -q "^# peer: $name\$" "$CONF" || die "no peer named $name"
+  grep -q "^# peer: $name\$" "$MANUAL" 2>/dev/null || die "no peer named $name was added by hand — a peer the hub issued at enrolment goes when you revoke that agent in Settings"
   # Delete the block from its comment to the line before the next blank-comment pair, leaving the rest alone.
-  python3 - "$CONF" "$name" <<'PY'
+  python3 - "$MANUAL" "$name" <<'PY'
 import io, sys
 conf, name = sys.argv[1], sys.argv[2]
 lines = io.open(conf, encoding='utf-8').read().split('\n')

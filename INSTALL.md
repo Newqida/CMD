@@ -57,33 +57,48 @@ every later `docker compose` command needs `sudo` too.
 An agent already reaches CMD over HTTPS with a client certificate, and CMD never reaches into the agent's
 network. The tunnel adds one thing to that: the agents' listener no longer has to be open to the world.
 
-It is off unless you ask for it.
+It is off unless you ask for it. Two steps turn it on:
 
 ```bash
-scripts/vpn.sh init                      # the hub's key pair and wg0.conf, once
-docker compose --profile vpn up -d       # start the tunnel
-scripts/vpn.sh peer add srv-01           # a peer for one agent — its configuration is printed ONCE
-scripts/vpn.sh peer list                 # who may come in
-scripts/vpn.sh peer remove srv-01        # revoke one; the running tunnel notices within 15 seconds
-scripts/vpn.sh show                      # what the running tunnel says
+scripts/vpn.sh init                      # the hub's key pair, once. It prints the endpoint to use next
+# put that endpoint in .env as CMD_VPN_ENDPOINT, then:
+docker compose --profile vpn up -d
 ```
 
+From then on **every server enrolling gets its place in the tunnel in the same answer as its certificate**
+— the hub generates the key pair, keeps only the public half, and the agent writes `cmd0.conf` and brings
+the interface up if WireGuard is installed there. Nothing is typed on either side.
+
 Inside the tunnel CMD is `10.77.0.1` and each agent gets its own address from `10.77.0.0/24`
-(`CMD_VPN_NET` moves the range). The agent is then pointed at `https://10.77.0.1:…` instead of a public
-address, and the hub's `CMD_AGENT_PORT` can be closed on the firewall.
+(`CMD_VPN_NET` moves the range). The range is split so the two hands never collide: CMD issues `.2`
+upwards as servers enrol, and `scripts/vpn.sh peer add` starts at `.200`. Once the servers you care about are in, point the agents at
+`https://10.77.0.1:48100` with `CMD_AGENT_URL` and close `CMD_AGENT_PORT` on the firewall.
+
+```bash
+scripts/vpn.sh peer list                 # who may come in, and which were issued at enrolment
+scripts/vpn.sh show                      # what the running tunnel says
+scripts/vpn.sh peer add laptop-01        # a peer for something that is not an agent; printed ONCE
+scripts/vpn.sh peer remove laptop-01     # revoke one of those
+```
 
 What the tunnel does and does not do:
 
 - **Each peer is allowed exactly its own address.** Forwarding stays off inside the container, so an agent
   reaches CMD and nothing else, and two agents cannot reach each other.
-- **The keys live in `data/vpn`, mode 600, on the host.** They are not in the image and not in the
-  database. Back them up with the rest of `data/`; a lost peer key means removing the peer and adding it
-  again.
-- **Nothing of CMD runs in that container** — WireGuard and the tools to bring it up, nothing else.
-- **Revoking is two acts on purpose.** Revoking the agent in Settings stops it being believed; removing
-  its peer here stops it connecting at all. Do both when a machine is gone for good.
-- **A peer is still issued by hand.** Handing the configuration out at enrolment, with the client
-  certificate, is the next step and is not built yet.
+- **A peer's private key is never written down.** It is generated for one answer, handed to the agent, and
+  forgotten; the database keeps the public half and the address. Losing it is like losing the agent's
+  token — enrol that server again, which replaces the peer.
+- **The hub's own private key is not reachable from the application.** The container that runs CMD sees the
+  public key read-only and writes one file, the peer list; the private key is in a folder it has no mount
+  for.
+- **Revoking an agent closes its tunnel too.** One act in Settings, not two: the peer goes out of the list
+  and the running tunnel notices within fifteen seconds.
+- **Nothing of CMD runs in the tunnel container** — WireGuard and the tools to bring it up, nothing else.
+
+Three files make up the configuration, and knowing which is whose saves an argument with the tunnel:
+`wg0.base.conf` is CMD's own end, `manual.conf` holds peers added by hand, and `peers/peers.conf` is
+written by CMD itself from the database. Editing that last one by hand is pointless — it is rewritten
+whenever a server enrols or is revoked.
 
 In an LXC container (a Proxmox CT, for instance) WireGuard needs the tunnel device, which such a container
 does not have by default. Add to the container's configuration on the host and restart it:

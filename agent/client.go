@@ -40,6 +40,9 @@ type enrolReply struct {
 	CaCert     string `json:"caCert"`
 	AgentURL   string `json:"agentUrl"`
 	NotAfter   string `json:"certNotAfter"`
+	// a place in the hub's private link, when it has one (vpn.go). Absent on a hub without a tunnel,
+	// which is the ordinary case and changes nothing else about enrolling.
+	VPN *vpnGrant `json:"vpn"`
 }
 
 // refusedError is the hub saying no (4xx): the snapshot is wrong or this agent is not welcome any more.
@@ -123,6 +126,14 @@ func enrol(cfg *Config, enrolToken string) error {
 			where = "the hub has no agents' listener set (CMD_AGENT_URL) — calls stay on " + cfg.HubURL
 		}
 		fmt.Printf("mutual TLS: certificate in %s, good until %s; calls go to %s\n", cfg.CertFile, parsed.NotAfter, where)
+	}
+
+	// The private link, if the hub handed one out. Like the certificate, it is not a condition of being
+	// enrolled: this server is in either way, and anything that goes wrong here is said out loud.
+	if parsed.VPN == nil {
+		fmt.Println("private link: the hub has none — calls go over the address above")
+	} else if err := saveVPN(parsed.VPN); err != nil {
+		fmt.Printf("private link: %v — calls go over the address above\n", err)
 	}
 	return nil
 }

@@ -8,6 +8,7 @@
 // The hub never sends a command: an agent only ever gets an answer to its own call.
 import { createHash, randomBytes } from 'crypto'
 import { prisma } from './prisma'
+import { removePeer } from './vpn'
 import { defaultSite } from './sites'
 
 // the prefixes are what makes a token recognisable in a log or a paste; they are not a secret
@@ -234,9 +235,14 @@ export async function touchAgent(id: string, info: { version?: string; os?: stri
   })
 }
 
-/** Refused from now on: the token stays in the database so the history of the server is kept. */
+/**
+ * Refused from now on: the token stays in the database so the history of the server is kept.
+ * Its place in the private link goes, though — being disbelieved and still being able to dial in is a
+ * half-revocation nobody would expect from one button.
+ */
 export async function revokeAgent(id: string, by: string): Promise<boolean> {
   const done = await prisma.agent.updateMany({ where: { id, revokedAt: null }, data: { revokedAt: new Date(), revokedBy: by.slice(0, 64) } })
+  if (done.count > 0) await removePeer(id)
   return done.count > 0
 }
 

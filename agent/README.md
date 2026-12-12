@@ -244,6 +244,17 @@ Every key can also be given as an environment variable or a flag; the flag wins.
 - **Nothing is lost while the hub is down.** A snapshot that cannot be sent is spooled on disk and sent later,
   oldest first; the last 48 are kept.
 
+## The private link
+
+If the hub runs a WireGuard endpoint, enrolling hands this server a place in it alongside the client
+certificate: the agent writes `/etc/wireguard/cmd0.conf` (mode 600) and, when `wg-quick` is installed here,
+brings the interface up and enables it at boot. Only the hub's address is routed through the tunnel —
+nothing else on the machine is touched.
+
+Install `wireguard-tools` first if you want the tunnel up at enrolment; without it the agent writes the
+configuration, says so, and carries on over the address it already has. Enrolling again replaces the
+configuration, because the hub issues a new key pair each time and stops letting the old one in.
+
 ## Metrics — vmagent next to the agent (Linux)
 
 Metrics are not this binary's job, and that is deliberate: the agent sends inventory, metrics travel as

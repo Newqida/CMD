@@ -1,10 +1,21 @@
 #!/usr/bin/env bash
-# Brings up wg0 from /etc/wireguard/wg0.conf and keeps it up. The configuration is written on the host by
-# scripts/vpn.sh — this container never generates keys, so that nothing secret depends on an image tag.
+# Brings up wg0 and keeps it in step with what the hub believes.
+#
+# The configuration is three files, because three different things write them: wg0.base.conf is the hub's
+# own end, made by scripts/vpn.sh and holding the private key; manual.conf is peers added by hand;
+# peers/peers.conf is peers the hub issued at enrolment. This container reads all three, brings up the
+# sum, and re-reads them when any changes — adding a peer must not drop the tunnels that are working.
+#
+# Nothing here generates a key, and nothing here writes those files.
 set -euo pipefail
 
-conf=/etc/wireguard/wg0.conf
-[[ -f "$conf" ]] || { echo "no $conf — run scripts/vpn.sh init on the host first" >&2; exit 1; }
+DIR=/etc/wireguard
+BASE="$DIR/wg0.base.conf"
+MANUAL="$DIR/manual.conf"
+ISSUED="$DIR/peers/peers.conf"
+CONF="$DIR/wg0.conf"
+
+[[ -f "$BASE" ]] || { echo "no $BASE — run scripts/vpn.sh init on the host first" >&2; exit 1; }
 [[ -e /dev/net/tun ]] || {
   echo "/dev/net/tun is missing. On a Proxmox LXC container add to its config:" >&2
   echo "  lxc.cgroup2.devices.allow: c 10:200 rwm" >&2
@@ -12,23 +23,36 @@ conf=/etc/wireguard/wg0.conf
   exit 1
 }
 
-# Peers must not reach each other: each one is allowed its own address and nothing more, and forwarding
-# stays off, so the only thing on the other end of the tunnel is CMD itself.
+build() {
+  umask 077
+  cat "$BASE" > "$CONF"
+  [[ -f "$MANUAL" ]] && cat "$MANUAL" >> "$CONF"
+  [[ -f "$ISSUED" ]] && cat "$ISSUED" >> "$CONF"
+  return 0
+}
+
+fingerprint() { cat "$BASE" "$MANUAL" "$ISSUED" 2>/dev/null | md5sum | cut -d' ' -f1; }
+
+# Peers must not reach each other: each is allowed its own address and nothing more, and forwarding stays
+# off, so the only thing on the other end of the tunnel is CMD itself.
 sysctl -w net.ipv4.ip_forward=0 >/dev/null 2>&1 || true
 
+build
 wg-quick up wg0
 echo "wg0 is up:"; wg show wg0
 
 term() { echo "stopping wg0"; wg-quick down wg0 || true; exit 0; }
 trap term TERM INT
 
-# Re-read the configuration when it changes on disk: adding a peer must not need a restart, because a
-# restart drops every tunnel that is working.
-last="$(md5sum "$conf" | cut -d' ' -f1)"
+last="$(fingerprint)"
 while sleep 15; do
-  now="$(md5sum "$conf" | cut -d' ' -f1)"
-  if [[ "$now" != "$last" ]]; then
-    wg syncconf wg0 <(wg-quick strip wg0) && echo "wg0: configuration reloaded" || echo "wg0: the new configuration was refused — the running one stays" >&2
-    last="$now"
+  now="$(fingerprint)"
+  [[ "$now" == "$last" ]] && continue
+  build
+  if wg syncconf wg0 <(wg-quick strip wg0); then
+    echo "wg0: reloaded — $(wg show wg0 peers | wc -l) peer(s)"
+  else
+    echo "wg0: the new configuration was refused — the running one stays" >&2
   fi
+  last="$now"
 done

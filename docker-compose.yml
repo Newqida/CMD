@@ -97,6 +97,11 @@ services:
       # The agents' own listener, as agents reach it (mutual TLS). Without it the hub issues no client
       # certificate at all: a certificate an agent has nowhere to present would only lock it out.
       CMD_AGENT_URL: ${CMD_AGENT_URL:-}
+      # The private link, when there is one (src/lib/vpn.ts). CMD_VPN_ENDPOINT is what an agent dials
+      # from outside, host:port — without it the hub hands out no peers, because the configuration
+      # would be one an agent cannot use.
+      CMD_VPN_ENDPOINT: ${CMD_VPN_ENDPOINT:-}
+      CMD_VPN_NET: ${CMD_VPN_NET:-10.77.0}
       # Cloudflare API v4 — for the DNS page. Scope: Zone:DNS:Edit + Zone:Zone:Read.
       # Without a token the endpoints return {configured:false, hint:...} — the UI shows a setup guide.
       CLOUDFLARE_API_TOKEN: ${CLOUDFLARE_API_TOKEN:-}
@@ -139,6 +144,11 @@ services:
       # The hub's own CA for agents: cc-app signs a client certificate at enrolment and at renewal
       # (src/lib/agentCa.ts). Read-only — the files are made on the host by scripts/agent-ca-init.sh.
       - ./data/agent-ca:/agent-ca:ro
+      # The private link (src/lib/vpn.ts). Two mounts on purpose: the hub's keys are read-only here and
+      # its private key is not in this folder at all, while the peer list — public keys and addresses —
+      # is the one thing the application writes.
+      - ./data/vpn/pub:/vpn:ro
+      - ./data/vpn/peers:/vpn-peers
       # the agent folder, so the hub can serve `curl -fsSL https://<hub>/install | sh`: the binary from
       # dist/, the units and install.sh itself. Read-only — the hub hands these out, it never writes them.
       - ./agent:/agent-src:ro
@@ -288,8 +298,11 @@ services:
     ports:
       - "${CMD_VPN_PORT:-48400}:${CMD_VPN_PORT:-48400}/udp"
     volumes:
-      # The keys and the peer list stay on the host: the image is replaceable, they are not.
+      # The keys and the peer lists stay on the host: the image is replaceable, they are not.
+      # peers/ is the folder the application writes (src/lib/vpn.ts); read-only here, since this container
+      # only brings up what it is given.
       - ./data/vpn:/etc/wireguard
+      - ./data/vpn/peers:/etc/wireguard/peers:ro
     networks:
       - cc-network
 

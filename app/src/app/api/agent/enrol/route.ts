@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { enrolAgent, callerIp, setAgentCert, clearAgentCert, type EnrolFailure } from '@/lib/agents'
 import { caCertPem, caReady, signAgentCsr, CLIENT_CERT_DAYS, RENEW_AFTER_DAYS } from '@/lib/agentCa'
+import { issuePeer } from '@/lib/vpn'
 import { logger } from '@/lib/logger'
 
 // POST /api/agent/enrol {token, hostname, os?, version?, csr?} — a server exchanges a one-time enrolment
@@ -41,13 +42,18 @@ export async function POST(req: Request) {
   const cert = csr ? await issueCert({ csr, agentId: result.agent.id, hostname, ip }) : null
   if (!cert) await clearAgentCert(result.agent.id)
 
-  logger.info({ audit: 'agent-enrol', hostname, ip, agent: result.agent.id, mtls: cert !== null }, 'agent enrolled')
+  // A place in the private link, when the hub has one (lib/vpn.ts). Like the certificate, it is handed
+  // out once and is not a condition of enrolling: a hub without a tunnel enrols servers exactly as before.
+  const vpn = await issuePeer(result.agent.id)
+
+  logger.info({ audit: 'agent-enrol', hostname, ip, agent: result.agent.id, mtls: cert !== null, vpn: vpn !== null }, 'agent enrolled')
   return NextResponse.json({
     agentToken: result.agentToken,
     hostname: result.agent.hostname,
     site: result.agent.site,
     mtls: cert !== null,
     ...(cert ?? {}),
+    ...(vpn ? { vpn } : {}),
   }, { status: 201 })
 }
 

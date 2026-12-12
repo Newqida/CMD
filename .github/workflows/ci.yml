@@ -121,11 +121,15 @@ jobs:
       # "sudo env VAR=..." and not "sudo -E": the runners now carry sudo-rs, which does not support -E and
       # only says so in a line that is easy to miss — the answers never reached install.sh, it tried to ask
       # with nobody there to answer, and the job had been failing on that since the day it was written.
+      # The install moves itself into /opt/command-center, the standard place, and runs from there —
+      # so the checkout is only the source, and everything after this step looks at the installation.
       - name: install.sh without questions (no platform, no Prometheus — CMD must still start)
         run: sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=48000 bash install.sh
+      - name: It installed itself into /opt/command-center
+        run: test -f /opt/command-center/.env && test -f /opt/command-center/docker-compose.yml
       - name: Health, migrations, sign-in, closed routes
-        run: sudo bash scripts/smoke-test.sh http://127.0.0.1:48000 .env
+        run: sudo bash /opt/command-center/scripts/smoke-test.sh http://127.0.0.1:48000 /opt/command-center/.env
       - name: Container logs
         if: failure()
         # never fail on top of the real failure: without .env compose cannot even read the file
-        run: sudo docker compose logs --no-color --tail 200 || true
+        run: cd /opt/command-center && sudo docker compose logs --no-color --tail 200 || true

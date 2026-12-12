@@ -52,6 +52,33 @@ sudo -v                           # sudo rights, used for that one chown
 If you do run the whole wizard with `sudo`, everything will work, but `.env` and the project then belong to root — so
 every later `docker compose` command needs `sudo` too.
 
+### Where CMD lives on disk
+
+Wherever you clone or unpack it, `install.sh` puts the installation in one standard place and carries on
+from inside it:
+
+| System | Path |
+|---|---|
+| Linux, macOS | `/opt/command-center` |
+| Windows (when the hub runs there) | `%ProgramFiles%\Command Center` |
+
+The folder you ran it from stays as it is — it is the source, not the installation. The build output and
+anything that makes a folder a particular site (`.env`, `site.json`, `inventory.json`, the generated keys,
+`data/`) are not copied: they are written fresh in the new place from the answers this run was given.
+
+```bash
+./install.sh                 # installs into /opt/command-center
+CMD_HOME=/srv/cmd ./install.sh   # somewhere else, absolute path
+./install.sh --here          # do not move: development, or a second CMD beside the first
+```
+
+An installation that is already there is never written over: if the target has an `.env`, the installer
+stops and says where to run it from instead. That `.env` holds the secrets the database volume was created
+with, and a fresh one would lock the site out of its own data.
+
+The agent follows the same idea on its own scale: `/opt/cmd-agent` on Linux, `%ProgramFiles%\cmd-agent`
+on Windows.
+
 ### The ports CMD uses
 
 Every port CMD opens itself is in **48000–48999**, grouped by what it is for, so that a firewall rule, a

@@ -21,8 +21,13 @@ waits for machines to report themselves:
 
 ```bash
 git clone https://github.com/Newqida/CMD.git && cd CMD
-sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=48000 bash install.sh
+sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=48000 bash install.sh --here
 ```
+
+`--here` matters while you are working on CMD: without it the installer copies itself into
+`/opt/command-center`, the standard place, and runs from there — so your edits in the clone would not be
+what is running. For the same reason a second CMD beside the first needs `--here` and a `CMD_PORT` of its
+own.
 
 That writes `.env`, `site.json` and `inventory.json`, builds the images and starts seven containers. Sign
 in at `http://127.0.0.1:48000`; the admin password was generated into `.env`, on the `ADMIN_PASSWORD` line,

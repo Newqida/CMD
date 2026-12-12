@@ -6,6 +6,8 @@
 #                           docker-compose.override.yml, SSH keys and starts the containers
 #   ./install.sh --check    only check an existing site (scripts/check-site.py)
 #   ./install.sh --no-start prepare the files, do not start the containers
+#   ./install.sh --here     install in this folder instead of /opt/command-center (development,
+#                           or a second CMD beside the first — give it its own CMD_PORT)
 #
 # Existing files are NOT overwritten: .env, site.json and keys are created only if missing.
 #
@@ -21,7 +23,14 @@
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 ROOT="$PWD"
-MODE="${1:-}"
+# --here may come in any order, and it is not a mode but a decision about where CMD ends up.
+MODE=""; STAY_HERE=""; PASSTHROUGH=()
+for arg in "$@"; do
+  case "$arg" in
+    --here) STAY_HERE=1 ;;
+    *) [[ -z "$MODE" ]] && MODE="$arg"; PASSTHROUGH+=("$arg") ;;
+  esac
+done
 
 say()  { printf '\n\033[1m%s\033[0m\n' "$*"; }
 note() { printf '  %s\n' "$*"; }
@@ -48,6 +57,50 @@ on_exit() {
 }
 trap on_exit EXIT
 trap 'exit 130' INT TERM
+
+# ── The standard place on disk ─────────────────────────────────────────────────────────────────────
+# CMD lives in /opt/command-center, wherever the repository happened to be cloned. One path means that a
+# backup script, a support instruction or a question on the phone can name it and be right. The tree is
+# copied there and the install carries on from inside it; .git and build output stay behind, because what
+# is installed is the thing that runs, not the thing it was developed in.
+#
+#   CMD_HOME=/somewhere   put it elsewhere (an absolute path)
+#   ./install.sh --here   do not move at all — for development, and for a second CMD beside the first
+#
+# An existing installation is never written over: if the target already has an .env, this stops and says
+# so. That .env is the one its database volume was created with, and a fresh one would lock the site out
+# of its own data.
+CMD_HOME="${CMD_HOME:-/opt/command-center}"
+RELOC_SUDO=""; [[ "$(id -u)" -ne 0 ]] && RELOC_SUDO="sudo"
+if [[ -z "$STAY_HERE" && -z "${CMD_RELOCATED:-}" && "$ROOT" != "$CMD_HOME" ]]; then
+  [[ "$CMD_HOME" = /* ]] || die "CMD_HOME must be an absolute path, not \"$CMD_HOME\""
+  if [[ -e "$CMD_HOME/.env" ]]; then
+    printf '\n\033[1mCMD is already installed in %s\033[0m\n' "$CMD_HOME"
+    note "nothing here was touched. To reconfigure that installation: cd $CMD_HOME && ./install.sh"
+    note "to run a second CMD from this folder instead: ./install.sh --here (give it its own CMD_PORT)"
+    exit 1
+  fi
+  say "0. Moving into $CMD_HOME"
+  $RELOC_SUDO mkdir -p "$CMD_HOME" || die "cannot create $CMD_HOME"
+  # tar, not cp -r: it copies permissions and symlinks as they are, and takes the exclusions in one place
+  # What travels is CMD itself. What stays behind is the build output, and anything that makes a folder a
+  # particular site — .env, the site files, the generated keys, the data folder. Those are written fresh
+  # in the new place, from the answers given to this run; copying them would hand the new installation
+  # another site's secrets, and would quietly ignore every answer just given.
+  tar -cf - --exclude=./.git --exclude=./node_modules --exclude=./app/node_modules --exclude=./app/.next \
+            --exclude=./agent/dist --exclude=./.next \
+            --exclude=./.env --exclude=./site.json --exclude=./inventory.json \
+            --exclude=./docker-compose.override.yml --exclude=./data \
+            --exclude=./terminal-keys --exclude=./firewall-key --exclude=./host-shutdown-key \
+            . | $RELOC_SUDO tar -xf - -C "$CMD_HOME" \
+    || die "could not copy the tree into $CMD_HOME"
+  $RELOC_SUDO chown -R "$(id -u):$(id -g)" "$CMD_HOME"
+  note "copied; from here on the installation is $CMD_HOME, and this folder is only its source"
+  cd "$CMD_HOME"
+  ROOT="$PWD"
+  export CMD_RELOCATED=1
+  exec bash "$CMD_HOME/install.sh" ${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"}
+fi
 
 say "1. Checking the environment"
 

@@ -412,6 +412,48 @@ What the wizard does:
 Running it again is safe: existing `.env`, `site.json` and keys are not overwritten.
 Prepare the files only: `./install.sh --no-start`. Check only: `./install.sh --check`.
 
+### The installer as a container
+
+For a machine that has Docker and nothing else — no clone, no `python3`, no `openssl`, nothing to install
+first:
+
+```bash
+docker build -t cmd-installer -f deploy/installer/Dockerfile .     # on a machine that has the tree
+docker run --rm -it --network host \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v /opt/command-center:/opt/command-center \
+  cmd-installer
+```
+
+It is `install.sh` in an image, and that is the whole idea: the tree is baked in, copied into the mounted
+folder on the first run, and the install carries on from there exactly as it would from a clone. The same
+questions, the same `.env`, the same site files, the same containers.
+
+Three things about the way it is run, each of which is load-bearing:
+
+- **The socket** is how it starts the seven containers. It drives the machine's own Docker and runs no
+  Docker of its own.
+- **The folder is mounted at the same path inside as outside.** Compose paths are resolved by the daemon
+  on the host, so a bind mount written as `/opt/command-center` has to mean that on the host too. Mounted
+  anywhere else, the install would come out pointing at a folder nobody has.
+- **`--network host`** is not decoration: the installer asks the machine for its own address to offer as
+  the one people open CMD at, and at the end it enrols the machine into its own CMD over `127.0.0.1`. In a
+  network of its own, both of those would be about the container.
+
+Without questions, and from published images rather than building them on a small machine:
+
+```bash
+docker run --rm --network host \
+  -v /var/run/docker.sock:/var/run/docker.sock -v /opt/command-center:/opt/command-center \
+  -e CMD_NONINTERACTIVE=1 -e CMD_SOURCE=none -e CMD_PORT=48000 \
+  -e CMD_IMAGE_PREFIX=ghcr.io/<owner>/<repository> -e CMD_IMAGE_TAG=latest \
+  cmd-installer
+```
+
+The image carries no site of its own: no `.env`, no keys, no `site.json` — those are written into the
+mounted folder, from the answers this run was given. CI builds the image and has it prepare a site on
+every change, and checks exactly that.
+
 ### A virtual machine (VMware, KVM / libvirt, Hyper-V, a cloud)
 
 Inside a guest, CMD is an ordinary Linux install — there is no hypervisor-specific anything, and the one

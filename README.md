@@ -64,6 +64,7 @@ Without Docker — the same CMD as systemd services: `sudo ./install.sh --native
 On a Proxmox node CMD goes into a container of its own: `bash scripts/proxmox/create-ct.sh`.
 On Windows, in an elevated PowerShell: `.\install.ps1` (WSL2, no Docker Desktop needed).
 In a virtual machine, from the hypervisor: `deploy/cloud-init/cmd.yaml` as its user data.
+On a machine with Docker and nothing else: the installer is a container too (`deploy/installer/`).
 Each road is a section of [INSTALL.md](INSTALL.md).
 
 The first question is what CMD should read on this site: `proxmox`, or **`none`** — a complete installation

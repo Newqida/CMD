@@ -1,0 +1,19 @@
+# What never belongs in the installer image: the build output of a development tree, and anything that
+# makes a folder a particular site. install.sh writes the site files itself, from the answers given to it.
+.git
+# Local-only files that never belong in an image anyone may pull: .publish-deny holds the strings this
+# site must never publish, which means it holds them.
+.publish-deny
+.publishignore
+node_modules
+app/node_modules
+app/.next
+agent/dist
+data
+.env
+site.json
+inventory.json
+docker-compose.override.yml
+terminal-keys
+firewall-key
+host-shutdown-key

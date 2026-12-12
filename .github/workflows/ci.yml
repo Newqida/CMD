@@ -209,3 +209,37 @@ jobs:
       - name: Container logs
         if: failure()
         run: cd /opt/command-center && sudo docker compose logs --no-color --tail 200 || true
+
+  installer-image:
+    name: Installer as a container — builds and prepares a site
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the installer image
+        run: docker build -t cmd-installer -f deploy/installer/Dockerfile .
+      # --no-start, because the containers themselves are the fresh-install job's business. What this
+      # proves is the part only this road has: a container driving the machine's own Docker, writing a
+      # site into a folder mounted at the same path inside as outside, with the ownership CMD needs.
+      - name: It prepares a site in the folder it was given
+        run: |
+          sudo mkdir -p /opt/cmd-from-image
+          docker run --rm --network host \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v /opt/cmd-from-image:/opt/cmd-from-image \
+            -e CMD_HOME=/opt/cmd-from-image \
+            -e CMD_NONINTERACTIVE=1 -e CMD_SOURCE=none -e CMD_PORT=48000 -e CMD_SELF_AGENT=0 \
+            cmd-installer --no-start
+      - name: What it wrote is a site, and the keys belong to the user inside the containers
+        run: |
+          test -f /opt/cmd-from-image/.env
+          test -f /opt/cmd-from-image/site.json
+          test -f /opt/cmd-from-image/docker-compose.yml
+          test -f /opt/cmd-from-image/data/agent-ca/ca.crt
+          test "$(sudo stat -c %a /opt/cmd-from-image/.env)" = 600
+          test "$(sudo stat -c %u:%g /opt/cmd-from-image/data/ssh)" = 1001:1001
+          test "$(sudo stat -c %u:%g /opt/cmd-from-image/terminal-keys)" = 1001:1001
+          # the paths it wrote are the host's, or the daemon would mount folders nobody has
+          grep -q '^      - /opt/cmd-from-image/site.json:/site.json:ro$' /opt/cmd-from-image/docker-compose.override.yml
+      - name: The image carries no site of its own, and no local-only file
+        run: |
+          ! docker run --rm --entrypoint sh cmd-installer -c 'test -e /src/.env || test -e /src/site.json || test -e /src/.publish-deny || test -e /src/app/node_modules'

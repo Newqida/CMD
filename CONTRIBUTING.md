@@ -45,6 +45,7 @@ about how CMD is installed:
 | a container on Proxmox | `scripts/proxmox/create-ct.sh` | a stubbed `pct`/`pveum`/`pveam` run, and by hand on a node |
 | Windows | `install.ps1` → WSL2 → `bootstrap.sh` | PowerShell parses it in CI; the rest by hand on Windows |
 | a virtual machine | `deploy/cloud-init/cmd.yaml` → `bootstrap.sh` | CI parses the YAML and the script in it |
+| the installer as a container | `deploy/installer/Dockerfile` → `install.sh` | CI builds it and has it prepare a site |
 | a Mac as a server | `agent/install-macos.sh` | `GOOS=darwin` build and vet in CI; the rest by hand on a Mac |
 
 `bootstrap.sh` decides which road this machine is on and then gets out of the way: it never writes `.env`,

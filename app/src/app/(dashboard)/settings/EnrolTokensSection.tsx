@@ -13,6 +13,13 @@ const DEFAULT_HOURS = 24
 const MAX_USES = 500
 const MAX_HOURS = 24 * 30
 
+/** What each address the hub knows about itself is good for, in one word for the reader. */
+const ENDPOINT_KEY = {
+  site: 'endpointSite',
+  agents: 'endpointAgents',
+  tunnel: 'endpointTunnel',
+} as const
+
 const STATE_KEY: Record<TokenState, 'tokenLive' | 'tokenExpired' | 'tokenUsedUp' | 'tokenRevoked'> = {
   live: 'tokenLive',
   expired: 'tokenExpired',
@@ -44,6 +51,12 @@ export default function EnrolTokensSection() {
   const [hours, setHours] = useState(DEFAULT_HOURS)
   const [secret, setSecret] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
+  // The address the SERVER will dial, which is not the address this browser is open at. They are the same
+  // thing only on one network; for a server anywhere else the browser's address is a command that cannot
+  // work, and the invitation inside it is spent finding that out. So it is a field, filled in with what
+  // this browser used and offering what the hub knows about itself.
+  const [endpoint, setEndpoint] = useState('')
+  const [endpoints, setEndpoints] = useState<{ url: string; kind: 'site' | 'agents' | 'tunnel' }[]>([])
 
   async function refresh() {
     setLoading(true)
@@ -51,6 +64,8 @@ export default function EnrolTokensSection() {
     try {
       const rs = await fetch('/api/sites', { cache: 'no-store' })
       if (rs.ok) setSites(((await rs.json()) as { sites: { id: number; name: string }[] }).sites)
+      const re = await fetch('/api/agents/endpoints', { cache: 'no-store' })
+      if (re.ok) setEndpoints(((await re.json()) as { endpoints: typeof endpoints }).endpoints)
       const r = await fetch('/api/agents/tokens', { cache: 'no-store' })
       if (!r.ok) throw new Error(`tokens ${r.status}`)
       const j = await r.json()
@@ -109,7 +124,9 @@ export default function EnrolTokensSection() {
     await refresh()
   }
 
-  const hub = typeof window === 'undefined' ? '' : window.location.origin
+  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  // what the commands below are addressed to: what was typed or chosen, and the browser's address until then
+  const hub = (endpoint.trim() || origin).replace(/\/+$/, '')
   // One command on the server, which is what stage 4 of the platform plan asks for: the hub serves the
   // bootstrap at /install, it fetches the binary and the units from this same hub and runs install.sh.
   // Copying the agent folder by hand still works and is what Windows does until it has a bootstrap too.
@@ -173,6 +190,32 @@ export default function EnrolTokensSection() {
             {busy ? tu('saving') : t('create')}
           </button>
         </form>
+
+        {/* Which address the commands below are addressed to. It governs both blocks — the ready command
+            for a token just created, and the standing commands underneath — because both are copied to a
+            server, and a server dials what it can reach rather than what an admin happens to be looking
+            at. Left empty it is this browser's address, which is right on one network and wrong beyond it. */}
+        <div className="mt-3">
+          <Field label={t('endpoint')} className="max-w-md">
+            <input value={endpoint} onChange={(e) => setEndpoint(e.target.value)} list="cmd-agent-endpoints"
+              placeholder={origin} maxLength={200} className={INPUT} />
+          </Field>
+          <datalist id="cmd-agent-endpoints">
+            {endpoints.map((e) => <option key={e.url} value={e.url} />)}
+          </datalist>
+          <p className="text-text-muted text-xs mt-1">{t('endpointHint')}</p>
+          {endpoints.length > 0 && (
+            <div className="flex gap-2 flex-wrap mt-1.5">
+              {endpoints.map((e) => (
+                <button type="button" key={e.url} onClick={() => setEndpoint(e.url)}
+                  className="text-xs border border-border rounded-sm px-2 py-0.5 text-text-muted hover:text-accent hover:border-accent">
+                  <span className="font-mono">{e.url}</span>
+                  <span className="ml-1.5">· {t(ENDPOINT_KEY[e.kind])}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         {/* The commands a server needs, always here and always copyable. The ones above exist only in the
             minute a token is shown; these are the ones somebody comes looking for later — when a server

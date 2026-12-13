@@ -147,8 +147,17 @@ export default function AgentsSection() {
                       {/* how it proves who it is: certificate and token, or the token alone */}
                       <CertLine agent={a} t={t} />
                       <DeviceLine agent={a} t={t} />
-                      {/* where the report came from, not where the server is: through a tunnel this is the hub's own side */}
-                      {a.lastIp && <div className="text-text-muted text-xs font-mono" title={t('ipHint')}>{a.lastIp}</div>}
+                      {/* Where this server is, as far as an address can say it. On the private link that is the
+                          address the hub itself issued, and lastIp is not shown at all: the tunnel container
+                          masquerades, so every peer would read as the same address on the hub's own network —
+                          true, useless, and mistaken for the server's address by everyone who saw it. */}
+                      {a.vpnPeer ? (
+                        <div className="text-text-muted text-xs" title={t('viaTunnelHint')}>
+                          <span className="font-mono">{a.vpnPeer.address}</span> · {t('viaTunnel')}
+                        </div>
+                      ) : a.lastIp ? (
+                        <div className="text-text-muted text-xs font-mono" title={t('ipHint')}>{a.lastIp}</div>
+                      ) : null}
                     </td>
                     <td className="py-2 pr-4 align-top">
                       <span className="flex items-center gap-1.5 whitespace-nowrap">

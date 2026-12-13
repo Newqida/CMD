@@ -350,6 +350,9 @@ there and decides:
 ```bash
 cd /opt/cmd-agent && ./install.sh --hub https://cmd.example.com --token cmd-enrol-…   # re-install / mend
 cd /opt/cmd-agent && ./install.sh --uninstall                                          # remove everything
+./cleanup.sh                        # the same, and what install.sh leaves: the cmd-vmagent account, CMD's
+                                    # textfile collectors, a packaged agent. Needs only itself — copy it to
+                                    # a server where /opt/cmd-agent is gone. --node-exporter takes :9100 too
 ```
 
 A copy of the folder this install was made from is kept in `/opt/cmd-agent`, because the one-command

@@ -207,11 +207,18 @@ a container that is up with an old `.env`, a database volume whose password no l
 installation — run it from the clone, not from the installation it removes:
 
 ```bash
-scripts/reset.sh --dry-run   # say what it would remove, touch nothing
-scripts/reset.sh             # containers, volumes, native services, /opt/command-center
-scripts/reset.sh --docker    # and Docker itself: its packages, /var/lib/docker, /var/lib/containerd
-./install.sh                 # install again, on a machine that is as it was
+scripts/reset.sh --dry-run        # say what it would remove, touch nothing
+scripts/reset.sh                  # containers, volumes, native services, /opt/command-center, the agent
+scripts/reset.sh --docker         # and Docker itself: its packages, /var/lib/docker, /var/lib/containerd
+scripts/reset.sh --node-exporter  # and the metrics exporter the agent installed
+./install.sh                      # install again, on a machine that is as it was
 ```
+
+The agent goes with it: this machine is enrolled into its own CMD, so it carries one like any other
+server, and a CMD removed from under a running agent leaves a service reporting into nothing. That part
+is `agent/cleanup.sh`, the same script used on the other servers — one teardown, wherever the agent runs.
+The metrics exporter stays unless `--node-exporter` is given: `node_exporter` may have been on the
+machine before CMD and may be feeding something else.
 
 It lists everything it found before it does anything and asks once (`--yes` answers in advance, for
 automation). It **deletes the site**: `.env`, `site.json`, `inventory.json`, the generated keys and the
@@ -751,7 +758,11 @@ Two things people trip over:
 - **The server was enrolled before.** Nothing special is needed any more: the installer compares the hub it
   was given with the one in the settings, tries the token it finds, and enrols the server again when the hub
   changed or the hub no longer accepts that token. `--force` now only rewrites the settings file and
-  `scrape.yml`. To take the agent off a server completely: `cd /opt/cmd-agent && ./install.sh --uninstall`
+  `scrape.yml`. To take the agent off a server completely: `cd /opt/cmd-agent && ./install.sh --uninstall`,
+  or `agent/cleanup.sh` — the same removal, plus the account vmagent runs under, CMD's own textfile
+  collectors and a packaged agent, and it needs nothing but itself: copy it to a server whose
+  `/opt/cmd-agent` was deleted by hand and it still finds what is there. `--node-exporter` takes the
+  exporter too, `--dry-run` only says what it would remove.
   (the server stays in CMD until it is revoked there).
 - **The exporter is not on `127.0.0.1:9100`.** Common when node_exporter was installed earlier for another
   monitoring system. Pass `--scrape address:port`, or the server enrols and its charts stay empty.

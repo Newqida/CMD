@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Command Center — put this machine back to before the installation.
 #
-#   scripts/reset.sh              take CMD off the machine: containers, volumes, /opt/command-center
+#   scripts/reset.sh              take CMD off the machine: containers, volumes, /opt/command-center,
+#                                 and the agent this machine reports itself with
 #   scripts/reset.sh --docker     and remove Docker itself as well (packages, /var/lib/docker)
+#   scripts/reset.sh --node-exporter   and the metrics exporter the agent installed
 #   scripts/reset.sh --dry-run    only say what it would remove, touch nothing
 #   scripts/reset.sh --yes        do not ask (for automation; say it in writing, not by default)
 #
@@ -20,13 +22,14 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 SOURCE_DIR="$PWD"
 
-WITH_DOCKER=""; DRY=""; ASSUME_YES="${CMD_RESET_YES:-}"
+WITH_DOCKER=""; DRY=""; ASSUME_YES="${CMD_RESET_YES:-}"; WITH_NODE_EXPORTER=""
 for arg in "$@"; do
   case "$arg" in
     --docker)  WITH_DOCKER=1 ;;
+    --node-exporter) WITH_NODE_EXPORTER=1 ;;
     --dry-run) DRY=1 ;;
     --yes|-y)  ASSUME_YES=1 ;;
-    -h|--help) sed -n '2,16p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) printf 'error: unknown option %s — see --help\n' "$arg" >&2; exit 1 ;;
   esac
 done
@@ -67,7 +70,18 @@ if [[ -e "$CMD_HOME" ]]; then
   note "the installation: $CMD_HOME$([[ -e "$CMD_HOME/.env" ]] && echo ' — with its .env, keys and site files')"
   FOUND=1
 fi
-NATIVE_UNITS="$(cd /etc/systemd/system 2>/dev/null && ls cmd-*.service 2>/dev/null | tr '\n' ' ' || true)"
+# The machine CMD runs on is enrolled into its own CMD, so it carries an agent like any other server.
+# Removing CMD and leaving the agent behind is what makes the next test run report into nothing.
+AGENT_HERE=""
+for probe in /usr/local/bin/cmd-agent /usr/bin/cmd-agent /opt/cmd-agent /etc/systemd/system/cmd-agent.service; do
+  [[ -e "$probe" ]] && { AGENT_HERE=1; break; }
+done
+[[ -n "$AGENT_HERE" ]] && { note "the agent this machine reports itself with (agent/cleanup.sh says exactly what)"; FOUND=1; }
+
+# A native install's own units — cmd-app, cmd-runner, cmd-terminal, cmd-victoria. The agent's units start
+# with the same three letters and are not this installation: they belong to cleanup.sh above.
+NATIVE_UNITS="$(cd /etc/systemd/system 2>/dev/null && ls cmd-*.service 2>/dev/null \
+  | grep -vE '^cmd-agent(-power)?\.service$|^cmd-vmagent\.service$' | tr '\n' ' ' || true)"
 [[ -n "${NATIVE_UNITS// /}" ]] && { note "native services: $NATIVE_UNITS"; FOUND=1; }
 if [[ -n "$WITH_DOCKER" ]]; then
   note "Docker itself: its packages, /var/lib/docker, /var/lib/containerd, /etc/docker, ~/.docker"
@@ -95,6 +109,19 @@ if [[ -n "$DOCKER_UP" ]]; then
   LEFT="$(docker volume ls -q | grep -E '_(postgres|victoria)_data$' | tr '\n' ' ' || true)"
   [[ -n "${LEFT// /}" ]] && run docker volume rm $LEFT
   run docker network rm cc-network cc-docker
+fi
+
+if [[ -n "$AGENT_HERE" ]]; then
+  # One teardown for the agent, wherever it runs: the same script goes to the other servers, so a second
+  # copy of the same removal here would be a second thing to keep right.
+  if [[ -x "$SOURCE_DIR/agent/cleanup.sh" ]]; then
+    CLEANUP_ARGS=(--yes)
+    [[ -n "$DRY" ]] && CLEANUP_ARGS+=(--dry-run)
+    [[ -n "$WITH_NODE_EXPORTER" ]] && CLEANUP_ARGS+=(--node-exporter)
+    "$SOURCE_DIR/agent/cleanup.sh" "${CLEANUP_ARGS[@]}" || { note "the agent could not be removed"; FAILED+=("agent/cleanup.sh"); }
+  else
+    note "agent/cleanup.sh is missing from this tree — remove the agent with it, or with /opt/cmd-agent/install.sh --uninstall"
+  fi
 fi
 
 if [[ -n "${NATIVE_UNITS// /}" ]]; then

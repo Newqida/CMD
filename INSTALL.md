@@ -217,8 +217,19 @@ scripts/reset.sh --node-exporter  # and the metrics exporter the agent installed
 The agent goes with it: this machine is enrolled into its own CMD, so it carries one like any other
 server, and a CMD removed from under a running agent leaves a service reporting into nothing. That part
 is `agent/cleanup.sh`, the same script used on the other servers — one teardown, wherever the agent runs.
-The metrics exporter stays unless `--node-exporter` is given: `node_exporter` may have been on the
-machine before CMD and may be feeding something else.
+
+**It removes what CMD added, and names what it did not.** That line matters most on somebody else's
+server, where a cleanup that reaches too far is a second outage caused by the first:
+
+- The metrics exporter goes **only if CMD installed it**. The agent's installer writes that down when it
+  does, and writes nothing when it found one already answering on `127.0.0.1:9100` and left it alone —
+  so a client's own monitoring survives the teardown. `--node-exporter` takes it anyway, for a test
+  machine where you want the next run to install it from scratch.
+- Docker stays unless `--docker` is given, and that flag **refuses** on a machine that has containers or
+  volumes of its own, naming them: it removes `/var/lib/docker`, which is every container and image
+  there, not only CMD's.
+- A native install's PostgreSQL database and its `cmd` account stay, with the commands to drop them
+  printed instead — that server's PostgreSQL may be serving something else.
 
 It lists everything it found before it does anything and asks once (`--yes` answers in advance, for
 automation). It **deletes the site**: `.env`, `site.json`, `inventory.json`, the generated keys and the
@@ -228,6 +239,7 @@ left in place, and the script says how to drop them: that machine's PostgreSQL m
 else.
 
 `--docker` keeps the `docker` group, so accounts that were added to it stay in it for the next install.
+It is meant for a test machine and says so: on anything else, run the teardown without it.
 
 ### The ports CMD uses
 

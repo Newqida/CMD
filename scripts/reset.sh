@@ -3,8 +3,9 @@
 #
 #   scripts/reset.sh              take CMD off the machine: containers, volumes, /opt/command-center,
 #                                 and the agent this machine reports itself with
-#   scripts/reset.sh --docker     and remove Docker itself as well (packages, /var/lib/docker)
-#   scripts/reset.sh --node-exporter   and the metrics exporter the agent installed
+#   scripts/reset.sh --docker     and Docker itself (packages, /var/lib/docker) — a TEST machine only:
+#                                 that takes every container and image on it, CMD's or not
+#   scripts/reset.sh --node-exporter   the exporter too, even when it was here before CMD
 #   scripts/reset.sh --dry-run    only say what it would remove, touch nothing
 #   scripts/reset.sh --yes        do not ask (for automation; say it in writing, not by default)
 #
@@ -18,8 +19,17 @@
 # It DELETES the site: .env, site.json, inventory.json, the generated keys and the database volume all
 # go. There is nothing to recover afterwards, so everything it found is listed before anything happens
 # and it asks once. On a machine that is actually in use, back up /opt/command-center first.
+#
+# What it does NOT touch is everything CMD did not put there. Docker stays unless --docker is given, and
+# that flag refuses on a machine with containers or volumes of its own. A native install's PostgreSQL
+# and its account stay, with the commands to drop them printed instead — that server's database may be
+# serving something else. An exporter CMD did not install stays. The rule is one line: remove what CMD
+# added, name what it did not.
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")/.."
+# The path to this file, resolved before the cd: afterwards the relative path it was started with no
+# longer points anywhere, which is what --help used to read.
+SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+cd "$(dirname "$SELF")/.."
 SOURCE_DIR="$PWD"
 
 WITH_DOCKER=""; DRY=""; ASSUME_YES="${CMD_RESET_YES:-}"; WITH_NODE_EXPORTER=""
@@ -29,7 +39,7 @@ for arg in "$@"; do
     --node-exporter) WITH_NODE_EXPORTER=1 ;;
     --dry-run) DRY=1 ;;
     --yes|-y)  ASSUME_YES=1 ;;
-    -h|--help) sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,20p' "$SELF" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) printf 'error: unknown option %s — see --help\n' "$arg" >&2; exit 1 ;;
   esac
 done
@@ -50,6 +60,21 @@ SUDO=""; [[ "$(id -u)" -ne 0 ]] && SUDO="sudo"
 CMD_HOME="${CMD_HOME:-/opt/command-center}"
 DOCKER_UP=""; command -v docker >/dev/null && docker info >/dev/null 2>&1 && DOCKER_UP=1
 
+# --docker removes /var/lib/docker, and that is every container, image and volume on the machine — not
+# only CMD's. On a test machine that is exactly what is wanted. On any machine that runs something else
+# it would be an outage caused by a cleanup, so the flag refuses rather than asks: a list of names in a
+# confirmation prompt is read as part of what is being removed, not as a warning.
+if [[ -n "$WITH_DOCKER" && -n "$DOCKER_UP" ]]; then
+  OTHER_C="$(docker ps -a --format '{{.Names}}' | grep -vE '^cc-' | tr '\n' ' ' || true)"
+  OTHER_V="$(docker volume ls -q | grep -vE '_(postgres|victoria)_data$' | tr '\n' ' ' || true)"
+  if [[ -n "${OTHER_C// /}" || -n "${OTHER_V// /}" ]]; then
+    echo "error: --docker would take every container, image and volume on this machine, and these are not CMD's:" >&2
+    [[ -n "${OTHER_C// /}" ]] && echo "  containers: $OTHER_C" >&2
+    [[ -n "${OTHER_V// /}" ]] && echo "  volumes:    $OTHER_V" >&2
+    die "run it without --docker: CMD goes, Docker and everything else on it stay"
+  fi
+fi
+
 # ── What is here ───────────────────────────────────────────────────────────────────────────────────
 # Named one by one rather than removed blind: the list is the only chance to notice that this is the
 # wrong machine, or that /opt/command-center holds a site somebody still wants.
@@ -60,7 +85,10 @@ if [[ -n "$DOCKER_UP" ]]; then
   # By name, not by compose project: a half-finished install may have containers with no project left,
   # and `compose down` in a folder that is already gone finds nothing to stop.
   CONTAINERS="$(docker ps -aq --filter 'name=^cc-' | tr '\n' ' ')"
-  VOLUMES="$(docker volume ls -q | grep -E '_(postgres|victoria)_data$' | tr '\n' ' ')"
+  # `|| true` is not decoration: grep that matches nothing exits 1, pipefail carries that out of the
+  # pipeline and set -e kills the script on the assignment. On a machine with no volumes — which is
+  # every second run of a teardown — this printed the heading and nothing else, and exited 1.
+  VOLUMES="$(docker volume ls -q | grep -E '_(postgres|victoria)_data$' | tr '\n' ' ' || true)"
   [[ -n "${CONTAINERS// /}" ]] && { note "containers: $(docker ps -a --filter 'name=^cc-' --format '{{.Names}}' | tr '\n' ' ')"; FOUND=1; }
   [[ -n "${VOLUMES// /}" ]] && { note "volumes (the database and the metrics): $VOLUMES"; FOUND=1; }
 elif command -v docker >/dev/null; then
@@ -108,7 +136,11 @@ if [[ -n "$DOCKER_UP" ]]; then
   # Re-read: compose down has taken most of them already, and `volume rm` on a name that is gone is an error.
   LEFT="$(docker volume ls -q | grep -E '_(postgres|victoria)_data$' | tr '\n' ' ' || true)"
   [[ -n "${LEFT// /}" ]] && run docker volume rm $LEFT
-  run docker network rm cc-network cc-docker
+  # The same re-read for the networks, and for one more reason: their real names carry the compose
+  # project prefix (command-center_cc-network), so removing the bare names found nothing to remove and
+  # reported a failure at the end of a teardown that had in fact worked.
+  LEFT="$(docker network ls --format '{{.Name}}' | grep -E '(^|_)cc-(network|docker)$' | tr '\n' ' ' || true)"
+  [[ -n "${LEFT// /}" ]] && run docker network rm $LEFT
 fi
 
 if [[ -n "$AGENT_HERE" ]]; then

@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 # Take CMD off a server completely — the agent and everything installed alongside it.
 #
-#   ./cleanup.sh                  the agent: units, binaries, settings, token, certificate, spool
-#   ./cleanup.sh --node-exporter  and the exporter the agent installed for metrics
+#   ./cleanup.sh                  everything CMD put on this server, and nothing else
+#   ./cleanup.sh --node-exporter  the exporter too, even when it was here before CMD
 #   ./cleanup.sh --dry-run        only say what it would remove
 #   ./cleanup.sh --yes            do not ask (for automation)
+#
+# What it removes is what CMD added: its own units, binaries, settings, token, certificate and spool,
+# and the metrics exporter only if CMD installed it — the agent's installer writes that down when it
+# does. On a client's server the exporter is usually theirs, feeding monitoring that has nothing to do
+# with CMD, and the same holds for the distribution's packages: taking those would be a second outage,
+# caused by the cleanup of the first.
 #
 # `install.sh --uninstall` does the same for an installation that still has its kept copy in
 # /opt/cmd-agent. This script needs nothing but itself: copy it to a server, or run it from a checkout,
@@ -15,7 +21,8 @@
 # It leaves the server's entry in CMD alone, because an agent cannot revoke itself: close it in
 # Settings → Agents. Removing the agent only stops it reporting.
 set -euo pipefail
-cd "$(dirname "${BASH_SOURCE[0]}")"
+# No cd into its own folder, deliberately: every path here is absolute and system-wide, and changing
+# directory first broke --help, which reads this file through the relative path it was started with.
 
 DRY=""; ASSUME_YES="${CMD_CLEANUP_YES:-}"; WITH_NODE_EXPORTER=""
 for arg in "$@"; do
@@ -23,7 +30,7 @@ for arg in "$@"; do
     --dry-run)        DRY=1 ;;
     --yes|-y)         ASSUME_YES=1 ;;
     --node-exporter)  WITH_NODE_EXPORTER=1 ;;
-    -h|--help)        sed -n '2,15p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help)        sed -n '2,21p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
     *) printf 'error: unknown option %s — see --help\n' "$arg" >&2; exit 1 ;;
   esac
 done
@@ -68,6 +75,13 @@ for f in $AGENT_FILES $EXPORTER_FILES; do
 done
 [[ -n "${FOUND_FILES// /}" ]] && note "files:$FOUND_FILES"
 getent passwd cmd-vmagent >/dev/null && { note "the account vmagent runs as: cmd-vmagent"; FOUND=1; }
+# Whose exporter is it. The agent's installer writes this file when it installed one itself, and writes
+# nothing when it found one already answering on 9100 and left it where it was.
+OWNED_MARK="/var/lib/cmd-agent/exporter-installed-by-cmd"
+EXPORTER_OWNED=""
+[[ -e "$OWNED_MARK" ]] && EXPORTER_OWNED="$(cat "$OWNED_MARK" 2>/dev/null || echo yes)"
+REMOVE_EXPORTER=""
+[[ -n "$EXPORTER_OWNED" || -n "$WITH_NODE_EXPORTER" ]] && REMOVE_EXPORTER=1
 # A packaged agent owns /usr/bin/cmd-agent: that one goes through the package manager, because deleting
 # a file behind a package's back leaves the manager believing it is still there.
 PKG=""
@@ -77,15 +91,19 @@ if [[ -e /usr/bin/cmd-agent ]]; then
   note "the agent came from a package (${PKG:-unknown}): /usr/bin/cmd-agent"
   FOUND=1
 fi
-if [[ -n "$WITH_NODE_EXPORTER" ]]; then
-  note "the metrics exporter: prometheus-node-exporter or /usr/local/bin/node_exporter, and /var/lib/node_exporter"
+if [[ -n "$REMOVE_EXPORTER" ]]; then
+  if [[ -n "$EXPORTER_OWNED" ]]; then
+    note "the metrics exporter, which CMD installed here itself ($EXPORTER_OWNED), and /var/lib/node_exporter"
+  else
+    note "the metrics exporter — CMD did not install it, and --node-exporter says to take it anyway"
+  fi
   FOUND=1
 fi
 if [[ -z "$FOUND" ]]; then
   note "nothing — this server has no agent and nothing CMD left behind"
   exit 0
 fi
-[[ -z "$WITH_NODE_EXPORTER" ]] && note "kept: the metrics exporter on :9100 — it may have been here before CMD (--node-exporter removes it)"
+[[ -z "$REMOVE_EXPORTER" ]] && note "kept: the exporter on :9100 and the distribution's packages — CMD installed none of them (--node-exporter takes the exporter anyway)"
 note "kept: this server's entry in CMD — revoke it in Settings → Agents, an agent cannot revoke itself"
 
 if [[ -z "$DRY" && -z "$ASSUME_YES" ]]; then
@@ -98,7 +116,12 @@ fi
 say "Removing the agent"
 if [[ -n "$HAS_SYSTEMD" ]]; then
   for u in $AGENT_UNITS $EXPORTER_UNITS; do
-    systemctl cat "$u" >/dev/null 2>&1 && run $SUDO systemctl disable --now "$u"
+    systemctl cat "$u" >/dev/null 2>&1 || continue
+    run $SUDO systemctl stop "$u"
+    # A service a timer starts has no [Install] section, and `disable` on it prints ten lines about
+    # units "not meant to be enabled" — true, harmless, and indistinguishable from a fault in a log
+    # somebody reads later. Disable what is actually enabled; stopping is what matters for the rest.
+    [[ "$(systemctl is-enabled "$u" 2>/dev/null || true)" == "enabled" ]] && run $SUDO systemctl disable "$u"
   done
   for u in $AGENT_UNITS $EXPORTER_UNITS; do
     [[ -e "/etc/systemd/system/$u" ]] && run $SUDO rm -f "/etc/systemd/system/$u"
@@ -124,11 +147,13 @@ esac
 getent passwd cmd-vmagent >/dev/null && run $SUDO userdel cmd-vmagent
 
 # ── The exporter, only when asked ──────────────────────────────────────────────────────────────────
-if [[ -n "$WITH_NODE_EXPORTER" ]]; then
+if [[ -n "$REMOVE_EXPORTER" ]]; then
   say "Removing the metrics exporter"
   if [[ -n "$HAS_SYSTEMD" ]]; then
     for u in prometheus-node-exporter node_exporter; do
-      systemctl cat "$u" >/dev/null 2>&1 && run $SUDO systemctl disable --now "$u"
+      systemctl cat "$u" >/dev/null 2>&1 || continue
+      run $SUDO systemctl stop "$u"
+      [[ "$(systemctl is-enabled "$u" 2>/dev/null || true)" == "enabled" ]] && run $SUDO systemctl disable "$u"
     done
   fi
   if command -v dpkg >/dev/null && dpkg -s prometheus-node-exporter >/dev/null 2>&1; then
@@ -141,8 +166,11 @@ if [[ -n "$WITH_NODE_EXPORTER" ]]; then
     [[ -e "$f" ]] && run $SUDO rm -f "$f"
   done
   getent passwd node_exporter >/dev/null && run $SUDO userdel node_exporter
-  # The textfiles are what CMD's collectors wrote — they go with the collectors, not before them.
+  # The textfiles are what CMD's collectors wrote — they go with the collectors, not before them. The
+  # folder itself goes only on this path: an exporter that is not CMD's may be configured to read it,
+  # and a textfile folder that is suddenly missing makes that exporter fault on every scrape.
   [[ -e /var/lib/node_exporter ]] && run $SUDO rm -rf /var/lib/node_exporter
+  [[ -e "$OWNED_MARK" ]] && run $SUDO rm -f "$OWNED_MARK"
   [[ -n "$HAS_SYSTEMD" ]] && run $SUDO systemctl daemon-reload
 fi
 

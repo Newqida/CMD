@@ -63,6 +63,22 @@ if answers "127.0.0.1:9100"; then
   exit 0
 fi
 
+# What this script installs, it writes down. Without that record a teardown cannot tell an exporter CMD
+# added from the one a client was already running, and the safe answer — leave it — means every repeat
+# install on a test machine reuses a half-configured exporter. A client's monitoring is not ours to
+# delete; ours is not theirs to inherit.
+OWNED="/var/lib/cmd-agent/exporter-installed-by-cmd"
+had_exporter=""
+if command -v prometheus-node-exporter >/dev/null || [ -x /usr/bin/prometheus-node-exporter ] || [ -x "$BIN" ]; then
+  had_exporter=1
+fi
+mark_owned() {
+  [ -n "$had_exporter" ] && return 0
+  install -d -m 755 /var/lib/cmd-agent
+  printf '%s\n' "$1" > "$OWNED"
+  note "written down as CMD's own ($OWNED): the teardown removes it, and leaves alone one it did not add"
+}
+
 install -d -m 755 "$TEXTFILE"
 args="--web.listen-address=$LISTEN --collector.textfile.directory=$TEXTFILE"
 
@@ -98,6 +114,7 @@ if command -v prometheus-node-exporter >/dev/null || [ -x /usr/bin/prometheus-no
   systemctl enable --now prometheus-node-exporter >/dev/null 2>&1 || true
   systemctl restart prometheus-node-exporter >/dev/null 2>&1 || true
   service="prometheus-node-exporter"
+  mark_owned package
 else
   # 3. The upstream release, pinned. Same road the native install takes for Node and VictoriaMetrics.
   arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
@@ -147,6 +164,7 @@ UNITFILE
   systemctl daemon-reload
   systemctl enable --now node_exporter >/dev/null 2>&1 || true
   service="node_exporter"
+  mark_owned upstream
 fi
 
 # 4. Did it work. A service that is running but answers nothing is the failure worth naming.

@@ -188,6 +188,29 @@ with, and a fresh one would lock the site out of its own data.
 The agent follows the same idea on its own scale: `/opt/cmd-agent` on Linux, `%ProgramFiles%\cmd-agent`
 on Windows.
 
+### Starting over
+
+An install that broke off half way is worth retrying from zero rather than from what the failed run left:
+a container that is up with an old `.env`, a database volume whose password no longer matches, a
+`/opt/command-center` with half the files in it. `scripts/reset.sh` puts the machine back to before the
+installation — run it from the clone, not from the installation it removes:
+
+```bash
+scripts/reset.sh --dry-run   # say what it would remove, touch nothing
+scripts/reset.sh             # containers, volumes, native services, /opt/command-center
+scripts/reset.sh --docker    # and Docker itself: its packages, /var/lib/docker, /var/lib/containerd
+./install.sh                 # install again, on a machine that is as it was
+```
+
+It lists everything it found before it does anything and asks once (`--yes` answers in advance, for
+automation). It **deletes the site**: `.env`, `site.json`, `inventory.json`, the generated keys and the
+database volume all go, with nothing to recover afterwards — on a machine that is in use, copy
+`/opt/command-center` somewhere first. A native install's PostgreSQL database and its `cmd` account are
+left in place, and the script says how to drop them: that machine's PostgreSQL may be serving something
+else.
+
+`--docker` keeps the `docker` group, so accounts that were added to it stay in it for the next install.
+
 ### The ports CMD uses
 
 Every port CMD opens itself is in **48000–48999**, grouped by what it is for, so that a firewall rule, a

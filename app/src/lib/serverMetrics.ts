@@ -44,11 +44,14 @@ export interface ServerQueries {
 const NODE_NICS = 'device!~"lo|veth.*|docker.*"'
 const WINDOWS_NICS = 'nic!~"isatap.*|Teredo.*|Loopback.*"'
 /** Filesystems that are not disks: temporary and read-only layers on Linux, reserved volumes on Windows. */
+// MetricsQL reads a quoted string by Go's rules before the regexp ever sees it, and \. is not an escape
+// there: written once it answers 400 "cannot parse string literal", and the whole block disappears from
+// the page. Doubled, the string holds \. and the regexp gets its escaped dot.
 // A ZFS snapshot is mounted under <dataset>/.zfs/snapshot/<name> and has fstype zfs like the dataset it
 // belongs to, so only the path tells them apart. It is not storage of its own — node_exporter reports it
 // with the numbers of the filesystem it was taken from — and a host with daily auto-snapshots has dozens
 // of them, which would be the whole list.
-const NODE_FS = String.raw`fstype!~"tmpfs|overlay|squashfs|ramfs",mountpoint!~".*/\.zfs/snapshot/.*"`
+const NODE_FS = String.raw`fstype!~"tmpfs|overlay|squashfs|ramfs",mountpoint!~".*/\\.zfs/snapshot/.*"`
 const WINDOWS_FS = 'volume!~"HarddiskVolume.*"'
 
 export function serverQueries(hostname: string, family: MetricFamily): ServerQueries {

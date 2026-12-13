@@ -293,6 +293,17 @@ services:
     cap_drop: [ALL]
     cap_add: [NET_ADMIN]
     security_opt: [no-new-privileges:true]
+    # Reaching CMD through the tunnel means being forwarded to it, so forwarding is on — and set here,
+    # because /proc/sys is read-only inside a container and the entrypoint cannot turn it on itself.
+    # What a peer may reach is not this setting but the FORWARD policy the entrypoint writes: DROP,
+    # with the site's two ports allowed and nothing else.
+    sysctls:
+      - net.ipv4.ip_forward=1
+    environment:
+      # The ports a peer dials inside the tunnel are the ports CMD is published on outside, so that one
+      # address works from both sides of it.
+      CMD_PORT: ${CMD_PORT:-48000}
+      CMD_AGENT_PORT: ${CMD_AGENT_PORT:-48100}
     devices:
       - /dev/net/tun:/dev/net/tun
     ports:

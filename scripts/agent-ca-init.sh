@@ -118,5 +118,17 @@ fi
 
 chmod 600 "$CA_DIR"/*.key
 chmod 644 "$CA_DIR"/*.crt
-chown -R "$OWNER" "$CA_DIR" 2>/dev/null || echo "note: could not chown $CA_DIR to $OWNER — do it as root, cc-app reads the key"
+# Giving the key away needs root, and an installer run by an ordinary user is the normal case, not the
+# exception — without this the CA stays readable only by the person who installed CMD, and cc-app, which
+# runs as uid 1001 and signs every agent certificate with that key, cannot read it. The error was noted
+# and the install went on, which left mutual TLS to fail later, where nothing connects it to this step.
+AS_ROOT=""
+if [ "$(id -u)" -ne 0 ] && command -v sudo >/dev/null; then
+  AS_ROOT="sudo"
+  sudo -n true 2>/dev/null || echo "  sudo will ask for your password: $CA_DIR has to be readable by uid 1001 inside cc-app"
+fi
+# stderr is not swallowed here: a sudo that wants a password has to be able to say so.
+if ! $AS_ROOT chown -R "$OWNER" "$CA_DIR"; then
+  echo "note: could not chown $CA_DIR to $OWNER — do it as root ('sudo chown -R $OWNER $CA_DIR'), cc-app reads the key"
+fi
 echo "done: $CA_DIR"

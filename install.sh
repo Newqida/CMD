@@ -24,7 +24,8 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 ROOT="$PWD"
 # --here may come in any order, and it is not a mode but a decision about where CMD ends up.
-MODE=""; STAY_HERE=""; PASSTHROUGH=()
+# --update is the same: it says what to do about an installation that is already there.
+MODE=""; STAY_HERE=""; UPDATE=""; PASSTHROUGH=()
 # --native installs CMD as systemd services instead of containers, for a machine that has no Docker and
 # is not getting any (INSTALL.md, "CMD without Docker"). Everything up to the last step is the same:
 # the same questions, the same .env, the same keys — only what runs the thing differs.
@@ -32,6 +33,7 @@ NATIVE="${CMD_NATIVE:-}"
 for arg in "$@"; do
   case "$arg" in
     --here) STAY_HERE=1 ;;
+    --update) UPDATE=1 ;;
     --native) NATIVE=1; PASSTHROUGH+=("$arg") ;;
     *) [[ -z "$MODE" ]] && MODE="$arg"; PASSTHROUGH+=("$arg") ;;
   esac
@@ -79,13 +81,28 @@ CMD_HOME="${CMD_HOME:-/opt/command-center}"
 RELOC_SUDO=""; [[ "$(id -u)" -ne 0 ]] && RELOC_SUDO="sudo"
 if [[ -z "$STAY_HERE" && -z "${CMD_RELOCATED:-}" && "$ROOT" != "$CMD_HOME" ]]; then
   [[ "$CMD_HOME" = /* ]] || die "CMD_HOME must be an absolute path, not \"$CMD_HOME\""
+  # An installation that is already there is updated, not written over. The two are different acts and
+  # it is worth saying which this is: an update replaces the code and leaves the site alone, and the copy
+  # below is already incapable of doing anything else — .env, the site files, the keys and data/ are
+  # excluded from it. What was missing was the road, not the safety: the refusal that used to stand here
+  # left no way at all to bring a new version to a running CMD, while the documentation said to pull and
+  # run it again — and the installation has no .git to pull into, by design.
   if [[ -e "$CMD_HOME/.env" ]]; then
-    printf '\n\033[1mCMD is already installed in %s\033[0m\n' "$CMD_HOME"
-    note "nothing here was touched. To reconfigure that installation: cd $CMD_HOME && ./install.sh"
-    note "to run a second CMD from this folder instead: ./install.sh --here (give it its own CMD_PORT)"
-    exit 1
+    if [[ -z "$UPDATE" ]]; then
+      printf '\n\033[1mCMD is already installed in %s\033[0m\n' "$CMD_HOME"
+      note "updating it means: this code copied there, the images rebuilt, the site restarted (about a minute)"
+      note "left untouched: .env, the site files, the generated keys, the database, and what the agents sent"
+      if [[ "${CMD_NONINTERACTIVE:-}" == "1" || ! -t 0 ]]; then
+        note "nothing here was touched. To update it: ./install.sh --update"
+        note "to run a second CMD from this folder instead: ./install.sh --here (give it its own CMD_PORT)"
+        exit 1
+      fi
+      read -r -p $'\n  Update it from this folder? [y/N] ' answer || answer=""
+      [[ "$answer" =~ ^[YyДд] ]] || die "nothing was touched. A second CMD beside it: ./install.sh --here"
+    fi
+    UPDATE=1
   fi
-  say "0. Moving into $CMD_HOME"
+  if [[ -n "$UPDATE" ]]; then say "0. Updating $CMD_HOME from this folder"; else say "0. Moving into $CMD_HOME"; fi
   $RELOC_SUDO mkdir -p "$CMD_HOME" || die "cannot create $CMD_HOME"
   # tar, not cp -r: it copies permissions and symlinks as they are, and takes the exclusions in one place
   # What travels is CMD itself. What stays behind is the build output, and anything that makes a folder a
@@ -100,7 +117,11 @@ if [[ -z "$STAY_HERE" && -z "${CMD_RELOCATED:-}" && "$ROOT" != "$CMD_HOME" ]]; t
             . | $RELOC_SUDO tar -xf - -C "$CMD_HOME" \
     || die "could not copy the tree into $CMD_HOME"
   $RELOC_SUDO chown -R "$(id -u):$(id -g)" "$CMD_HOME"
-  note "copied; from here on the installation is $CMD_HOME, and this folder is only its source"
+  if [[ -n "$UPDATE" ]]; then
+    note "code copied; the site's own files were left as they were. Rebuilding and restarting it now"
+  else
+    note "copied; from here on the installation is $CMD_HOME, and this folder is only its source"
+  fi
   cd "$CMD_HOME"
   ROOT="$PWD"
   export CMD_RELOCATED=1
@@ -585,7 +606,14 @@ say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}   login: ${ADMIN_
 # CMD that is up must not be reported as a failed install over an extra agent.
 if [[ "${CMD_SELF_AGENT:-1}" != "0" ]]; then
   say "8. This machine as a server of its own"
-  if scripts/enrol-self.sh --metrics "${CMD_SELF_METRICS:-push}"; then :; else
+  # Already enrolled: leave it be. Enrolling again would make a second invitation and hand the agent a
+  # new token for nothing — and on an update, which ends up here like any other run, it would do that
+  # every single time. The token file and an enabled timer are both readable without root, which is what
+  # this check has to work with.
+  if [[ -e /var/lib/cmd-agent/token && "$(systemctl is-enabled cmd-agent.timer 2>/dev/null)" == "enabled" ]]; then
+    note "this machine is already enrolled and reporting — left as it is"
+    note "to enrol it again (a hub that moved, a server that was revoked): scripts/enrol-self.sh"
+  elif scripts/enrol-self.sh --metrics "${CMD_SELF_METRICS:-push}"; then :; else
     note "could not enrol this machine — CMD itself is fine; try later: scripts/enrol-self.sh"
   fi
 fi

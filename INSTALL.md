@@ -199,6 +199,30 @@ with, and a fresh one would lock the site out of its own data.
 The agent follows the same idea on its own scale: `/opt/cmd-agent` on Linux, `%ProgramFiles%\cmd-agent`
 on Windows.
 
+### Updating a CMD that is already running
+
+```bash
+cd command-center && git pull       # the clone, not the installation
+./install.sh --update               # code copied over, images rebuilt, the site restarted
+```
+
+Run it from the clone, the same folder the install was made from. Without `--update` it says what the
+update would do and asks; with it, it goes ahead — that is the form for a script. A run with no terminal
+to ask at stops rather than guesses.
+
+**The site is not touched.** `.env`, `site.json`, `inventory.json`, the generated keys, `data/` and the
+database and metric volumes are excluded from the copy, so the update cannot reach them: the same
+exclusions that keep an installation's secrets out of a new one. The database and the metric store are
+not even restarted — only the containers built from the code are. A machine that is already enrolled is
+left enrolled: no second invitation, and the agent keeps the token it has.
+
+What an update does not do is remove a file that the new version no longer ships. The copy writes over
+what is there; it does not delete. That matters for a file something still reads — a stale script in
+`deploy/`, say — and not at all for the application, which is built from `app/src` every time.
+
+To go back to an older version, check it out in the clone and run the same command: nothing in the
+installation remembers which version it came from.
+
 ### Starting over
 
 An install that broke off half way is worth retrying from zero rather than from what the failed run left:
@@ -308,8 +332,10 @@ Three things are worth knowing before choosing this road:
 - **The services run as `cmd`**, a system account with no shell, created by the installer
   (`CMD_SERVICE_USER` renames it). Each unit gets a sandbox in place of what the container gave: no new
   privileges, no capabilities, a read-only system with the install's own folders named as exceptions.
-- **An update is the same command.** Pull and run it again: the build is redone, the units rewritten, the
-  services restarted. The database, the keys and `.env` are left as they are.
+- **An update is the same command.** Pull in the clone and run `./install.sh --update --native`: the
+  build is redone, the units rewritten, the services restarted. The database, the keys and `.env` are
+  left as they are. (The installation itself has no `.git` to pull into — what is installed is what
+  runs, not what it was developed in — so the pull happens in the clone and the code is copied over.)
 
 #### What a native install does not have
 

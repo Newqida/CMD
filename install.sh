@@ -488,13 +488,20 @@ EOF
 fi
 
 say "3. Folders and SSH keys"
-mkdir -p data/backups data/docs/notes data/pve data/ssh data/templates
+mkdir -p data/backups/snapshots data/docs/notes data/pve data/ssh data/templates
 # Everything the containers write belongs to uid 1001, the unprivileged user inside them: known_hosts, the
 # template editor's files, the database backups and the writable wiki folder. chmod goes through sudo as well —
 # otherwise the mode change, and a second run of the installer, trip over a folder that is already 1001's.
 $SUDO chmod 700 data/ssh
 OWNER="${OWNER:-1001:1001}"
-$SUDO chown "$OWNER" data/ssh data/templates data/backups data/docs/notes
+$SUDO chown "$OWNER" data/ssh data/templates data/docs/notes
+# data/backups goes recursively, and snapshots/ is created here rather than left to whoever writes first.
+# A server's inventory lands in data/backups/snapshots/<hostname>.json, written by the site inside the
+# container. Where that folder was made by something else — an installation from before this line, a first
+# snapshot written while the image ran as another user — it belongs to a uid the site is not, and every
+# snapshot after that fails with EACCES. The server still enrols, the agent still spools, and the only
+# trace is one line in the log: the server sits in CMD with no inventory and nothing says why.
+$SUDO chown -R "$OWNER" data/backups
 for k in terminal-keys host-shutdown-key firewall-key; do
   mkdir -p "$k"
   # a repeated install: the folder already belongs to 1001, so take it back for the moment of writing the key

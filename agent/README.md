@@ -378,6 +378,20 @@ cmd-agent enrol --hub https://cmd.example.com --token cmd-enrol-…
 systemctl enable --now cmd-agent.timer
 ```
 
+Metrics are a step of their own here, and for the same reason: a package manager has no hub to fetch
+vmagent from, so the package carries `cmd-vmagent.service` and not the binary it runs. Once the server is
+enrolled, one command finishes it:
+
+```bash
+/usr/share/cmd-agent/setup-metrics.sh        # --scrape host:port, --queue 2GB, --force
+```
+
+It takes vmagent from the hub this server just enrolled with — the one address it is known to reach — makes
+the unprivileged account, lets it read the token through the `cmd-agent` group, writes `scrape.yml` and
+`/etc/default/cmd-vmagent`, and starts the unit the package already put in place. Until it is run, a
+packaged server reports its iron and shows no numbers, which is said in the package's own description and
+printed by the installation itself rather than left to be discovered.
+
 Two deliberate differences from `install.sh`: the binary goes to `/usr/bin` (`/usr/local` belongs to what no
 package manager owns, and the units in the package point there), and removing the package leaves
 `/var/lib/cmd-agent` as it is. The token and the client certificate are this server's identity; dropping

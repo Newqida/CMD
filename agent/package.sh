@@ -77,6 +77,10 @@ build_deb() { # $1 arch as dpkg names it, $2 arch as the binary is named
     unit_for_package "$unit" "$root/usr/lib/systemd/system/$unit"
   done
   install -m 644 vmagent-scrape.yml "$root/usr/share/cmd-agent/vmagent-scrape.yml"
+  # The step the package road was missing. cmd-vmagent.service travels in the package and nothing it needs
+  # did, so a packaged server reported its iron and showed no numbers; this is the one command that closes
+  # that, and it is shipped beside the unit rather than described in a document nobody has on the server.
+  install -m 755 setup-metrics.sh "$root/usr/share/cmd-agent/setup-metrics.sh"
   install -m 644 README.md "$root/usr/share/doc/cmd-agent/README.md"
   install -m 644 ../LICENSE "$root/usr/share/doc/cmd-agent/copyright"
 
@@ -99,6 +103,10 @@ Description: CMD agent - reports a server's inventory to a CMD hub
  .
    cmd-agent enrol --hub https://cmd.example.com --token cmd-enrol-...
    systemctl enable --now cmd-agent.timer
+ .
+ Metrics are a second step on this road, because the package carries no vmagent:
+ .
+   /usr/share/cmd-agent/setup-metrics.sh
 CONTROL
 
   cat > "$root/DEBIAN/postinst" <<'POSTINST'
@@ -112,6 +120,7 @@ if [ ! -s /var/lib/cmd-agent/token ]; then
   echo "cmd-agent: installed. Next, with a token from CMD (Settings -> Agents):"
   echo "  cmd-agent enrol --hub https://<hub> --token cmd-enrol-..."
   echo "  systemctl enable --now cmd-agent.timer"
+  echo "  /usr/share/cmd-agent/setup-metrics.sh   # and for graphs as well as iron"
 fi
 POSTINST
   chmod 755 "$root/DEBIAN/postinst"
@@ -157,6 +166,7 @@ build_rpm() { # $1 arch as rpm names it, $2 arch as the binary is named
     unit_for_package "$unit" "$top/files/usr/lib/systemd/system/$unit"
   done
   install -m 644 vmagent-scrape.yml "$top/files/usr/share/cmd-agent/vmagent-scrape.yml"
+  install -m 755 setup-metrics.sh "$top/files/usr/share/cmd-agent/setup-metrics.sh"
   install -m 644 ../LICENSE "$top/files/LICENSE"
 
   cat > "$top/SPECS/cmd-agent.spec" <<SPEC
@@ -188,6 +198,10 @@ an admin:
   cmd-agent enrol --hub https://cmd.example.com --token cmd-enrol-...
   systemctl enable --now cmd-agent.timer
 
+Metrics are a second step on this road, because the package carries no vmagent:
+
+  /usr/share/cmd-agent/setup-metrics.sh
+
 %install
 mkdir -p %{buildroot}
 cp -a %{_topdir}/files/usr %{buildroot}/
@@ -203,6 +217,7 @@ install -D -m 644 %{_topdir}/files/LICENSE %{buildroot}%{_datadir}/licenses/cmd-
 /usr/lib/systemd/system/cmd-vmagent.service
 %dir %{_datadir}/cmd-agent
 %{_datadir}/cmd-agent/vmagent-scrape.yml
+%attr(755,root,root) %{_datadir}/cmd-agent/setup-metrics.sh
 
 %post
 install -d -m 700 /var/lib/cmd-agent
@@ -211,6 +226,7 @@ if [ ! -s /var/lib/cmd-agent/token ]; then
   echo "cmd-agent: installed. Next, with a token from CMD (Settings -> Agents):"
   echo "  cmd-agent enrol --hub https://<hub> --token cmd-enrol-..."
   echo "  systemctl enable --now cmd-agent.timer"
+  echo "  /usr/share/cmd-agent/setup-metrics.sh   # and for graphs as well as iron"
 fi
 
 %preun
@@ -226,7 +242,10 @@ SPEC
   if have_tool rpmbuild; then
     rpmbuild --target "$arch" --define "_topdir $PWD/$top" -bb "$top/SPECS/cmd-agent.spec"
   else
-    in_container almalinux:9 sh -c "dnf install -q -y rpm-build >/dev/null && rpmbuild --target '$arch' --define '_topdir /work/$top' -bb /work/$top/SPECS/cmd-agent.spec"
+    # The last line is not decoration: inside the container this runs as root, so everything it writes
+    # belongs to root — and then the `mv` below, and the cleanup after it, fail for whoever ran the script,
+    # with the .rpm finished and unreachable a directory away. It hands the output back before leaving.
+    in_container almalinux:9 sh -c "dnf install -q -y rpm-build >/dev/null && rpmbuild --target '$arch' --define '_topdir /work/$top' -bb /work/$top/SPECS/cmd-agent.spec && chown -R $(id -u):$(id -g) /work/$top"
   fi
 
   local built

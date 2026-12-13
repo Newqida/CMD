@@ -70,10 +70,16 @@ CMD is.
 
 Two things to know about this road as it stands:
 
-- **Metrics are not set up by the package.** It ships `cmd-vmagent.service`, but not the vmagent binary, the
-  account it runs under or its configuration, so that unit cannot start. A packaged server reports its
-  inventory and shows no numbers until vmagent is arranged by hand or the server is installed by road 1 or 3.
-  Use `systemctl mask cmd-vmagent` if a unit in a failed state would otherwise be noticed by your monitoring.
+- **Metrics are a second step here.** The package carries `cmd-vmagent.service` and no vmagent, because a
+  package manager has no hub to fetch one from. Once the server is enrolled, one command finishes the job:
+
+  ```bash
+  /usr/share/cmd-agent/setup-metrics.sh
+  ```
+
+  It fetches vmagent from the hub this server is already enrolled with, makes the account it runs under,
+  writes the scrape list and the settings, and starts it — the same arrangement the other two roads make.
+  `--scrape host:port` for an exporter that is not on `127.0.0.1:9100`, `--queue 2GB` for a bigger queue.
 - **An older agent installed from a tarball shadows the package.** `/usr/local/bin` comes before `/usr/bin`
   in root's `PATH`, so a leftover `/usr/local/bin/cmd-agent` keeps running instead of the one you just
   installed, with its own settings file. `command -v cmd-agent` says which one you are about to run; remove

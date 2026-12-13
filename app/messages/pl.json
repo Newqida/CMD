@@ -1822,8 +1822,8 @@
     "rackSub": "Urządzenia z Inwentarza, które już trafiają na schemat Infrastruktury, i co na nich znaleziono."
   },
   "metricsPage": {
-    "targets": "Cele Prometheusa",
-    "targetsHint": "Eksportery odpytywane przez Prometheusa, pogrupowane według job. Grupy z problemami są rozwinięte i na początku.",
+    "targets": "Co jest zbierane",
+    "targetsHint": "Odpytywane eksportery, pogrupowane według job — przez Prometheusa tej witryny albo, gdy go nie ma, przez agenta na samym serwerze: zbiera siebie i wysyła. Grupy z problemami są rozwinięte i na początku.",
     "targetsUp": "Odpowiada {up} z {total}",
     "downN": "Nie odpowiada: {n}",
     "instance": "Cel",

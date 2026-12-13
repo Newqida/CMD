@@ -113,13 +113,78 @@ interface PromTarget {
 // Instances Prometheus scrapes although their CT/VM is stopped on purpose.
 const expectedDownSet = () => new Set(loadInventory().expectedDown);
 
+// A site whose servers report through agents has no targets of its own: the hub scrapes nobody, each
+// server scrapes itself with its own vmagent and pushes what it found. Asking the store what it scrapes
+// answers "nothing", and this page said "0 of 0 answer" on an installation where two scrapes per server
+// were arriving every minute — which reads as "nothing is monitored" to the one person most likely to
+// be looking. The question is still a fair one; it just has to be put to the data that did arrive.
+async function targetsFromPushedMetrics(): Promise<Target[]> {
+  // Two questions, because the store answers them separately: what the last scrape found, and how long
+  // ago it arrived. `last_over_time` over six hours rather than a plain `up`, so a server that fell
+  // silent an hour ago is still in the list — that one is the whole point of looking at this page.
+  const last = await query('last_over_time(up[6h])');
+  // The age is computed inside the store, not here: these are two machines and two clocks, and the
+  // difference between them would be read as staleness. `tlast_over_time` is the time of the last raw
+  // sample; `timestamp()` is not, whatever its name suggests — it gives the time the query was
+  // evaluated, which on this store is rounded down by as much as five minutes and is the same for a
+  // server reporting every half minute and one that stopped yesterday.
+  let ageSec = new Map<string, number>();
+  const key = (m: Record<string, string>) => `${m.cmd_host ?? ''}|${m.job ?? ''}|${m.instance ?? ''}`;
+  try {
+    ageSec = new Map((await query('time() - tlast_over_time(up[6h])')).map((s) => [key(s.metric), Number(s.value[1])]));
+  } catch {
+    // tlast_over_time is this store's own; a plain Prometheus does not have it. Without the age the
+    // counts are still right — only the "scraped" column goes empty, which is better than a wrong time.
+  }
+  const now = Date.now();
+  const expected = expectedDownSet();
+  return last.map((s) => {
+    // The server's name, not 127.0.0.1:9100: every agent scrapes itself on the same loopback address,
+    // so the address alone would name them all the same. It stays as the row's tooltip.
+    const host = s.metric.cmd_host || s.metric.instance || '?';
+    const age = ageSec.get(key(s.metric));
+    // Pushed metrics go stale by silence rather than by a failed scrape. vmagent sends every 30 seconds,
+    // so five minutes is ten sends: late enough that a slow network does not flap the state, early
+    // enough that a server which stopped is not called healthy for long.
+    const fresh = age === undefined || age < 5 * 60;
+    return {
+      instance: host,
+      job: s.metric.job ?? '?',
+      up: (fresh && s.value[1] === '1' ? 1 : 0) as 0 | 1,
+      expected: expected.has(host),
+      scrapeUrl: s.metric.instance ?? '',
+      lastScrape: age === undefined ? '' : new Date(now - age * 1000).toISOString(),
+      durationSec: 0,     // how long the scrape took is known on the server; the hub never sees it
+      lastError: '',
+    };
+  });
+}
+
 export async function collectTargets(): Promise<TargetsSnapshot> {
-  const res = await axios.get(`${process.env.PROMETHEUS_URL || loadInventory().prometheus.url}/api/v1/targets`, { timeout: 5000, auth: prometheusAuth() });
-  const active = (res.data?.data?.activeTargets ?? []) as PromTarget[];
+  let active: PromTarget[] = [];
+  let reachError: unknown = null;
+  try {
+    const res = await axios.get(`${process.env.PROMETHEUS_URL || loadInventory().prometheus.url}/api/v1/targets`, { timeout: 5000, auth: prometheusAuth() });
+    active = (res.data?.data?.activeTargets ?? []) as PromTarget[];
+  } catch (e) {
+    // A store that keeps no targets at all may answer this with an error rather than an empty list.
+    // Whether it is that or an unreachable store is decided below: the fallback needs the same store,
+    // so if it cannot be read either, the original error is the one worth reporting.
+    reachError = e;
+  }
   // node_exporter targets by their scrape address — lets CMD find a CT/VM instance by IP (lib/inventory nodeInstance)
   setNodeInstances(new Map(active
     .filter((t) => /node/.test(t.labels.job ?? '') && t.scrapeUrl)
     .map((t) => [new URL(t.scrapeUrl!).hostname, t.labels.instance ?? ''])));
+
+  if (active.length === 0) {
+    try {
+      const pushed = await targetsFromPushedMetrics();
+      return summarise(pushed);
+    } catch (e) {
+      throw reachError ?? e;
+    }
+  }
 
   const targets: Target[] = active.map((t) => {
     const instance = t.labels.instance ?? '?';
@@ -135,6 +200,11 @@ export async function collectTargets(): Promise<TargetsSnapshot> {
       lastError: t.lastError ?? '',
     };
   });
+  return summarise(targets);
+}
+
+// One summary for both roads, so a count never means one thing scraped and another pushed.
+function summarise(targets: Target[]): TargetsSnapshot {
   const up = targets.filter((t) => t.up === 1).length;
   const downTargets = targets.filter((t) => t.up === 0);
   const unexpectedDown = downTargets.filter((t) => !t.expected);

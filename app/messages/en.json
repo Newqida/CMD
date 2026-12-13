@@ -1822,8 +1822,8 @@
     "rackSub": "Devices from the Inventory that already appear on the Infrastructure diagram, and what was found on them."
   },
   "metricsPage": {
-    "targets": "Prometheus targets",
-    "targetsHint": "Exporters Prometheus scrapes, grouped by job. Groups with problems are open and come first.",
+    "targets": "What is scraped",
+    "targetsHint": "Exporters being scraped, grouped by job — by this site's Prometheus, or, where there is none, by each server's own agent, which scrapes itself and pushes. Groups with problems are open and come first.",
     "targetsUp": "{up} of {total} answer",
     "downN": "Down: {n}",
     "instance": "Target",

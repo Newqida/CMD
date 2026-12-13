@@ -44,7 +44,11 @@ export interface ServerQueries {
 const NODE_NICS = 'device!~"lo|veth.*|docker.*"'
 const WINDOWS_NICS = 'nic!~"isatap.*|Teredo.*|Loopback.*"'
 /** Filesystems that are not disks: temporary and read-only layers on Linux, reserved volumes on Windows. */
-const NODE_FS = 'fstype!~"tmpfs|overlay|squashfs|ramfs"'
+// A ZFS snapshot is mounted under <dataset>/.zfs/snapshot/<name> and has fstype zfs like the dataset it
+// belongs to, so only the path tells them apart. It is not storage of its own — node_exporter reports it
+// with the numbers of the filesystem it was taken from — and a host with daily auto-snapshots has dozens
+// of them, which would be the whole list.
+const NODE_FS = String.raw`fstype!~"tmpfs|overlay|squashfs|ramfs",mountpoint!~".*/\.zfs/snapshot/.*"`
 const WINDOWS_FS = 'volume!~"HarddiskVolume.*"'
 
 export function serverQueries(hostname: string, family: MetricFamily): ServerQueries {

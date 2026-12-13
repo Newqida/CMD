@@ -79,7 +79,7 @@ export async function collectStorageLayout(): Promise<StorageLayout | null> {
     listZfsPools(), listPhysicalDisks(), listLvm().catch(() => []),
     listStorages(), listStorageConfig().catch(() => []), getNodeStatus(),
     // mount points of the host: which device or dataset is behind a directory storage
-    prometheusConfigured() ? query(`node_filesystem_size_bytes{instance="${hostInstance()}",fstype!~"tmpfs|overlay|squashfs"}`).catch(() => []) : Promise.resolve([]),
+    prometheusConfigured() ? query(`node_filesystem_size_bytes{instance="${hostInstance()}",fstype!~"tmpfs|overlay|squashfs",mountpoint!~".*/\\.zfs/snapshot/.*"}`).catch(() => []) : Promise.resolve([]),
   ])
 
   const pools: LayoutPool[] = await Promise.all(poolList.map(async (p) => {

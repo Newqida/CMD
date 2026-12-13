@@ -338,7 +338,19 @@ else
   # through the agent, and a source can be added later (Settings, then ./install.sh --check).
   [[ -n "${PROXMOX_HOST:-}" ]] && CMD_SOURCE="proxmox"      # automation that passes the Proxmox answers means it
   [[ -n "$ON_PVE" ]] && note "this machine is a Proxmox node — its address, its name and a token can be taken from here"
-  ask CMD_SOURCE "Virtualisation CMD reads on this site: proxmox, or none — servers report themselves through the agent" "$([[ -n "$ON_PVE" ]] && echo proxmox || echo none)"
+  # Asked until the answer is one of the two, rather than died on. This is the first question after sudo
+  # has asked for a password, and a line meant for sudo lands here often enough — as does a typo in one
+  # word. Either way the install stopped at step 2 of 8, and everything up to it had to be done again.
+  while :; do
+    ask CMD_SOURCE "Virtualisation CMD reads on this site: proxmox, or none — servers report themselves through the agent" "$([[ -n "$ON_PVE" ]] && echo proxmox || echo none)"
+    [[ "$CMD_SOURCE" == "proxmox" || "$CMD_SOURCE" == "none" ]] && break
+    [[ "${CMD_NONINTERACTIVE:-}" == "1" || ! -t 0 ]] \
+      && die "CMD_SOURCE: proxmox or none (other platforms arrive through the agent — agent/README.md)"
+    # The answer itself is not printed back: if it was a password meant for sudo, echoing it would put it
+    # on the screen and into whatever the install was piped through.
+    note "that is neither — answer proxmox or none, or press Enter for none (other platforms arrive through the agent)"
+    CMD_SOURCE=""
+  done
   case "$CMD_SOURCE" in
     proxmox)
       # On the node itself, as root, the four questions below are already answered by the machine, and the

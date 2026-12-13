@@ -14,6 +14,42 @@ particular site. That history stays where it is; everything since is written her
 old version of this file, or an issue that refers to patches being "applied rather than merged", that is
 what it meant.
 
+## Getting the code: SSH, not a token
+
+Clone and push over **SSH**, on every machine — your own and every test machine CMD is installed on:
+
+```bash
+ssh-keygen -t ed25519 -C "$(hostname)"          # one key per machine; keep the one that is already there
+cat ~/.ssh/id_ed25519.pub                       # add this at https://github.com/settings/keys
+git clone git@github.com:Newqida/CMD.git
+```
+
+An existing `~/.ssh/id_ed25519` is never overwritten: that key is what the machine uses to reach
+everything else, and `ssh-keygen` offering to replace it is the one prompt here worth reading. Check what
+GitHub makes of it with `ssh -T git@github.com`, which answers by name when the key is in place.
+
+The repository is public, so cloning and pulling need no key at all — it is pushing that has to prove who
+you are, and that is where the roads differ:
+
+| | SSH key | Fine-grained token | Classic token |
+|---|---|---|---|
+| set up | once per machine | per repository, per permission | one scope, every repository |
+| expires | no | if you set a date | if you set a date |
+| stored as | the private key, which never leaves the machine | plain text in `~/.git-credentials`, or retyped | the same |
+| gets you | what your account can do | exactly the boxes you ticked | everything you own |
+
+A token is for something that is not you — CI, a script, a service that should reach one repository and
+nothing else. On a machine you sit at, it is a password with extra steps: it has to be stored somewhere
+readable, it expires at the worst moment, and a fine-grained one pushes nothing until **Contents** is set
+to *Read and write*, which is not the default. The failure then reads `Permission to …git denied to
+<you>` — authentication that worked, on a token that was never allowed to write — and the owner of the
+repository is left arguing with their own permissions matrix.
+
+A test machine is where this bites hardest: it is reinstalled often, so whatever was typed there is typed
+again. A key is generated once, its public half goes to GitHub, and nothing is ever pasted anywhere again.
+Paste a token into a terminal prompt or a chat window and it is in the shell history and in that log —
+rotate it rather than hoping.
+
 ## Without Docker
 
 `sudo ./install.sh --native` installs the same CMD as systemd services — PostgreSQL and nginx from the

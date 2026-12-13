@@ -101,6 +101,14 @@ func enrol(cfg *Config, enrolToken string) error {
 		fmt.Printf("note: the hub address could not be written to %s (%v) — set CMD_HUB_URL in %s\n",
 			cfg.HubFile, err, defaultConfigFile)
 	}
+	switch old, err := alignConfiguredHub(cfg.ConfigFile, cfg.HubURL); {
+	case err != nil:
+		fmt.Printf("note: %s still says CMD_HUB_URL=… and could not be changed (%v) — it decides where this\n"+
+			"      server reports, so set it to %s by hand or the next run goes to the old hub\n",
+			cfg.ConfigFile, err, cfg.HubURL)
+	case old != "":
+		fmt.Printf("%s pointed at %s — brought into line with %s\n", cfg.ConfigFile, old, cfg.HubURL)
+	}
 	site := parsed.Site
 	if site == "" {
 		site = "—"

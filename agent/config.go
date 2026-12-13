@@ -48,6 +48,11 @@ type Config struct {
 	// which hub it answers to — so that is where it gets written down, beside the token it belongs with.
 	HubFile string
 
+	// The settings file this configuration was read from (--config, or the default). Enrolling writes
+	// back to it: a CMD_HUB_URL left there by an earlier install outranks everything the enrolment
+	// learned, so it has to be brought into line rather than left to win quietly.
+	ConfigFile string
+
 	// What the next snapshot is compared against, so that a disk going away gets a moment of its own
 	// (events.go). Empty value in the settings turns the comparison off — then no events are sent.
 	LastSnapshotFile string
@@ -89,6 +94,7 @@ func loadConfig(path string) (*Config, error) {
 	if err != nil {
 		return nil, err
 	}
+	cfg.ConfigFile = path
 	get := func(key string) string {
 		if v := os.Getenv(key); v != "" {
 			return v
@@ -250,6 +256,48 @@ func rememberedHub(path string) string {
 
 // rememberHub writes it down at enrolment. A failure here is not fatal — the server is enrolled either
 // way — so the caller only says so and carries on.
+// alignConfiguredHub brings CMD_HUB_URL in the settings file into line with the hub just enrolled
+// against, and answers with the address it replaced ("" when there was nothing to change).
+//
+// The settings file outranks the remembered address — loadConfig reads the remembered one only when
+// CMD_HUB_URL is empty — so a file left behind by an earlier install decides where this agent reports,
+// whatever the enrolment said. That is how it looks from the outside: `enrol --hub <new>` prints
+// "enrolled as …", and every run after it goes to the old hub, fails, and spools. The file is the
+// agent's own settings, the address on the command line is what an admin just said out loud, and the
+// two disagreeing silently is the worst of the three outcomes.
+//
+// Only that one line is touched; everything else in the file is left exactly as the admin wrote it.
+func alignConfiguredHub(path, hub string) (string, error) {
+	if path == "" || hub == "" {
+		return "", nil
+	}
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "", nil // a packaged install has no settings file: rememberHub is the whole story
+		}
+		return "", err
+	}
+	info, err := os.Stat(path)
+	if err != nil {
+		return "", err
+	}
+	lines := strings.Split(string(raw), "\n")
+	old, found := "", false
+	for i, line := range lines {
+		if !strings.HasPrefix(strings.TrimSpace(line), "CMD_HUB_URL=") {
+			continue
+		}
+		found = true
+		old = strings.TrimRight(strings.TrimPrefix(strings.TrimSpace(line), "CMD_HUB_URL="), "/")
+		lines[i] = "CMD_HUB_URL=" + hub
+	}
+	if !found || old == hub {
+		return "", nil
+	}
+	return old, os.WriteFile(path, []byte(strings.Join(lines, "\n")), info.Mode().Perm())
+}
+
 func rememberHub(cfg *Config) error {
 	if cfg.HubFile == "" || cfg.HubURL == "" {
 		return nil

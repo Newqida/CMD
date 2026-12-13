@@ -65,7 +65,9 @@ On a Proxmox node CMD goes into a container of its own: `bash scripts/proxmox/cr
 On Windows, in an elevated PowerShell: `.\install.ps1` (WSL2, no Docker Desktop needed).
 In a virtual machine, from the hypervisor: `deploy/cloud-init/cmd.yaml` as its user data.
 On a machine with Docker and nothing else: the installer is a container too (`deploy/installer/`).
-Each road is a section of [INSTALL.md](INSTALL.md).
+Each road is a section of [INSTALL.md](INSTALL.md), and a page of its own in
+[docs/install/](docs/install/) — one walk-through per system, for the hub and for the agent,
+from an empty machine to a server that reports.
 
 The first question is what CMD should read on this site: `proxmox`, or **`none`** — a complete installation
 where the servers report themselves through the agent. Then the admin login, the port, and `.env` with
@@ -129,7 +131,7 @@ git pull && docker compose up -d --build
 ./install.sh --check
 ```
 
-Details — [INSTALL.md](INSTALL.md). The rest of the project documentation — the plan, the protocol
+Details — [INSTALL.md](INSTALL.md) and [docs/install/](docs/install/). The rest of the project documentation — the plan, the protocol
 notes, the design files and the change history — is kept outside this repository, with the maintainer.
 
 ## Project layout

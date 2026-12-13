@@ -8,6 +8,11 @@ None of them is required. The more sources a site has, the more blocks the dashb
 CMD itself runs anywhere Docker runs — Linux, Windows or macOS. The features that reach into the host it runs on (power and firewall
 commands, the backup timer on the hypervisor) are Linux-only and stay hidden elsewhere.
 
+> Looking for one system rather than all of them? [docs/install/](docs/install/) has a page per machine —
+> the hub on Linux, Proxmox, Windows, macOS or a cloud image, and the agent on Linux, Windows and macOS —
+> each a walk-through from an empty machine to a server that reports. This file stays the reference: every
+> flag, every variable, every corner.
+
 ## Prerequisites
 
 | What | Why | Required |

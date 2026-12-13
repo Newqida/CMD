@@ -6,6 +6,10 @@ Description=CMD agent — ask the hub whether a power request is waiting for thi
 # page, and a request that is picked up an hour later would be worse than none — the hub expires it after
 # five minutes for exactly that reason.
 OnBootSec=1min
+# ...and soon after the timer is switched on: enrolling happens long after boot, and without this the
+# timer never elapses at all (see cmd-agent.timer). A power request would then wait for a reboot that
+# the request itself was meant to ask for.
+OnActiveSec=15s
 OnUnitActiveSec=30s
 AccuracySec=5s
 

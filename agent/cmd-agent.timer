@@ -4,9 +4,14 @@ Description=CMD agent — send an inventory snapshot regularly
 [Timer]
 # soon after boot, then hourly: hardware does not change often, and a change also shows up on the next run
 OnBootSec=3min
+# And soon after this timer is switched on, which is not the same thing. A server is enrolled hours or
+# months after it booted, so OnBootSec is already in the past by then and elapses never again, while
+# OnUnitActiveSec counts from a run of the service that has not happened. The timer then sits in
+# "active (elapsed)" with "Trigger: n/a" — enabled, running, and never firing: the server reports once
+# at enrolment and is silent until it is rebooted. Found on two machines at once, both freshly enrolled.
+OnActiveSec=1min
 OnUnitActiveSec=1h
 RandomizedDelaySec=2min
-Persistent=true
 
 [Install]
 WantedBy=timers.target

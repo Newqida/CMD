@@ -103,7 +103,7 @@ if [[ -z "$FOUND" ]]; then
   note "nothing — this server has no agent and nothing CMD left behind"
   exit 0
 fi
-[[ -z "$REMOVE_EXPORTER" ]] && note "kept: the exporter on :9100 and the distribution's packages — CMD installed none of them (--node-exporter takes the exporter anyway)"
+[[ -z "$REMOVE_EXPORTER" ]] && note "kept: the metrics exporter and the distribution's packages — CMD installed none of them (--node-exporter takes the exporter anyway)"
 note "kept: this server's entry in CMD — revoke it in Settings → Agents, an agent cannot revoke itself"
 
 if [[ -z "$DRY" && -z "$ASSUME_YES" ]]; then
@@ -127,6 +127,10 @@ if [[ -n "$HAS_SYSTEMD" ]]; then
     [[ -e "/etc/systemd/system/$u" ]] && run $SUDO rm -f "/etc/systemd/system/$u"
   done
   run $SUDO systemctl daemon-reload
+  # A unit that was in a failed state when its file went away stays in systemd's list as
+  # "not-found failed" until the failure is cleared. Nothing runs, but `systemctl list-units 'cmd-*'`
+  # still answers with CMD's name on a server that was supposed to have none of it left.
+  run $SUDO systemctl reset-failed $AGENT_UNITS $EXPORTER_UNITS
 else
   note "no systemd here — stop whatever runs the agent on this machine by hand"
 fi

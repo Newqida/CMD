@@ -155,6 +155,17 @@ CMD_SELF_METRICS=none ./install.sh       # enrol it, but inventory only
 scripts/enrol-self.sh                    # do it later, or again, from the installation folder
 ```
 
+It also makes what it needs. `agent/dist/` is build output — not in the repository, not copied into the
+installation — so a fresh install has no agent binary anywhere, and the step builds the one for this
+machine's architecture itself (`agent/build.sh`, in a container: Go is not needed on the host) and takes
+`vmagent` out of the image CMD already pulls. That is why the first install pauses for a minute or two
+here and fetches a Go image once; later installs on the same machine skip both. A vmagent that cannot be
+fetched does not stop the enrolment — the server goes in and reports its inventory, only without metrics.
+
+Installing the agent is the one part that needs root, because it writes a systemd unit: the script raises
+it for that command alone, so an install run by an ordinary user is asked for a password there and
+nowhere else.
+
 Nothing about it is privileged: it signs in as the admin from `.env`, makes an ordinary one-use
 invitation that is valid for an hour, and hands it to `agent/install.sh`. The hub cannot tell this agent
 from any other, and revoking it in Settings closes it the same way. When `ADMIN_PASSWORD` has been
@@ -678,7 +689,8 @@ There are three ways in, and they differ only in how the files reach the server.
 nothing is copied by hand:
 
 ```bash
-# on the CMD host, once: build the binaries the hub will hand out (Go is not needed — it builds in a container)
+# on the CMD host, once: the binaries the hub hands out (Go is not needed — they build in a container).
+# Enrolling the hub itself has already built its own architecture; this adds the others — arm64, Windows, macOS.
 cd agent && ./build.sh all && ./fetch-vmagent.sh
 
 # on the server, as root — the token comes from Settings → Agents
@@ -941,7 +953,8 @@ Inventory travels in the agent's own snapshot; **metrics travel as Prometheus re
 problem is solved: `vmagent` already keeps an on-disk queue, retries and relabels, and CMD ships
 `cc-victoria` (VictoriaMetrics, one node) as the receiver. Nothing of ours sits in the metrics path.
 
-`agent/install.sh` does this part too. On the CMD host, fetch the binary once:
+`agent/install.sh` does this part too. On the CMD host the binary for its own architecture is already
+there — enrolling the hub into its own CMD fetched it — and for any other architecture, once:
 
 ```bash
 cd agent && ./fetch-vmagent.sh     # dist/vmagent-<version>-linux-amd64, out of the image CMD already pulls

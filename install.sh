@@ -169,7 +169,11 @@ packages_for() {
     # command and nothing to answer it. On a Mac the engine is Docker Desktop or Colima, and the guard
     # below says so instead.
     docker)     [[ "$mgr" == brew ]] && return
-                echo "$(first_available "$mgr" docker.io docker-ce moby-engine docker) $(packages_for "$mgr" compose)" ;;
+                local cands=(docker.io docker-ce moby-engine docker)
+                # If Docker's own repository is already in use its CLI is here as docker-ce-cli, and its
+                # engine is docker-ce — docker.io conflicts with that CLI and apt would rip it out first.
+                [[ "$mgr" == apt-get ]] && dpkg -s docker-ce-cli >/dev/null 2>&1 && cands=(docker-ce docker.io moby-engine docker)
+                echo "$(first_available "$mgr" "${cands[@]}") $(packages_for "$mgr" compose)" ;;
     compose)    first_available "$mgr" docker-compose-v2 docker-compose-plugin docker-cli-compose docker-compose ;;
     python3)    first_available "$mgr" python3 python ;;
     openssl)    [[ "$mgr" == brew ]] && { echo "openssl@3"; return; }; echo "openssl" ;;
@@ -199,12 +203,31 @@ confirm() {
   [[ -z "$answer" || "$answer" =~ ^[YyДд] ]]
 }
 
+# `docker` on PATH is only the client. Docker's own repository ships it as its own package
+# (docker-ce-cli), so removing the engine — a purge of docker-ce, or docker.io swapped out — leaves the
+# command behind with nothing to answer it. That has to be caught here, where packages are still being
+# installed, and not later as "the daemon does not answer": systemctl cannot start a unit that no
+# package put on the machine, and the message would send someone to fix a service that does not exist.
+engine_missing() {
+  # On macOS the engine lives in a VM (Docker Desktop, Colima) and there is no dockerd to find; the
+  # Darwin guard below says so in its own words.
+  [[ "$(uname -s)" == "Linux" ]] || return 1
+  docker info >/dev/null 2>&1 && return 1                                # something answers: rootless, remote or plain
+  [[ -n "${DOCKER_HOST:-}" || -n "${DOCKER_CONTEXT:-}" ]] && return 1    # pointed at another machine: not ours to install
+  command -v dockerd >/dev/null && return 1                              # installed, just not running — the daemon check has it
+  return 0
+}
+
 MISSING=()
 # Without Docker the tools are different ones, and the rest of this section — offering to install what is
 # missing, in one command, shown first — is the same either way.
 NEED=(docker python3 openssl ssh-keygen)
 [[ -n "$NATIVE" ]] && NEED=(python3 openssl ssh-keygen curl tar systemctl)
 for c in "${NEED[@]}"; do command -v "$c" >/dev/null || MISSING+=("$c"); done
+if [[ -z "$NATIVE" ]] && command -v docker >/dev/null && engine_missing; then
+  note "the docker client is here, but the engine behind it is not"
+  MISSING+=("docker")
+fi
 if [[ -z "$NATIVE" ]] && command -v docker >/dev/null && ! docker compose version >/dev/null 2>&1; then MISSING+=("compose"); fi
 
 if [[ ${#MISSING[@]} -gt 0 ]]; then
@@ -232,6 +255,7 @@ if [[ ${#MISSING[@]} -gt 0 ]]; then
     eval "$CMDLINE" || die "the packages could not be installed — install them by hand and run ./install.sh again"
     STILL=()
     for c in "${NEED[@]}"; do command -v "$c" >/dev/null || STILL+=("$c"); done
+    [[ -z "$NATIVE" ]] && command -v docker >/dev/null && engine_missing && STILL+=("the docker engine (dockerd)")
     [[ -z "$NATIVE" ]] && command -v docker >/dev/null && ! docker compose version >/dev/null 2>&1 && STILL+=("the docker compose v2 plugin")
     if [[ ${#STILL[@]} -gt 0 ]]; then
       die "still missing after the install: ${STILL[*]}. On some distributions Docker comes from Docker's own repository — see https://docs.docker.com/engine/install/"
@@ -277,11 +301,17 @@ fi
 
 # The daemon being down is its own thing: the package is there, nobody started it.
 if [[ -z "$NATIVE" ]] && ! docker info >/dev/null 2>&1; then
-  if command -v systemctl >/dev/null && confirm "the docker daemon does not answer. Start it now ($SUDO systemctl enable --now docker)?"; then
+  if command -v systemctl >/dev/null && systemctl cat docker.service >/dev/null 2>&1 \
+     && confirm "the docker daemon does not answer. Start it now ($SUDO systemctl enable --now docker)?"; then
     $SUDO systemctl enable --now docker || true
     sleep 2
   fi
-  docker info >/dev/null 2>&1 || die "the docker daemon does not answer. Start it, and if you are not root add yourself to the docker group: sudo usermod -aG docker \"$(id -un)\" — then log in again"
+  if ! docker info >/dev/null 2>&1; then
+    # Told apart, because the two need different things done: no engine at all is a package to install,
+    # an engine that is there is a service to start or a group to join.
+    engine_missing && die "the docker client is here, but the engine is not: no dockerd, and no docker.service for systemd to start. Install it — on Debian and Ubuntu 'sudo apt-get install -y docker-ce containerd.io' with Docker's repository, or 'sudo apt-get install -y docker.io' without it, see https://docs.docker.com/engine/install/ — then run ./install.sh again"
+    die "the docker daemon does not answer. Start it ($SUDO systemctl start docker), and if you are not root add yourself to the docker group: sudo usermod -aG docker \"$(id -un)\" — then log in again (or 'newgrp docker' in this shell)"
+  fi
 fi
 [[ -n "$NATIVE" ]] || note "docker, docker compose, python3, openssl — present"
 

@@ -31,12 +31,27 @@ build() {
   return 0
 }
 
-fingerprint() { cat "$BASE" "$MANUAL" "$ISSUED" 2>/dev/null | md5sum | cut -d' ' -f1; }
+# A file that cannot be read must not take the tunnel down with it. Under set -euo pipefail an
+# unreadable peers.conf made cat fail, the assignment fail, and the container exit 1 — one second after
+# printing "wg0 is up", with nothing said about why. The tunnel that is already running is worth more
+# than the reload, so this answers with what it could read and the watcher complains about the rest.
+fingerprint() { cat "$BASE" "$MANUAL" "$ISSUED" 2>/dev/null | md5sum | cut -d' ' -f1 || true; }
+
+readable() { [[ -r "$1" ]]; }
+warn_unreadable() {
+  local f="$1" what="$2"
+  readable "$f" && return 0
+  [[ -e "$f" ]] || return 0   # not there yet is normal: the hub writes it when the first agent enrols
+  echo "wg0: cannot read $f ($what) — it is there but not readable by this container (root, no capabilities)." >&2
+  echo "     Peers in it are NOT up. On the host: chmod 644 $f and 755 its folder." >&2
+}
 
 # Peers must not reach each other: each is allowed its own address and nothing more, and forwarding stays
 # off, so the only thing on the other end of the tunnel is CMD itself.
 sysctl -w net.ipv4.ip_forward=0 >/dev/null 2>&1 || true
 
+warn_unreadable "$ISSUED" "peers the hub issued at enrolment"
+warn_unreadable "$MANUAL" "peers added by hand"
 build
 wg-quick up wg0
 echo "wg0 is up:"; wg show wg0

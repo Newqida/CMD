@@ -102,7 +102,11 @@ export async function writePeersFile(): Promise<void> {
   // Written beside and renamed: the tunnel watches this file, and half a file is a configuration it would
   // refuse — leaving the peers that already work without a reload they expected.
   const tmp = `${file}.new`
-  fs.writeFileSync(tmp, text, { mode: 0o640 })
+  // 0644, not 0640: this file is written by the application as uid 1001 and read by the tunnel container,
+  // which runs as root with every capability dropped — DAC_OVERRIDE included — so to it the group bits
+  // belong to someone else and only "other" is left. There is nothing secret in it either: public keys
+  // and tunnel addresses, inside data/vpn, a folder owned by root and closed to everyone else.
+  fs.writeFileSync(tmp, text, { mode: 0o644 })
   fs.renameSync(tmp, file)
 }
 

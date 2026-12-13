@@ -47,7 +47,14 @@ endpoint_of() {
 
 init() {
   [[ -f "$BASE" ]] && die "$BASE already exists — the tunnel is set up (scripts/vpn.sh show)"
+  [[ "$(id -u)" -eq 0 ]] || die "init makes the hub's private key and the folder it lives in: sudo scripts/vpn.sh init"
   mkdir -p "$DIR" "$DIR/pub" "$DIR/peers"; chmod 700 "$DIR"
+  # The folder is usually already there — data/ is made by whoever ran install.sh, and a bind mount makes
+  # one too — so it is taken rather than assumed. Mode 700 on a folder owned by someone else is a wall
+  # the tunnel container cannot climb: it runs as root with every capability dropped, DAC_OVERRIDE
+  # included, so it cannot even enter to read the key. It then says the configuration is missing while
+  # the file is plainly there, which is a bad half-hour for anyone.
+  chown 0:0 "$DIR"
   umask 077
   wg genkey > "$DIR/hub.key"
   wg pubkey < "$DIR/hub.key" > "$DIR/pub/hub.pub"
@@ -66,7 +73,10 @@ EOF
   # The public key is the one thing the application may read, and the peer list the one thing it writes.
   # The private key is in neither folder, so a hole in the application cannot reach it.
   chmod 755 "$DIR/pub"; chmod 644 "$DIR/pub/hub.pub"
-  : > "$ISSUED"; chmod 750 "$DIR/peers"; chmod 640 "$ISSUED"
+  # The peer list is written by the application (uid 1001) and read by the tunnel container, which is
+  # root with no capabilities: group bits are not its to use, so the readable bit has to be the last one.
+  # It costs nothing — public keys and tunnel addresses, in a folder root alone can enter.
+  : > "$ISSUED"; chmod 755 "$DIR/peers"; chmod 644 "$ISSUED"
   chown -R "$APP_UID" "$DIR/peers" 2>/dev/null || note "could not give $DIR/peers to uid $APP_UID — run this as root, or the hub cannot write its peer list"
   note "hub key pair in $DIR (mode 600) — back it up with the rest of data/"
   note "public key: $(cat "$DIR/pub/hub.pub")"

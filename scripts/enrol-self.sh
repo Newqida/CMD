@@ -61,6 +61,41 @@ note "invitation made: one use, valid an hour"
 INSTALLER="agent/install.sh"
 [[ "$(uname -s)" == "Darwin" ]] && INSTALLER="agent/install-macos.sh"
 [[ -x "$INSTALLER" ]] || die "$INSTALLER is missing — this is not a complete installation folder"
+
+# A server is enrolled by being handed a binary, and on a fresh install there is none: agent/dist is
+# build output, so it is neither in the repository nor copied into the installation, and the agent
+# installer stopped with "no binary for this architecture in dist/ — run ./build.sh first". Every server
+# this hub enrols later needs those binaries too (Settings → Agents hands out the same files), so this
+# builds the one for this machine rather than leaving it as a step to remember. Go is not needed: build.sh
+# falls back to a container, and on the machine CMD runs on there is always Docker.
+ARCH="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
+OS="linux"; [[ "$(uname -s)" == "Darwin" ]] && OS="darwin"
+if ! ls agent/dist/cmd-agent-*-"$OS-$ARCH" >/dev/null 2>&1; then
+  note "no agent binary for $OS/$ARCH yet — building it (agent/build.sh; the first run pulls a Go image)"
+  ( cd agent && ./build.sh "$ARCH" "$OS" ) \
+    || die "could not build the agent for $OS/$ARCH — run 'cd agent && ./build.sh $ARCH $OS' by hand, then this script again"
+fi
+
+# Metrics are the default (--metrics push), and they need vmagent, which is not our code and not in the
+# repository either — agent/install.sh looks for it in the same dist/ and otherwise says "no vmagent in
+# dist/ for this architecture". Fetched here for the same reason the agent is built here: the machine CMD
+# runs on is the one place that has Docker, and the image is where this comes from rather than a 150 MB
+# download. A failure is not fatal: the agent goes in and reports inventory, only without metrics.
+if [[ "$METRICS" != "none" ]] && ! ls agent/dist/vmagent-*-"$OS-$ARCH" >/dev/null 2>&1; then
+  note "no vmagent for $OS/$ARCH yet — fetching it (agent/fetch-vmagent.sh, from the container image)"
+  ( cd agent && ./fetch-vmagent.sh "$ARCH" "$OS" ) \
+    || note "could not fetch vmagent — enrolling without metrics; run 'cd agent && ./fetch-vmagent.sh $ARCH $OS' and this script again"
+fi
+
+# The agent installs system-wide — /opt/cmd-agent, a systemd unit or a launchd job — so its installer
+# wants root, while install.sh and this script run as whoever started them. Root is raised here, for
+# that one command: signing in and making the invitation are the admin's business, not the machine's.
+AS_ROOT=""
+if [[ "$(id -u)" -ne 0 ]]; then
+  command -v sudo >/dev/null || die "installing the agent needs root and there is no sudo here — run this script as root"
+  AS_ROOT="sudo"
+  sudo -n true 2>/dev/null || note "sudo will ask for your password: the agent is a system service"
+fi
 note "installing the agent on this machine, hub $HUB"
-"$INSTALLER" --hub "$HUB" --token "$token" --metrics "$METRICS"
+$AS_ROOT "$INSTALLER" --hub "$HUB" --token "$token" --metrics "$METRICS"
 note "done — this machine now appears in CMD like any other server (Settings → Agents)"

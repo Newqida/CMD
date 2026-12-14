@@ -45,6 +45,25 @@ endpoint_of() {
   printf '%s:%s' "${host:-<the address of this machine from outside>}" "$PORT"
 }
 
+# Is the guessed endpoint one that only this network can reach? An address from RFC 1918 or the loopback
+# is exactly what NEXTAUTH_URL holds on a hub at home, and the agents this tunnel exists for are
+# elsewhere. The guess stays — it is right for a site whose servers are in the same building — but it is
+# said to be a guess, because a private address printed as "endpoint agents will dial" is a wrong answer
+# in a confident tone, and it costs an evening to find.
+endpoint_is_local() {
+  case "${1%%:*}" in
+    10.*|127.*|169.254.*|192.168.*|localhost) return 0 ;;
+    172.1[6-9].*|172.2[0-9].*|172.3[01].*)    return 0 ;;
+    *) return 1 ;;
+  esac
+}
+note_if_local() {
+  endpoint_is_local "$1" || return 0
+  note "note: $1 belongs to this network only — an agent outside it will never hand-shake with that."
+  note "      Put this machine's public address or DNS name in CMD_VPN_ENDPOINT (.env), and forward"
+  note "      $PORT/udp to it. Agents inside this network are fine as it stands."
+}
+
 init() {
   [[ -f "$BASE" ]] && die "$BASE already exists — the tunnel is set up (scripts/vpn.sh show)"
   [[ "$(id -u)" -eq 0 ]] || die "init makes the hub's private key and the folder it lives in: sudo scripts/vpn.sh init"
@@ -80,7 +99,9 @@ EOF
   chown -R "$APP_UID" "$DIR/peers" 2>/dev/null || note "could not give $DIR/peers to uid $APP_UID — run this as root, or the hub cannot write its peer list"
   note "hub key pair in $DIR (mode 600) — back it up with the rest of data/"
   note "public key: $(cat "$DIR/pub/hub.pub")"
-  note "endpoint agents will dial: $(endpoint_of)"
+  ep="$(endpoint_of)"
+  note "endpoint agents will dial: $ep"
+  note_if_local "$ep"
   note "put that in .env as CMD_VPN_ENDPOINT, or the hub hands out no peers at enrolment"
   note "start it: docker compose --profile vpn up -d"
 }

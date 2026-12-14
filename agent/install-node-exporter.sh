@@ -68,12 +68,23 @@ fi
 # install on a test machine reuses a half-configured exporter. A client's monitoring is not ours to
 # delete; ours is not theirs to inherit.
 OWNED="/var/lib/cmd-agent/exporter-installed-by-cmd"
-had_exporter=""
-if command -v prometheus-node-exporter >/dev/null || [ -x /usr/bin/prometheus-node-exporter ] || [ -x "$BIN" ]; then
-  had_exporter=1
+# Asked per road, not once for all of them. The two roads below install two different things, and a
+# machine can hold one of them without the other: on a server whose own exporter is the pinned release at
+# $BIN, the package road still installs a second exporter, and a single "is there an exporter anywhere"
+# flag then refuses to write the record for a package CMD did put there. The teardown reads that record,
+# so the package stayed behind for good while the output claimed CMD had installed none of them.
+had_package=""
+if command -v prometheus-node-exporter >/dev/null 2>&1 || [ -x /usr/bin/prometheus-node-exporter ]; then
+  had_package=1
 fi
+had_binary=""
+[ -x "$BIN" ] && had_binary=1
 mark_owned() {
-  [ -n "$had_exporter" ] && return 0
+  # What this road installed is what it may claim — never the exporter the machine already had.
+  case "$1" in
+    package) [ -n "$had_package" ] && return 0 ;;
+    binary)  [ -n "$had_binary" ]  && return 0 ;;
+  esac
   install -d -m 755 /var/lib/cmd-agent
   printf '%s\n' "$1" > "$OWNED"
   note "written down as CMD's own ($OWNED): the teardown removes it, and leaves alone one it did not add"

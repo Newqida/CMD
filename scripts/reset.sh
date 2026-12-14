@@ -91,6 +91,21 @@ if [[ -n "$DOCKER_UP" ]]; then
   VOLUMES="$(docker volume ls -q | grep -E '_(postgres|victoria)_data$' | tr '\n' ' ' || true)"
   [[ -n "${CONTAINERS// /}" ]] && { note "containers: $(docker ps -a --filter 'name=^cc-' --format '{{.Names}}' | tr '\n' ' ')"; FOUND=1; }
   [[ -n "${VOLUMES// /}" ]] && { note "volumes (the database and the metrics): $VOLUMES"; FOUND=1; }
+  # The images, which a teardown used to leave behind: 1.7 GB of CMD on a machine said to be as it was.
+  # Two kinds — what compose built here (its project name is the installation folder's name) and what a
+  # package install pulled (CMD_IMAGE_PREFIX in .env). Base images of other projects — postgres, nginx,
+  # victoria-metrics — are nobody's to take: this removes what CMD added and names what it did not.
+  PROJ="$(basename "$CMD_HOME")"
+  # \042 and \047 are the quote characters, spelled in octal so that this line needs none of its own.
+  IMG_PREFIX="$(sed -n 's/^CMD_IMAGE_PREFIX=//p' "$CMD_HOME/.env" 2>/dev/null | tail -1 | tr -d '\042\047')"
+  IMAGES=""
+  while read -r img; do
+    case "$img" in
+      "$PROJ"-app:*|"$PROJ"-vpn:*|"$PROJ"-runner:*|"$PROJ"-terminal:*) IMAGES="$IMAGES $img" ;;
+      *) [[ -n "$IMG_PREFIX" && "$img" == "$IMG_PREFIX"-*:* ]] && IMAGES="$IMAGES $img" ;;
+    esac
+  done < <(docker images --format '{{.Repository}}:{{.Tag}}' 2>/dev/null)
+  [[ -n "${IMAGES// /}" ]] && { note "the images CMD built or pulled here: $IMAGES"; FOUND=1; }
 elif command -v docker >/dev/null; then
   note "docker does not answer, so its containers and volumes cannot be removed from here"
 fi
@@ -141,6 +156,8 @@ if [[ -n "$DOCKER_UP" ]]; then
   # reported a failure at the end of a teardown that had in fact worked.
   LEFT="$(docker network ls --format '{{.Name}}' | grep -E '(^|_)cc-(network|docker)$' | tr '\n' ' ' || true)"
   [[ -n "${LEFT// /}" ]] && run docker network rm $LEFT
+  # Last, because an image cannot go while a container still holds it.
+  [[ -n "${IMAGES// /}" ]] && run docker rmi $IMAGES
 fi
 
 if [[ -n "$AGENT_HERE" ]]; then

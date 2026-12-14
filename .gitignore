@@ -50,7 +50,7 @@ agent/cmd-agent.exe
 __pycache__/
 *.pyc
 
-# site-specific strings checked by scripts/publish.sh
+# site-specific strings checked by scripts/preflight.sh
 .publish-deny
 
 # local tool folders — never part of CMD

@@ -10,7 +10,12 @@ import { logger } from '@/lib/logger'
 function loadCa(): Buffer | null {
   const file = process.env.PROXMOX_CA_FILE
   if (!file) {
-    logger.warn('PROXMOX_CA_FILE not set — Proxmox TLS is not verified (see INSTALL.md, "Proxmox certificate")')
+    // A site that reads no Proxmox has no Proxmox connection to leave unverified. On CMD_SOURCE=none,
+    // with no address configured, this warning named a source the site does not have — on every tick of
+    // the collector, which is how a real warning turns into noise nobody reads any more.
+    if (process.env.CMD_SOURCE === 'proxmox' || process.env.PROXMOX_HOST) {
+      logger.warn('PROXMOX_CA_FILE not set — Proxmox TLS is not verified (see INSTALL.md, "Proxmox certificate")')
+    }
     return null
   }
   try {

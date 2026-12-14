@@ -37,7 +37,8 @@ run()  { # run "name" cmd... — quiet while it works, prints the tail of the ou
 }
 
 # ---------------------------------------------------------------------------------------------------
-# The tree to check. HEAD is exported to a temporary folder, exactly as scripts/publish.sh does it.
+# The tree to check. HEAD is exported to a temporary folder, so that what is checked is what a push
+# would carry — not whatever is half-edited in the working copy.
 # ---------------------------------------------------------------------------------------------------
 TREE="$ROOT"
 if [ "$MODE" = "head" ]; then
@@ -60,7 +61,7 @@ if [ -s "$ROOT/.publish-deny" ]; then
   fi
   hits="$(cd "$PUB" && grep -rnIiF -f "$deny" --exclude-dir=.git . | wc -l)"
   [ "$hits" -eq 0 ] && pass "nothing from .publish-deny in what gets published" \
-    || fail "strings from .publish-deny in the public part: $hits — run scripts/publish.sh to see them"
+    || fail "strings from .publish-deny in the public part: $hits — to see them: grep -rnIiF -f .publish-deny ."
   # the same strings inside the internal paths are fine only while those paths stay out of the copy
   inside="$(cd "$TREE" && grep -rnIiF -f "$deny" --exclude-dir=.git . | wc -l)"
   if [ "$inside" -gt "$hits" ]; then

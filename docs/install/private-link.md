@@ -55,7 +55,9 @@ hub's tunnel address and the old road can go:
 
 ```bash
 sudo sed -i 's|^CMD_HUB_URL=.*|CMD_HUB_URL=http://10.77.0.1:48000|' /etc/default/cmd-agent
-sudo sed -i 's|^CMD_METRICS_URL=.*|CMD_METRICS_URL=http://10.77.0.1:48000/api/agent/metrics|' /etc/default/cmd-vmagent
+# a server enrolled while CMD_AGENT_URL was set already holds a certificate: send its metrics to the
+# agents' listener, which checks it — http://10.77.0.1:48000/api/agent/metrics is for a token-only one
+sudo sed -i 's|^CMD_METRICS_URL=.*|CMD_METRICS_URL=https://10.77.0.1:48100/api/agent/metrics|' /etc/default/cmd-vmagent
 sudo systemctl restart cmd-vmagent
 sudo cmd-agent once                      # silence means it went through the tunnel
 ```

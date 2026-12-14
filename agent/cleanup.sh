@@ -75,6 +75,17 @@ for f in $AGENT_FILES $EXPORTER_FILES; do
 done
 [[ -n "${FOUND_FILES// /}" ]] && note "files:$FOUND_FILES"
 getent passwd cmd-vmagent >/dev/null && { note "the account vmagent runs as: cmd-vmagent"; FOUND=1; }
+# The private link the hub handed out at enrolment. The agent writes this file and brings the interface
+# up (agent/vpn.go, where the name is a constant), so taking the agent off and leaving the tunnel means
+# a server that still dials a hub it no longer reports to — and comes up that way at every boot.
+VPN_CONF="/etc/wireguard/cmd0.conf"
+VPN_FOUND=""
+if [[ -e "$VPN_CONF" ]]; then
+  VPN_FOUND=1; FOUND=1
+  vpn_state="$VPN_CONF, interface cmd0"
+  [[ "$(systemctl is-enabled wg-quick@cmd0 2>/dev/null || true)" == "enabled" ]] && vpn_state="$vpn_state, enabled at boot"
+  note "the private link: $vpn_state"
+fi
 # Whose exporter is it. The agent's installer writes this file when it installed one itself, and writes
 # nothing when it found one already answering on 9100 and left it where it was.
 OWNED_MARK="/var/lib/cmd-agent/exporter-installed-by-cmd"
@@ -130,9 +141,19 @@ if [[ -n "$HAS_SYSTEMD" ]]; then
   # A unit that was in a failed state when its file went away stays in systemd's list as
   # "not-found failed" until the failure is cleared. Nothing runs, but `systemctl list-units 'cmd-*'`
   # still answers with CMD's name on a server that was supposed to have none of it left.
-  run $SUDO systemctl reset-failed $AGENT_UNITS $EXPORTER_UNITS
+  # Only the ones systemd still knows: given a name it has never heard of, reset-failed refuses the
+  # whole call, so a fixed list of ten names fails on every machine that was not running all ten.
+  stale="$(systemctl list-units --all --plain --no-legend $AGENT_UNITS $EXPORTER_UNITS 2>/dev/null | awk '{print $1}' | tr '\n' ' ')"
+  [[ -n "${stale// /}" ]] && run $SUDO systemctl reset-failed $stale
 else
   note "no systemd here — stop whatever runs the agent on this machine by hand"
+fi
+
+if [[ -n "$VPN_FOUND" ]]; then
+  say "Removing the private link"
+  [[ -n "$HAS_SYSTEMD" ]] && run $SUDO systemctl disable --now wg-quick@cmd0
+  run $SUDO rm -f "$VPN_CONF"
+  ip link show cmd0 >/dev/null 2>&1 && run $SUDO ip link delete cmd0
 fi
 
 for f in $AGENT_FILES $EXPORTER_FILES; do

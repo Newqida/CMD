@@ -879,6 +879,8 @@ certificate **as well as** its token. Two things follow for the installation:
   every user for a certificate. Nothing listens on the agents' port until the CA exists, and while
   `CMD_AGENT_URL` is empty the hub signs **no** certificate at all: an agent holding one with nowhere to
   present it would be refused everywhere, so agents stay on their token until that address is set.
+  `install.sh` fills it in with this machine's own address, so a fresh site issues certificates from the
+  first enrolment; switching the private link on is what changes it to the address inside the tunnel.
 
 A certificate cannot survive a corporate proxy that opens TLS — such a proxy is a man in the middle by
 construction — so `CMD_AGENT_MTLS=0` on the agent keeps that server on its token, and CMD marks it as

@@ -1,7 +1,7 @@
 name: Promote to main
 
-# main must only ever point at a release that passed every check. scripts/publish.sh no longer moves it:
-# it pushes dev and the vX.Y.Z tag, and this workflow fast-forwards main once CI on that very commit is
+# main must only ever point at a release that passed every check. Nothing moves it by hand: a release is
+# dev plus the vX.Y.Z tag, pushed as they are, and this workflow fast-forwards main once CI on that commit is
 # green — including the "Fresh install" job, which installs CMD on a clean machine and signs in to it.
 # A beta tag never promotes, and a non-fast-forward push is refused by git, so main stays an ancestor of dev.
 on:

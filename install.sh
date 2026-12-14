@@ -425,6 +425,13 @@ else
   DEFAULT_HOST="$(hostname -I 2>/dev/null | awk '{print $1}')"
   [[ "$(uname -s)" == "Darwin" ]] && DEFAULT_HOST="localhost"
   ask NEXTAUTH_URL "Address CMD is opened at in the browser" "http://${DEFAULT_HOST:-127.0.0.1}:${CMD_PORT}"
+  # Where agents present a client certificate. Left empty, the hub signs none at all and every server
+  # stays on its token, with the certificate authority built and the listener published and unused —
+  # which is what every fresh install used to end up with. The host is the one answered above, because
+  # that is the address this machine is known at; the certificate of the listener carries it already
+  # (agent-ca-init.sh derives its names from the same answer).
+  AGENT_HOST="$(printf '%s' "$NEXTAUTH_URL" | sed -n 's|^https\{0,1\}://\([^:/]*\).*|\1|p')"
+  CMD_AGENT_URL="${CMD_AGENT_URL:-https://${AGENT_HOST:-127.0.0.1}:${CMD_AGENT_PORT:-48100}}"
   if [[ "$CMD_SOURCE" == "proxmox" ]]; then
     [[ -n "$PROXMOX_HOST" && -n "$PROXMOX_NODE" && -n "$PROXMOX_TOKEN_ID" && -n "$PROXMOX_TOKEN_SECRET" ]] \
       || die "for a Proxmox site the address, node and token are all required (or answer none)"
@@ -467,6 +474,11 @@ CMD_SYNC_TOKEN=$(openssl rand -hex 24)
 # app → cc-runner (admin scripts, Ansible)
 RUNNER_TOKEN=$(openssl rand -hex 24)
 CMD_PORT=${CMD_PORT}
+# The agents' own listener, where a call carries a client certificate as well as its token. Empty means
+# no certificates are issued and every server reports on its token alone. With the private link on, this
+# becomes the address inside the tunnel — https://10.77.0.1:48100 — and the port can then be closed on
+# the firewall, which is what takes CMD off the internet entirely (docs/install/private-link.md).
+CMD_AGENT_URL=${CMD_AGENT_URL}
 CMD_BACKUP_DIR=./data/backups
 CMD_DOCS_DIR=./data/docs
 WIKI_FS_WRITABLE=notes

@@ -1,6 +1,7 @@
 # The hub on Linux, with Docker
 
-The ordinary road. CMD runs as seven containers; the machine needs Docker and very little else.
+The ordinary road. CMD runs as seven containers — eight with the private link switched on, which adds
+the tunnel's own (docs/install/private-link.md) — and the machine needs Docker and very little else.
 
 ## What the machine needs
 
@@ -71,7 +72,7 @@ The installer prints the address, the login and the password. Then:
 
 ```bash
 cd /opt/command-center
-docker compose ps                  # seven containers, all up
+docker compose ps                  # seven containers, all up (eight with the private link)
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:48000/api/health   # 200
 ```
 

@@ -14,7 +14,7 @@ Two separate questions, and they are answered on different pages:
 
 | The machine you have | Page | In short |
 |---|---|---|
-| Ordinary Linux, Docker is welcome | [hub-linux-docker.md](hub-linux-docker.md) | the usual road: seven containers |
+| Ordinary Linux, Docker is welcome | [hub-linux-docker.md](hub-linux-docker.md) | the usual road: seven containers, eight with the private link |
 | Linux where Docker is not wanted, or an LXC container | [hub-linux-native.md](hub-linux-native.md) | the same CMD as four systemd services |
 | A Proxmox VE node | [hub-proxmox.md](hub-proxmox.md) | a container of CMD's own, made by one script |
 | Windows (including Windows Server) | [hub-windows.md](hub-windows.md) | WSL2 underneath, one PowerShell command |

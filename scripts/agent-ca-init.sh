@@ -49,7 +49,10 @@ if [ -z "$SANS" ]; then
   ips="$(ip -o -4 addr show scope global 2>/dev/null \
     | awk '$2 !~ /^(docker|br-|veth|lo)/ {split($4,a,"/"); print a[1]}' \
     | grep -E '^(10|192\.168|172\.(1[6-9]|2[0-9]|3[01]))\.' | paste -sd, -)"
-  SANS="$(printf '%s,%s' "${host:-cmd}" "${ips:-127.0.0.1}" | sed 's/^,//; s/,$//')"
+  # Deduplicated: the host of NEXTAUTH_URL is usually one of this machine's own addresses as well, and
+  # the certificate then carried it twice — harmless, and the kind of detail that makes a reader wonder
+  # what else in it is wrong.
+  SANS="$(printf '%s,%s' "${host:-cmd}" "${ips:-127.0.0.1}" | tr ',' '\n' | awk 'NF && !seen[$0]++' | paste -sd, -)"
 fi
 
 mkdir -p "$CA_DIR"

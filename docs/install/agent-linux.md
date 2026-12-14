@@ -159,7 +159,7 @@ cd /opt/command-center/agent && ./fetch-vmagent.sh    # once per hub, per archit
 Debian and Ubuntu) and leave it on `127.0.0.1:9100`, where vmagent finds it. The one-command road installs
 it for you when nothing answers there, and leaves an exporter that is already answering alone.
 
-- The exporter lives somewhere else: `--scrape 10.10.1.1:48105`, repeatable for more than one.
+- The exporter lives somewhere else: `--scrape 10.0.0.5:9100`, repeatable for more than one.
 - This site has its own Prometheus: `--metrics scrape` installs nothing and says what to point it at.
 - No numbers wanted at all: `--no-metrics`.
 - The queue may grow: `--metrics-queue 2GB` (1 GB by default).

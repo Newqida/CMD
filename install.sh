@@ -116,7 +116,13 @@ if [[ -z "$STAY_HERE" && -z "${CMD_RELOCATED:-}" && "$ROOT" != "$CMD_HOME" ]]; t
             --exclude=./terminal-keys --exclude=./firewall-key --exclude=./host-shutdown-key \
             . | $RELOC_SUDO tar -xf - -C "$CMD_HOME" \
     || die "could not copy the tree into $CMD_HOME"
-  $RELOC_SUDO chown -R "$(id -u):$(id -g)" "$CMD_HOME"
+  # The code becomes the user's; what the site keeps is left with whoever owns it. A blanket chown -R here
+  # used to take data/vpn from root (scripts/vpn.sh) and its peers/ from the application's uid on every
+  # --update: the running tunnel carried on, and the next restart of cc-vpn found keys it may not read
+  # (cap_drop ALL) — the tunnel down, and new agents unable to get a peer.
+  $RELOC_SUDO find "$CMD_HOME" \( -path "$CMD_HOME/data" -o -path "$CMD_HOME/terminal-keys" \
+      -o -path "$CMD_HOME/firewall-key" -o -path "$CMD_HOME/host-shutdown-key" \) -prune \
+      -o -exec chown -h "$(id -u):$(id -g)" {} +
   if [[ -n "$UPDATE" ]]; then
     note "code copied; the site's own files were left as they were. Rebuilding and restarting it now"
   else
@@ -531,7 +537,9 @@ note "where to put the public keys — see INSTALL.md, section \"SSH keys\""
 # The hub's own CA for agents (platform/protocols.md, «Взаимный TLS»): signs the client certificate an
 # agent gets at enrolment, and the certificate of the agents' own TLS listener in nginx. Never overwritten
 # on a second run — overwriting it would lock out every agent at once.
-CMD_CA_OWNER="$OWNER" bash scripts/agent-ca-init.sh 2>&1 | sed 's/^/  /'
+# as root where sudo is used: the folder belongs to the application's uid, and a check that cannot see
+# ca.key would take an existing CA for a missing one
+$SUDO env CMD_CA_OWNER="$OWNER" bash scripts/agent-ca-init.sh 2>&1 | sed 's/^/  /'
 note "agents' certificate authority: data/agent-ca (CMD_AGENT_SANS in .env adds the names agents dial)"
 
 say "4. Site description (site.json)"
@@ -610,7 +618,11 @@ if [[ -n "$NATIVE" ]]; then
   # runtime, the units — is done there, in one place, where it can be read as one story.
   CMD_SERVICE_USER="$CMD_SERVICE_USER" SUDO="$SUDO" bash scripts/native/bring-up.sh
 else
-  docker compose up -d --build
+  # The tunnel is a profile of its own, started by scripts/vpn.sh — and so a plain `up` never rebuilt it:
+  # an update brought new code to every container but this one. Where it runs, it is updated with the rest.
+  profiles=()
+  docker inspect cc-vpn >/dev/null 2>&1 && profiles=(--profile vpn)
+  docker compose "${profiles[@]}" up -d --build
   printf '  waiting for readiness'
   for _ in $(seq 1 60); do
     [[ "$(docker inspect -f '{{.State.Health.Status}}' cc-app 2>/dev/null)" == "healthy" ]] && { echo " — ready"; break; }

@@ -143,6 +143,9 @@ export default function RegistryView({ role }: { role: Role }) {
     : pick.kind === 'place' ? pick.key : pick.kind === 'none' ? 'agent:' : null
   const place = placeKey ? (places.data ?? []).find((p) => p.key === placeKey) ?? null : null
   const showPlace = rackView && place !== null
+  // a device with no location of its own stands where the server it is says it stands
+  const toldPlace = new Map((places.data ?? []).filter((p) => p.key.startsWith('agent:') && p.name)
+    .flatMap((p) => p.machines.filter((m) => m.key.startsWith('dev:')).map((m) => [Number(m.key.slice(4)), p.name] as const)))
   // places nobody entered in the registry, known only because an agent reports from there
   const agentPlaces = (places.data ?? []).filter((p) => p.key.startsWith('agent:') && p.name)
 
@@ -166,7 +169,11 @@ export default function RegistryView({ role }: { role: Role }) {
         {canEdit && devices.length === 0 && !loading && <button onClick={importSite} className={BTN}>{t('importSite')}</button>}
         {canEdit && <RegistryImport isAdmin={isAdmin} onDone={reloadAll} onMessage={setMsg} />}
         {canEdit && <button onClick={() => setForm({ entity: 'location' })} className={BTN}><Plus size={14} /> {t('addLocation')}</button>}
-        {canEdit && locations.length > 0 && <button onClick={() => setForm({ entity: 'rack' })} className={BTN}><Plus size={14} /> {t('addRack')}</button>}
+        {/* with no registry location yet, a rack is made from a place agents name: open it, its panel has the button */}
+        {canEdit && (locations.length > 0 || agentPlaces.length > 0) && <button onClick={() => {
+          if (locations.length > 0) return setForm({ entity: 'rack' })
+          setRackView(true); setPick({ kind: 'place', key: agentPlaces[0].key }); setMsg(t('rackFromPlace'))
+        }} className={BTN}><Plus size={14} /> {t('addRack')}</button>}
         {canEdit && <button onClick={() => setForm({ entity: 'device' })} className={`${BTN} text-accent border-accent/30`}><Plus size={14} /> {t('addDevice')}</button>}
       </div>
       {msg && <div role="status" className="text-body text-text-muted bg-surface border border-border rounded-sm px-3 py-2">{msg}</div>}
@@ -260,7 +267,7 @@ export default function RegistryView({ role }: { role: Role }) {
                         <td className="px-3 py-2 text-text-muted hidden md:table-cell">{[d.manufacturer, d.model].filter(Boolean).join(' ') || '—'}</td>
                         <td className="px-3 py-2 text-text-muted font-mono text-xs hidden lg:table-cell">{d.serial ?? '—'}</td>
                         <td className="px-3 py-2 text-text-muted text-xs">
-                          {d.rackId ? (d.positionU ? t('inRack', { rack: rackName(d.rackId) ?? '?', u: d.positionU }) : t('inRackNoU', { rack: rackName(d.rackId) ?? '?' })) : locName(d.locationId) ?? '—'}
+                          {d.rackId ? (d.positionU ? t('inRack', { rack: rackName(d.rackId) ?? '?', u: d.positionU }) : t('inRackNoU', { rack: rackName(d.rackId) ?? '?' })) : locName(d.locationId) ?? (toldPlace.get(d.id) ? <span title={t('placeByAgent')}>{toldPlace.get(d.id)} <span className="text-text-muted/70">· {t('byAgent')}</span></span> : '—')}
                         </td>
                         <td className="px-3 py-2 text-xs">
                           <span className="inline-flex items-center gap-1.5">

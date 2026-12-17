@@ -9,17 +9,7 @@
 
 import { prisma } from '@/lib/prisma'
 import { readSnapshots, type ChassisKind } from '@/lib/registry/snapshot'
-import { TEMPLATES } from '@/lib/devices'
-
-/** The bundled drawing of this model, by the template's own `match` (a regular expression for the model). */
-function templateFor(model: string | undefined): string | null {
-  if (!model) return null
-  for (const [id, t] of Object.entries(TEMPLATES)) {
-    if (!t.match) continue
-    try { if (new RegExp(t.match, 'i').test(model)) return id } catch { /* a bad pattern matches nothing */ }
-  }
-  return null
-}
+import { templateForModel as templateFor } from '@/lib/devices'
 
 export interface InfraMachine {
   key: string
@@ -69,19 +59,31 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     out.set(`loc:${l.id}`, { key: `loc:${l.id}`, name: l.name, kind: l.kind, racks: l.racks, machines: [] })
   }
   const byName = new Map([...out.values()].map((l) => [norm(l.name), l]))
+  /** the location of that name, or a place known only from what servers say */
+  const placeNamed = (where: string): InfraLocation => {
+    const key = norm(where)
+    let loc = byName.get(key) ?? out.get(`agent:${key}`)
+    if (!loc) { loc = { key: `agent:${key}`, name: where, kind: 'city', racks: [], machines: [] }; out.set(loc.key, loc); byName.set(key, loc) }
+    return loc
+  }
 
   const reportingDevices = new Set(agents.map((a) => a.deviceId).filter((x): x is number => x !== null))
+  // a device a server answers for opens that server's page — its Proxmox, its CTs and VMs — not the record
+  const agentOf = new Map(agents.filter((a) => a.deviceId !== null).map((a) => [a.deviceId as number, a]))
+  const kindOf = new Map(snapshots.map((s) => [s.host.hostname, s.system?.kind]))
   // a device set into a rack but not to a place stands where its rack stands
   const rackPlace = new Map(locations.flatMap((l) => l.racks.map((r) => [r.id, l.id] as const)))
   for (const d of devices) {
     const placeId = d.locationId ?? (d.rackId !== null ? rackPlace.get(d.rackId) ?? null : null)
-    if (!visibleSite(d.siteId) || placeId === null) continue
-    const loc = out.get(`loc:${placeId}`)
+    if (!visibleSite(d.siteId)) continue
+    // a device with no place of its own, that a server answers for, stands where that server says it is
+    const told = placeId === null ? agentOf.get(d.id)?.site?.trim() || '' : ''
+    const loc = placeId !== null ? out.get(`loc:${placeId}`) : told ? placeNamed(told) : undefined
     if (!loc) continue
     loc.machines.push({
-      key: `dev:${d.id}`, name: d.name, role: d.role, templateId: d.templateId,
+      key: `dev:${d.id}`, name: d.name, role: kindOf.get(agentOf.get(d.id)?.hostname ?? '') === 'laptop' ? 'laptop' : d.role, templateId: d.templateId,
       rackId: d.rackId, positionU: d.rackId !== null ? d.positionU : null, face: d.face,
-      href: `/inventory/${d.id}`, sub: [d.manufacturer, d.model].filter(Boolean).join(' '),
+      href: agentOf.has(d.id) ? `/servers/${agentOf.get(d.id)?.id}` : `/inventory/${d.id}`, sub: [d.manufacturer, d.model].filter(Boolean).join(' '),
       reporting: reportingDevices.has(d.id),
     })
   }

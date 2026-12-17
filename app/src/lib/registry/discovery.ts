@@ -156,8 +156,11 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
   // A server that reports through an agent but has no device in the registry: propose the device itself.
   // Without it nothing else from its snapshot can be offered — a disk needs a device to belong to — so this
   // is what turns an enrolled server into equipment on the shelf. The name is the one people gave the server.
-  const agentNames = new Map((await prisma.agent.findMany({ select: { hostname: true, name: true } }))
-    .map((a) => [a.hostname, a.name?.trim() || '']))
+  const agentRows = await prisma.agent.findMany({ select: { hostname: true, name: true, site: true } })
+  const agentNames = new Map(agentRows.map((a) => [a.hostname, a.name?.trim() || '']))
+  // the place a server reports from, when the registry has a location of that name: the device stands there
+  const places = await prisma.location.findMany({ select: { id: true, name: true } })
+  const placeOf = new Map(agentRows.map((a) => [a.hostname, places.find((l) => a.site && l.name.trim().toLowerCase() === a.site.trim().toLowerCase())?.id ?? null]))
   const boundSlugs = await boundDeviceSlugs()
   for (const snap of await readSnapshots()) {
     // a server already bound to a device needs no proposal to create one
@@ -174,7 +177,8 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
       key: `device|snapshot|${slug}`, type: 'new', source: 'snapshot',
       summary: [chassis ? `${name}: ${chassis}` : name, tpl ? `→ ${tpl.template.model ?? tpl.id}` : ''].filter(Boolean).join(' '),
       apply: { action: 'create', entity: 'device', data: {
-        slug, name, role: 'server', status: 'active', monitored: true,
+        slug, name, role: sys?.kind === 'laptop' || sys?.kind === 'desktop' ? 'pc' : 'server', status: 'active', monitored: true,
+        locationId: placeOf.get(snap.host.hostname) ?? null,
         manufacturer: sys?.vendor || null, model: sys?.model || null, serial: sys?.serial || null,
         templateId: tpl?.id ?? null,
       } },

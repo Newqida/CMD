@@ -140,3 +140,14 @@ export function rackOfKind<K extends DeviceTemplate['kind']>(rack: RackEntry[] |
   }
   return out
 }
+
+/** The bundled or site template drawing this model, by the template's own `match` (a regular expression for
+ *  the model name) — how a server that reports "PowerEdge R630" gets its drawing without anyone picking it. */
+export function templateForModel(model: string | null | undefined): string | null {
+  if (!model) return null
+  for (const [id, t] of Object.entries(TEMPLATES)) {
+    if (!t.match) continue
+    try { if (new RegExp(t.match, 'i').test(model)) return id } catch { /* a bad pattern matches nothing */ }
+  }
+  return null
+}

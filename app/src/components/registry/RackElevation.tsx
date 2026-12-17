@@ -20,6 +20,8 @@ interface Props {
   onChanged?: () => void
   /** more to stand on the platform, not draggable — the machines agents report from this place */
   extra?: React.ReactNode
+  /** where a device opens; default its Inventory record (a server's own page, for one an agent answers for) */
+  hrefOf?: (id: number) => string
 }
 type Side = 'front' | 'rear'
 interface Drag { dev: RackDevice; grabU: number; overU: number | null; overPlatform: boolean; x: number; y: number }
@@ -35,7 +37,8 @@ function clashes(all: RackDevice[], d: RackDevice, bottom: number): boolean {
     && o.positionU <= t && bottom <= top(o))
 }
 
-export default function RackElevation({ rack, devices, canEdit, onChanged, extra }: Props) {
+export default function RackElevation({ rack, devices, canEdit, onChanged, extra, hrefOf }: Props) {
+  const href = (id: number) => hrefOf?.(id) ?? `/inventory/${id}`
   useInventory()   // registers the site's own templates (data/templates), e.g. a provider router
   const t = useTranslations('registry')
   const router = useRouter()
@@ -116,7 +119,7 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, extra
                       start(d, e, unitsOf(d) - 1 - Math.floor((e.clientY - r.top) / U_PX))
                     }}>
                     {visible
-                      ? <Link href={`/inventory/${d.id}`} draggable={false} onClick={(e) => { if (canEdit) e.preventDefault() }} onDoubleClick={() => router.push(`/inventory/${d.id}`)} className="block h-full" title={t('rackDragHint')}>
+                      ? <Link href={href(d.id)} draggable={false} onClick={(e) => { if (canEdit) e.preventDefault() }} onDoubleClick={() => router.push(href(d.id))} className="block h-full" title={t('rackDragHint')}>
                           <DeviceFace templateId={d.templateId} role={d.role} side={side} name={d.name} sub={sub(d)} tone={clashes(devices, d, d.positionU as number) ? 'clash' : undefined} />
                         </Link>
                       : <DeviceFace templateId={d.templateId} side={side} name={d.name} sub="" tone="ghost" />}
@@ -153,7 +156,7 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, extra
                 const tower = !d.templateId || TEMPLATES[d.templateId] === undefined || TEMPLATES[d.templateId].kind === 'tower'
                 return (
                   <li key={d.id} className={canEdit ? 'cursor-grab' : ''} onPointerDown={(e) => start(d, e, 0)}>
-                    <Link href={`/inventory/${d.id}`} draggable={false} onClick={(e) => { if (canEdit) e.preventDefault() }} onDoubleClick={() => router.push(`/inventory/${d.id}`)}>
+                    <Link href={href(d.id)} draggable={false} onClick={(e) => { if (canEdit) e.preventDefault() }} onDoubleClick={() => router.push(href(d.id))}>
                       {tower
                         ? <TowerFace name={d.name} sub={sub(d)} templateId={d.templateId} tone={drag?.dev.id === d.id ? 'drag' : undefined} />
                         : <div className="w-[220px]" style={{ height: unitsOf(d) * U_PX }}><DeviceFace templateId={d.templateId} role={d.role} side="front" name={d.name} sub={sub(d)} /></div>}

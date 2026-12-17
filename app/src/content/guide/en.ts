@@ -99,10 +99,48 @@ Normally every container and VM has a copy no older than a day. **Back up now** 
 - **Terminal** — SSH in the browser. Machines are added on the page, each can have its own key. Session log — who, where, when.`,
   },
   {
-    id: 'site', title: 'Site (site.json)',
-    md: `The description of your installation: enabled modules, sites to check, gateway networks, your own Dashboard tiles.
+    id: 'setup', title: 'Setting up the site',
+    md: `**Setup → Site** walks you through five steps. The overview marks each step: a green tick — done, a yellow circle — something is left, a red cross — something is set but does not work.
 
-At the top — what CMD found and what is missing. Below — the editor (admin). Changes apply at once.`,
+Nothing has to be done at once: CMD works with a Proxmox alone. Every next step adds blocks and diagrams.
+
+Changes are stored in the database on top of \`site.json\` and apply at once — no restart. "Restore from file" undoes a section's edits.`,
+    children: [
+      { id: 'setup-sources', title: '1. Data sources', md: `**Proxmox API** — containers and VMs, power, backups, tasks. Without it CMD knows next to nothing.
+
+**Prometheus** (or VictoriaMetrics) — CPU, memory, disk and network charts and the alerts. Needs node_exporter on the host.
+
+**Loki** — logs. **Alertmanager** — where fired alerts go.
+
+Addresses are set in **Settings → Sites**. "Set, but not answering" means a wrong address, a closed port or a wrong key — open the address from the CMD machine (\`curl\`) to see the error.` },
+      { id: 'setup-modules', title: '2. Modules', md: `A module is a block of data: disks, a shelf, a switch, flows, a UPS and so on.
+
+- **working** — on, and data comes in;
+- **on, but no data** — a collector is missing: open "How to get its data" for the ready command;
+- **data is there — can be switched on** — the switch turns its blocks on at once;
+- **off** — not polled, its blocks are hidden.
+
+Switching off what you do not have means fewer queries and no empty cards.` },
+      { id: 'setup-hardware', title: '3. Hardware on the diagram', md: `For a server, shelf or switch to be drawn with its disks, ports and fans it needs a **template** (model) and a **label in the metrics**.
+
+1. Press "Add" and pick a template — say "Dell PowerEdge R630".
+2. In **instance** put the server's name in Prometheus (as in \`node_uname_info\`).
+3. For a disk shelf name the server slot holding the external SAS controller — the cable is drawn from it.
+
+A red card — no template; a yellow one — template found, but no data for that label: check instance.` },
+      { id: 'setup-network', title: '4. Network', md: `**Network devices** — router, access points, NAS: name, IP and MAC. By MAC, switch ports and addresses in flows get names.
+
+**Gateway** — when a container or VM is the router: its number, addresses in the networks and SSH for the Firewall tab.
+
+**Sites** — public domain → container/VM and port; the Architecture page is built from them.
+
+**Port names** — your own labels for ports in flow tables (say 8123 → Home Assistant).` },
+      { id: 'setup-extras', title: '5. Extras', md: `**Electricity** — price per kWh; the Power card then counts money, not only kWh.
+
+**Your own tiles** — a Dashboard tile from any PromQL query: title, query, unit and the yellow and red thresholds.
+
+**Service containers and VMs** — where Prometheus, Grafana and CMD itself live; used for links and the diagram.` },
+    ],
   },
   {
     id: 'settings', title: 'Settings and roles',
@@ -119,7 +157,11 @@ At the top — what CMD found and what is missing. Below — the editor (admin).
 - **A server shows front and rear** — server and shelf templates are always full depth.
 - **No power buttons on CT 100 and CT 140** — the gateway and CMD itself can't be switched off from here.
 - **A Dashboard block disappeared** — the module is off on the Site page or Prometheus has no data.
-- **"Discovered" suggests the same again** — press "Ignore", otherwise it returns.`,
+- **"Discovered" suggests the same again** — press "Ignore", otherwise it returns.
+- **A Setup step is yellow though everything works** — press “Check again”: the state is worked out when the page opens.
+- **A source is “set, but not answering”** — open the address from the CMD machine with curl: most often the port is closed or the key is wrong.
+- **An agent's server has no Proxmox block** — run sudo cmd-agent-setup-proxmox on that server: it makes a token for reading and guest power only and opens 8006 to the CMD tunnel alone.
+- **The map is not the first screen** — the map is for CMD plus at least one agent. To show it without agents, use Settings → Modules.`,
   },
 ]
 

@@ -17,7 +17,9 @@ interface Config extends EditorMeta { sections: Record<Section, unknown>; overri
 const HAS_FORM: Section[] = ['modules', 'services', 'devices', 'rack', 'customTiles', 'electricity']
 const pretty = (v: unknown) => JSON.stringify(v ?? null, null, 2)
 
-export default function SiteEditor() {
+/** only — the sections this page edits (a Setup sub-page shows its own, not all nine); default — all */
+export default function SiteEditor({ only }: { only?: readonly Section[] } = {}) {
+  const list = only && only.length > 0 ? only : SECTIONS
   const t = useTranslations('site.edit')
   const router = useRouter()
   const [cfg, setCfg] = useState<Config | null>(null)
@@ -35,8 +37,9 @@ export default function SiteEditor() {
   useEffect(() => {
     fetch('/api/site/config', { cache: 'no-store' })
       .then(r => (r.ok ? r.json() : Promise.reject(new Error(`HTTP ${r.status}`))))
-      .then((c: Config) => { setCfg(c); open(c, 'modules') })
+      .then((c: Config) => { setCfg(c); open(c, list[0]) })
       .catch(e => setErr(e instanceof Error ? e.message : String(e)))
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- loaded once; `list` is fixed for the page
   }, [])
 
   if (!cfg) return err ? <div className="text-body text-red-400">{err}</div> : null
@@ -75,15 +78,15 @@ export default function SiteEditor() {
         <InfoHint text={t('hint')} />
       </div>
 
-      <div className="flex flex-wrap gap-1 mb-4">
-        {SECTIONS.map(s => (
+      {list.length > 1 && <div className="flex flex-wrap gap-1 mb-4">
+        {list.map(s => (
           <button key={s} type="button" onClick={() => { if (!dirty || confirm(t('discard'))) open(cfg, s) }}
             className={`flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-body border transition-colors ${s === section ? 'bg-accent/15 text-accent border-accent/30' : 'text-text-muted border-transparent hover:text-text-primary hover:bg-hover/5'}`}>
             {t(`sec.${s}`)}
             {cfg.overridden.includes(s) && <span className="h-1.5 w-1.5 rounded-full bg-accent" title={t('changed')} />}
           </button>
         ))}
-      </div>
+      </div>}
 
       <h2 className="mb-3 flex items-center gap-1.5 text-sm font-medium text-text-primary">{t(`sec.${section}`)} <InfoHint text={t(`about.${section}`)} /></h2>
 

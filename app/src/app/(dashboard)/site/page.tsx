@@ -1,24 +1,8 @@
-import PageHeading from '@/components/layout/PageHeading'
-import { getServerSession } from 'next-auth'
-import { getTranslations } from 'next-intl/server'
-import { authOptions, hasRole } from '@/lib/auth'
-import SiteEditor from '@/components/site/editor/SiteEditor'
-import SiteView from './SiteView'
+import { SetupOverview } from './SetupParts'
 
 export const dynamic = 'force-dynamic'
 
-// /site — Site: what CMD found on this installation, what is missing and how to add it;
-// below — the site description editor (admin only).
-export default async function SitePage() {
-  const t = await getTranslations('pages')
-  const role = (await getServerSession(authOptions))?.user?.role
-  return (
-    <>
-      <PageHeading english={t('site')} hint={t('hint.site')} guide="site" kanji="拠点" />
-      <div className="space-y-4">
-        <SiteView />
-        {role && hasRole(role, 'admin') && <SiteEditor />}
-      </div>
-    </>
-  )
+// /site — the steps of Setup, one line each: what is done, what is left, and a link into the step.
+export default function SitePage() {
+  return <SetupOverview />
 }

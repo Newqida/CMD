@@ -99,10 +99,48 @@ Normalnie każdy kontener i VM ma kopię nie starszą niż doba. **Kopia teraz**
 - **Terminal** — SSH w przeglądarce. Maszyny dodaje się na stronie, każda może mieć własny klucz. Dziennik sesji — kto, dokąd, kiedy.`,
   },
   {
-    id: 'site', title: 'Instalacja (site.json)',
-    md: `Opis Twojej instalacji: włączone moduły, strony do sprawdzania, sieci bramy, własne kafelki Dashboard.
+    id: 'setup', title: 'Konfiguracja lokalizacji',
+    md: `**Setup → Lokalizacja** prowadzi przez pięć kroków. Przegląd oznacza każdy krok: zielony znacznik — gotowe, żółte kółko — coś zostało, czerwony krzyżyk — coś jest ustawione, ale nie działa.
 
-Na górze — co CMD znalazł i czego brakuje. Niżej — edytor (admin). Zmiany działają od razu.`,
+Nic nie trzeba robić od razu: CMD działa z samym Proxmoxem. Każdy kolejny krok dodaje bloki i schematy.
+
+Zmiany są zapisywane w bazie ponad \`site.json\` i działają od razu — bez restartu. „Przywróć z pliku” cofa zmiany sekcji.`,
+    children: [
+      { id: 'setup-sources', title: '1. Źródła danych', md: `**Proxmox API** — kontenery i VM, zasilanie, kopie, zadania. Bez niego CMD wie niewiele.
+
+**Prometheus** (lub VictoriaMetrics) — wykresy CPU, pamięci, dysków i sieci oraz alerty. Wymaga node_exporter na hoście.
+
+**Loki** — logi. **Alertmanager** — dokąd trafiają alerty.
+
+Adresy ustawia się w **Ustawienia → Lokalizacje**. „Ustawione, ale nie odpowiada” oznacza zły adres, zamknięty port lub zły klucz — otwórz adres z maszyny CMD (\`curl\`), aby zobaczyć błąd.` },
+      { id: 'setup-modules', title: '2. Moduły', md: `Moduł to blok danych: dyski, półka, przełącznik, przepływy, UPS itd.
+
+- **działa** — włączony i dane przychodzą;
+- **włączony, brak danych** — brakuje kolektora: rozwiń „Jak zdobyć dane”, tam jest gotowe polecenie;
+- **dane są — można włączyć** — przełącznik od razu włączy bloki;
+- **wyłączony** — nie jest odpytywany, bloki są ukryte.
+
+Wyłączanie zbędnych modułów to mniej zapytań i brak pustych kart.` },
+      { id: 'setup-hardware', title: '3. Sprzęt na schemacie', md: `Aby serwer, półka lub przełącznik zostały narysowane z dyskami, portami i wentylatorami, potrzebują **szablonu** (modelu) i **etykiety w metrykach**.
+
+1. Kliknij „Dodaj” i wybierz szablon — np. „Dell PowerEdge R630”.
+2. W polu **instance** wpisz nazwę serwera w Prometheus (jak w \`node_uname_info\`).
+3. Dla półki dyskowej podaj slot serwera z zewnętrznym kontrolerem SAS — od niego rysowany jest kabel.
+
+Czerwona karta — brak szablonu; żółta — szablon jest, ale brak danych dla etykiety: sprawdź instance.` },
+      { id: 'setup-network', title: '4. Sieć', md: `**Urządzenia sieciowe** — router, punkty dostępu, NAS: nazwa, IP i MAC. Po MAC porty przełącznika i adresy w przepływach dostają nazwy.
+
+**Brama** — gdy routerem jest kontener lub VM: jego numer, adresy w sieciach i SSH dla zakładki Firewall.
+
+**Strony** — domena publiczna → kontener/VM i port; z nich powstaje strona Architecture.
+
+**Nazwy portów** — własne podpisy portów w tabelach przepływów (np. 8123 → Home Assistant).` },
+      { id: 'setup-extras', title: '5. Dodatkowe', md: `**Prąd** — cena za kWh; karta Zasilanie zacznie liczyć pieniądze, nie tylko kWh.
+
+**Własne kafelki** — kafelek na Dashboardzie z dowolnego zapytania PromQL: nazwa, zapytanie, jednostka i progi żółty i czerwony.
+
+**Kontenery i VM usługowe** — gdzie działają Prometheus, Grafana i sam CMD; do linków i schematu.` },
+    ],
   },
   {
     id: 'settings', title: 'Ustawienia i role',
@@ -119,7 +157,11 @@ Na górze — co CMD znalazł i czego brakuje. Niżej — edytor (admin). Zmiany
 - **Serwer widać z przodu i z tyłu** — szablony serwerów i półek są zawsze na całą głębokość.
 - **Brak przycisków zasilania przy CT 100 i CT 140** — to brama i sam CMD, nie wyłącza się ich stąd.
 - **Zniknął blok na Dashboard** — moduł wyłączony w Instalacji albo brak danych w Prometheus.
-- **„Wykryte” znowu proponuje to samo** — naciśnij „Pomiń”, inaczej wróci.`,
+- **„Wykryte” znowu proponuje to samo** — naciśnij „Pomiń”, inaczej wróci.
+- **Krok Setup jest żółty, choć wszystko działa** — kliknij „Sprawdź ponownie”: stan liczony jest przy otwarciu strony.
+- **Źródło „ustawione, ale nie odpowiada”** — otwórz adres z maszyny CMD przez curl: najczęściej port jest zamknięty lub klucz zły.
+- **Serwer agenta nie ma bloku Proxmox** — uruchom na nim sudo cmd-agent-setup-proxmox: utworzy token tylko do odczytu i zasilania gości i otworzy 8006 tylko dla tunelu CMD.
+- **Mapa nie jest pierwszym ekranem** — mapa jest dla CMD i co najmniej jednego agenta. Aby pokazać ją bez agentów: Ustawienia → Moduły.`,
   },
 ]
 

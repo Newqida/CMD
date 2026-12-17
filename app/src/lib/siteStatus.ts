@@ -87,7 +87,9 @@ export async function collectSiteStatus(): Promise<SiteStatus> {
     ...(hasHba ? [{ id: 'cards' as const, done: servers.some((r) => (r.cards ?? []).some((c) => (c.sasPorts ?? 0) > 0)) }] : []),
   ]
   const extra = modules.filter((m) => m.state === 'ok' && ['enclosure', 'switch', 'flows', 'gateway', 'security'].includes(m.id)).length
-  const level: SiteStatus['level'] = !promOk ? 0 : extra > 0 ? 2 : 1
+  // 0 — nothing to read yet; 1 — a data source answers (Proxmox or metrics); 2 — plus the hardware and
+  // network collectors. The words for each level name what is really there (see `sources` below).
+  const level: SiteStatus['level'] = !promOk && pveOk !== true ? 0 : extra > 0 ? 2 : 1
 
   return {
     level,
@@ -98,6 +100,7 @@ export async function collectSiteStatus(): Promise<SiteStatus> {
       { id: 'alertmanager', configured: Boolean(amUrl), ok: amUrl ? amOk : null, detail: amUrl },
     ],
     modules, rack, todo,
-    counts: { guests: inv.nodes.length, templates: Object.keys(TEMPLATES).length },
+    // what Proxmox reports now, not what an old inventory.json once listed
+    counts: { guests: guests && Array.isArray(guests.data) ? guests.data.length : 0, templates: Object.keys(TEMPLATES).length },
   }
 }

@@ -22,9 +22,10 @@ export interface BandwidthSnapshot {
 /** load of every thread of the server CPU, % (like btop) */
 export interface CpuCore { cpu: number; pct: number }
 
-export async function collectCpuCores(): Promise<CpuCore[]> {
+/** sel — which machine: this installation's host by default, `cmd_host="…"` for one behind an agent */
+export async function collectCpuCores(sel = `instance="${hostInstance()}"`, win = '30s'): Promise<CpuCore[]> {
   const rows = await query(
-    `100 - rate(node_cpu_seconds_total{mode="idle",instance="${hostInstance()}"}[30s]) * 100`,
+    `100 - rate(node_cpu_seconds_total{mode="idle",${sel}}[${win}]) * 100`,
   );
   return rows
     .map((r) => ({ cpu: Number(r.metric.cpu), pct: Math.max(0, Math.min(100, Number(r.value[1]))) }))

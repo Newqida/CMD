@@ -13,6 +13,7 @@ import { usePolling } from '@/lib/usePolling'
 import { useRole } from '@/hooks/useRole'
 import type { ServerDetail } from '@/lib/agentServers'
 import ServerIron, { Chassis } from './ServerIron'
+import AgentPlatformView from './AgentPlatformView'
 
 function bytes(b: number | null, dec = 1): string {
   if (b === null || !Number.isFinite(b)) return '—'
@@ -189,6 +190,9 @@ function Events({ events }: { events: ServerDetail['events'] }) {
 export default function ServerDetailView({ initial }: { initial: ServerDetail }) {
   const t = useTranslations('servers')
   const [s, setS] = useState(initial)
+  // a Proxmox host whose Proxmox is connected gets the cards of /platform, and the plain tiles would repeat them
+  const [connected, setConnected] = useState(false)
+  const isProxmox = s.filesystems.some((f) => f.mount === '/etc/pve')
 
   usePolling(async (alive) => {
     const r = await fetch(`/api/servers/${initial.id}`, { cache: 'no-store' })
@@ -214,6 +218,9 @@ export default function ServerDetailView({ initial }: { initial: ServerDetail })
         </div>
       )}
 
+      {isProxmox && <AgentPlatformView serverId={s.id} hostname={s.hostname} onConnected={setConnected} />}
+
+      {!connected && <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile title="CPU" value={s.cpu === null ? '—' : `${s.cpu.toFixed(1)}%`}
           sub={s.threads === null ? undefined : t('threads', { n: s.threads })} />
@@ -238,6 +245,7 @@ export default function ServerDetailView({ initial }: { initial: ServerDetail })
           </div>
         </div>
       )}
+      </>}
 
       {s.filesystems.length > 0 && (
         <div className="bg-surface border border-border rounded-xl p-4">

@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl'
 import { useAggEntry } from '@/lib/useAggEntry'
 import { Cpu, MemoryStick, Server } from 'lucide-react'
 import { Area, AreaChart, ResponsiveContainer } from 'recharts'
+import { useAggOverride } from '@/lib/aggOverride'
 import { useState } from 'react'
 import { useChartRange, ChartRangePicker, RANGE_POLL_MS } from './RangeContext'
 import TaskHistoryCard from './TaskHistoryCard'
@@ -87,10 +88,12 @@ interface CardProps {
 function KpiCard({ label, icon: Icon, value, suffix, accentClass, iconClass, metric, fallback, sparkGradientId }: CardProps) {
   const { range, setRange } = useChartRange()
   const [hist, setHist] = useState<{ range: string; history: KpiHistoryPoint[] } | null>(null)
+  // on an agent's dashboard the history is that server's, not this installation's
+  const server = useAggOverride()?.serverId
   usePolling(async (alive) => {
-    const r = await fetch(`/api/agg/kpi-history?range=${range}`)
+    const r = await fetch(`/api/agg/kpi-history?range=${range}${server ? `&server=${encodeURIComponent(server)}` : ''}`)
     if (r.ok) { const j = await r.json(); if (alive()) setHist(j) }
-  }, RANGE_POLL_MS[range], [range])
+  }, RANGE_POLL_MS[range], [range, server])
   // until the history of the chosen range arrives — 24 h from the collector
   const history = hist?.range === range && Array.isArray(hist.history) ? hist.history : fallback
   return (

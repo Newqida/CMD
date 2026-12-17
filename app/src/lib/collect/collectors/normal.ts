@@ -295,11 +295,14 @@ export interface NetIoSnapshot {
   txNow: number;
 }
 
-export async function collectNetIo(): Promise<NetIoSnapshot> {
-  const HOST_LABEL = hostInstance();
-  const uplinkNic = loadInventory().rack.find((r) => r.metrics?.nics?.length)?.metrics?.nics?.[0] ?? 'eth0';
-  const rxQ = `sum(rate(node_network_receive_bytes_total{instance="${HOST_LABEL}",device="${uplinkNic}"}[5m]))`;
-  const txQ = `sum(rate(node_network_transmit_bytes_total{instance="${HOST_LABEL}",device="${uplinkNic}"}[5m]))`;
+/** sel — which machine and which cards: by default this installation's host and its uplink from site.json */
+export async function collectNetIo(sel?: string): Promise<NetIoSnapshot> {
+  if (!sel) {
+    const uplinkNic = loadInventory().rack.find((r) => r.metrics?.nics?.length)?.metrics?.nics?.[0] ?? 'eth0';
+    sel = `instance="${hostInstance()}",device="${uplinkNic}"`;
+  }
+  const rxQ = `sum(rate(node_network_receive_bytes_total{${sel}}[5m]))`;
+  const txQ = `sum(rate(node_network_transmit_bytes_total{${sel}}[5m]))`;
   const end = Math.floor(Date.now() / 1000);
   const start = end - 3600;
   const [rxRange, txRange, rxNowRows, txNowRows] = await Promise.all([
@@ -328,9 +331,10 @@ export interface KpiData {
   history: KpiHistoryPoint[];
 }
 
-export const KPI_CPU = (win = '5m') => `100 - avg(rate(node_cpu_seconds_total{mode="idle",instance="${hostInstance()}"}[${win}])) * 100`;
-export const KPI_MEM_USED = () => `node_memory_MemTotal_bytes{instance="${hostInstance()}"} - node_memory_MemAvailable_bytes{instance="${hostInstance()}"}`;
-const KPI_MEM_TOTAL = () => `node_memory_MemTotal_bytes{instance="${hostInstance()}"}`;
+const hostSel = () => `instance="${hostInstance()}"`;
+export const KPI_CPU = (win = '5m', sel = hostSel()) => `100 - avg(rate(node_cpu_seconds_total{mode="idle",${sel}}[${win}])) * 100`;
+export const KPI_MEM_USED = (sel = hostSel()) => `node_memory_MemTotal_bytes{${sel}} - node_memory_MemAvailable_bytes{${sel}}`;
+const KPI_MEM_TOTAL = (sel = hostSel()) => `node_memory_MemTotal_bytes{${sel}}`;
 
 // A KPI value is never invented: an empty answer gives null, and the tile shows a dash instead of 0 %.
 // A query that fails outright still throws — a broken Prometheus must be visible as a broken collector,
@@ -341,16 +345,16 @@ async function scalarOrNull(promql: string): Promise<number | null> {
   return Number.isFinite(v) ? v : null;
 }
 
-export async function collectKpi(): Promise<KpiData | null> {
+export async function collectKpi(sel = hostSel()): Promise<KpiData | null> {
   const end = Math.floor(Date.now() / 1000);
   const start = end - 24 * 60 * 60;
   const step = 15 * 60;
   const [cpu, memUsed, memTotal, cpuRange, memRange] = await Promise.all([
-    scalarOrNull(KPI_CPU()),
-    scalarOrNull(KPI_MEM_USED()),
-    scalarOrNull(KPI_MEM_TOTAL()),
-    queryRange(KPI_CPU(), start, end, step),
-    queryRange(KPI_MEM_USED(), start, end, step),
+    scalarOrNull(KPI_CPU('5m', sel)),
+    scalarOrNull(KPI_MEM_USED(sel)),
+    scalarOrNull(KPI_MEM_TOTAL(sel)),
+    queryRange(KPI_CPU('5m', sel), start, end, step),
+    queryRange(KPI_MEM_USED(sel), start, end, step),
   ]);
   // nobody is reporting host metrics yet (a fresh site, before the first agent): no data, no fault
   if (cpu === null || memUsed === null || memTotal === null) return null;

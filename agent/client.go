@@ -189,6 +189,9 @@ func sendOnce(cfg *Config) error {
 		return fmt.Errorf("%v — kept in %s, it will be sent when the hub answers again", err, cfg.SpoolDir)
 	}
 	saveLastSnapshot(cfg, body)
+	if err := sendPlatform(cfg, token); err != nil {
+		fmt.Fprintf(os.Stderr, "platform: %v\n", err)
+	}
 	if err := sendEvents(cfg, token, events); err != nil {
 		// the snapshot is in; the events are the extra, so this is said and not returned as a failure
 		fmt.Fprintf(os.Stderr, "events: %v\n", err)

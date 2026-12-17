@@ -61,6 +61,13 @@ export function hasCredentials(): boolean {
   return Boolean(TOKEN_ID && TOKEN_SECRET)
 }
 
+/**
+ * Which Proxmox a read goes to. Left out, it is this installation's own (from .env); given, it is another one —
+ * the Proxmox of a server that reports through an agent, reached through the tunnel (lib/pveRemote.ts).
+ */
+export interface PveTarget { http: AxiosInstance; node: string }
+const local = (): PveTarget | null => (hasCredentials() ? { http, node: PROXMOX_NODE } : null)
+
 export interface ProxmoxGuest {
   vmid: number
   name: string
@@ -81,11 +88,12 @@ export interface ProxmoxGuest {
   diskwrite?: number
 }
 
-export async function listGuests(): Promise<ProxmoxGuest[]> {
-  if (!hasCredentials()) throw new Error('proxmox: no token configured')
+export async function listGuests(target?: PveTarget): Promise<ProxmoxGuest[]> {
+  const t = target ?? local()
+  if (!t) throw new Error('proxmox: no token configured')
   const [lxcRes, qemuRes] = await Promise.all([
-    http.get(`/nodes/${PROXMOX_NODE}/lxc`),
-    http.get(`/nodes/${PROXMOX_NODE}/qemu`),
+    t.http.get(`/nodes/${t.node}/lxc`),
+    t.http.get(`/nodes/${t.node}/qemu`),
   ])
   const lxc = (lxcRes.data.data ?? []).map((g: Record<string, unknown>) => ({
     ...g,
@@ -122,9 +130,10 @@ export interface ProxmoxStorage {
   used_fraction: number
 }
 
-export async function listStorages(): Promise<ProxmoxStorage[]> {
-  if (!hasCredentials()) return []
-  const res = await http.get(`/nodes/${PROXMOX_NODE}/storage`)
+export async function listStorages(target?: PveTarget): Promise<ProxmoxStorage[]> {
+  const t = target ?? local()
+  if (!t) return []
+  const res = await t.http.get(`/nodes/${t.node}/storage`)
   const rows = (res.data?.data ?? []) as Array<Record<string, unknown>>
   return rows.map((r) => ({
     storage:       String(r.storage ?? ''),
@@ -139,9 +148,10 @@ export async function listStorages(): Promise<ProxmoxStorage[]> {
   }))
 }
 
-export async function getNodeStatus(): Promise<HostStatus | null> {
-  if (!hasCredentials()) return null
-  const res = await http.get(`/nodes/${PROXMOX_NODE}/status`)
+export async function getNodeStatus(target?: PveTarget): Promise<HostStatus | null> {
+  const t = target ?? local()
+  if (!t) return null
+  const res = await t.http.get(`/nodes/${t.node}/status`)
   const d = res.data?.data
   if (!d) return null
   return {
@@ -186,9 +196,10 @@ export interface ProxmoxTask {
   status: string
 }
 
-export async function listTasks(limit = 50): Promise<ProxmoxTask[]> {
-  if (!hasCredentials()) return []
-  const res = await http.get(`/nodes/${PROXMOX_NODE}/tasks`, { params: { limit, source: 'all' } })
+export async function listTasks(limit = 50, target?: PveTarget): Promise<ProxmoxTask[]> {
+  const t = target ?? local()
+  if (!t) return []
+  const res = await t.http.get(`/nodes/${t.node}/tasks`, { params: { limit, source: 'all' } })
   return (res.data?.data ?? []).map((t: Record<string, unknown>) => {
     const status = String(t.status ?? '')
     const end = Number(t.endtime) || null

@@ -44,7 +44,7 @@
       "wiki": "Your own articles and the CMD guide.",
       "docs": "Files from mounted folders. Read-only folders are edited in place.",
       "scripts": "Scripts and Ansible playbooks. Run — admin only.",
-      "site": "What CMD found on this install and what is missing; below — the editor (admin).",
+      "site": "Setup in steps: data sources, modules, hardware, network. Each step has its own page; the details are in the Guide.",
       "metrics": "Prometheus targets and custom metrics. \"down\" — the exporter did not answer.",
       "templates": "Every device template, front and rear — to check the catalog by eye.",
       "templateEditor": "Place the ports of a model over its reference picture: drag an element, pull its corner, arrows nudge it."
@@ -246,6 +246,10 @@
       "pickTarget": "what to open",
       "sitesGroup": "Sites",
       "devicesGroup": "Devices"
+    },
+    "mapAlways": {
+      "toggleLabel": "Show the map even with CMD alone",
+      "hint": "Once an agent reports, the map is the first screen by itself. On — it is drawn with CMD alone too, CMD in the centre."
     }
   },
   "dashboard": {
@@ -449,7 +453,20 @@
       "net": "Network",
       "io": "Disk I/O",
       "cores": "Cores",
-      "stopped": "Stopped"
+      "stopped": "Stopped",
+      "actions": "Actions",
+      "power": {
+        "start": "Start",
+        "shutdown": "Shut down",
+        "reboot": "Reboot",
+        "stop": "Stop (hard)",
+        "sent": "Sent — the table updates in a few seconds",
+        "confirm": {
+          "shutdown": "Shut down {name} (VMID {vmid})?",
+          "reboot": "Reboot {name} (VMID {vmid})?",
+          "stop": "Stop {name} (VMID {vmid}) without shutting it down? Unsaved data inside is lost."
+        }
+      }
     },
     "storage": {
       "loading": "Loading the storage layout…",
@@ -1312,7 +1329,19 @@
       "all": "All articles",
       "created": "Created: {d}",
       "guide": "Guide",
-      "newArticle": "New article"
+      "newArticle": "New article",
+      "docs": {
+        "search": "Search the guide",
+        "noResults": "Nothing found",
+        "home": "Home",
+        "welcome": "CMD guide",
+        "welcomeLead": "Short articles on every section: what it shows, where its data comes from and what to do when something is missing. Start with “Getting started” or search on the left.",
+        "articles": "{n, plural, one {# article} other {# articles}}",
+        "path": "Path",
+        "prev": "Previous",
+        "next": "Next",
+        "onThisPage": "On this page"
+      }
     },
     "scr": {
       "custom": "Custom scripts",
@@ -1554,83 +1583,17 @@
       "moreActions": "More actions"
     },
     "more": "More in the guide →",
-    "wikiBack": "Wiki"
+    "wikiBack": "Wiki",
+    "toggleMap": "Toggle the map"
   },
   "site": {
-    "loading": "Checking the site…",
-    "error": "Error",
-    "recheck": "Check again",
-    "level": {
-      "0": {
-        "title": "Level 0 — Proxmox only",
-        "next": "CTs and VMs, power and backups work. Next: set the Prometheus address with node_exporter to get charts and the Dashboard."
-      },
-      "1": {
-        "title": "Level 1 — Proxmox and Prometheus",
-        "next": "Charts and alerts work. Next: install the exporters from deploy/ to get the hardware view, flows and the switch."
-      },
-      "2": {
-        "title": "Level 2 — full site",
-        "next": "Hardware and network exporters work. Below is what else can be added or filled in."
-      }
-    },
-    "connections": "Connections",
     "conn": {
       "proxmox": "Proxmox API",
       "prometheus": "Prometheus",
       "loki": "Loki",
       "alertmanager": "Alertmanager"
     },
-    "notSet": "Not set",
-    "guestsFound": "CTs and VMs in the inventory: {n}. Refresh with scripts/audit.sh",
-    "todoTitle": "What to fill in by hand",
-    "todoLeft": "Left: {n}",
-    "todoNote": "CMD cannot find this itself. Add it to site.json — picked up within 30 s.",
-    "todo": {
-      "rack": {
-        "title": "Devices on the hardware view (rack)",
-        "hint": "Run scripts/discover.py — it detects the server, shelf and switches from metrics."
-      },
-      "instance": {
-        "title": "Server name in Prometheus",
-        "hint": "rack[].metrics.instance — the instance label of the server node_exporter."
-      },
-      "devices": {
-        "title": "Network devices (devices)",
-        "hint": "Router, switch, server: name, IP and MAC — used to label switch ports and flow addresses."
-      },
-      "gateway": {
-        "title": "Gateway (gateway)",
-        "hint": "The router CT/VM: vmid, its addresses, SSH for the Firewall tab, interface → network."
-      },
-      "services": {
-        "title": "Public sites (services)",
-        "hint": "Domain → CT/VM and port. Needed for the Architecture page."
-      },
-      "cards": {
-        "title": "Cards in server slots (cards)",
-        "hint": "Which slot holds the external SAS HBA — cables to the shelf are drawn from it."
-      }
-    },
-    "modulesTitle": "Modules: what you have and what can be added",
     "mod": {
-      "col": {
-        "module": "Module",
-        "gives": "What it gives",
-        "state": "State",
-        "how": "What to do"
-      },
-      "state": {
-        "ok": "Working",
-        "noData": "Enabled, no data",
-        "off": "Off",
-        "available": "Data present, can be enabled"
-      },
-      "how": {
-        "install": "Install:",
-        "thenEnable": "then in site.json",
-        "enable": "In site.json:"
-      },
       "gives": {
         "ipmi": "Server temperatures, fans, power supplies, power draw",
         "smart": "Disk health and wear",
@@ -1647,9 +1610,6 @@
         "firewall": "the gateway firewall: rules, ban list and what it dropped"
       }
     },
-    "rackTitle": "Devices on the hardware view",
-    "templatesN": "Bundled templates: {n}",
-    "rackEmpty": "No devices. Run scripts/discover.py or add rack entries to site.json.",
     "rackNoTemplate": "Template not found — check the template field.",
     "rackNoData": "No data: labels in rack[].metrics do not match the metrics, or the exporter is not installed.",
     "kind": {
@@ -1812,14 +1772,7 @@
           "switch": "core"
         }
       }
-    },
-    "intro": "This page answers one question: how far CMD is wired into this site. At the top — the level the installation has reached and what the next step gives you; below — what is connected, what still has to be filled in by hand, which modules can be added, and which devices already appear on the diagram. Nothing here changes anything: the page shows the state and says what to do next.",
-    "levelLabel": "Installation step",
-    "levelHint": "Level 0 — Proxmox only, 1 — plus Prometheus and graphs, 2 — plus the hardware and network collectors. The level rises by itself as the data appears.",
-    "connectionsSub": "Where CMD goes for data. Grey — no address set, red — set but not answering.",
-    "todoSub": "What the machine cannot learn about the site itself: the price of electricity, rack numbers and the like, filled in by hand.",
-    "modulesSub": "Parts of CMD that switch on as their data appears. \"No data\" — the collector is not installed; \"off\" — turned off in site.json.",
-    "rackSub": "Devices from the Inventory that already appear on the Infrastructure diagram, and what was found on them."
+    }
   },
   "metricsPage": {
     "targets": "What is scraped",
@@ -2164,7 +2117,18 @@
       "removeRule": "Remove alert",
       "confirmRemoveRule": "Remove alert \"{name}\"?"
     },
-    "serverDashboard": "Server dashboard"
+    "serverDashboard": "Server dashboard",
+    "place": {
+      "rackViewOn": "Rack view: on",
+      "rackViewOff": "Rack view: off",
+      "noName": "No location set",
+      "close": "Close",
+      "noRacks": "No rack here. Machines that report from this place stand below; add a rack in Inventory to place servers in it.",
+      "summary": "{racks, plural, =0 {no racks} one {# rack} other {# racks}} · {machines, plural, =0 {empty} one {# machine} other {# machines}}",
+      "reporting": "reporting: {n}",
+      "openRack": "Open on its own"
+    },
+    "fromAgents": "from agents: {n}"
   },
   "account": {
     "open": "My account",
@@ -2579,7 +2543,19 @@
       "running": "running",
       "stopped": "stopped"
     },
-    "openSite": "open the site"
+    "openSite": "open the site",
+    "platform": {
+      "through": "Proxmox of this server, through the tunnel ({address})",
+      "connectTitle": "Connect this server’s Proxmox",
+      "why": {
+        "no-platform": "This is a Proxmox host, but CMD has no access to its Proxmox yet, so the node, the guests and their buttons are not shown.",
+        "no-tunnel": "The Proxmox token is here, but this server has no place in the private tunnel yet — reinstall the agent with the tunnel on.",
+        "disabled": "The connection to this server’s Proxmox is switched off.",
+        "broken": "The stored token cannot be opened (the CMD secret key changed). Run the command below again."
+      },
+      "connectHow": "Run this once on {host} as root:",
+      "connectWhat": "It asks before changing anything, then makes a CMD role and API token in Proxmox, lets port 8006 in from the CMD tunnel address only, and hands the token to CMD over the agent’s certificate. Within a minute this page shows the node, the guests and their power buttons."
+    }
   },
   "power": {
     "title": "Power at this site",
@@ -2604,6 +2580,93 @@
       "done": "done",
       "failed": "failed",
       "expired": "expired"
+    }
+  },
+  "setup": {
+    "title": "Setup steps",
+    "overview": "Overview",
+    "recheck": "Check again",
+    "howItWorks": "How it works",
+    "overviewLead": "Five steps. A green tick — the step is done, a yellow circle — something is left. Click a step to open it.",
+    "optional": "optional",
+    "progress": "{n} of {of}",
+    "error": "Error",
+    "loading": "Checking the installation…",
+    "adminOnly": "Only an administrator can change this.",
+    "next": "Next: {step}",
+    "step": {
+      "sources": {
+        "title": "Data sources",
+        "what": "Where CMD reads from: Proxmox, Prometheus, Loki, Alertmanager."
+      },
+      "modules": {
+        "title": "Modules",
+        "what": "Which blocks to show. A module switched off is not polled and is hidden."
+      },
+      "hardware": {
+        "title": "Hardware on the diagram",
+        "what": "Server, shelf, switch — so they are drawn with their disks, ports and fans."
+      },
+      "network": {
+        "title": "Network",
+        "what": "Router and other devices, the gateway, public sites and port names."
+      },
+      "extras": {
+        "title": "Extras",
+        "what": "Electricity price, your own Dashboard tiles, service containers."
+      }
+    },
+    "sources": {
+      "title": "Connections",
+      "guests": "Proxmox sees {n} machines",
+      "state": {
+        "done": "Connected and answering",
+        "todo": "Set, checking",
+        "bad": "Set, but not answering — check the address and access",
+        "optional": "Not set"
+      },
+      "where": "Addresses and keys are set in settings:",
+      "whereLink": "Settings → Sites"
+    },
+    "modules": {
+      "title": "What to show",
+      "howToGet": "How to get its data",
+      "state": {
+        "ok": "working",
+        "noData": "on, but no data",
+        "off": "off",
+        "available": "data is there — can be switched on"
+      }
+    },
+    "todo": {
+      "title": "What is left",
+      "rack": {
+        "title": "Devices on the diagram",
+        "how": "Add a device below: pick its template (model) and say how to find it in the metrics."
+      },
+      "instance": {
+        "title": "Server name in the metrics",
+        "how": "Fill in the instance field of the device below — that is the server's name in Prometheus."
+      },
+      "cards": {
+        "title": "Cards in the server's slots",
+        "how": "Name the slot holding the external SAS controller: the cable to the shelf is drawn from it."
+      },
+      "devices": {
+        "title": "Network devices",
+        "how": "Add the router, access points and so on with their MAC — switch ports get their names."
+      },
+      "gateway": {
+        "title": "Gateway",
+        "how": "If the router is a container or a VM, give its number and networks."
+      },
+      "services": {
+        "title": "Public sites",
+        "how": "Domain → container or VM and port. Needed for the Architecture page."
+      }
+    },
+    "rack": {
+      "title": "Drawn already"
     }
   }
 }

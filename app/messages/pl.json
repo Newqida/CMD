@@ -44,7 +44,7 @@
       "wiki": "Własne artykuły i przewodnik po CMD.",
       "docs": "Pliki z podłączonych folderów. Foldery tylko do odczytu edytuje się na miejscu.",
       "scripts": "Skrypty i playbooki Ansible. Uruchamia tylko admin.",
-      "site": "Co CMD znalazł w instalacji i czego brakuje; niżej — edytor (admin).",
+      "site": "Konfiguracja krok po kroku: źródła danych, moduły, sprzęt, sieć. Każdy krok ma własną stronę; szczegóły w Przewodniku.",
       "metrics": "Cele Prometheus i własne wskaźniki. „down” — eksporter nie odpowiedział.",
       "templates": "Wszystkie szablony urządzeń z przodu i z tyłu — do sprawdzenia katalogu.",
       "templateEditor": "Rozmieść porty modelu na obrazie wzorcowym: przeciągnij element, ciągnij róg, strzałki przesuwają."
@@ -246,6 +246,10 @@
       "pickTarget": "co otworzyć",
       "sitesGroup": "Obiekty",
       "devicesGroup": "Urządzenia"
+    },
+    "mapAlways": {
+      "toggleLabel": "Pokazuj mapę także bez agentów",
+      "hint": "Gdy raportuje choć jeden agent, mapa sama staje się pierwszym ekranem. Włączone — rysowana jest też z samym CMD, CMD pośrodku."
     }
   },
   "dashboard": {
@@ -449,7 +453,20 @@
       "net": "Sieć",
       "io": "I/O dysku",
       "cores": "Rdzenie",
-      "stopped": "Zatrzymana"
+      "stopped": "Zatrzymana",
+      "actions": "Akcje",
+      "power": {
+        "start": "Uruchom",
+        "shutdown": "Wyłącz",
+        "reboot": "Uruchom ponownie",
+        "stop": "Zatrzymaj (twardo)",
+        "sent": "Wysłano — tabela odświeży się za kilka sekund",
+        "confirm": {
+          "shutdown": "Wyłączyć {name} (VMID {vmid})?",
+          "reboot": "Uruchomić ponownie {name} (VMID {vmid})?",
+          "stop": "Zatrzymać {name} (VMID {vmid}) bez wyłączenia? Niezapisane dane wewnątrz przepadną."
+        }
+      }
     },
     "storage": {
       "loading": "Wczytuję układ pamięci…",
@@ -1312,7 +1329,19 @@
       "all": "Wszystkie artykuły",
       "created": "Utworzono: {d}",
       "guide": "Przewodnik",
-      "newArticle": "Nowy artykuł"
+      "newArticle": "Nowy artykuł",
+      "docs": {
+        "search": "Szukaj w przewodniku",
+        "noResults": "Nic nie znaleziono",
+        "home": "Start",
+        "welcome": "Przewodnik CMD",
+        "welcomeLead": "Krótkie artykuły o każdej sekcji: co pokazuje, skąd bierze dane i co zrobić, gdy czegoś brakuje. Zacznij od „Od czego zacząć” lub skorzystaj z wyszukiwania po lewej.",
+        "articles": "{n, plural, one {# artykuł} few {# artykuły} other {# artykułów}}",
+        "path": "Ścieżka",
+        "prev": "Wstecz",
+        "next": "Dalej",
+        "onThisPage": "Na tej stronie"
+      }
     },
     "scr": {
       "custom": "Własne skrypty",
@@ -1554,83 +1583,17 @@
       "moreActions": "Więcej działań"
     },
     "more": "Więcej w przewodniku →",
-    "wikiBack": "Wiki"
+    "wikiBack": "Wiki",
+    "toggleMap": "Przełącz mapę"
   },
   "site": {
-    "loading": "Sprawdzam instalację…",
-    "error": "Błąd",
-    "recheck": "Sprawdź ponownie",
-    "level": {
-      "0": {
-        "title": "Poziom 0 — tylko Proxmox",
-        "next": "Działają kontenery i VM, zasilanie i kopie. Dalej: podaj adres Prometheusa z node_exporter — pojawią się wykresy i Dashboard."
-      },
-      "1": {
-        "title": "Poziom 1 — Proxmox i Prometheus",
-        "next": "Działają wykresy i alerty. Dalej: zainstaluj eksportery z deploy/ — pojawi się schemat sprzętu, przepływy, przełącznik."
-      },
-      "2": {
-        "title": "Poziom 2 — pełna instalacja",
-        "next": "Działają eksportery sprzętu i sieci. Poniżej — co jeszcze można dodać lub uzupełnić."
-      }
-    },
-    "connections": "Połączenia",
     "conn": {
       "proxmox": "Proxmox API",
       "prometheus": "Prometheus",
       "loki": "Loki",
       "alertmanager": "Alertmanager"
     },
-    "notSet": "Nie ustawiono",
-    "guestsFound": "Kontenerów i VM w spisie: {n}. Odśwież: scripts/audit.sh",
-    "todoTitle": "Co uzupełnić ręcznie",
-    "todoLeft": "Pozostało: {n}",
-    "todoNote": "Tego CMD sam nie ustali. Dopisz do site.json — zostanie wczytane w 30 s.",
-    "todo": {
-      "rack": {
-        "title": "Urządzenia na schemacie (rack)",
-        "hint": "Uruchom scripts/discover.py — wykryje serwer, półkę i przełączniki z metryk."
-      },
-      "instance": {
-        "title": "Nazwa serwera w Prometheusie",
-        "hint": "rack[].metrics.instance — etykieta instance node_exportera serwera."
-      },
-      "devices": {
-        "title": "Urządzenia sieciowe (devices)",
-        "hint": "Router, przełącznik, serwer: nazwa, IP i MAC — do opisu portów i adresów w przepływach."
-      },
-      "gateway": {
-        "title": "Brama (gateway)",
-        "hint": "Kontener/VM-router: vmid, adresy, SSH dla zakładki Firewall, interfejs → sieć."
-      },
-      "services": {
-        "title": "Publiczne strony (services)",
-        "hint": "Domena → kontener/VM i port. Potrzebne dla strony Architecture."
-      },
-      "cards": {
-        "title": "Karty w slotach serwera (cards)",
-        "hint": "W którym slocie jest zewnętrzny SAS HBA — od niego rysowane są kable do półki."
-      }
-    },
-    "modulesTitle": "Moduły: co jest i co można dodać",
     "mod": {
-      "col": {
-        "module": "Moduł",
-        "gives": "Co daje",
-        "state": "Stan",
-        "how": "Co zrobić"
-      },
-      "state": {
-        "ok": "Działa",
-        "noData": "Włączony, brak danych",
-        "off": "Wyłączony",
-        "available": "Dane są, można włączyć"
-      },
-      "how": {
-        "install": "Zainstaluj:",
-        "thenEnable": "następnie w site.json",
-        "enable": "W site.json:"
-      },
       "gives": {
         "ipmi": "Temperatury, wentylatory, zasilacze, pobór mocy serwera",
         "smart": "Stan i zużycie dysków",
@@ -1647,9 +1610,6 @@
         "firewall": "zapora bramy: reguły, lista banów i co odrzuciła"
       }
     },
-    "rackTitle": "Urządzenia na schemacie",
-    "templatesN": "Szablonów w zestawie: {n}",
-    "rackEmpty": "Brak urządzeń. Uruchom scripts/discover.py lub dodaj wpisy rack do site.json.",
     "rackNoTemplate": "Nie znaleziono szablonu — sprawdź pole template.",
     "rackNoData": "Brak danych: etykiety w rack[].metrics nie pasują do metryk albo eksporter nie jest zainstalowany.",
     "kind": {
@@ -1812,14 +1772,7 @@
           "switch": "core"
         }
       }
-    },
-    "intro": "Ta strona odpowiada na jedno pytanie: jak głęboko CMD jest już podłączony do tego obiektu. U góry — do którego poziomu doszła instalacja i co da następny krok; niżej — co jest podłączone, co trzeba jeszcze dopisać ręcznie, które moduły można dodać i które urządzenia trafiają już na schemat. Nic tu niczego nie zmienia: strona pokazuje stan i mówi, co zrobić dalej.",
-    "levelLabel": "Krok instalacji",
-    "levelHint": "Poziom 0 — tylko Proxmox, 1 — plus Prometheus i wykresy, 2 — plus kolektory sprzętu i sieci. Poziom rośnie sam, gdy pojawiają się dane.",
-    "connectionsSub": "Skąd CMD bierze dane. Szary — brak adresu, czerwony — adres jest, ale nie odpowiada.",
-    "todoSub": "To, czego maszyna sama o obiekcie nie wie: cena prądu, numery szaf i podobne rzeczy wpisywane ręcznie.",
-    "modulesSub": "Części CMD, które włączają się wraz z danymi. „Brak danych\" — kolektor nie jest zainstalowany, „wyłączony\" — wyłączony w site.json.",
-    "rackSub": "Urządzenia z Inwentarza, które już trafiają na schemat Infrastruktury, i co na nich znaleziono."
+    }
   },
   "metricsPage": {
     "targets": "Co jest zbierane",
@@ -2164,7 +2117,18 @@
       "removeRule": "Usuń alert",
       "confirmRemoveRule": "Usunąć alert „{name}”?"
     },
-    "serverDashboard": "Pulpit serwera"
+    "serverDashboard": "Pulpit serwera",
+    "place": {
+      "rackViewOn": "Widok szafy: wł.",
+      "rackViewOff": "Widok szafy: wył.",
+      "noName": "Bez lokalizacji",
+      "close": "Zamknij",
+      "noRacks": "Tu nie ma szafy. Maszyny raportujące z tego miejsca stoją poniżej; dodaj szafę w Inventory, aby umieścić w niej serwery.",
+      "summary": "{racks, plural, =0 {bez szaf} one {# szafa} few {# szafy} other {# szaf}} · {machines, plural, =0 {pusto} one {# maszyna} few {# maszyny} other {# maszyn}}",
+      "reporting": "raportują: {n}",
+      "openRack": "Otwórz osobno"
+    },
+    "fromAgents": "od agentów: {n}"
   },
   "account": {
     "open": "Moje konto",
@@ -2579,7 +2543,19 @@
       "running": "działa",
       "stopped": "zatrzymana"
     },
-    "openSite": "otwórz lokalizację"
+    "openSite": "otwórz lokalizację",
+    "platform": {
+      "through": "Proxmox tego serwera, przez tunel ({address})",
+      "connectTitle": "Podłącz Proxmox tego serwera",
+      "why": {
+        "no-platform": "To host Proxmox, ale CMD nie ma jeszcze dostępu do jego Proxmox, więc węzeł, goście i przyciski nie są pokazane.",
+        "no-tunnel": "Token Proxmox jest, ale serwer nie ma jeszcze miejsca w prywatnym tunelu — zainstaluj agenta ponownie z tunelem.",
+        "disabled": "Połączenie z Proxmox tego serwera jest wyłączone.",
+        "broken": "Zapisanego tokenu nie da się otworzyć (zmienił się klucz CMD). Uruchom polecenie poniżej ponownie."
+      },
+      "connectHow": "Uruchom raz na {host} jako root:",
+      "connectWhat": "Najpierw zapyta o zgodę, potem utworzy w Proxmox rolę i token API dla CMD, otworzy port 8006 tylko dla adresu CMD w tunelu i przekaże token do CMD przez certyfikat agenta. W ciągu minuty ta strona pokaże węzeł, gości i przyciski."
+    }
   },
   "power": {
     "title": "Zasilanie maszyn tej lokalizacji",
@@ -2604,6 +2580,93 @@
       "done": "wykonane",
       "failed": "nie udało się",
       "expired": "wygasło"
+    }
+  },
+  "setup": {
+    "title": "Kroki konfiguracji",
+    "overview": "Przegląd",
+    "recheck": "Sprawdź ponownie",
+    "howItWorks": "Jak to działa",
+    "overviewLead": "Pięć kroków. Zielony znacznik — krok gotowy, żółte kółko — jest coś do zrobienia. Kliknij krok, aby go otworzyć.",
+    "optional": "opcjonalnie",
+    "progress": "{n} z {of}",
+    "error": "Błąd",
+    "loading": "Sprawdzam instalację…",
+    "adminOnly": "Zmienić to może tylko administrator.",
+    "next": "Dalej: {step}",
+    "step": {
+      "sources": {
+        "title": "Źródła danych",
+        "what": "Skąd CMD bierze dane: Proxmox, Prometheus, Loki, Alertmanager."
+      },
+      "modules": {
+        "title": "Moduły",
+        "what": "Które bloki pokazywać. Wyłączony moduł nie jest odpytywany i jest ukryty."
+      },
+      "hardware": {
+        "title": "Sprzęt na schemacie",
+        "what": "Serwer, półka, przełącznik — aby narysować je z dyskami, portami i wentylatorami."
+      },
+      "network": {
+        "title": "Sieć",
+        "what": "Router i inne urządzenia, brama, publiczne strony i nazwy portów."
+      },
+      "extras": {
+        "title": "Dodatkowe",
+        "what": "Cena prądu, własne kafelki na Dashboardzie, kontenery usługowe."
+      }
+    },
+    "sources": {
+      "title": "Połączenia",
+      "guests": "Proxmox widzi maszyn: {n}",
+      "state": {
+        "done": "Połączone i odpowiada",
+        "todo": "Ustawione, sprawdzam",
+        "bad": "Ustawione, ale nie odpowiada — sprawdź adres i dostęp",
+        "optional": "Nie ustawione"
+      },
+      "where": "Adresy i klucze ustawia się w ustawieniach:",
+      "whereLink": "Ustawienia → Lokalizacje"
+    },
+    "modules": {
+      "title": "Co pokazywać",
+      "howToGet": "Jak zdobyć dane",
+      "state": {
+        "ok": "działa",
+        "noData": "włączony, brak danych",
+        "off": "wyłączony",
+        "available": "dane są — można włączyć"
+      }
+    },
+    "todo": {
+      "title": "Co zostało",
+      "rack": {
+        "title": "Urządzenia na schemacie",
+        "how": "Dodaj urządzenie poniżej: wybierz szablon (model) i wskaż, jak znaleźć je w metrykach."
+      },
+      "instance": {
+        "title": "Nazwa serwera w metrykach",
+        "how": "Wypełnij pole instance urządzenia poniżej — tak serwer nazywa się w Prometheus."
+      },
+      "cards": {
+        "title": "Karty w slotach serwera",
+        "how": "Podaj slot z zewnętrznym kontrolerem SAS: od niego rysowany jest kabel do półki."
+      },
+      "devices": {
+        "title": "Urządzenia sieciowe",
+        "how": "Dodaj router, punkty dostępu itp. z MAC — porty przełącznika dostaną ich nazwy."
+      },
+      "gateway": {
+        "title": "Brama",
+        "how": "Jeśli router to kontener lub VM, podaj jego numer i sieci."
+      },
+      "services": {
+        "title": "Publiczne strony",
+        "how": "Domena → kontener lub VM i port. Potrzebne na stronie Architecture."
+      }
+    },
+    "rack": {
+      "title": "Już narysowane"
     }
   }
 }

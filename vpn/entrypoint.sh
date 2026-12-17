@@ -23,6 +23,13 @@ WEB_IN="${CMD_PORT:-48000}"            # what a peer dials for the site
 WEB_OUT="${CMD_VPN_UPSTREAM_WEB:-80}"  # where nginx actually listens for it
 AGENT_IN="${CMD_AGENT_PORT:-48100}"    # what an agent dials; client certificates are checked there
 AGENT_OUT="${CMD_VPN_UPSTREAM_AGENTS:-8443}"
+# The one way back into the tunnel: CMD's own application, to the Proxmox API of a peer that runs one.
+# The application dials this container on PVE_BASE+N and lands on 10.77.0.N:8006 — that port only, from
+# that container only. Nothing else on the compose network reaches a peer, and a peer still reaches nothing
+# but the two doors above. Its own firewall decides on top of that (the agent installer opens 8006 to .1).
+CLIENT="${CMD_VPN_CLIENT:-app}"
+PVE_BASE="${CMD_VPN_PVE_BASE:-28000}"
+PVE_PORT=8006
 
 [[ -f "$BASE" ]] || { echo "no $BASE — run scripts/vpn.sh init on the host first" >&2; exit 1; }
 [[ -e /dev/net/tun ]] || {
@@ -56,6 +63,7 @@ warn_unreadable() {
 }
 
 upstream_ip() { getent hosts "$UPSTREAM" | awk '{print $1; exit}'; }
+client_ip() { getent hosts "$CLIENT" | awk '{print $1; exit}'; }
 
 # The network of an address in CIDR form, without a package for one line.
 network_of() {
@@ -103,6 +111,42 @@ firewall() {
   echo "wg0: a peer may reach ${addr%/*}:$WEB_IN and ${addr%/*}:$AGENT_IN ($UPSTREAM at $ip), and nothing else"
 }
 
+# The application to a peer's Proxmox API, and only that (see PVE_BASE above). One DNAT rule per address
+# of the tunnel's /24: a rule cannot compute the address from the port, and 253 rules cost nothing.
+# The source is rewritten to the hub's tunnel address, which is what the peer's firewall lets in.
+pve_path() {
+  local cip="$1" addr hub o1 o2 o3 o4 n
+  addr="$(ip -4 -o addr show wg0 | awk '{print $4}' | head -1)"
+  hub="${addr%/*}"
+  [[ "${addr#*/}" == "24" ]] || { echo "wg0: the tunnel is not a /24 — no path to the peers' Proxmox" >&2; return 0; }
+  IFS=. read -r o1 o2 o3 o4 <<< "$hub"
+
+  iptables -t nat -N CMD-VPN-PVE 2>/dev/null || true
+  iptables -t nat -F CMD-VPN-PVE
+  iptables -t nat -C PREROUTING -s "$cip" -p tcp -j CMD-VPN-PVE 2>/dev/null || {
+    # the client's address changes when its container is recreated: drop the jump that named the old one
+    # (no match is the usual case; under pipefail a grep that finds nothing would end the script)
+    { iptables -t nat -S PREROUTING | grep -- '-j CMD-VPN-PVE' || true; } | sed 's/^-A /-D /' | while read -r rule; do
+      eval "iptables -t nat $rule" || true
+    done
+    iptables -t nat -A PREROUTING -s "$cip" -p tcp -j CMD-VPN-PVE
+  }
+  for n in $(seq 2 254); do
+    [[ "$n" == "$o4" ]] && continue
+    iptables -t nat -A CMD-VPN-PVE -p tcp --dport "$((PVE_BASE + n))" -j DNAT --to-destination "$o1.$o2.$o3.$n:$PVE_PORT"
+  done
+  iptables -t nat -C POSTROUTING -o wg0 -p tcp --dport "$PVE_PORT" -j SNAT --to-source "$hub" 2>/dev/null \
+    || iptables -t nat -A POSTROUTING -o wg0 -p tcp --dport "$PVE_PORT" -j SNAT --to-source "$hub"
+
+  iptables -N CMD-VPN-FWD 2>/dev/null || true
+  # a rule for the client's previous address, if there was one, goes first
+  { iptables -S CMD-VPN-FWD | grep -- "-o wg0 .*--dport $PVE_PORT" || true; } | sed 's/^-A /-D /' | while read -r rule; do
+    eval "iptables $rule" || true
+  done
+  iptables -A CMD-VPN-FWD -s "$cip" -o wg0 -p tcp --dport "$PVE_PORT" -j ACCEPT
+  echo "wg0: $CLIENT ($cip) may reach a peer's Proxmox API on $PVE_PORT through ports $((PVE_BASE + 2))–$((PVE_BASE + 254)), and nothing else"
+}
+
 warn_unreadable "$ISSUED" "peers the hub issued at enrolment"
 warn_unreadable "$MANUAL" "peers added by hand"
 build
@@ -121,6 +165,9 @@ if [[ -n "$UP_IP" ]]; then
 else
   echo "wg0: $UPSTREAM does not resolve — no path to CMD is set up; peers connect and reach nothing" >&2
 fi
+# after firewall(): that one flushes CMD-VPN-FWD, and this appends to it
+CL_IP="$(client_ip || true)"
+[[ -n "$CL_IP" ]] && pve_path "$CL_IP"
 
 term() { echo "stopping wg0"; wg-quick down wg0 || true; exit 0; }
 trap term TERM INT
@@ -134,6 +181,12 @@ while sleep 15; do
     echo "wg0: $UPSTREAM moved to $now_ip — rules rewritten"
     firewall "$now_ip"
     UP_IP="$now_ip"
+    CL_IP=""   # firewall() flushed the forward chain: the application's rule goes back on below
+  fi
+  now_cl="$(client_ip || true)"
+  if [[ -n "$now_cl" && "$now_cl" != "$CL_IP" ]]; then
+    pve_path "$now_cl"
+    CL_IP="$now_cl"
   fi
 
   now="$(fingerprint)"

@@ -29,7 +29,7 @@ set -euo pipefail
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""; power=""
+hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""; power=""; proxmox=""
 # node_exporter is what makes the machine's own metrics exist; vmagent only carries them. On by default
 # on the push road, because a server that reports its iron and shows no graphs is the thing people then
 # write in asking about. CMD_NODE_EXPORTER=0 or --no-node-exporter leaves the machine's monitoring alone.
@@ -45,6 +45,9 @@ while [ $# -gt 0 ]; do
     # granting the right is only half of it (agent/power.go). It writes CMD_AGENT_POWER=on into the
     # settings and enables a second timer that asks the hub every half minute whether anything is waiting.
     --power) power="1"; shift ;;
+    # On a Proxmox host: let CMD show the node and the guests and start and stop them, through the tunnel
+    # (setup-proxmox.sh). Without it the installer asks, when it is run in a terminal.
+    --proxmox) proxmox="1"; shift ;;
     --node-exporter) nodeexp="1"; shift ;;
     --no-node-exporter) nodeexp="0"; shift ;;
     --uninstall) uninstall="1"; shift ;;
@@ -351,5 +354,22 @@ CONF
     else
       echo "  note: nothing answers on 127.0.0.1:9100 — install node_exporter (./install-node-exporter.sh) and the metrics start flowing by themselves"
     fi
+  fi
+fi
+
+# ---------------------------------------------------------------------------------------------------
+# Proxmox. On a Proxmox host the command that connects its guests to CMD is always installed, and it is
+# run now when this was asked for (--proxmox) or the person at the terminal says yes. It explains itself
+# and changes nothing without that yes (setup-proxmox.sh).
+# ---------------------------------------------------------------------------------------------------
+if [ -d /etc/pve ] && [ -f ./setup-proxmox.sh ]; then
+  install -m 755 ./setup-proxmox.sh /usr/local/bin/cmd-agent-setup-proxmox
+  if [ -n "$proxmox" ]; then
+    /usr/local/bin/cmd-agent-setup-proxmox --yes || echo "  note: Proxmox was not connected — run cmd-agent-setup-proxmox later"
+  elif [ -t 0 ] && [ ! -s /var/lib/cmd-agent/pve-platform.json ]; then
+    echo
+    /usr/local/bin/cmd-agent-setup-proxmox || echo "  note: Proxmox was not connected — run cmd-agent-setup-proxmox later"
+  elif [ ! -s /var/lib/cmd-agent/pve-platform.json ]; then
+    echo "this is a Proxmox host: run cmd-agent-setup-proxmox to let CMD show and start/stop its guests"
   fi
 fi

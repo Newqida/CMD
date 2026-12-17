@@ -5,6 +5,7 @@
 // the right badge (loading / stale / error / missing / configured=false).
 
 import { useSyncExternalStore } from 'react'
+import { useAggOverride } from './aggOverride'
 import { subscribe, getSnapshot } from './aggStore'
 import type { AggEntry } from './agg'
 
@@ -67,8 +68,12 @@ export function readEntry<T>(entry: AggEntry<T> | undefined, loading: boolean, n
 }
 
 export function useAggEntry<T = unknown>(key: string): AggEntryStatus<T> {
-  const entry = useSyncExternalStore(subscribe, () => getSnapshot().entries[key], () => undefined) as AggEntry<T> | undefined
-  const loading = useSyncExternalStore(subscribe, isLoading, () => true)
+  const override = useAggOverride()
+  const live = useSyncExternalStore(subscribe, () => getSnapshot().entries[key], () => undefined) as AggEntry<T> | undefined
+  const liveLoading = useSyncExternalStore(subscribe, isLoading, () => true)
+  // another machine's dashboard: its entries, never this installation's (aggOverride.tsx)
+  const entry = override ? override.entries[key] as AggEntry<T> | undefined : live
+  const loading = override ? override.loading : liveLoading
   // the age at render time; consumers that show a ticking age use useNow() instead of re-rendering every hook user
   // eslint-disable-next-line react-hooks/purity -- a snapshot value, deliberately not a subscription
   return readEntry<T>(entry, loading, Date.now())

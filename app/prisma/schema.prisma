@@ -124,6 +124,7 @@ model Agent {
   events          AgentEvent[]
   powerTasks      PowerTask[]
   vpnPeer         VpnPeer?
+  platform        AgentPlatform?
 
   @@index([lastSeenAt])
   @@index([collectorId])
@@ -605,4 +606,23 @@ model PowerTask {
   @@index([collectorId, status])
   @@index([requestedAt(sort: Desc)])
   @@map("power_tasks")
+}
+
+/// The Proxmox of a server that reports through an agent (migration a7_agent_platform): what the hub needs to
+/// read it and start or stop its guests through the tunnel. The agent's installer makes the token on that
+/// machine, with its owner's yes, and the agent hands it over once, on its client certificate.
+model AgentPlatform {
+  agentId   String   @id
+  agent     Agent    @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  /// the Proxmox node name, as /nodes calls it
+  node      String
+  tokenId   String
+  /// the token secret, sealed (lib/secretBox.ts)
+  secret    String
+  /// that node's cluster CA: its certificate is verified through it, not waved through
+  ca        String
+  enabled   Boolean  @default(true)
+  updatedAt DateTime @updatedAt
+
+  @@map("agent_platforms")
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import { useInventory } from '@/hooks/useInventory'
+import { useAggOverride } from '@/lib/aggOverride'
 import CoreBars from './CoreBars'
 import { useTranslations } from 'next-intl'
 import { useAggEntry } from '@/lib/useAggEntry'
@@ -73,7 +74,9 @@ function Sparkline({ data, color }: { data: PromSample[]; color: string }) {
 
 export default function NodeCard() {
   const inv = useInventory()
-  const nodeName = inv?.host.name ?? ''
+  // another machine's dashboard names its own node, not this installation's (lib/aggOverride.tsx)
+  const override = useAggOverride()
+  const nodeName = override ? override.nodeName : inv?.host.name ?? ''
   // the server's main network port — the first of rack[].metrics.nics
   const nic = inv?.rack?.find(r => r.metrics?.nics?.length)?.metrics?.nics?.[0] ?? 'uplink'
   const t = useTranslations('dashboard.node')

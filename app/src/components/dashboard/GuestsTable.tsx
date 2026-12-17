@@ -9,6 +9,8 @@ import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { Box, Monitor, ArrowDown, ArrowUp, ChevronUp, ChevronDown } from 'lucide-react'
+import { useAggOverride } from '@/lib/aggOverride'
+import GuestPowerButtons from './GuestPowerButtons'
 import InfoHint from '@/components/InfoHint'
 import { useAggEntry } from '@/lib/useAggEntry'
 
@@ -70,6 +72,7 @@ const NO_RRD: Record<string, RrdPoint[]> = {}
 
 export default function GuestsTable() {
   const t = useTranslations('dashboard.guests')
+  const override = useAggOverride()
   const ti = useTranslations('infrastructure')
   const guests = useAggEntry<Guest[]>('normal.guests').data
   const rrd = useAggEntry<Record<string, RrdPoint[]>>('slow.guestRrd').data ?? NO_RRD
@@ -113,6 +116,10 @@ export default function GuestsTable() {
   }, [rows, sort])
 
 
+  // another machine's dashboard: its guests have no page here, and the power buttons go in the row
+  const other = override !== null
+  const cols = other && override.mayControl ? 8 : 7
+
   return (
     <div className="bg-surface border border-border rounded-xl">
       <div className="px-4 pt-3 pb-1 flex items-center gap-2">
@@ -131,24 +138,30 @@ export default function GuestsTable() {
               <Th sort={sort} onSort={setSort} k="disk" className="text-center hidden md:table-cell">{t('disk')}</Th>
               <Th sort={sort} onSort={setSort} k="net" className="text-center hidden lg:table-cell">{t('net')}</Th>
               <Th sort={sort} onSort={setSort} k="io" className="text-center hidden xl:table-cell pr-4">{t('io')}</Th>
+              {cols === 8 && <th className="font-normal px-3 py-2 pr-4 text-right">{t('actions')}</th>}
             </tr>
           </thead>
           <tbody>
-            {guests === null && <tr><td colSpan={7} className="px-4 py-4 text-text-muted text-xs">…</td></tr>}
+            {guests === null && <tr><td colSpan={cols} className="px-4 py-4 text-text-muted text-xs">…</td></tr>}
             {/* an empty table under its own headers reads as a glitch; say what it is waiting for */}
             {guests !== null && sorted.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-6 text-center text-text-muted text-xs">{ti('table.none')}</td></tr>
+              <tr><td colSpan={cols} className="px-4 py-6 text-center text-text-muted text-xs">{ti('table.none')}</td></tr>
             )}
             {sorted.map(({ g, on, cpu, memFrac, diskFrac, netIn, netOut, ioR, ioW, spark }) => (
               <tr key={g.vmid} className={`border-b border-border/40 last:border-0 ${on ? '' : 'opacity-50'}`}>
                 <td className="px-3 py-2 pl-4">
-                  <Link href={`/infrastructure/${g.vmid}`} className="flex items-center gap-2 group min-w-0">
-                    {g.type === 'lxc' ? <Box size={14} className="ic-compute shrink-0" /> : <Monitor size={14} className="ic-compute shrink-0" />}
-                    <span className="text-text-muted font-mono w-8 shrink-0 text-xs">{g.vmid}</span>
-                    <span className="text-text-primary font-medium truncate group-hover:text-accent transition-colors">{g.name}</span>
-                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${on ? 'bg-accent' : 'bg-text-muted'}`} />
-                    <span className="text-text-muted font-mono hidden sm:inline text-xs">{on ? uptime(g.uptime ?? 0) : t('stopped')}</span>
-                  </Link>
+                  {(() => {
+                    const inner = <>
+                      {g.type === 'lxc' ? <Box size={14} className="ic-compute shrink-0" /> : <Monitor size={14} className="ic-compute shrink-0" />}
+                      <span className="text-text-muted font-mono w-8 shrink-0 text-xs">{g.vmid}</span>
+                      <span className="text-text-primary font-medium truncate group-hover:text-accent transition-colors">{g.name}</span>
+                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${on ? 'bg-accent' : 'bg-text-muted'}`} />
+                      <span className="text-text-muted font-mono hidden sm:inline text-xs">{on ? uptime(g.uptime ?? 0) : t('stopped')}</span>
+                    </>
+                    return other
+                      ? <div className="flex items-center gap-2 min-w-0">{inner}</div>
+                      : <Link href={`/infrastructure/${g.vmid}`} className="flex items-center gap-2 group min-w-0">{inner}</Link>
+                  })()}
                 </td>
                 <td className="px-3 py-2 text-center font-mono text-text-primary">{g.cpus ?? '—'}</td>
                 <td className="px-3 py-2">
@@ -180,6 +193,11 @@ export default function GuestsTable() {
                     <span>W {on ? rate(ioW) : '—'}</span>
                   </div>
                 </td>
+                {cols === 8 && override && (
+                  <td className="px-3 py-2 pr-4">
+                    <GuestPowerButtons serverId={override.serverId} vmid={g.vmid} name={g.name} running={on} />
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

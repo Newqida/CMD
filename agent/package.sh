@@ -81,6 +81,9 @@ build_deb() { # $1 arch as dpkg names it, $2 arch as the binary is named
   # did, so a packaged server reported its iron and showed no numbers; this is the one command that closes
   # that, and it is shipped beside the unit rather than described in a document nobody has on the server.
   install -m 755 setup-metrics.sh "$root/usr/share/cmd-agent/setup-metrics.sh"
+  # Proxmox hosts are Debian, so only the .deb carries this: the one command that lets CMD show and drive
+  # the guests through the tunnel. It asks before doing anything (setup-proxmox.sh).
+  install -m 755 setup-proxmox.sh "$root/usr/bin/cmd-agent-setup-proxmox"
   install -m 644 README.md "$root/usr/share/doc/cmd-agent/README.md"
   install -m 644 ../LICENSE "$root/usr/share/doc/cmd-agent/copyright"
 

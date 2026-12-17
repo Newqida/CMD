@@ -28,9 +28,11 @@ const PUBLIC_WRITE_RE = /^\/(?:login|invite|api\/invite|api\/auth)(?:\/|$)/
 //                              collector saw at its site
 //   GET  /api/agent/power    — Bearer the agent's own token AND its client certificate: is a power request
 //   POST /api/agent/power      waiting for this site, and what came of it (lib/powerTasks.ts)
+//   POST /api/agent/platform — Bearer the agent's own token AND its client certificate: its Proxmox token,
+//                              made by its installer, for the hub to reach through the tunnel (lib/pveRemote.ts)
 const MACHINE_POST = new Set([
   '/api/sync/snapshot', '/api/agent/enrol', '/api/agent/snapshot', '/api/agent/cert', '/api/agent/events',
-  '/api/agent/devices', '/api/agent/power',
+  '/api/agent/devices', '/api/agent/power', '/api/agent/platform',
 ])
 const MACHINE_GET = new Set(['/api/sync/probes', '/api/agent/authz', '/api/agent/power'])
 function machineCall(req: NextRequest, path: string): boolean {

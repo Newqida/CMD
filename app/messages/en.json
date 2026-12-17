@@ -746,7 +746,8 @@
       "controlLocked": "Power control for this CT/VM is disabled in CMD — the panel itself depends on it.",
       "network": "Network",
       "flowsHint": "Only connections passing through the gateway are shown: between networks and to the internet. Traffic inside one network is not visible here.",
-      "backupOpen": "Open this machine's backups"
+      "backupOpen": "Open this machine's backups",
+      "onServer": "A machine on {name}; controlled through its Proxmox."
     },
     "manual": {
       "title": "Added manually",
@@ -774,6 +775,12 @@
         "pdu": "PDU",
         "other": "Other"
       }
+    },
+    "places": {
+      "title": "Places and racks",
+      "hint": "A server an agent reports opens its own page — its Proxmox, CTs and VMs.",
+      "loading": "Loading…",
+      "none": "No place described yet. Agent servers enter themselves into Inventory; a rack can be added there."
     }
   },
   "alerts": {
@@ -2123,12 +2130,22 @@
       "rackViewOff": "Rack view: off",
       "noName": "No location set",
       "close": "Close",
-      "noRacks": "No rack here. Machines that report from this place stand below; add a rack in Inventory to place servers in it.",
+      "noRacks": "No rack here. The machines of this place stand below; add a rack to put servers into it.",
       "summary": "{racks, plural, =0 {no racks} one {# rack} other {# racks}} · {machines, plural, =0 {empty} one {# machine} other {# machines}}",
       "reporting": "reporting: {n}",
-      "openRack": "Open on its own"
+      "openRack": "Open on its own",
+      "addRack": "Add a rack",
+      "rackName": "Name",
+      "rackHeight": "Height, U",
+      "create": "Create",
+      "cancel": "Cancel",
+      "makesPlace": "A location “{name}” is made in Inventory, and the machines of this place stand beside the rack — drag them in.",
+      "rackHeightBad": "Height is a whole number from 1 to 48."
     },
-    "fromAgents": "from agents: {n}"
+    "fromAgents": "from agents: {n}",
+    "rackFromPlace": "A rack stands in a location. Inventory has none yet — press “Add a rack” on the place shown: its location is made with it.",
+    "placeByAgent": "The place the agent server names; Inventory has no location of that name yet",
+    "byAgent": "from agent"
   },
   "account": {
     "open": "My account",
@@ -2486,7 +2503,6 @@
     "lastSeen": "Last report",
     "enrolled": "Enrolled",
     "never": "never",
-    "pushNote": "The server reports by itself — CMD never connects to it.",
     "filesystems": "Filesystems",
     "iron": {
       "temps": "Temperatures",
@@ -2555,7 +2571,8 @@
       },
       "connectHow": "Run this once on {host} as root:",
       "connectWhat": "It asks before changing anything, then makes a CMD role and API token in Proxmox, lets port 8006 in from the CMD tunnel address only, and hands the token to CMD over the agent’s certificate. Within a minute this page shows the node, the guests and their power buttons."
-    }
+    },
+    "loading": "Loading…"
   },
   "power": {
     "title": "Power at this site",
@@ -2667,6 +2684,12 @@
     },
     "rack": {
       "title": "Drawn already"
+    },
+    "self": {
+      "title": "Found by itself",
+      "lead": "These servers sent their model, serial and place themselves — nothing to type in. They are in Inventory already; put them into a rack there or on Infrastructure. The fields below are only for this CMD's own hardware that reports through Prometheus.",
+      "inRegistry": "in Inventory",
+      "notYet": "enters Inventory with its next report"
     }
   }
 }

@@ -158,9 +158,9 @@ export default function GuestsTable() {
                       <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${on ? 'bg-accent' : 'bg-text-muted'}`} />
                       <span className="text-text-muted font-mono hidden sm:inline text-xs">{on ? uptime(g.uptime ?? 0) : t('stopped')}</span>
                     </>
-                    return other
-                      ? <div className="flex items-center gap-2 min-w-0">{inner}</div>
-                      : <Link href={`/infrastructure/${g.vmid}`} className="flex items-center gap-2 group min-w-0">{inner}</Link>
+                    // another server's guest opens on that server's own guest page
+                    const href = other ? `/servers/${encodeURIComponent(override.serverId)}/guests/${g.vmid}` : `/infrastructure/${g.vmid}`
+                    return <Link href={href} className="flex items-center gap-2 group min-w-0">{inner}</Link>
                   })()}
                 </td>
                 <td className="px-3 py-2 text-center font-mono text-text-primary">{g.cpus ?? '—'}</td>

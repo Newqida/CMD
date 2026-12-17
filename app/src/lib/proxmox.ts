@@ -178,9 +178,10 @@ export async function getNodeStatus(target?: PveTarget): Promise<HostStatus | nu
 }
 
 // CT/VM config (cores, memory, rootfs, net0, onboot, tags, ostype…) — for the /infrastructure/{vmid} page.
-export async function getGuestConfig(type: 'lxc' | 'qemu', vmid: number): Promise<Record<string, unknown> | null> {
-  if (!hasCredentials()) return null
-  const res = await http.get(`/nodes/${PROXMOX_NODE}/${type}/${vmid}/config`)
+export async function getGuestConfig(type: 'lxc' | 'qemu', vmid: number, target?: PveTarget): Promise<Record<string, unknown> | null> {
+  const t = target ?? local()
+  if (!t) return null
+  const res = await t.http.get(`/nodes/${t.node}/${type}/${vmid}/config`)
   return (res.data?.data ?? null) as Record<string, unknown> | null
 }
 
@@ -216,9 +217,11 @@ export async function listTasks(limit = 50, target?: PveTarget): Promise<Proxmox
 // memory, network and disk rates. Needs only VM.Audit — works without Prometheus.
 export interface GuestRrdPoint { ts: number; cpu: number; mem: number; netin: number; netout: number; diskread: number; diskwrite: number }
 
-export async function getGuestRrd(type: 'lxc' | 'qemu', vmid: number): Promise<GuestRrdPoint[]> {
-  if (!hasCredentials()) return []
-  const res = await http.get(`/nodes/${PROXMOX_NODE}/${type}/${vmid}/rrddata`, { params: { timeframe: 'hour', cf: 'AVERAGE' } })
+// timeframe 'day' gives 24 h at ~30 min points; target — another server's Proxmox (lib/pveRemote.ts)
+export async function getGuestRrd(type: 'lxc' | 'qemu', vmid: number, timeframe: 'hour' | 'day' = 'hour', target?: PveTarget): Promise<GuestRrdPoint[]> {
+  const t = target ?? local()
+  if (!t) return []
+  const res = await t.http.get(`/nodes/${t.node}/${type}/${vmid}/rrddata`, { params: { timeframe, cf: 'AVERAGE' } })
   return (res.data?.data ?? [])
     .filter((p: Record<string, unknown>) => p.cpu !== undefined)
     .map((p: Record<string, number>) => ({

@@ -35,8 +35,9 @@ export default function AgentPlatformView({ serverId, hostname, onConnected }: {
   const [data, setData] = useState<Resp | null>(null)
 
   usePolling(async (alive) => {
-    const r = await fetch(`/api/servers/${encodeURIComponent(serverId)}/platform`, { cache: 'no-store' })
-    if (!r.ok) return
+    const r = await fetch(`/api/servers/${encodeURIComponent(serverId)}/platform`, { cache: 'no-store' }).catch(() => null)
+    // no answer is "not connected" for the page: it then draws the plain tiles instead of waiting forever
+    if (!r || !r.ok) { if (alive()) onConnected(false); return }
     const j = (await r.json()) as Resp
     if (!alive()) return
     setData(j)

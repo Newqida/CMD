@@ -1,10 +1,15 @@
 import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { agentGate } from '@/lib/agentAccess'
-import { listGuests } from '@/lib/proxmox'
+import { listGuests, getGuestConfig, getGuestRrd } from '@/lib/proxmox'
+import type { GuestDetail } from '@/app/api/infrastructure/guest/[vmid]/route'
 import { remoteTarget, remoteGuestAction, GUEST_ACTIONS, type GuestAction } from '@/lib/pveRemote'
 import { logger } from '@/lib/logger'
 
+// GET /api/servers/<id>/guests/<vmid> — one guest of an agent's Proxmox, in the shape /infrastructure/<vmid>
+// shows (viewer who may see the site): live state, config, and 24 h of CPU, memory and network from Proxmox's
+// own history, since no exporter scrapes that Proxmox. Flows, backups and alerts of this installation are not
+// that server's, so they stay empty.
 // POST /api/servers/<id>/guests/<vmid> { action } — start, shut down, reboot or stop a guest of an agent's
 // Proxmox, through the tunnel. Admin with control of that site only; every attempt is in the audit log with
 // the server's name, so it cannot be mistaken for an action on this installation's own Proxmox.
@@ -42,4 +47,47 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   }
   logger.warn({ ...audit, upid: result.upid }, 'guest action on an agent server')
   return NextResponse.json({ ok: true, upid: result.upid })
+}
+
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string; vmid: string }> }) {
+  { const { error } = await requireRole('viewer'); if (error) return error }
+  const { id, vmid: raw } = await params
+  const gate = await agentGate(id)
+  if (!gate.ok) return NextResponse.json({ error: 'not available' }, { status: gate.status })
+  const vmid = Number(raw)
+  if (!Number.isInteger(vmid) || vmid < 100) return NextResponse.json({ error: 'invalid vmid' }, { status: 400 })
+  const remote = await remoteTarget(gate.agent.id)
+  if (!remote.ok) return NextResponse.json({ error: `this server's Proxmox is not connected (${remote.reason})` }, { status: 409 })
+
+  const g = (await listGuests(remote.target).catch(() => [])).find((x) => x.vmid === vmid)
+  if (!g) return NextResponse.json({ error: 'not found' }, { status: 404 })
+  const type = g.type as 'lxc' | 'qemu'
+  const [cfg, rrd] = await Promise.all([
+    getGuestConfig(type, vmid, remote.target).catch(() => null),
+    getGuestRrd(type, vmid, 'day', remote.target).catch(() => []),
+  ])
+  const c = cfg ?? {}
+  const n = (v: unknown): number | null => (v === undefined || v === null || v === '' ? null : Number(v))
+  const f = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+  const detail: GuestDetail = {
+    vmid, name: g.name ?? String(vmid), type, status: g.status ?? 'unknown',
+    ip: null, vlan: null, domain: null,
+    live: { cpu: g.cpu ?? null, cpus: g.cpus ?? null, mem: g.mem ?? null, maxmem: g.maxmem ?? null, disk: g.disk ?? null, maxdisk: g.maxdisk ?? null, uptime: g.uptime ?? null },
+    config: {
+      cores: n(c.cores), memoryMb: n(c.memory), swapMb: n(c.swap),
+      rootfs: (c.rootfs as string) ?? (c.scsi0 as string) ?? (c.virtio0 as string) ?? null,
+      net0: (c.net0 as string) ?? null,
+      onboot: c.onboot === undefined ? false : Number(c.onboot) === 1,
+      ostype: (c.ostype as string) ?? null,
+      tags: typeof c.tags === 'string' ? c.tags.split(/[;,]/).filter(Boolean) : [],
+      unprivileged: c.unprivileged === undefined ? null : Number(c.unprivileged) === 1,
+      features: (c.features as string) ?? null,
+      description: typeof c.description === 'string' ? c.description.trim() || null : null,
+    },
+    // rrd memory is bytes; the page charts it as a share of the guest's memory
+    history: rrd.map((p) => ({ ts: p.ts, cpu: f(p.cpu), mem: g.maxmem ? p.mem / g.maxmem : null, rx: f(p.netin), tx: f(p.netout) })),
+    outbound: [], inbound: [], flowsNote: 'no-data',
+    backup: null, backupCount: 0, alerts: [], probe: null,
+  }
+  return NextResponse.json(detail, { headers: { 'Cache-Control': 'no-store' } })
 }

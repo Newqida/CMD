@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl'
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowLeft, Box, Power, Monitor, ArrowUpRight, ArrowDownLeft, Archive, BellRing, Globe, Settings2 } from 'lucide-react'
 import PowerActions from '@/components/infrastructure/PowerActions'
+import GuestPowerButtons from '@/components/dashboard/GuestPowerButtons'
 import { GrafanaLink } from '@/components/dashboard/SectionHeader'
 import { useInventory } from '@/hooks/useInventory'
 import { serviceName, setSitePorts } from '@/lib/ports'
@@ -137,31 +138,37 @@ function FlowList({ rows, t, dir }: { rows: GuestFlow[]; t: T; dir: 'out' | 'in'
   )
 }
 
-export default function GuestDetailView({ vmid }: { vmid: number }) {
+/** remote — a guest of an agent's Proxmox (/servers/<id>/guests/<vmid>): its data, its back link and its power
+ *  buttons come from that server; what belongs to this installation only (backups, flows, Grafana) is left out. */
+export interface RemoteGuest { serverId: string; serverName: string; mayControl: boolean }
+
+export default function GuestDetailView({ vmid, remote }: { vmid: number; remote?: RemoteGuest }) {
   const t = useTranslations('infrastructure.guest')
   const inv = useInventory()
   setSitePorts(inv?.portNames)
-  const blocked = inv?.power.blockedVmids ?? []
+  const blocked = remote ? [] : inv?.power.blockedVmids ?? []
+  const api = remote ? `/api/servers/${encodeURIComponent(remote.serverId)}/guests/${vmid}` : `/api/infrastructure/guest/${vmid}`
+  const back = remote ? `/servers/${encodeURIComponent(remote.serverId)}` : '/infrastructure'
   const [d, setD] = useState<GuestDetail | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const nowMs = useNow()
 
   usePolling(async (alive) => {
     try {
-      const r = await fetch(`/api/infrastructure/guest/${vmid}`, { cache: 'no-store' })
+      const r = await fetch(api, { cache: 'no-store' })
       if (!r.ok) throw new Error(r.status === 404 ? 'notFound' : `HTTP ${r.status}`)
       const j = (await r.json()) as GuestDetail
       if (alive()) { setD(j); setErr(null) }
     } catch (e) {
       if (alive()) setErr(e instanceof Error ? e.message : String(e))
     }
-  }, 15_000, [vmid])
+  }, 15_000, [vmid, api])
 
   if (!d) {
     return (
       <div className="text-center py-20">
         <p className="text-text-muted text-xs">{err === 'notFound' ? t('notFound', { vmid }) : err ? `${t('error')}: ${err}` : t('loading')}</p>
-        <Link href="/infrastructure" className="text-accent text-body hover:underline mt-2 inline-block">← {t('back')}</Link>
+        <Link href={back} className="text-accent text-body hover:underline mt-2 inline-block">← {t('back')}</Link>
       </div>
     )
   }
@@ -188,7 +195,7 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
     <div className="space-y-4">
       {/* header */}
       <div className="flex flex-wrap items-center gap-3">
-        <Link href="/infrastructure" className="text-text-muted hover:text-text-primary transition-colors text-xs" title={t('back')}><ArrowLeft size={16} /></Link>
+        <Link href={back} className="text-text-muted hover:text-text-primary transition-colors text-xs" title={t('back')}><ArrowLeft size={16} /></Link>
         <span className="relative flex h-2.5 w-2.5">
           {on && <span className="absolute inline-flex h-full w-full rounded-full bg-accent opacity-60 animate-ping" style={{ animationDuration: '2.5s' }} />}
           <span className={`relative inline-flex h-2.5 w-2.5 rounded-full ${on ? 'bg-accent' : 'bg-text-muted/40'}`} />
@@ -239,20 +246,22 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
           </div>
           {isBlocked
             ? <p className="text-xs text-text-muted leading-relaxed">{t('controlLocked')}</p>
+            : remote ? (remote.mayControl ? <GuestPowerButtons serverId={remote.serverId} vmid={d.vmid} name={d.name} running={on} /> : <p className="text-xs text-text-muted">{t('controlLocked')}</p>)
             : <PowerActions labeled vmid={d.vmid} hostname={d.name} status={d.status} />}
-          <div className="mt-auto pt-3 flex justify-end"><GrafanaLink dashboard="proxmox" /></div>
+          {remote ? <p className="mt-auto pt-3 text-xs text-text-muted">{t('onServer', { name: remote.serverName })}</p>
+            : <div className="mt-auto pt-3 flex justify-end"><GrafanaLink dashboard="proxmox" /></div>}
         </div>
       </div>
 
-      {/* connections */}
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {/* connections — through this installation's gateway, so not for a guest of another server */}
+      {!remote && <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Card icon={<ArrowUpRight size={14} />} title={t('outTitle')} right={<span className="flex items-center gap-2 text-xs text-text-muted">{t('day')}<InfoHint align="right" text={d.flowsNote === 'no-ip' ? t('flowsNoIp') : t('flowsHint')} /></span>}>
           <FlowList rows={d.outbound} t={t} dir="out" />
         </Card>
         <Card icon={<ArrowDownLeft size={14} />} title={t('inTitle')} right={<span className="text-xs text-text-muted">{t('day')}</span>}>
           <FlowList rows={d.inbound} t={t} dir="in" />
         </Card>
-      </div>
+      </div>}
 
       {/* network over 24 h */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -285,7 +294,7 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
           </Card>
         </div>
         <div className="space-y-4">
-          <Link href={`/backups?vmid=${vmid}`} title={t('backupOpen')} className="block rounded-xl transition-colors hover:ring-1 hover:ring-accent/40">
+          {!remote && <Link href={`/backups?vmid=${vmid}`} title={t('backupOpen')} className="block rounded-xl transition-colors hover:ring-1 hover:ring-accent/40">
           <Card icon={<Archive size={14} />} title={t('backup')} right={<ArrowUpRight size={14} className="text-text-muted" />}>
             {d.backup ? (
               <div className="text-body space-y-1">
@@ -297,7 +306,7 @@ export default function GuestDetailView({ vmid }: { vmid: number }) {
               </div>
             ) : <div className="text-body text-yellow-400">{t('noBackup')}</div>}
           </Card>
-          </Link>
+          </Link>}
           {d.probe && (
             <Card icon={<Globe size={14} />} title={t('probe')}>
               <div className="text-body space-y-1 font-mono">

@@ -8,7 +8,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowLeft, MapPin, Server as ServerIcon, Pencil, Check, X, HardDrive, ArrowDownLeft, ArrowUpRight, History } from 'lucide-react'
+import { ArrowLeft, MapPin, Server as ServerIcon, Pencil, Check, X, HardDrive, History, Loader2 } from 'lucide-react'
 import { usePolling } from '@/lib/usePolling'
 import { useRole } from '@/hooks/useRole'
 import type { ServerDetail } from '@/lib/agentServers'
@@ -191,8 +191,10 @@ export default function ServerDetailView({ initial }: { initial: ServerDetail })
   const t = useTranslations('servers')
   const [s, setS] = useState(initial)
   // a Proxmox host whose Proxmox is connected gets the cards of /platform, and the plain tiles would repeat them
-  const [connected, setConnected] = useState(false)
+  // null until the first answer: on a Proxmox host the plain tiles are not drawn first and then swapped away
+  const [connected, setConnected] = useState<boolean | null>(null)
   const isProxmox = s.filesystems.some((f) => f.mount === '/etc/pve')
+  const plain = isProxmox ? connected === false : true
 
   usePolling(async (alive) => {
     const r = await fetch(`/api/servers/${initial.id}`, { cache: 'no-store' })
@@ -220,7 +222,11 @@ export default function ServerDetailView({ initial }: { initial: ServerDetail })
 
       {isProxmox && <AgentPlatformView serverId={s.id} hostname={s.hostname} onConnected={setConnected} />}
 
-      {!connected && <>
+      {isProxmox && connected === null && (
+        <div className="flex items-center justify-center gap-2 py-16 text-xs text-text-muted"><Loader2 size={14} className="animate-spin" />{t('loading')}</div>
+      )}
+
+      {plain && <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Tile title="CPU" value={s.cpu === null ? '—' : `${s.cpu.toFixed(1)}%`}
           sub={s.threads === null ? undefined : t('threads', { n: s.threads })} />
@@ -279,9 +285,6 @@ export default function ServerDetailView({ initial }: { initial: ServerDetail })
         <div><div className="mb-0.5">{t('enrolled')}</div><div className="text-text-primary">{new Date(s.enrolledAt).toLocaleDateString()}</div></div>
       </div>
 
-      <div className="flex items-center gap-3 text-xs text-text-muted">
-        <ArrowDownLeft size={12} /><span>{t('pushNote')}</span><ArrowUpRight size={12} className="opacity-0" />
-      </div>
     </div>
   )
 }

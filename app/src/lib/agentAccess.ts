@@ -6,7 +6,7 @@ import { authOptions, hasRole } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
 import { accessOf, canSeeSite, canControlSite } from '@/lib/access'
 
-export interface AgentRef { id: string; hostname: string; siteId: number | null }
+export interface AgentRef { id: string; hostname: string; name: string | null; siteId: number | null }
 
 export type AgentGate =
   | { ok: true; agent: AgentRef; user: string; mayControl: boolean }
@@ -15,11 +15,11 @@ export type AgentGate =
 export async function agentGate(id: string): Promise<AgentGate> {
   const session = await getServerSession(authOptions)
   if (!session?.user?.id) return { ok: false, status: 401 }
-  const row = await prisma.agent.findUnique({ where: { id }, select: { id: true, hostname: true, siteRefId: true, revokedAt: true } })
+  const row = await prisma.agent.findUnique({ where: { id }, select: { id: true, hostname: true, name: true, siteRefId: true, revokedAt: true } })
   if (!row || row.revokedAt) return { ok: false, status: 404 }
   const access = await accessOf(session.user.id)
   // a server that is not visible answers like one that does not exist
   if (!canSeeSite(access, row.siteRefId)) return { ok: false, status: 404 }
   const mayControl = Boolean(session.user.role && hasRole(session.user.role, 'admin')) && canControlSite(access, row.siteRefId)
-  return { ok: true, agent: { id: row.id, hostname: row.hostname, siteId: row.siteRefId }, user: session.user.name ?? session.user.id, mayControl }
+  return { ok: true, agent: { id: row.id, hostname: row.hostname, name: row.name, siteId: row.siteRefId }, user: session.user.name ?? session.user.id, mayControl }
 }

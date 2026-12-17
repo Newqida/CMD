@@ -161,7 +161,8 @@ A red card — no template; a yellow one — template found, but no data for tha
 - **A Setup step is yellow though everything works** — press “Check again”: the state is worked out when the page opens.
 - **A source is “set, but not answering”** — open the address from the CMD machine with curl: most often the port is closed or the key is wrong.
 - **An agent's server has no Proxmox block** — run sudo cmd-agent-setup-proxmox on that server: it makes a token for reading and guest power only and opens 8006 to the CMD tunnel alone.
-- **The map is not the first screen** — the map is for CMD plus at least one agent. To show it without agents, use Settings → Modules.`,
+- **The map is not the first screen** — the map is for CMD plus at least one agent. To show it without agents, use Settings → Modules.
+- **How CMD gets an agent server's data** — the server reports by itself; CMD never connects to it. The one exception is that server's Proxmox: CMD reaches it only through the tunnel, with a token for reading and guest power only.`,
   },
 ]
 

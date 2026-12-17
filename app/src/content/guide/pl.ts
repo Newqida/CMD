@@ -161,7 +161,8 @@ Czerwona karta — brak szablonu; żółta — szablon jest, ale brak danych dla
 - **Krok Setup jest żółty, choć wszystko działa** — kliknij „Sprawdź ponownie”: stan liczony jest przy otwarciu strony.
 - **Źródło „ustawione, ale nie odpowiada”** — otwórz adres z maszyny CMD przez curl: najczęściej port jest zamknięty lub klucz zły.
 - **Serwer agenta nie ma bloku Proxmox** — uruchom na nim sudo cmd-agent-setup-proxmox: utworzy token tylko do odczytu i zasilania gości i otworzy 8006 tylko dla tunelu CMD.
-- **Mapa nie jest pierwszym ekranem** — mapa jest dla CMD i co najmniej jednego agenta. Aby pokazać ją bez agentów: Ustawienia → Moduły.`,
+- **Mapa nie jest pierwszym ekranem** — mapa jest dla CMD i co najmniej jednego agenta. Aby pokazać ją bez agentów: Ustawienia → Moduły.
+- **Jak CMD dostaje dane z serwera agenta** — serwer raportuje sam, CMD się z nim nie łączy. Wyjątek to Proxmox serwera: CMD łączy się z nim tylko przez tunel i tylko tokenem do odczytu i zasilania gości.`,
   },
 ]
 

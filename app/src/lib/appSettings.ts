@@ -51,3 +51,19 @@ export async function setTerminalForAll(enabled: boolean, updatedBy: string): Pr
     create: { key: TERMINAL_ALL_KEY, value: String(enabled), updatedBy },
   })
 }
+
+// The map on the first screen: drawn by itself once at least one agent reports, because only then is there
+// more than one machine to put on it. With CMD alone the first screen is that machine's dashboard, unless an
+// admin turns this on to see the map anyway. Default = false.
+const MAP_ALWAYS_KEY = 'mapAlways'
+export async function isMapAlways(): Promise<boolean> {
+  const s = await prisma.appSetting.findUnique({ where: { key: MAP_ALWAYS_KEY } })
+  return s?.value === 'true'
+}
+export async function setMapAlways(enabled: boolean, updatedBy: string): Promise<void> {
+  await prisma.appSetting.upsert({
+    where:  { key: MAP_ALWAYS_KEY },
+    update: { value: String(enabled), updatedBy },
+    create: { key: MAP_ALWAYS_KEY, value: String(enabled), updatedBy },
+  })
+}

@@ -191,8 +191,9 @@ export default function ServerMap({ initial, platform }: {
                   </h2>
                 )}
                 {st.health.unreachable && <SiteDown site={st} />}
-                <div className="flex flex-wrap items-start gap-4">
-                  {platform && platform.siteId === st.siteId && (
+                {platform && platform.siteId === st.siteId ? (
+                  // the hub on top, in the middle; a line runs from it down to every location that reports to it
+                  <div className="flex flex-col items-center">
                     <section className="rounded-xl border border-accent/40 bg-surface/40 p-3">
                       <h3 className="flex items-center gap-2 text-sm font-medium text-text-primary mb-3">
                         <ServerIcon size={14} className="text-accent" />
@@ -200,26 +201,50 @@ export default function ServerMap({ initial, platform }: {
                       </h3>
                       <PlatformTile card={platform} label={t('platformOpen')} />
                     </section>
-                  )}
-                  {st.locations.map((l) => (
-                    <section key={l.name ?? ''} className="rounded-xl border border-border/70 bg-surface/40 p-3">
-                      <h3 className="flex items-center gap-2 text-sm font-medium text-text-primary mb-3">
-                        <MapPin size={14} className="text-accent" />
-                        {l.name ?? t('noLocation')}
-                        <span className="text-xs text-text-muted font-normal">{t('count', { n: l.servers.length })}</span>
-                      </h3>
-                      <div className="flex flex-wrap gap-3 max-w-[34rem]">
-                        {l.servers.map((s) => <ServerCard key={s.id} s={s} />)}
-                      </div>
-                    </section>
-                  ))}
-                </div>
+                    {st.locations.length > 0 && (
+                      <>
+                        <div className="w-px h-6 bg-accent/50" />
+                        <div className="flex items-start justify-center">
+                          {st.locations.map((l, i) => (
+                            <div key={l.name ?? ''} className="relative flex flex-col items-center px-2 pt-6">
+                              <span aria-hidden className="absolute top-0 h-px bg-accent/50"
+                                style={{ left: i === 0 ? '50%' : 0, right: i === st.locations.length - 1 ? '50%' : 0 }} />
+                              <span aria-hidden className="absolute top-0 left-1/2 w-px h-6 bg-accent/50" />
+                              <LocationBox l={l} />
+                            </div>
+                          ))}
+                        </div>
+                      </>
+                    )}
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-start gap-4">
+                    {st.locations.map((l) => <LocationBox key={l.name ?? ''} l={l} />)}
+                  </div>
+                )}
               </div>
             ))}
           </div>
         </div>
       </div>
     </div>
+  )
+}
+
+/** One location: where some servers stand, with their cards inside. */
+function LocationBox({ l }: { l: ServerSite['locations'][number] }) {
+  const t = useTranslations('servers')
+  return (
+    <section className="rounded-xl border border-border/70 bg-surface/40 p-3">
+      <h3 className="flex items-center gap-2 text-sm font-medium text-text-primary mb-3">
+        <MapPin size={14} className="text-accent" />
+        {l.name ?? t('noLocation')}
+        <span className="text-xs text-text-muted font-normal">{t('count', { n: l.servers.length })}</span>
+      </h3>
+      <div className="flex flex-wrap gap-3 max-w-[34rem]">
+        {l.servers.map((s) => <ServerCard key={s.id} s={s} />)}
+      </div>
+    </section>
   )
 }
 

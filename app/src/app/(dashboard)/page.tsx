@@ -4,6 +4,8 @@ import { listServerSites } from '@/lib/agentServers'
 import { loadInventory } from '@/lib/inventory'
 import ServerMap from './map/ServerMap'
 import { defaultSite } from '@/lib/sites'
+import { isMapAlways } from '@/lib/appSettings'
+import { redirect } from 'next/navigation'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,6 +14,10 @@ export const dynamic = 'force-dynamic'
 // its server page; for the machine CMD itself runs on, /platform, which is the dashboard as it always was.
 export default async function Home() {
   const [sites, site, t] = await Promise.all([listServerSites(), defaultSite(), getTranslations('servers')])
+  // a map of one machine is not a map: with no agent reporting, the first screen is the dashboard of the machine
+  // CMD runs on, unless an admin asked for the map anyway (Settings → Modules)
+  const agents = sites.reduce((n, st) => n + st.locations.reduce((k, l) => k + l.servers.length, 0), 0)
+  if (agents === 0 && hasCredentials() && !(await isMapAlways())) redirect('/platform')
   const inv = loadInventory()
   const platform = hasCredentials()
     ? {

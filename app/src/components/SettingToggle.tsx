@@ -10,7 +10,7 @@ import { useRouter } from 'next/navigation'
 interface Props {
   endpoint: string
   /** ui.* key of the accessible name */
-  labelKey: 'toggleDemo' | 'toggleNotif' | 'toggleTerminal'
+  labelKey: 'toggleDemo' | 'toggleNotif' | 'toggleTerminal' | 'toggleMap'
   /** track colour when on */
   onClass?: string
   refresh?: boolean

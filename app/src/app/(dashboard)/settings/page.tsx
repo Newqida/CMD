@@ -124,6 +124,9 @@ async function ModulesTab({ t }: { t: T }) {
         <Row title={t('notifications.toggleLabel')} hint={t('notifications.hint')}>
           <SettingToggle endpoint="/api/settings/notifications-enabled" labelKey="toggleNotif" refresh />
         </Row>
+        <Row title={t('mapAlways.toggleLabel')} hint={t('mapAlways.hint')}>
+          <SettingToggle endpoint="/api/settings/map-always" labelKey="toggleMap" refresh />
+        </Row>
         <Row title={t('terminalAccess.toggleLabel')} hint={t('terminalAccess.hint')}>
           <SettingToggle endpoint="/api/settings/terminal-access" labelKey="toggleTerminal" onClass="bg-yellow-500/70" refresh />
         </Row>

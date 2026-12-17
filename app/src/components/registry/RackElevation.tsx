@@ -14,7 +14,13 @@ import { call } from './api'
 import DeviceFace, { TowerFace, U_PX, fullDepth } from './DeviceFace'
 
 export interface RackDevice { id: number; name: string; role: string; templateId: string | null; positionU: number | null; face: string | null; rackId: number | null }
-interface Props { rack: { id: number; name: string; heightU: number }; devices: RackDevice[]; canEdit: boolean }
+interface Props {
+  rack: { id: number; name: string; heightU: number }; devices: RackDevice[]; canEdit: boolean
+  /** called after a device was moved, for a page that holds its own copy of the list (Inventory) */
+  onChanged?: () => void
+  /** more to stand on the platform, not draggable — the machines agents report from this place */
+  extra?: React.ReactNode
+}
 type Side = 'front' | 'rear'
 interface Drag { dev: RackDevice; grabU: number; overU: number | null; overPlatform: boolean; x: number; y: number }
 
@@ -29,7 +35,7 @@ function clashes(all: RackDevice[], d: RackDevice, bottom: number): boolean {
     && o.positionU <= t && bottom <= top(o))
 }
 
-export default function RackElevation({ rack, devices, canEdit }: Props) {
+export default function RackElevation({ rack, devices, canEdit, onChanged, extra }: Props) {
   useInventory()   // registers the site's own templates (data/templates), e.g. a provider router
   const t = useTranslations('registry')
   const router = useRouter()
@@ -74,12 +80,12 @@ export default function RackElevation({ rack, devices, canEdit }: Props) {
       const r = await call('PATCH', `/api/registry/device/${d.dev.id}`, body)
       setBusy(false)
       if (!r.ok) setErr(t('failed', { e: r.error }))
-      else { setErr(null); router.refresh() }
+      else { setErr(null); router.refresh(); onChanged?.() }
     }
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up, { once: true })
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
-  }, [drag, devices, hitU, rack.id, router, t])
+  }, [drag, devices, hitU, rack.id, router, t, onChanged])
 
   const start = (dev: RackDevice, e: React.PointerEvent, grabU: number) => {
     if (!canEdit || busy || e.button !== 0) return
@@ -141,7 +147,7 @@ export default function RackElevation({ rack, devices, canEdit }: Props) {
         <section ref={platRef} aria-label={t('platform')}
           className={`min-w-0 sm:min-w-[200px] flex-1 max-w-[360px] self-stretch rounded-lg border p-3 transition-colors ${drag?.overPlatform ? 'border-accent bg-accent/5' : 'border-dashed border-border'}`}>
           <h2 className="mb-3 flex items-center gap-1.5 text-sm font-medium text-text-primary">{t('platform')} <InfoHint text={t('platformHint')} /></h2>
-          {platform.length === 0 ? <p className="text-xs text-text-muted">—</p> : (
+          {platform.length === 0 && !extra ? <p className="text-xs text-text-muted">—</p> : (
             <ul className="flex flex-wrap gap-3">
               {platform.map((d) => {
                 const tower = !d.templateId || TEMPLATES[d.templateId] === undefined || TEMPLATES[d.templateId].kind === 'tower'
@@ -157,6 +163,7 @@ export default function RackElevation({ rack, devices, canEdit }: Props) {
               })}
             </ul>
           )}
+          {extra && <div className="mt-3 pt-3 border-t border-dashed border-border">{extra}</div>}
         </section>
       </div>
       {drag && (

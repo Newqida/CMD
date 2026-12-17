@@ -9,12 +9,16 @@ import { join } from 'path'
 export const SNAPSHOTS_DIR = process.env.SNAPSHOTS_DIR ?? '/backups/snapshots'
 const MAX_ITEMS = 256
 
+export const CHASSIS_KINDS = ['rack', 'tower', 'desktop', 'laptop', 'other'] as const
+export type ChassisKind = (typeof CHASSIS_KINDS)[number]
+
 export interface HostSnapshot {
   capturedAt: string
   /** `os` is what the machine calls its own system; a collected host has no other way to say it */
   host: { hostname: string; device: string; os?: string }
   /** the chassis as the firmware describes it (v5, dmidecode): matches a snapshot to a registry device by serial */
-  system?: { vendor: string; model: string; serial: string; uuid: string }
+  /** kind (agent ≥ this release): rack / tower / desktop / laptop / other, from the SMBIOS chassis type */
+  system?: { vendor: string; model: string; serial: string; uuid: string; kind?: ChassisKind }
   /** which agent sent it (v5) */
   agent?: { version: string }
   interfaces: { name: string; mac: string; state: string }[]
@@ -59,7 +63,10 @@ export function normalizeSnapshot(body: unknown): HostSnapshot | null {
     }))
   const sys = (s.system ?? {}) as Record<string, unknown>
   const system = str(sys.serial, 120) || str(sys.model, 120)
-    ? { vendor: str(sys.vendor, 120), model: str(sys.model, 120), serial: str(sys.serial, 120), uuid: str(sys.uuid, 64) }
+    ? {
+        vendor: str(sys.vendor, 120), model: str(sys.model, 120), serial: str(sys.serial, 120), uuid: str(sys.uuid, 64),
+        ...((CHASSIS_KINDS as readonly string[]).includes(str(sys.kind, 8)) ? { kind: str(sys.kind, 8) as ChassisKind } : {}),
+      }
     : undefined
   const agentVersion = str(((s.agent ?? {}) as Record<string, unknown>).version, 32)
   return {

@@ -25,6 +25,7 @@ func systemInfo() SystemInfo {
 		Model:  readFile(filepath.Join(sysDMI, "product_name")),
 		Serial: readFile(filepath.Join(sysDMI, "product_serial")),
 		UUID:   readFile(filepath.Join(sysDMI, "product_uuid")),
+		Kind:   chassisKind(readFile(filepath.Join(sysDMI, "chassis_type"))),
 	}
 	if s.Serial == "" {
 		s.Serial = dmidecode("system-serial-number")

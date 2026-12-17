@@ -40,6 +40,26 @@ type SystemInfo struct {
 	Model  string `json:"model"`
 	Serial string `json:"serial"`
 	UUID   string `json:"uuid"`
+	// what shape the iron is — rack / tower / desktop / laptop / other — so the hub can draw a laptop as a
+	// laptop under the rack instead of a 1U box in it. Empty when the firmware does not say.
+	Kind string `json:"kind,omitempty"`
+}
+
+// chassisKind turns the SMBIOS chassis type (DMTF DSP0134, table 17) into the four shapes CMD draws.
+func chassisKind(code string) string {
+	switch strings.TrimSpace(code) {
+	case "8", "9", "10", "14", "30", "31", "32":
+		return "laptop" // portable, laptop, notebook, sub-notebook, tablet, convertible, detachable
+	case "3", "4", "5", "6", "13", "15", "16", "34", "35", "36":
+		return "desktop" // desktop, low-profile, pizza box, mini tower, all-in-one, space-saving, lunch box, embedded, mini PC, stick
+	case "7":
+		return "tower"
+	case "17", "23", "28", "29":
+		return "rack" // main server chassis, rack mount, blade, blade enclosure
+	case "":
+		return ""
+	}
+	return "other"
 }
 
 type Interface struct {

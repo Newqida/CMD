@@ -1,19 +1,24 @@
 'use client'
 
 // Inventory — the equipment registry (docs/INVENTORY-PLAN.md): locations with their racks on the left,
-// devices on the right with filters and search (name, serial, MAC, IP), and what discovery found.
+// devices on the right with filters and search (name, serial, MAC, IP), and what discovery found. A picked
+// place is drawn beside the list — its racks and what stands under them (LocationPanel); the drawing can be
+// switched off above, and the choice stays in this browser. Places only agents report from are in the tree too.
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Plus, Download, Building2, Server, Search, Pencil, Trash2, LayoutPanelTop } from 'lucide-react'
+import { Plus, Download, Building2, Server, Search, Pencil, Trash2, LayoutPanelTop, PanelRight, MapPin } from 'lucide-react'
 import EntityForm, { type RefOptions } from '@/components/registry/EntityForm'
 import { call, listUrl, useJson, type DeviceRow, type InterfaceRow, type LocationRow, type RackRow } from '@/components/registry/api'
 import { DEVICE_ROLES, DEVICE_STATUSES, type Entity } from '@/lib/registry/fields'
+import LocationPanel from '@/components/registry/LocationPanel'
+import type { InfraLocation } from '@/lib/infraLocations'
 import RegistryDiscovery from './RegistryDiscovery'
 import RegistryImport from './RegistryImport'
 
 type Role = 'viewer' | 'editor' | 'admin'
-type Pick = { kind: 'all' } | { kind: 'none' } | { kind: 'location'; id: number } | { kind: 'rack'; id: number }
+type Pick = { kind: 'all' } | { kind: 'none' } | { kind: 'location'; id: number } | { kind: 'rack'; id: number } | { kind: 'place'; key: string }
+const VIEW_KEY = 'inventory.rackView'
 type Tab = 'devices' | 'discovered'
 
 const BTN = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border text-xs text-text-muted hover:text-text-primary hover:border-accent/40 transition-colors'
@@ -26,7 +31,18 @@ export default function RegistryView({ role }: { role: Role }) {
   const racks = useJson<RackRow[]>(listUrl('rack'))
   const devs = useJson<DeviceRow[]>(listUrl('device'))
   const ifaces = useJson<InterfaceRow[]>(listUrl('interface'))
+  const places = useJson<InfraLocation[]>('/api/registry/places')
   const [tab, setTab] = useState<Tab>('devices')
+  const tp = useTranslations('registry.place')
+  const [rackView, setRackView] = useState(true)
+  useEffect(() => {
+    queueMicrotask(() => { try { setRackView(localStorage.getItem(VIEW_KEY) !== 'off') } catch { /* no storage: on */ } })
+  }, [])
+  const toggleView = () => {
+    const next = !rackView
+    setRackView(next)
+    try { localStorage.setItem(VIEW_KEY, next ? 'on' : 'off') } catch { /* ignore */ }
+  }
   const tt = useTranslations('templates')
   const [pick, setPick] = useState<Pick>({ kind: 'all' })
   const [q, setQ] = useState('')
@@ -37,7 +53,7 @@ export default function RegistryView({ role }: { role: Role }) {
   const [form, setForm] = useState<{ entity: Entity; record?: Record<string, unknown> & { id: number } } | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
 
-  const reloadAll = () => { locs.reload(); racks.reload(); devs.reload(); ifaces.reload() }
+  const reloadAll = () => { locs.reload(); racks.reload(); devs.reload(); ifaces.reload(); places.reload() }
 
   const locations = useMemo(() => locs.data ?? [], [locs.data])
   const rackList = useMemo(() => racks.data ?? [], [racks.data])
@@ -61,6 +77,7 @@ export default function RegistryView({ role }: { role: Role }) {
     const needle = q.trim().toLowerCase()
     const inLoc = pick.kind === 'location' ? subtree(pick.id) : null
     return devices.filter((d) => {
+      if (pick.kind === 'place') return false   // a place only agents report from holds no registry device
       if (pick.kind === 'none' && (d.locationId !== null || d.rackId !== null)) return false
       if (pick.kind === 'rack' && d.rackId !== pick.id) return false
       if (inLoc && !(d.locationId !== null && inLoc.has(d.locationId))) return false
@@ -120,6 +137,15 @@ export default function RegistryView({ role }: { role: Role }) {
       </li>
     ))
 
+  // the place to draw for what is picked: a location, the location of a picked rack, or an agents' place
+  const placeKey = pick.kind === 'location' ? `loc:${pick.id}`
+    : pick.kind === 'rack' ? (() => { const l = rackList.find((r) => r.id === pick.id)?.locationId; return l ? `loc:${l}` : null })()
+    : pick.kind === 'place' ? pick.key : pick.kind === 'none' ? 'agent:' : null
+  const place = placeKey ? (places.data ?? []).find((p) => p.key === placeKey) ?? null : null
+  const showPlace = rackView && place !== null
+  // places nobody entered in the registry, known only because an agent reports from there
+  const agentPlaces = (places.data ?? []).filter((p) => p.key.startsWith('agent:') && p.name)
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -131,6 +157,10 @@ export default function RegistryView({ role }: { role: Role }) {
             </button>
           ))}
         </div>
+        <button type="button" onClick={toggleView} aria-pressed={rackView}
+          className={`${BTN} ${rackView ? 'text-accent border-accent/40 bg-accent/10' : ''}`}>
+          <PanelRight size={14} /> {rackView ? tp('rackViewOn') : tp('rackViewOff')}
+        </button>
         <Link href="/inventory/templates" className={BTN}><LayoutPanelTop size={14} /> {tt('open')}</Link>
         <a href="/api/registry/export" download className={BTN}><Download size={14} /> {t('exportCsv')}</a>
         {canEdit && devices.length === 0 && !loading && <button onClick={importSite} className={BTN}>{t('importSite')}</button>}
@@ -152,7 +182,11 @@ export default function RegistryView({ role }: { role: Role }) {
               <ul className="space-y-0.5">
                 <li><TreeRow depth={0} active={pick.kind === 'all'} onClick={() => setPick({ kind: 'all' })} label={t('allLocations')} sub={t('devicesN', { n: devices.length })} /></li>
                 {tree(null, 0)}
-                {devices.some((d) => d.locationId === null && d.rackId === null) && (
+                {agentPlaces.map((p) => (
+                  <li key={p.key}><TreeRow depth={0} active={pick.kind === 'place' && pick.key === p.key} onClick={() => setPick({ kind: 'place', key: p.key })}
+                    icon={<MapPin size={14} className="text-text-muted" />} label={p.name} sub={t('fromAgents', { n: p.machines.length })} /></li>
+                ))}
+                {(devices.some((d) => d.locationId === null && d.rackId === null) || (places.data ?? []).some((p) => p.key === 'agent:')) && (
                   <li><TreeRow depth={0} active={pick.kind === 'none'} onClick={() => setPick({ kind: 'none' })} label={t('noLocation')} /></li>
                 )}
               </ul>
@@ -170,7 +204,12 @@ export default function RegistryView({ role }: { role: Role }) {
             )}
           </aside>
 
-          <section className="bg-surface border border-border rounded-lg">
+          <div className="space-y-4 min-w-0">
+          {/* the picked place drawn above its devices: racks front and rear, what stands beside them */}
+          {showPlace && place && (
+            <LocationPanel l={place} devices={devices} canEdit={canEdit} onChanged={reloadAll} onClose={() => setPick({ kind: 'all' })} />
+          )}
+          {pick.kind !== 'place' && <section className="bg-surface border border-border rounded-lg">
             <div className="flex flex-wrap items-center gap-2 p-3 border-b border-border">
               <label className="relative flex-1 min-w-[200px]">
                 <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden />
@@ -242,7 +281,8 @@ export default function RegistryView({ role }: { role: Role }) {
                 </table>
               </div>
             )}
-          </section>
+          </section>}
+          </div>
         </div>
       )}
 

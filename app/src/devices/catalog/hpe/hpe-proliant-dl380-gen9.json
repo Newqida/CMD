@@ -7,15 +7,15 @@
   "source": "checked against NetBox devicetype-library (ProLiant-DL380-Gen9.yaml); maker datasheet; 12 LFF front cage",
   "match": "ProLiant\\ DL380\\ Gen9",
   "front": {
-    "usb": 2,
-    "vga": true,
+    "usb": 0,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
       "count": 12,
       "cols": 4,
       "rows": 3,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -25,9 +25,7 @@
       1,
       2,
       3,
-      4,
-      5,
-      6
+      4
     ],
     "bmc": {
       "label": "iLO",
@@ -37,7 +35,7 @@
     "vga": true,
     "usb": 2,
     "nics": {
-      "count": 4,
+      "count": 6,
       "prefix": "Gb",
       "chip": "1 GbE"
     },
@@ -113,12 +111,11 @@
         "label": "PCIe 4-6"
       },
       {
-        "type": "slot",
-        "x": 66,
-        "y": 5,
-        "w": 30,
-        "h": 35,
-        "label": "PCIe 7"
+        "type": "serial",
+        "x": 67.5,
+        "y": 26,
+        "w": 6.5,
+        "h": 9
       },
       {
         "type": "nic",
@@ -127,8 +124,11 @@
         "w": 11,
         "h": 20,
         "count": 2,
-        "label": "",
-        "first": 1
+        "label": "FlexLOM",
+        "names": [
+          "2",
+          "1"
+        ]
       },
       {
         "type": "button",
@@ -162,8 +162,14 @@
         "w": 13,
         "h": 20,
         "count": 4,
-        "label": "FlexLOM",
-        "first": 1
+        "label": "",
+        "first": 1,
+        "names": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
       },
       {
         "type": "vga",
@@ -173,20 +179,68 @@
         "h": 20
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 66,
         "y": 46,
         "w": 16,
-        "h": 52,
-        "label": "PSU 2"
+        "h": 52
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 2",
+        "x": 67.12,
+        "y": 48.6,
+        "w": 13.76,
+        "h": 10.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 66.96,
+        "y": 61.6,
+        "w": 6.08,
+        "h": 32.24
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 73.68,
+        "y": 61.6,
+        "w": 7.36,
+        "h": 32.24
+      },
+      {
+        "type": "tile",
         "x": 82,
         "y": 46,
         "w": 16,
-        "h": 52,
-        "label": "PSU 1"
+        "h": 52
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 83.12,
+        "y": 48.6,
+        "w": 13.76,
+        "h": 10.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 82.96,
+        "y": 61.6,
+        "w": 6.08,
+        "h": 32.24
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 89.68,
+        "y": 61.6,
+        "w": 7.36,
+        "h": 32.24
       }
     ]
   }

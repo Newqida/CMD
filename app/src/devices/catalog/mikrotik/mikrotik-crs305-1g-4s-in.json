@@ -28,5 +28,70 @@
     5
   ],
   "desktop": true,
-  "console": "serial"
+  "console": "serial",
+  "layout": {
+    "front": [
+      {
+        "type": "nic",
+        "x": 7,
+        "y": 16,
+        "w": 13.5,
+        "h": 54,
+        "count": 1,
+        "label": "ETH/BOOT",
+        "cap": "bottom"
+      },
+      {
+        "type": "sfp",
+        "x": 23.6,
+        "y": 25,
+        "w": 63.2,
+        "h": 43,
+        "count": 4,
+        "first": 2,
+        "names": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
+      }
+    ],
+    "rear": [
+      {
+        "type": "power",
+        "x": 22,
+        "y": 33,
+        "w": 6,
+        "h": 50,
+        "variant": "dc",
+        "label": "DC1 12-57V"
+      },
+      {
+        "type": "vent",
+        "x": 30,
+        "y": 25,
+        "w": 23,
+        "h": 55
+      },
+      {
+        "type": "power",
+        "x": 52.5,
+        "y": 33,
+        "w": 6,
+        "h": 50,
+        "variant": "dc",
+        "label": "DC2 12-57V"
+      },
+      {
+        "type": "vent",
+        "x": 61,
+        "y": 25,
+        "w": 31,
+        "h": 55
+      }
+    ],
+    "aspect": 5.036,
+    "aspectRear": 5.036
+  }
 }

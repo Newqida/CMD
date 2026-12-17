@@ -1,0 +1,79 @@
+{
+  "front": [
+    {
+      "type": "plate",
+      "x": 0.5,
+      "y": 10,
+      "w": 16,
+      "h": 70,
+      "label": "D-Link",
+      "names": [
+        "DGS-1210-24P"
+      ]
+    },
+    {
+      "type": "nic",
+      "x": 31.9,
+      "y": 14,
+      "w": 12.5,
+      "h": 74,
+      "count": 8,
+      "rows": 2,
+      "first": 1,
+      "variant": "flip"
+    },
+    {
+      "type": "nic",
+      "x": 46.3,
+      "y": 14,
+      "w": 12.8,
+      "h": 74,
+      "count": 8,
+      "rows": 2,
+      "first": 9,
+      "variant": "flip"
+    },
+    {
+      "type": "nic",
+      "x": 60.6,
+      "y": 14,
+      "w": 12.5,
+      "h": 74,
+      "count": 8,
+      "rows": 2,
+      "first": 17,
+      "variant": "flip"
+    },
+    {
+      "type": "nic",
+      "x": 74.6,
+      "y": 14,
+      "w": 7.5,
+      "h": 74,
+      "count": 4,
+      "rows": 2,
+      "first": 25,
+      "variant": "flip"
+    },
+    {
+      "type": "sfp",
+      "x": 84.5,
+      "y": 14,
+      "w": 8.2,
+      "h": 74,
+      "count": 4,
+      "rows": 2,
+      "first": 25
+    }
+  ],
+  "rear": [
+    {
+      "type": "power",
+      "x": 88,
+      "y": 22,
+      "w": 8,
+      "h": 58,
+      "variant": "flat-bottom"
+    }
+  ]
+}

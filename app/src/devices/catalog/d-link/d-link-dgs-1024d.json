@@ -16,5 +16,51 @@
     "ports": [],
     "label": "SFP"
   },
-  "sfp": []
+  "sfp": [],
+  "layout": {
+    "aspect": 6.337,
+    "aspectRear": 6.337,
+    "front": [
+      {
+        "type": "plate",
+        "x": 2,
+        "y": 12,
+        "w": 15,
+        "h": 76,
+        "label": "D-Link",
+        "names": [
+          "DGS-1024D"
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 21,
+        "y": 16,
+        "w": 74,
+        "h": 70,
+        "count": 24,
+        "rows": 2,
+        "first": 1,
+        "label": "",
+        "variant": "flip"
+      }
+    ],
+    "rear": [
+      {
+        "type": "power",
+        "x": 6,
+        "y": 30,
+        "w": 9,
+        "h": 40,
+        "label": "AC"
+      },
+      {
+        "type": "vent",
+        "x": 30,
+        "y": 18,
+        "w": 50,
+        "h": 64
+      }
+    ]
+  }
 }

@@ -68,17 +68,9 @@
         "type": "panel",
         "x": 14,
         "y": 4,
-        "w": 5,
+        "w": 14,
         "h": 12,
         "lcd": true
-      },
-      {
-        "type": "label",
-        "x": 20,
-        "y": 4,
-        "w": 8,
-        "h": 10,
-        "label": "PowerEdge"
       },
       {
         "type": "optical",
@@ -95,6 +87,7 @@
         "w": 2.5,
         "h": 50,
         "count": 2,
+        "variant": "a90",
         "orientation": "vertical"
       },
       {
@@ -180,7 +173,8 @@
         "y": 70,
         "w": 4,
         "h": 22,
-        "count": 2
+        "count": 2,
+        "variant": "a90"
       },
       {
         "type": "nic",
@@ -220,23 +214,69 @@
         "y": 78,
         "w": 3.5,
         "h": 14,
-        "label": "ID"
+        "label": "UID"
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 57.5,
         "y": 49,
         "w": 19.5,
-        "h": 49,
-        "label": "PSU 1"
+        "h": 49
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 1",
+        "x": 58.87,
+        "y": 51.45,
+        "w": 16.77,
+        "h": 9.8
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 68.42,
+        "y": 63.7,
+        "w": 7.41,
+        "h": 30.38
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 58.67,
+        "y": 63.7,
+        "w": 8.97,
+        "h": 30.38
+      },
+      {
+        "type": "tile",
         "x": 78,
         "y": 49,
         "w": 20,
-        "h": 49,
-        "label": "PSU 2"
+        "h": 49
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 79.4,
+        "y": 51.45,
+        "w": 17.2,
+        "h": 9.8
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 89.2,
+        "y": 63.7,
+        "w": 7.6,
+        "h": 30.38
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 79.2,
+        "y": 63.7,
+        "w": 9.2,
+        "h": 30.38
       }
     ]
   }

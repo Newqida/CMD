@@ -35,5 +35,65 @@
     7,
     8
   ],
-  "console": "rj45"
+  "console": "rj45",
+  "layout": {
+    "front": [
+      {
+        "type": "plate",
+        "x": 1,
+        "y": 10,
+        "w": 12,
+        "h": 80,
+        "label": "TP-Link",
+        "names": [
+          "TL-SX3008F"
+        ]
+      },
+      {
+        "type": "console",
+        "x": 14.5,
+        "y": 25,
+        "w": 4.5,
+        "h": 55,
+        "label": "Console"
+      },
+      {
+        "type": "usb",
+        "x": 20,
+        "y": 30,
+        "w": 4.5,
+        "h": 45,
+        "count": 1,
+        "variant": "micro",
+        "label": "Console"
+      },
+      {
+        "type": "sfp",
+        "x": 32,
+        "y": 18,
+        "w": 46,
+        "h": 64,
+        "count": 8,
+        "rows": 1,
+        "first": 1
+      }
+    ],
+    "rear": [
+      {
+        "type": "vent",
+        "x": 4,
+        "y": 18,
+        "w": 42,
+        "h": 64
+      },
+      {
+        "type": "power",
+        "x": 82,
+        "y": 25,
+        "w": 13,
+        "h": 50,
+        "label": "AC"
+      }
+    ]
+  }
 }

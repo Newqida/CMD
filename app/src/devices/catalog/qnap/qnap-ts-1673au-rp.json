@@ -7,7 +7,7 @@
   "source": "checked on the web: retailers (16 bays, 2 × 2.5 GbE, 2 PCIe); fixed: nics",
   "match": "TS\\-1673AU\\-RP",
   "front": {
-    "usb": 2,
+    "usb": 0,
     "vga": false,
     "lcd": false,
     "optical": null,
@@ -29,8 +29,8 @@
       "label": "—",
       "name": "none"
     },
-    "serial": true,
-    "vga": true,
+    "serial": false,
+    "vga": false,
     "usb": 2,
     "nics": {
       "count": 2,
@@ -41,5 +41,165 @@
       "count": 2,
       "spec": "hot-plug"
     }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "bays",
+        "x": 7,
+        "y": 8,
+        "w": 86,
+        "h": 86,
+        "count": 16,
+        "cols": 4,
+        "rows": 4,
+        "first": 0,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "button",
+        "x": 95,
+        "y": 20,
+        "w": 3.5,
+        "h": 14,
+        "label": "power"
+      }
+    ],
+    "rear": [
+      {
+        "type": "slot",
+        "x": 4.7,
+        "y": 10.8,
+        "w": 17.6,
+        "h": 23.6,
+        "label": "PCIe 1",
+        "variant": "low"
+      },
+      {
+        "type": "slot",
+        "x": 4.7,
+        "y": 58,
+        "w": 17.6,
+        "h": 19,
+        "label": "PCIe 2",
+        "variant": "low"
+      },
+      {
+        "type": "fan",
+        "x": 24.8,
+        "y": 12.5,
+        "w": 16.4,
+        "h": 82,
+        "label": "Fan 1"
+      },
+      {
+        "type": "nic",
+        "x": 47.2,
+        "y": 49,
+        "w": 9.1,
+        "h": 20,
+        "count": 2,
+        "label": "2.5G",
+        "first": 1
+      },
+      {
+        "type": "usb",
+        "x": 46.9,
+        "y": 70.5,
+        "w": 4.4,
+        "h": 11,
+        "count": 1,
+        "label": "Gen2",
+        "cap": "bottom",
+        "font": 0.75
+      },
+      {
+        "type": "usb",
+        "x": 51.9,
+        "y": 70.5,
+        "w": 4.1,
+        "h": 11,
+        "count": 1
+      },
+      {
+        "type": "usb",
+        "x": 46.9,
+        "y": 84,
+        "w": 9.1,
+        "h": 9,
+        "count": 2,
+        "variant": "c"
+      },
+      {
+        "type": "fan",
+        "x": 58.8,
+        "y": 12.5,
+        "w": 15.7,
+        "h": 82,
+        "label": "Fan 2"
+      },
+      {
+        "type": "tile",
+        "x": 76.4,
+        "y": 4.7,
+        "w": 15.4,
+        "h": 43
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 77.48,
+        "y": 6.85,
+        "w": 13.24,
+        "h": 8.6
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 85.02,
+        "y": 17.6,
+        "w": 5.85,
+        "h": 26.66
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 77.32,
+        "y": 17.6,
+        "w": 7.08,
+        "h": 26.66
+      },
+      {
+        "type": "tile",
+        "x": 76.4,
+        "y": 51,
+        "w": 15.4,
+        "h": 45
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 77.48,
+        "y": 53.25,
+        "w": 13.24,
+        "h": 9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 85.02,
+        "y": 64.5,
+        "w": 5.85,
+        "h": 27.9
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 77.32,
+        "y": 64.5,
+        "w": 7.08,
+        "h": 27.9
+      }
+    ]
   }
 }

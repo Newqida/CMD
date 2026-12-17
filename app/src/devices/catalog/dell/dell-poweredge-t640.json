@@ -9,13 +9,13 @@
   "front": {
     "bays": {
       "count": 18,
-      "cols": 3,
-      "rows": 6,
+      "cols": 6,
+      "rows": 3,
       "first": 0,
-      "orientation": "horizontal"
+      "orientation": "vertical"
     },
     "optical": true,
-    "usb": 2
+    "usb": 3
   },
   "back": {
     "nics": {
@@ -25,47 +25,64 @@
     "psus": {
       "count": 2
     },
-    "slots": 9,
+    "slots": 7,
     "bmc": "iDRAC9"
   },
   "layout": {
     "front": [
       {
         "type": "button",
-        "x": 20,
-        "y": 2,
+        "x": 18,
+        "y": 2.5,
         "w": 4,
-        "h": 3,
+        "h": 2,
         "label": "power"
       },
       {
         "type": "panel",
-        "x": 40,
-        "y": 2,
+        "x": 41,
+        "y": 1,
         "w": 18,
-        "h": 3
+        "h": 3.5
       },
       {
         "type": "usb",
         "x": 62,
-        "y": 2,
-        "w": 21,
-        "h": 3,
-        "count": 3
+        "y": 4.5,
+        "w": 14,
+        "h": 1.5,
+        "count": 2
+      },
+      {
+        "type": "usb",
+        "x": 78,
+        "y": 5,
+        "w": 4,
+        "h": 1,
+        "count": 1,
+        "variant": "micro"
+      },
+      {
+        "type": "optical",
+        "x": 20,
+        "y": 9.5,
+        "w": 60,
+        "h": 2.5,
+        "label": "DVD"
       },
       {
         "type": "vent",
-        "x": 12,
-        "y": 7,
-        "w": 78,
-        "h": 12
+        "x": 16,
+        "y": 13,
+        "w": 68,
+        "h": 4
       },
       {
         "type": "bays",
-        "x": 12,
-        "y": 19,
-        "w": 78,
-        "h": 77,
+        "x": 13,
+        "y": 19.5,
+        "w": 74,
+        "h": 78,
         "count": 18,
         "cols": 6,
         "rows": 3,
@@ -76,136 +93,194 @@
     "rear": [
       {
         "type": "slot",
-        "x": 12,
-        "y": 4,
-        "w": 60,
-        "h": 3,
+        "x": 13,
+        "y": 8.5,
+        "w": 57,
+        "h": 3.5,
         "label": "PCIe 1"
       },
       {
         "type": "slot",
-        "x": 12,
-        "y": 9,
-        "w": 60,
-        "h": 3,
+        "x": 13,
+        "y": 13,
+        "w": 57,
+        "h": 3.5,
         "label": "PCIe 2"
       },
       {
         "type": "slot",
-        "x": 12,
-        "y": 14,
-        "w": 60,
-        "h": 3,
+        "x": 13,
+        "y": 17.5,
+        "w": 57,
+        "h": 3.5,
         "label": "PCIe 3"
       },
       {
         "type": "slot",
-        "x": 12,
-        "y": 19,
-        "w": 60,
-        "h": 3,
+        "x": 13,
+        "y": 75,
+        "w": 57,
+        "h": 3.5,
         "label": "PCIe 4"
       },
       {
         "type": "slot",
-        "x": 12,
-        "y": 74,
-        "w": 60,
-        "h": 3,
-        "label": "PCIe 4"
-      },
-      {
-        "type": "slot",
-        "x": 12,
-        "y": 79,
-        "w": 60,
-        "h": 3,
+        "x": 13,
+        "y": 79.5,
+        "w": 57,
+        "h": 3.5,
         "label": "PCIe 5"
       },
       {
         "type": "slot",
-        "x": 12,
+        "x": 13,
         "y": 84,
-        "w": 60,
-        "h": 3,
+        "w": 57,
+        "h": 3.5,
         "label": "PCIe 6"
       },
       {
         "type": "slot",
-        "x": 12,
-        "y": 89,
-        "w": 60,
-        "h": 3,
+        "x": 13,
+        "y": 93.5,
+        "w": 57,
+        "h": 3.5,
         "label": "PCIe 7"
       },
       {
         "type": "nic",
-        "x": 64,
-        "y": 25,
+        "x": 67,
+        "y": 24.5,
         "w": 6,
-        "h": 9,
+        "h": 8.5,
         "count": 2,
         "rows": 2,
-        "label": "Gb",
-        "first": 1
+        "orientation": "vertical",
+        "names": [
+          "Gb1",
+          "Gb2"
+        ]
       },
       {
         "type": "bmc",
-        "x": 57,
-        "y": 38,
-        "w": 7,
-        "h": 5,
+        "x": 58,
+        "y": 39.5,
+        "w": 6,
+        "h": 3.5,
         "label": "iDRAC"
       },
       {
         "type": "usb",
         "x": 65,
-        "y": 38,
+        "y": 39.5,
         "w": 7,
-        "h": 14,
+        "h": 3.5,
+        "count": 2,
+        "variant": "a90"
+      },
+      {
+        "type": "usb",
+        "x": 65,
+        "y": 45,
+        "w": 7,
+        "h": 9,
         "count": 4,
-        "rows": 2
+        "variant": "a90"
       },
       {
         "type": "serial",
-        "x": 57,
-        "y": 56,
+        "x": 55,
+        "y": 58,
         "w": 8,
-        "h": 11
+        "h": 7
       },
       {
         "type": "vga",
-        "x": 65,
-        "y": 56,
-        "w": 8,
-        "h": 11
+        "x": 66,
+        "y": 58,
+        "w": 7,
+        "h": 7
       },
       {
         "type": "fan",
-        "x": 8,
-        "y": 25,
-        "w": 45,
-        "h": 45,
-        "label": "Fan"
+        "x": 10,
+        "y": 26,
+        "w": 41,
+        "h": 21,
+        "label": "Fan 1"
       },
       {
-        "type": "psu",
-        "x": 76,
-        "y": 34,
-        "w": 18,
-        "h": 25,
-        "label": "PSU 1"
+        "type": "fan",
+        "x": 10,
+        "y": 49,
+        "w": 41,
+        "h": 21,
+        "label": "Fan 2"
       },
       {
-        "type": "psu",
-        "x": 76,
-        "y": 61,
-        "w": 18,
-        "h": 25,
-        "label": "PSU 2"
+        "type": "tile",
+        "x": 78.5,
+        "y": 35,
+        "w": 18.5,
+        "h": 20
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 79.8,
+        "y": 36,
+        "w": 15.91,
+        "h": 4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 88.86,
+        "y": 41,
+        "w": 7.03,
+        "h": 12.4
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 79.61,
+        "y": 41,
+        "w": 8.51,
+        "h": 12.4
+      },
+      {
+        "type": "tile",
+        "x": 78.5,
+        "y": 60.5,
+        "w": 18.5,
+        "h": 20.5
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 79.8,
+        "y": 61.52,
+        "w": 15.91,
+        "h": 4.1
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 88.86,
+        "y": 66.65,
+        "w": 7.03,
+        "h": 12.71
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 79.61,
+        "y": 66.65,
+        "w": 8.51,
+        "h": 12.71
       }
     ],
-    "aspect": 0.506,
-    "aspectRear": 0.506
+    "aspect": 0.5,
+    "aspectRear": 0.5
   }
 }

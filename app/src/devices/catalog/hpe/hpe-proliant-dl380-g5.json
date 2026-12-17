@@ -15,7 +15,7 @@
       "count": 8,
       "cols": 8,
       "rows": 1,
-      "first": 0,
+      "first": 1,
       "orientation": "vertical"
     },
     "fanModules": 0
@@ -24,7 +24,9 @@
     "slots": [
       1,
       2,
-      3
+      3,
+      4,
+      5
     ],
     "bmc": {
       "label": "iLO",
@@ -45,13 +47,6 @@
   },
   "layout": {
     "front": [
-      {
-        "type": "panel",
-        "x": 0.5,
-        "y": 5,
-        "w": 4,
-        "h": 85
-      },
       {
         "type": "vent",
         "x": 8.5,
@@ -109,13 +104,6 @@
         "rows": 1,
         "first": 1,
         "orientation": "vertical"
-      },
-      {
-        "type": "panel",
-        "x": 95.5,
-        "y": 5,
-        "w": 3.5,
-        "h": 85
       }
     ],
     "rear": [
@@ -149,7 +137,7 @@
         "y": 10,
         "w": 4,
         "h": 80,
-        "label": "4"
+        "label": "PCIe 4"
       },
       {
         "type": "slot",
@@ -157,16 +145,7 @@
         "y": 10,
         "w": 4,
         "h": 80,
-        "label": "5"
-      },
-      {
-        "type": "io",
-        "x": 53,
-        "y": 70,
-        "w": 11,
-        "h": 24,
-        "label": "PS/2",
-        "count": 2
+        "label": "PCIe 5"
       },
       {
         "type": "serial",
@@ -207,20 +186,94 @@
         "label": "UID"
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 57,
         "y": 5,
         "w": 19,
-        "h": 60,
-        "label": "PSU 2"
+        "h": 60
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 2",
+        "x": 58.33,
+        "y": 8,
+        "w": 16.34,
+        "h": 12
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 58.14,
+        "y": 23,
+        "w": 7.22,
+        "h": 37.2
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-top",
+        "x": 66.12,
+        "y": 23,
+        "w": 8.74,
+        "h": 37.2
+      },
+      {
+        "type": "tile",
         "x": 77,
         "y": 5,
         "w": 19,
-        "h": 60,
-        "label": "PSU 1"
+        "h": 60
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 78.33,
+        "y": 8,
+        "w": 16.34,
+        "h": 12
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 78.14,
+        "y": 23,
+        "w": 7.22,
+        "h": 37.2
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-top",
+        "x": 86.12,
+        "y": 23,
+        "w": 8.74,
+        "h": 37.2
+      },
+      {
+        "type": "nic",
+        "x": 42,
+        "y": 56,
+        "w": 4.5,
+        "h": 32,
+        "count": 2,
+        "orientation": "vertical",
+        "label": "",
+        "names": [
+          "2",
+          "1"
+        ]
+      },
+      {
+        "type": "ps2",
+        "x": 53,
+        "y": 70,
+        "w": 10,
+        "h": 24,
+        "count": 2,
+        "names": [
+          "KB",
+          "MS"
+        ]
       }
     ]
   }

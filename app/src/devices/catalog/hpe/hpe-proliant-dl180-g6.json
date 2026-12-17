@@ -8,26 +8,21 @@
   "match": "ProLiant\\ DL180\\ G6",
   "front": {
     "usb": 2,
-    "vga": true,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
       "count": 12,
       "cols": 4,
       "rows": 3,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
   },
   "back": {
     "slots": [
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
+      1
     ],
     "bmc": {
       "label": "LO100",
@@ -88,19 +83,68 @@
     ],
     "rear": [
       {
-        "type": "vent",
+        "type": "tile",
         "x": 0.5,
         "y": 2,
         "w": 20,
         "h": 38
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 2",
+        "x": 1.9,
+        "y": 3.9,
+        "w": 17.2,
+        "h": 7.6
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 1.7,
+        "y": 13.4,
+        "w": 7.6,
+        "h": 23.56
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-top",
+        "x": 10.1,
+        "y": 13.4,
+        "w": 9.2,
+        "h": 23.56
+      },
+      {
+        "type": "tile",
         "x": 0.5,
         "y": 45,
         "w": 20,
-        "h": 52,
-        "label": "PSU"
+        "h": 52
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 1.9,
+        "y": 47.6,
+        "w": 17.2,
+        "h": 10.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 1.7,
+        "y": 60.6,
+        "w": 7.6,
+        "h": 32.24
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-top",
+        "x": 10.1,
+        "y": 60.6,
+        "w": 9.2,
+        "h": 32.24
       },
       {
         "type": "slot",
@@ -113,23 +157,23 @@
       {
         "type": "serial",
         "x": 24.5,
-        "y": 82,
+        "y": 78,
         "w": 6,
-        "h": 16
+        "h": 14
       },
       {
         "type": "vga",
         "x": 31,
-        "y": 82,
+        "y": 78,
         "w": 6.5,
-        "h": 16
+        "h": 14
       },
       {
         "type": "usb",
         "x": 38.5,
-        "y": 72,
+        "y": 70,
         "w": 4,
-        "h": 26,
+        "h": 22,
         "count": 2,
         "orientation": "vertical"
       },

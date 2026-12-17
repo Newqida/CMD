@@ -53,5 +53,177 @@
     23,
     24
   ],
-  "console": "rj45"
+  "console": "rj45",
+  "layout": {
+    "front": [
+      {
+        "type": "plate",
+        "x": 0.8,
+        "y": 8,
+        "w": 7,
+        "h": 84,
+        "label": "Cisco",
+        "names": [
+          "Catalyst 9200"
+        ]
+      },
+      {
+        "type": "button",
+        "x": 8.4,
+        "y": 56,
+        "w": 2.8,
+        "h": 28,
+        "label": "Mode"
+      },
+      {
+        "type": "button",
+        "x": 12,
+        "y": 56,
+        "w": 2.8,
+        "h": 28,
+        "label": "UID"
+      },
+      {
+        "type": "usb",
+        "x": 15.8,
+        "y": 18,
+        "w": 3.4,
+        "h": 36,
+        "count": 1,
+        "variant": "a"
+      },
+      {
+        "type": "nic",
+        "x": 24,
+        "y": 14,
+        "w": 22,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 1,
+        "label": "",
+        "variant": "flip",
+        "title": "PoE+"
+      },
+      {
+        "type": "nic",
+        "x": 47,
+        "y": 14,
+        "w": 22,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 13,
+        "label": "",
+        "variant": "flip"
+      },
+      {
+        "type": "sfp",
+        "x": 71,
+        "y": 14,
+        "w": 9,
+        "h": 74,
+        "count": 4,
+        "rows": 2,
+        "first": 25,
+        "title": "network module"
+      }
+    ],
+    "rear": [
+      {
+        "type": "tile",
+        "x": 2,
+        "y": 12,
+        "w": 24,
+        "h": 76
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 3.68,
+        "y": 15.8,
+        "w": 20.64,
+        "h": 15.2
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 15.44,
+        "y": 34.8,
+        "w": 9.12,
+        "h": 47.12
+      },
+      {
+        "type": "power",
+        "x": 3.44,
+        "y": 34.8,
+        "w": 11.04,
+        "h": 47.12
+      },
+      {
+        "type": "tile",
+        "x": 27,
+        "y": 12,
+        "w": 24,
+        "h": 76
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 28.68,
+        "y": 15.8,
+        "w": 20.64,
+        "h": 15.2
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 40.44,
+        "y": 34.8,
+        "w": 9.12,
+        "h": 47.12
+      },
+      {
+        "type": "power",
+        "x": 28.44,
+        "y": 34.8,
+        "w": 11.04,
+        "h": 47.12
+      },
+      {
+        "type": "fan",
+        "x": 53,
+        "y": 16,
+        "w": 12,
+        "h": 68,
+        "label": "Fan 1",
+        "fans": 1
+      },
+      {
+        "type": "fan",
+        "x": 66,
+        "y": 16,
+        "w": 12,
+        "h": 68,
+        "label": "Fan 2",
+        "fans": 1
+      },
+      {
+        "type": "console",
+        "x": 80,
+        "y": 20,
+        "w": 4,
+        "h": 56,
+        "label": "CONSOLE"
+      },
+      {
+        "type": "mgmt",
+        "x": 85,
+        "y": 20,
+        "w": 4,
+        "h": 56,
+        "label": "MGMT"
+      }
+    ]
+  }
 }

@@ -511,6 +511,12 @@
 /* ── /infrastructure: hardware diagram (HardwareRack) ─────────────────────────────
    Durations are set inline (animation-duration) from live metrics:
    a disk LED blinks faster with more IOPS, a fan spins faster at higher RPM. */
+/* The panel's own scale: `--u` is one rack unit, `--mm` one millimetre of the 19-inch panel.
+   Registered as lengths so they are computed ONCE on the panel — otherwise `cqh` would be re-resolved
+   inside every nested size container (a port, a supply) and connectors would collapse to a few pixels. */
+@property --u  { syntax: "<length>"; inherits: true; initial-value: 0px; }
+@property --mm { syntax: "<length>"; inherits: true; initial-value: 0px; }
+
 @keyframes hw-led-blink {
   0%, 100% { opacity: 1; }
   50%      { opacity: 0.15; }
@@ -532,13 +538,19 @@
 .hw-led-fault    { animation: hw-fault-pulse 1.2s ease-in-out infinite; }
 .hw-fan          { animation: hw-fan-spin 1s linear infinite; transform-origin: 50% 50%; transform-box: fill-box; }
 .hw-cable        { stroke-dasharray: 6 6; animation: hw-flow 0.9s linear infinite; }
+/* a port with a link: a soft glow that breathes (opacity only — no box-shadow animation); tone by state */
+@keyframes hw-glow { 0%, 100% { opacity: 0.35; } 50% { opacity: 1; } }
+.hw-glow { position: absolute; inset: -2px; border-radius: 3px; pointer-events: none; animation: hw-glow 2.4s ease-in-out infinite; }
+.hw-glow-ok   { box-shadow: 0 0 5px 1px rgb(52 211 153 / 0.75); }
+.hw-glow-warn { box-shadow: 0 0 5px 1px rgb(251 191 36 / 0.8); }
+.hw-glow-bad  { box-shadow: 0 0 5px 1px rgb(248 113 113 / 0.85); animation-duration: 1.2s; }
 .hw-link {
   background-image: linear-gradient(90deg, rgb(var(--accent) / 0.9) 50%, transparent 50%);
   background-size: 12px 2px;
   animation: hw-flow-x 0.9s linear infinite;
 }
 @media (prefers-reduced-motion: reduce) {
-  .hw-led-activity, .hw-led-fault, .hw-fan, .hw-cable, .hw-link { animation: none; }
+  .hw-led-activity, .hw-led-fault, .hw-fan, .hw-cable, .hw-link, .hw-glow { animation: none; }
 }
 
 

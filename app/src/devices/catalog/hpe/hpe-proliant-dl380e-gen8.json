@@ -7,7 +7,7 @@
   "source": "checked against NetBox devicetype-library (ProLiant-DL380e-Gen8.yaml)",
   "match": "ProLiant\\ DL380e\\ Gen8",
   "front": {
-    "usb": 2,
+    "usb": 1,
     "vga": true,
     "lcd": false,
     "optical": null,
@@ -15,7 +15,7 @@
       "count": 12,
       "cols": 4,
       "rows": 3,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -24,10 +24,7 @@
     "slots": [
       1,
       2,
-      3,
-      4,
-      5,
-      6
+      3
     ],
     "bmc": {
       "label": "iLO",
@@ -83,6 +80,14 @@
         "w": 2.5,
         "h": 10,
         "count": 1
+      },
+      {
+        "type": "button",
+        "x": 97,
+        "y": 32,
+        "w": 2,
+        "h": 6,
+        "label": "UID"
       }
     ],
     "rear": [
@@ -158,7 +163,13 @@
         "h": 22,
         "count": 4,
         "label": "",
-        "first": 1
+        "first": 1,
+        "names": [
+          "4",
+          "3",
+          "2",
+          "1"
+        ]
       },
       {
         "type": "button",
@@ -169,12 +180,68 @@
         "label": "UID"
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 79,
         "y": 50,
         "w": 20,
-        "h": 48,
-        "label": "PSU 1"
+        "h": 48
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 80.4,
+        "y": 52.4,
+        "w": 17.2,
+        "h": 9.6
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 80.2,
+        "y": 64.4,
+        "w": 7.6,
+        "h": 29.76
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 88.6,
+        "y": 64.4,
+        "w": 9.2,
+        "h": 29.76
+      },
+      {
+        "type": "tile",
+        "x": 59,
+        "y": 50,
+        "w": 19.5,
+        "h": 48
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 60.37,
+        "y": 52.4,
+        "w": 16.77,
+        "h": 9.6
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 60.17,
+        "y": 64.4,
+        "w": 7.41,
+        "h": 29.76
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 68.36,
+        "y": 64.4,
+        "w": 8.97,
+        "h": 29.76
       }
     ]
   }

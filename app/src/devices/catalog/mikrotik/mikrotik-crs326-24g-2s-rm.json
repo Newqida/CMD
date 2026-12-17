@@ -23,5 +23,118 @@
     25,
     26
   ],
-  "console": "serial"
+  "console": "serial",
+  "layout": {
+    "front": [
+      {
+        "type": "console",
+        "x": 8.4,
+        "y": 48,
+        "w": 2.9,
+        "h": 30,
+        "label": "Console"
+      },
+      {
+        "type": "nic",
+        "x": 12.8,
+        "y": 22,
+        "w": 10.5,
+        "h": 56,
+        "count": 8,
+        "rows": 2,
+        "cols": 4,
+        "first": 1,
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 24.8,
+        "y": 22,
+        "w": 11.9,
+        "h": 56,
+        "count": 8,
+        "rows": 2,
+        "cols": 4,
+        "first": 9,
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 38.1,
+        "y": 22,
+        "w": 11.7,
+        "h": 56,
+        "count": 8,
+        "rows": 2,
+        "cols": 4,
+        "first": 17,
+        "variant": "flip"
+      },
+      {
+        "type": "sfp",
+        "x": 51.0,
+        "y": 56,
+        "w": 7.3,
+        "h": 23,
+        "count": 2,
+        "rows": 1,
+        "first": 25,
+        "names": [
+          "SFP+1",
+          "SFP+2"
+        ]
+      },
+      {
+        "type": "plate",
+        "x": 74.5,
+        "y": 10,
+        "w": 19.4,
+        "h": 38,
+        "label": "MikroTik",
+        "names": [
+          "CRS326-24G-2S+RM"
+        ]
+      }
+    ],
+    "rear": [
+      {
+        "type": "vent",
+        "x": 19.1,
+        "y": 18,
+        "w": 5.7,
+        "h": 62
+      },
+      {
+        "type": "fan",
+        "x": 28.9,
+        "y": 10,
+        "w": 8.0,
+        "h": 80,
+        "label": "Fan 1"
+      },
+      {
+        "type": "vent",
+        "x": 43.4,
+        "y": 18,
+        "w": 16.4,
+        "h": 62
+      },
+      {
+        "type": "vent",
+        "x": 67.4,
+        "y": 18,
+        "w": 9.5,
+        "h": 62
+      },
+      {
+        "type": "power",
+        "x": 89.0,
+        "y": 30,
+        "w": 4.0,
+        "h": 45,
+        "variant": "dc",
+        "label": "DC 10-28V"
+      }
+    ]
+  }
 }

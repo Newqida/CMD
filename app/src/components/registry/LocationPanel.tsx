@@ -29,7 +29,7 @@ export default function LocationPanel({ l, devices, canEdit, onChanged, onClose 
   const reporting = l.machines.filter((m) => m.reporting).length
   const forRack = (r: InfraRack): RackDevice[] => devices
     .filter((d) => d.rackId === r.id || (d.rackId === null && d.locationId === locId && d.status !== 'decommissioned'))
-    .map(({ id, name, role, templateId, positionU, face, rackId }) => ({ id, name, role, templateId, positionU, face, rackId }))
+    .map(({ id, name, role, templateId, positionU, rackSlot, face, rackId }) => ({ id, name, role, templateId, positionU, rackSlot: rackSlot ?? null, face, rackId }))
 
   return (
     <section className="rounded-xl border border-border bg-surface min-w-0 overflow-hidden" aria-label={l.name || t('noName')}>

@@ -8,14 +8,14 @@
   "match": "ProLiant\\ DL20\\ Gen9",
   "front": {
     "usb": 2,
-    "vga": true,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
-      "count": 4,
+      "count": 2,
       "cols": 2,
-      "rows": 2,
-      "first": 0,
+      "rows": 1,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -29,7 +29,7 @@
       "label": "iLO",
       "name": "iLO 4"
     },
-    "serial": true,
+    "serial": false,
     "vga": true,
     "usb": 2,
     "nics": {
@@ -66,19 +66,34 @@
         "orientation": "vertical"
       },
       {
+        "type": "vent",
+        "x": 69,
+        "y": 12,
+        "w": 26,
+        "h": 86
+      },
+      {
+        "type": "panel",
+        "x": 61.5,
+        "y": 40,
+        "w": 2,
+        "h": 50
+      },
+      {
         "type": "button",
-        "x": 66,
-        "y": 70,
+        "x": 63.8,
+        "y": 78,
+        "w": 2,
+        "h": 16,
+        "label": "UID"
+      },
+      {
+        "type": "button",
+        "x": 66.5,
+        "y": 72,
         "w": 2,
         "h": 20,
         "label": "power"
-      },
-      {
-        "type": "vent",
-        "x": 65,
-        "y": 12,
-        "w": 30,
-        "h": 86
       }
     ],
     "rear": [
@@ -140,12 +155,36 @@
         "label": "UID"
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 74,
         "y": 4,
         "w": 25,
-        "h": 94,
-        "label": "PSU"
+        "h": 94
+      },
+      {
+        "type": "label",
+        "label": "PSU",
+        "x": 75.75,
+        "y": 8.7,
+        "w": 21.5,
+        "h": 18.8
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 75.5,
+        "y": 32.2,
+        "w": 9.5,
+        "h": 58.28
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-left",
+        "x": 86,
+        "y": 32.2,
+        "w": 11.5,
+        "h": 58.28
       }
     ]
   }

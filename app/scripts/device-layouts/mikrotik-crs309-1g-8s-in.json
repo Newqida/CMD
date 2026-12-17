@@ -1,0 +1,86 @@
+{
+  "front": [
+    {
+      "type": "vent",
+      "x": 4,
+      "y": 8,
+      "w": 71,
+      "h": 22
+    },
+    {
+      "type": "plate",
+      "x": 76,
+      "y": 4,
+      "w": 23,
+      "h": 26,
+      "label": "MikroTik",
+      "names": [
+        "CRS309-1G-8S+IN"
+      ]
+    },
+    {
+      "type": "sfp",
+      "x": 8.6,
+      "y": 46,
+      "w": 55,
+      "h": 38,
+      "count": 8,
+      "first": 2,
+      "names": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6",
+        "7",
+        "8"
+      ]
+    },
+    {
+      "type": "nic",
+      "x": 65,
+      "y": 46,
+      "w": 7,
+      "h": 38,
+      "count": 1,
+      "label": "POE/BOOT"
+    },
+    {
+      "type": "serial",
+      "x": 75.5,
+      "y": 50,
+      "w": 9,
+      "h": 30,
+      "label": "CONSOLE"
+    },
+    {
+      "type": "button",
+      "x": 86,
+      "y": 54,
+      "w": 3,
+      "h": 22,
+      "label": "reset"
+    }
+  ],
+  "rear": [
+    {
+      "type": "power",
+      "x": 20,
+      "y": 30,
+      "w": 5,
+      "h": 45,
+      "variant": "dc",
+      "label": "DC 12-57V"
+    },
+    {
+      "type": "vent",
+      "x": 30,
+      "y": 14,
+      "w": 58,
+      "h": 70
+    }
+  ],
+  "aspect": 6.182,
+  "aspectRear": 6.182
+}

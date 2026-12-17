@@ -27,5 +27,88 @@
     27,
     28
   ],
-  "console": "rj45"
+  "console": "rj45",
+  "layout": {
+    "front": [
+      {
+        "type": "plate",
+        "x": 0.8,
+        "y": 8,
+        "w": 10,
+        "h": 84,
+        "label": "Cisco",
+        "names": [
+          "CBS350-24T-4G"
+        ]
+      },
+      {
+        "type": "console",
+        "x": 12,
+        "y": 22,
+        "w": 4.0,
+        "h": 56,
+        "label": "Console"
+      },
+      {
+        "type": "button",
+        "x": 17.5,
+        "y": 38,
+        "w": 2.8,
+        "h": 26,
+        "label": "Reset"
+      },
+      {
+        "type": "nic",
+        "x": 27,
+        "y": 14,
+        "w": 22,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 1,
+        "label": "",
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 50,
+        "y": 14,
+        "w": 22,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 13,
+        "label": "",
+        "variant": "flip"
+      },
+      {
+        "type": "sfp",
+        "x": 74,
+        "y": 14,
+        "w": 9,
+        "h": 74,
+        "count": 4,
+        "rows": 2,
+        "first": 25,
+        "title": "SFP"
+      }
+    ],
+    "rear": [
+      {
+        "type": "power",
+        "x": 4,
+        "y": 28,
+        "w": 6.2,
+        "h": 44,
+        "label": "AC"
+      },
+      {
+        "type": "vent",
+        "x": 30,
+        "y": 18,
+        "w": 52,
+        "h": 64
+      }
+    ]
+  }
 }

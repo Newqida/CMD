@@ -31,7 +31,10 @@
       7,
       8,
       9,
-      10
+      10,
+      11,
+      12,
+      13
     ],
     "bmc": {
       "label": "iDRAC",
@@ -41,7 +44,7 @@
     "vga": true,
     "usb": 2,
     "nics": {
-      "count": 8,
+      "count": 4,
       "prefix": "Gb",
       "chip": "1 GbE"
     },
@@ -101,6 +104,7 @@
         "w": 1.5,
         "h": 36,
         "count": 2,
+        "variant": "a90",
         "orientation": "vertical"
       }
     ],
@@ -155,59 +159,59 @@
       },
       {
         "type": "slot",
-        "x": 32.0,
+        "x": 32,
         "y": 8,
         "w": 4,
         "h": 80,
-        "label": "1"
+        "label": "PCIe 1"
       },
       {
         "type": "slot",
-        "x": 36.6,
+        "x": 36.5,
         "y": 8,
         "w": 4,
         "h": 80,
-        "label": "2"
+        "label": "PCIe 2"
       },
       {
         "type": "slot",
-        "x": 41.2,
+        "x": 41,
         "y": 8,
         "w": 4,
         "h": 80,
-        "label": "3"
+        "label": "PCIe 3"
       },
       {
         "type": "slot",
-        "x": 45.8,
+        "x": 46,
         "y": 8,
         "w": 4,
         "h": 80,
-        "label": "4"
+        "label": "PCIe 4"
       },
       {
         "type": "slot",
-        "x": 50.4,
+        "x": 50.5,
         "y": 8,
         "w": 4,
         "h": 80,
-        "label": "5"
+        "label": "PCIe 5"
       },
       {
         "type": "slot",
-        "x": 55.0,
+        "x": 55,
         "y": 8,
         "w": 4,
         "h": 80,
-        "label": "6"
+        "label": "PCIe 6"
       },
       {
         "type": "slot",
-        "x": 59.599999999999994,
+        "x": 63.5,
         "y": 8,
         "w": 4,
         "h": 80,
-        "label": "7"
+        "label": "PCIe 7"
       },
       {
         "type": "nic",
@@ -243,7 +247,7 @@
         "y": 76,
         "w": 2,
         "h": 20,
-        "label": "ID"
+        "label": "UID"
       },
       {
         "type": "serial",
@@ -260,20 +264,66 @@
         "h": 10
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 2,
         "y": 62,
         "w": 21,
-        "h": 36,
-        "label": "PSU 1"
+        "h": 36
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 1",
+        "x": 3.47,
+        "y": 63.8,
+        "w": 18.06,
+        "h": 7.2
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 13.76,
+        "y": 72.8,
+        "w": 7.98,
+        "h": 22.32
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 3.26,
+        "y": 72.8,
+        "w": 9.66,
+        "h": 22.32
+      },
+      {
+        "type": "tile",
         "x": 77,
         "y": 62,
         "w": 21,
-        "h": 36,
-        "label": "PSU 2"
+        "h": 36
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 78.47,
+        "y": 63.8,
+        "w": 18.06,
+        "h": 7.2
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 88.76,
+        "y": 72.8,
+        "w": 7.98,
+        "h": 22.32
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 78.26,
+        "y": 72.8,
+        "w": 9.66,
+        "h": 22.32
       }
     ]
   }

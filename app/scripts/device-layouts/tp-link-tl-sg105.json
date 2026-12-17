@@ -1,0 +1,37 @@
+{
+ "aspect": 4.0,
+ "aspectRear": 4.0,
+ "front": [
+  {
+   "type": "plate",
+   "x": 2,
+   "y": 8,
+   "w": 17,
+   "h": 28,
+   "label": "tp-link",
+   "names": [
+    "TL-SG105"
+   ]
+  },
+  {
+   "type": "nic",
+   "x": 20,
+   "y": 35,
+   "w": 66,
+   "h": 55,
+   "count": 5,
+   "first": 1
+  }
+ ],
+ "rear": [
+  {
+   "type": "power",
+   "x": 80,
+   "y": 28,
+   "w": 11,
+   "h": 46,
+   "variant": "dc",
+   "label": "5V DC"
+  }
+ ]
+}

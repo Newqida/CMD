@@ -1,0 +1,78 @@
+{
+  "front": [
+    {
+      "type": "button",
+      "x": 1.2,
+      "y": 18,
+      "w": 2.5,
+      "h": 58,
+      "label": "reset"
+    },
+    {
+      "type": "power",
+      "x": 4.4,
+      "y": 18,
+      "w": 4,
+      "h": 58,
+      "variant": "dc",
+      "label": "24-57 V"
+    },
+    {
+      "type": "sfp",
+      "x": 9.8,
+      "y": 18,
+      "w": 7.2,
+      "h": 58,
+      "count": 1,
+      "first": 9,
+      "names": [
+        "SFP+"
+      ]
+    },
+    {
+      "type": "usb",
+      "x": 18.5,
+      "y": 18,
+      "w": 4.8,
+      "h": 58,
+      "count": 1,
+      "variant": "a90"
+    },
+    {
+      "type": "nic",
+      "x": 25.7,
+      "y": 18,
+      "w": 30.8,
+      "h": 58,
+      "count": 4,
+      "first": 1,
+      "names": [
+        "1 · 2.5G",
+        "2",
+        "3",
+        "4"
+      ]
+    },
+    {
+      "type": "nic",
+      "x": 58,
+      "y": 18,
+      "w": 38,
+      "h": 58,
+      "count": 4,
+      "first": 5
+    }
+  ],
+  "rear": [
+    {
+      "type": "label",
+      "x": 32,
+      "y": 42,
+      "w": 36,
+      "h": 16,
+      "label": "RB5009UG+S+IN"
+    }
+  ],
+  "aspect": 10.0,
+  "aspectRear": 10.0
+}

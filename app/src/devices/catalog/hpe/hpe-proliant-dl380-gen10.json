@@ -8,7 +8,7 @@
   "match": "ProLiant\\ DL380\\ Gen10",
   "front": {
     "usb": 2,
-    "vga": true,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
@@ -51,13 +51,6 @@
   },
   "layout": {
     "front": [
-      {
-        "type": "panel",
-        "x": 0.5,
-        "y": 3,
-        "w": 4.5,
-        "h": 94
-      },
       {
         "type": "bays",
         "x": 5.5,
@@ -108,7 +101,8 @@
         "w": 3,
         "h": 45,
         "count": 2,
-        "orientation": "vertical"
+        "orientation": "vertical",
+        "variant": "a90"
       }
     ],
     "rear": [
@@ -162,14 +156,6 @@
       },
       {
         "type": "slot",
-        "x": 65,
-        "y": 8,
-        "w": 30,
-        "h": 28,
-        "label": "PCIe 7-8"
-      },
-      {
-        "type": "slot",
         "x": 6,
         "y": 78,
         "w": 13,
@@ -219,12 +205,93 @@
         "h": 22
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 82,
         "y": 46,
         "w": 16,
-        "h": 52,
-        "label": "PSU 1"
+        "h": 52
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 83.12,
+        "y": 48.6,
+        "w": 13.76,
+        "h": 10.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 82.96,
+        "y": 61.6,
+        "w": 6.08,
+        "h": 32.24
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-left",
+        "x": 89.68,
+        "y": 61.6,
+        "w": 7.36,
+        "h": 32.24
+      },
+      {
+        "type": "slot",
+        "x": 65,
+        "y": 8,
+        "w": 30,
+        "h": 10,
+        "label": "PCIe 7",
+        "variant": "low"
+      },
+      {
+        "type": "slot",
+        "x": 79,
+        "y": 26,
+        "w": 16,
+        "h": 10,
+        "label": "PCIe 8",
+        "variant": "low"
+      },
+      {
+        "type": "serial",
+        "x": 68,
+        "y": 29,
+        "w": 6.5,
+        "h": 9
+      },
+      {
+        "type": "tile",
+        "x": 66,
+        "y": 48,
+        "w": 15.5,
+        "h": 50
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 67.08,
+        "y": 50.5,
+        "w": 13.33,
+        "h": 10
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 66.93,
+        "y": 63,
+        "w": 5.89,
+        "h": 31
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-left",
+        "x": 73.44,
+        "y": 63,
+        "w": 7.13,
+        "h": 31
       }
     ]
   }

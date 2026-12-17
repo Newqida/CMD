@@ -7,8 +7,8 @@
   "source": "maker datasheet",
   "match": "SC815",
   "front": {
-    "usb": 2,
-    "vga": true,
+    "usb": 0,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
@@ -41,5 +41,158 @@
       "count": 2,
       "spec": "hot-plug"
     }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "bays",
+        "x": 3,
+        "y": 8,
+        "w": 86,
+        "h": 86,
+        "count": 4,
+        "cols": 4,
+        "rows": 1,
+        "first": 0,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "button",
+        "x": 90.5,
+        "y": 10,
+        "w": 3.5,
+        "h": 35,
+        "label": "power"
+      },
+      {
+        "type": "panel",
+        "x": 94.5,
+        "y": 10,
+        "w": 4,
+        "h": 80
+      }
+    ],
+    "rear": [
+      {
+        "type": "serial",
+        "x": 2,
+        "y": 50,
+        "w": 4.5,
+        "h": 44
+      },
+      {
+        "type": "bmc",
+        "x": 7,
+        "y": 50,
+        "w": 3.5,
+        "h": 20,
+        "label": "IPMI"
+      },
+      {
+        "type": "usb",
+        "x": 7,
+        "y": 72,
+        "w": 3.5,
+        "h": 22,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "nic",
+        "x": 11,
+        "y": 50,
+        "w": 8,
+        "h": 44,
+        "count": 2,
+        "label": "LAN",
+        "first": 1
+      },
+      {
+        "type": "vga",
+        "x": 19.5,
+        "y": 50,
+        "w": 4.5,
+        "h": 44
+      },
+      {
+        "type": "slot",
+        "x": 28,
+        "y": 8,
+        "w": 20,
+        "h": 36,
+        "label": "PCIe 1"
+      },
+      {
+        "type": "slot",
+        "x": 50,
+        "y": 8,
+        "w": 12,
+        "h": 36,
+        "label": "PCIe 2",
+        "variant": "low"
+      },
+      {
+        "type": "tile",
+        "x": 64,
+        "y": 8,
+        "w": 17,
+        "h": 88
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 65.19,
+        "y": 12.4,
+        "w": 14.62,
+        "h": 17.6
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 73.52,
+        "y": 34.4,
+        "w": 6.46,
+        "h": 54.56
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 65.02,
+        "y": 34.4,
+        "w": 7.82,
+        "h": 54.56
+      },
+      {
+        "type": "tile",
+        "x": 82,
+        "y": 8,
+        "w": 17,
+        "h": 88
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 83.19,
+        "y": 12.4,
+        "w": 14.62,
+        "h": 17.6
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 91.52,
+        "y": 34.4,
+        "w": 6.46,
+        "h": 54.56
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 83.02,
+        "y": 34.4,
+        "w": 7.82,
+        "h": 54.56
+      }
+    ]
   }
 }

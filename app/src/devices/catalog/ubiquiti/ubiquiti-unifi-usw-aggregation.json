@@ -34,5 +34,55 @@
     6,
     7,
     8
-  ]
+  ],
+  "layout": {
+    "front": [
+      {
+        "type": "panel",
+        "x": 1.5,
+        "y": 14,
+        "w": 7,
+        "h": 72,
+        "lcd": true
+      },
+      {
+        "type": "sfp",
+        "x": 12,
+        "y": 18,
+        "w": 44,
+        "h": 64,
+        "count": 8,
+        "rows": 1,
+        "first": 1
+      },
+      {
+        "type": "plate",
+        "x": 85,
+        "y": 25,
+        "w": 13,
+        "h": 50,
+        "label": "Ubiquiti",
+        "names": [
+          "USW-Aggregation"
+        ]
+      }
+    ],
+    "rear": [
+      {
+        "type": "vent",
+        "x": 4,
+        "y": 18,
+        "w": 45,
+        "h": 64
+      },
+      {
+        "type": "power",
+        "x": 83,
+        "y": 25,
+        "w": 13,
+        "h": 50,
+        "label": "AC"
+      }
+    ]
+  }
 }

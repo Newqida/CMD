@@ -17,5 +17,52 @@
     "label": "SFP"
   },
   "sfp": [],
-  "desktop": true
+  "desktop": true,
+  "layout": {
+    "aspect": 5.448,
+    "aspectRear": 5.448,
+    "front": [
+      {
+        "type": "plate",
+        "x": 1,
+        "y": 6,
+        "w": 20,
+        "h": 26,
+        "label": "NETGEAR",
+        "names": [
+          "GS308E"
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 11,
+        "y": 35,
+        "w": 35.5,
+        "h": 55,
+        "count": 4,
+        "first": 1,
+        "cap": "bottom"
+      },
+      {
+        "type": "nic",
+        "x": 49.5,
+        "y": 35,
+        "w": 35.5,
+        "h": 55,
+        "count": 4,
+        "first": 5
+      }
+    ],
+    "rear": [
+      {
+        "type": "power",
+        "x": 78.5,
+        "y": 25,
+        "w": 7,
+        "h": 50,
+        "variant": "dc",
+        "label": "12V DC"
+      }
+    ]
+  }
 }

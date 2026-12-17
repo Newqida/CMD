@@ -23,10 +23,12 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
   siteTemplates()
   const tpl = TEMPLATES[id]
   if (!ID_RE.test(id) || !tpl) return NextResponse.json({ error: 'unknown template' }, { status: 404 })
-  const body = await req.json().catch(() => null) as { layout?: unknown } | null
+  const body = await req.json().catch(() => null) as { layout?: unknown; units?: unknown } | null
   const layout = cleanLayout(body?.layout)
   if (!layout) return NextResponse.json({ error: 'layout: front or rear elements expected' }, { status: 400 })
-  const out = { ...tpl, layout, origin: 'editor' }
+  // the editor may also make the device taller or shorter (its height in rack units)
+  const units = typeof body?.units === 'number' && body.units >= 1 && body.units <= 12 ? Math.round(body.units * 2) / 2 : undefined
+  const out = { ...tpl, ...(units ? { units } : {}), layout, origin: 'editor' }
   try {
     await fs.writeFile(fileOf(id), JSON.stringify(out, null, 2) + '\n', { mode: 0o644 })
   } catch (e) {

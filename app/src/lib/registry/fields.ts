@@ -57,6 +57,7 @@ export const FIELDS: Record<Entity, Field[]> = {
     { name: 'locationId', type: 'ref', entity: 'location' },
     { name: 'rackId', type: 'ref', entity: 'rack' },
     { name: 'positionU', type: 'int', min: 1, max: 48 },
+    { name: 'rackSlot', type: 'int', min: 0, max: 3 },
     { name: 'face', type: 'enum', values: ['', ...FACES], default: '' },
     { name: 'monitored', type: 'bool', default: false },
     { name: 'metrics', type: 'json' },

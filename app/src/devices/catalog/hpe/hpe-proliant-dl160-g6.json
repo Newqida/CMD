@@ -8,14 +8,14 @@
   "match": "ProLiant\\ DL160\\ G6",
   "front": {
     "usb": 2,
-    "vga": true,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
       "count": 4,
       "cols": 4,
       "rows": 1,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -53,10 +53,10 @@
       },
       {
         "type": "optical",
-        "x": 5,
-        "y": 5,
+        "x": 5.5,
+        "y": 2,
         "w": 31,
-        "h": 12,
+        "h": 17,
         "label": "DVD"
       },
       {
@@ -64,7 +64,7 @@
         "x": 5,
         "y": 22,
         "w": 90,
-        "h": 74,
+        "h": 75,
         "count": 4,
         "cols": 4,
         "rows": 1,
@@ -90,18 +90,42 @@
     ],
     "rear": [
       {
-        "type": "psu",
+        "type": "tile",
         "x": 0.5,
         "y": 5,
         "w": 20,
-        "h": 90,
-        "label": "PSU"
+        "h": 90
+      },
+      {
+        "type": "label",
+        "label": "PSU",
+        "x": 1.9,
+        "y": 9.5,
+        "w": 17.2,
+        "h": 18
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 1.7,
+        "y": 32,
+        "w": 7.6,
+        "h": 55.8
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-top",
+        "x": 10.1,
+        "y": 32,
+        "w": 9.2,
+        "h": 55.8
       },
       {
         "type": "slot",
         "x": 21,
         "y": 5,
-        "w": 31,
+        "w": 20,
         "h": 30,
         "label": "PCIe 1"
       },
@@ -121,7 +145,7 @@
       },
       {
         "type": "usb",
-        "x": 37.5,
+        "x": 38,
         "y": 50,
         "w": 3.5,
         "h": 42,

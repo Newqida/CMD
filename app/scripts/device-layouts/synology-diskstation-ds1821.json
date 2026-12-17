@@ -1,0 +1,106 @@
+{
+ "aspect": 2.03,
+ "aspectRear": 2.05,
+ "front": [
+  {
+   "type": "button",
+   "x": 48.0,
+   "y": 3.0,
+   "w": 5.0,
+   "h": 10.0,
+   "label": "power"
+  },
+  {
+   "type": "bays",
+   "x": 13.0,
+   "y": 16.0,
+   "w": 75.0,
+   "h": 72.0,
+   "count": 8,
+   "cols": 8,
+   "rows": 1,
+   "first": 0,
+   "orientation": "vertical"
+  },
+  {
+   "type": "usb",
+   "x": 91.0,
+   "y": 86.0,
+   "w": 6.0,
+   "h": 10.0,
+   "count": 1
+  }
+ ],
+ "rear": [
+  {
+   "type": "power",
+   "x": 1.0,
+   "y": 38.0,
+   "w": 12.0,
+   "h": 26.0,
+   "variant": "flat-top"
+  },
+  {
+   "type": "fan",
+   "x": 14.0,
+   "y": 8.0,
+   "w": 36.0,
+   "h": 76.0,
+   "label": "Fan 1"
+  },
+  {
+   "type": "fan",
+   "x": 51.0,
+   "y": 8.0,
+   "w": 36.0,
+   "h": 76.0,
+   "label": "Fan 2"
+  },
+  {
+   "type": "slot",
+   "x": 90.0,
+   "y": 10.0,
+   "w": 8.0,
+   "h": 74.0,
+   "label": "PCIe 1",
+   "variant": "low",
+   "orientation": "vertical"
+  },
+  {
+   "type": "esata",
+   "x": 9.0,
+   "y": 86.0,
+   "w": 8.0,
+   "h": 12.0,
+   "count": 1,
+   "label": "eSATA 1"
+  },
+  {
+   "type": "nic",
+   "x": 30.0,
+   "y": 86.0,
+   "w": 19.0,
+   "h": 13.0,
+   "count": 4,
+   "label": "LAN",
+   "first": 1
+  },
+  {
+   "type": "usb",
+   "x": 53,
+   "y": 87.0,
+   "w": 17.5,
+   "h": 10.0,
+   "count": 3
+  },
+  {
+   "type": "esata",
+   "x": 74.0,
+   "y": 86.0,
+   "w": 8.0,
+   "h": 12.0,
+   "count": 1,
+   "label": "eSATA 2"
+  }
+ ]
+}

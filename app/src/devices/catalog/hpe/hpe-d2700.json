@@ -11,7 +11,7 @@
       "count": 25,
       "cols": 25,
       "rows": 1,
-      "first": 0,
+      "first": 1,
       "orientation": "vertical"
     }
   },
@@ -56,22 +56,68 @@
     ],
     "rear": [
       {
-        "type": "psu",
+        "type": "tile",
         "x": 0.5,
         "y": 3,
         "w": 20,
-        "h": 45,
-        "label": "PSU 1",
-        "fans": 0
+        "h": 45
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 1",
+        "x": 1.9,
+        "y": 5.25,
+        "w": 17.2,
+        "h": 9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 1.7,
+        "y": 16.5,
+        "w": 7.6,
+        "h": 27.9
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 10.1,
+        "y": 16.5,
+        "w": 9.2,
+        "h": 27.9
+      },
+      {
+        "type": "tile",
         "x": 0.5,
         "y": 51,
         "w": 20,
-        "h": 45,
+        "h": 45
+      },
+      {
+        "type": "label",
         "label": "PSU 2",
-        "fans": 0
+        "x": 1.9,
+        "y": 53.25,
+        "w": 17.2,
+        "h": 9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 1.7,
+        "y": 64.5,
+        "w": 7.6,
+        "h": 27.9
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 10.1,
+        "y": 64.5,
+        "w": 9.2,
+        "h": 27.9
       },
       {
         "type": "fan",
@@ -84,26 +130,32 @@
       {
         "type": "io",
         "x": 42,
-        "y": 22,
+        "y": 8,
         "w": 38,
-        "h": 30,
+        "h": 40,
         "label": "I/O A",
         "names": [
-          "1",
-          "2"
-        ]
+          "Mfg",
+          "P1",
+          "P2",
+          "DISP"
+        ],
+        "variant": "8088"
       },
       {
         "type": "io",
         "x": 42,
-        "y": 60,
+        "y": 52,
         "w": 38,
-        "h": 32,
+        "h": 40,
         "label": "I/O B",
         "names": [
-          "1",
-          "2"
-        ]
+          "Mfg",
+          "P1",
+          "P2",
+          "DISP"
+        ],
+        "variant": "8088"
       },
       {
         "type": "fan",

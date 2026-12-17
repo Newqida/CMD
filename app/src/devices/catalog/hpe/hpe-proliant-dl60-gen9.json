@@ -7,15 +7,15 @@
   "source": "checked against NetBox devicetype-library (ProLiant-DL60-Gen9.yaml); fixed: psus",
   "match": "ProLiant\\ DL60\\ Gen9",
   "front": {
-    "usb": 2,
-    "vga": true,
+    "usb": 1,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
       "count": 4,
       "cols": 4,
       "rows": 1,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -23,13 +23,14 @@
   "back": {
     "slots": [
       1,
-      2
+      2,
+      3
     ],
     "bmc": {
       "label": "iLO",
       "name": "iLO 4"
     },
-    "serial": true,
+    "serial": false,
     "vga": true,
     "usb": 2,
     "nics": {
@@ -48,7 +49,7 @@
         "type": "vent",
         "x": 5.5,
         "y": 3,
-        "w": 71,
+        "w": 69.5,
         "h": 20
       },
       {
@@ -77,13 +78,6 @@
         "rows": 1,
         "first": 1,
         "orientation": "horizontal"
-      },
-      {
-        "type": "panel",
-        "x": 0.5,
-        "y": 3,
-        "w": 4.5,
-        "h": 94
       },
       {
         "type": "label",
@@ -153,12 +147,36 @@
         "first": 1
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 74,
         "y": 4,
         "w": 25,
-        "h": 92,
-        "label": "PSU"
+        "h": 92
+      },
+      {
+        "type": "label",
+        "label": "PSU",
+        "x": 75.75,
+        "y": 8.6,
+        "w": 21.5,
+        "h": 18.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 75.5,
+        "y": 31.6,
+        "w": 9.5,
+        "h": 57.04
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 86,
+        "y": 31.6,
+        "w": 11.5,
+        "h": 57.04
       }
     ]
   }

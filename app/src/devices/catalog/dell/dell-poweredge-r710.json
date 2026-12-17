@@ -60,7 +60,8 @@
         "y": 4,
         "w": 4,
         "h": 20,
-        "count": 2
+        "count": 2,
+        "variant": "a90"
       },
       {
         "type": "vga",
@@ -93,21 +94,14 @@
         "h": 42
       },
       {
-        "type": "vent",
-        "x": 38,
-        "y": 10,
-        "w": 17,
-        "h": 80
-      },
-      {
         "type": "bays",
-        "x": 59,
-        "y": 12,
-        "w": 40,
-        "h": 78,
-        "count": 8,
-        "cols": 2,
-        "rows": 4,
+        "x": 38,
+        "y": 8,
+        "w": 60.5,
+        "h": 84,
+        "count": 6,
+        "cols": 3,
+        "rows": 2,
         "first": 0,
         "orientation": "horizontal",
         "order": "column"
@@ -193,23 +187,69 @@
         "y": 72,
         "w": 7,
         "h": 18,
-        "label": "ID"
+        "label": "UID"
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 64.5,
         "y": 8,
         "w": 16,
-        "h": 88,
-        "label": "PSU 1"
+        "h": 88
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 1",
+        "x": 65.62,
+        "y": 12.4,
+        "w": 13.76,
+        "h": 17.6
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 67.7,
+        "y": 33.52,
+        "w": 9.6,
+        "h": 26.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 67.38,
+        "y": 62.56,
+        "w": 10.24,
+        "h": 26.4
+      },
+      {
+        "type": "tile",
         "x": 82,
         "y": 8,
         "w": 16,
-        "h": 88,
-        "label": "PSU 2"
+        "h": 88
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 83.12,
+        "y": 12.4,
+        "w": 13.76,
+        "h": 17.6
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 85.2,
+        "y": 33.52,
+        "w": 9.6,
+        "h": 26.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 84.88,
+        "y": 62.56,
+        "w": 10.24,
+        "h": 26.4
       }
     ]
   }

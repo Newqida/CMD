@@ -38,5 +38,87 @@
     8
   ],
   "desktop": true,
-  "console": "serial"
+  "console": "serial",
+  "layout": {
+    "front": [
+      {
+        "type": "plate",
+        "x": 1.5,
+        "y": 9,
+        "w": 24,
+        "h": 28,
+        "label": "MikroTik",
+        "names": [
+          "CRS112-8P-4S-IN"
+        ]
+      },
+      {
+        "type": "button",
+        "x": 5.5,
+        "y": 62,
+        "w": 4.5,
+        "h": 20,
+        "label": "reset"
+      },
+      {
+        "type": "console",
+        "x": 23.5,
+        "y": 50,
+        "w": 5.5,
+        "h": 32,
+        "label": "CONSOLE"
+      },
+      {
+        "type": "nic",
+        "x": 31.5,
+        "y": 24,
+        "w": 30.5,
+        "h": 62,
+        "count": 8,
+        "rows": 2,
+        "first": 1,
+        "variant": "flip"
+      },
+      {
+        "type": "sfp",
+        "x": 66.5,
+        "y": 20,
+        "w": 15.5,
+        "h": 63,
+        "count": 4,
+        "rows": 2,
+        "first": 9
+      }
+    ],
+    "rear": [
+      {
+        "type": "fan",
+        "x": 18.5,
+        "y": 14,
+        "w": 15.5,
+        "h": 66,
+        "label": "Fan"
+      },
+      {
+        "type": "power",
+        "x": 47,
+        "y": 30,
+        "w": 5,
+        "h": 45,
+        "variant": "dc",
+        "label": "48-57V"
+      },
+      {
+        "type": "power",
+        "x": 55.5,
+        "y": 30,
+        "w": 5,
+        "h": 45,
+        "variant": "dc",
+        "label": "18-28V"
+      }
+    ],
+    "aspect": 4.545,
+    "aspectRear": 4.545
+  }
 }

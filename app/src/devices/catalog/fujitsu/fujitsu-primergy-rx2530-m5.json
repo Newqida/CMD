@@ -7,34 +7,34 @@
   "source": "checked on the web: Fujitsu datasheet (10 SFF / 4 LFF, 2 × GbE)",
   "match": "PRIMERGY\\ RX2530\\ M5",
   "front": {
-    "usb": 2,
-    "vga": true,
+    "usb": 0,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
       "count": 10,
-      "cols": 10,
-      "rows": 1,
+      "cols": 5,
+      "rows": 2,
       "first": 0,
-      "orientation": "vertical"
+      "orientation": "horizontal"
     },
     "fanModules": 0
   },
   "back": {
     "slots": [
-      1,
       2,
-      3
+      3,
+      4
     ],
     "bmc": {
       "label": "iRMC",
       "name": "iRMC S5"
     },
-    "serial": true,
+    "serial": false,
     "vga": true,
     "usb": 2,
     "nics": {
-      "count": 2,
+      "count": 6,
       "prefix": "Gb",
       "chip": "1 GbE"
     },
@@ -42,5 +42,166 @@
       "count": 2,
       "spec": "hot-plug"
     }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "bays",
+        "x": 4.5,
+        "y": 5,
+        "w": 88,
+        "h": 90,
+        "count": 10,
+        "cols": 5,
+        "rows": 2,
+        "first": 0,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "panel",
+        "x": 93.5,
+        "y": 5,
+        "w": 3.5,
+        "h": 90
+      }
+    ],
+    "rear": [
+      {
+        "type": "tile",
+        "x": 1,
+        "y": 6,
+        "w": 16,
+        "h": 88
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 2.12,
+        "y": 10.4,
+        "w": 13.76,
+        "h": 17.6
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 9.96,
+        "y": 32.4,
+        "w": 6.08,
+        "h": 54.56
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 1.96,
+        "y": 32.4,
+        "w": 7.36,
+        "h": 54.56
+      },
+      {
+        "type": "tile",
+        "x": 18,
+        "y": 6,
+        "w": 16,
+        "h": 88
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 19.12,
+        "y": 10.4,
+        "w": 13.76,
+        "h": 17.6
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 26.96,
+        "y": 32.4,
+        "w": 6.08,
+        "h": 54.56
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 18.96,
+        "y": 32.4,
+        "w": 7.36,
+        "h": 54.56
+      },
+      {
+        "type": "slot",
+        "x": 38.5,
+        "y": 5,
+        "w": 16.5,
+        "h": 40,
+        "label": "PCIe 4",
+        "variant": "low"
+      },
+      {
+        "type": "slot",
+        "x": 60,
+        "y": 5,
+        "w": 17,
+        "h": 40,
+        "label": "PCIe 3",
+        "variant": "low"
+      },
+      {
+        "type": "slot",
+        "x": 81,
+        "y": 5,
+        "w": 16,
+        "h": 40,
+        "label": "PCIe 2",
+        "variant": "low"
+      },
+      {
+        "type": "nic",
+        "x": 36,
+        "y": 52,
+        "w": 7,
+        "h": 42,
+        "count": 2,
+        "label": "Gb",
+        "first": 1,
+        "font": 0.75
+      },
+      {
+        "type": "bmc",
+        "x": 44,
+        "y": 52,
+        "w": 4,
+        "h": 42,
+        "label": "iRMC",
+        "font": 0.75
+      },
+      {
+        "type": "vga",
+        "x": 49,
+        "y": 56,
+        "w": 5.5,
+        "h": 34
+      },
+      {
+        "type": "usb",
+        "x": 55.5,
+        "y": 52,
+        "w": 3.5,
+        "h": 42,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "nic",
+        "x": 60,
+        "y": 52,
+        "w": 17,
+        "h": 42,
+        "count": 4,
+        "label": "LoM",
+        "first": 3,
+        "font": 0.75
+      }
+    ]
   }
 }

@@ -104,7 +104,8 @@
         "y": 38,
         "w": 6,
         "h": 52,
-        "label": "iDRAC"
+        "label": "iDRAC",
+        "cap": "bottom"
       },
       {
         "type": "serial",
@@ -145,14 +146,24 @@
         "y": 42,
         "w": 5,
         "h": 40,
-        "label": "ID"
+        "label": "UID"
       },
       {
         "type": "power",
         "x": 76,
         "y": 14,
         "w": 8,
-        "h": 62
+        "h": 62,
+        "variant": "flat-top"
+      },
+      {
+        "type": "esata",
+        "x": 34,
+        "y": 50,
+        "w": 4.5,
+        "h": 36,
+        "count": 1,
+        "label": "eSATA"
       }
     ]
   }

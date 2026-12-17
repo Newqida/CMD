@@ -7,7 +7,7 @@
   "source": "checked on the web: listing (up to 8 SFF with upgrade, NC382i 2 × GbE)",
   "match": "ProLiant\\ DL360\\ G6",
   "front": {
-    "usb": 2,
+    "usb": 1,
     "vga": true,
     "lcd": false,
     "optical": null,
@@ -15,7 +15,7 @@
       "count": 8,
       "cols": 4,
       "rows": 2,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -58,11 +58,12 @@
         "order": "column"
       },
       {
-        "type": "vent",
+        "type": "optical",
         "x": 76,
         "y": 10,
         "w": 17,
-        "h": 20
+        "h": 20,
+        "label": "DVD"
       },
       {
         "type": "vga",
@@ -86,7 +87,14 @@
         "w": 2.5,
         "h": 30,
         "count": 1,
-        "orientation": "vertical"
+        "variant": "a90"
+      },
+      {
+        "type": "panel",
+        "x": 83.8,
+        "y": 68,
+        "w": 3,
+        "h": 24
       }
     ],
     "rear": [
@@ -108,15 +116,6 @@
         "count": 2,
         "label": "",
         "first": 1
-      },
-      {
-        "type": "io",
-        "x": 19.5,
-        "y": 58,
-        "w": 9,
-        "h": 32,
-        "label": "PS/2",
-        "count": 2
       },
       {
         "type": "vga",
@@ -165,12 +164,80 @@
         "label": "PCIe 2"
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 78,
         "y": 4,
         "w": 21,
-        "h": 92,
-        "label": "PSU 1"
+        "h": 92
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 79.47,
+        "y": 8.6,
+        "w": 18.06,
+        "h": 18.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 79.26,
+        "y": 31.6,
+        "w": 7.98,
+        "h": 57.04
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-left",
+        "x": 88.08,
+        "y": 31.6,
+        "w": 9.66,
+        "h": 57.04
+      },
+      {
+        "type": "tile",
+        "x": 56,
+        "y": 4,
+        "w": 21,
+        "h": 92
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 57.47,
+        "y": 8.6,
+        "w": 18.06,
+        "h": 18.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 57.26,
+        "y": 31.6,
+        "w": 7.98,
+        "h": 57.04
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-left",
+        "x": 66.08,
+        "y": 31.6,
+        "w": 9.66,
+        "h": 57.04
+      },
+      {
+        "type": "ps2",
+        "x": 19.5,
+        "y": 58,
+        "w": 9,
+        "h": 32,
+        "count": 2,
+        "names": [
+          "KB",
+          "MS"
+        ]
       }
     ]
   }

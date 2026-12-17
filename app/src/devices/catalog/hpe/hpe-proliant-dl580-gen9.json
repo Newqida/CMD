@@ -80,14 +80,6 @@
         "orientation": "horizontal"
       },
       {
-        "type": "fan",
-        "x": 7,
-        "y": 21,
-        "w": 86,
-        "h": 62,
-        "label": "Fans"
-      },
-      {
         "type": "bays",
         "x": 7.5,
         "y": 89,
@@ -106,6 +98,46 @@
         "w": 2,
         "h": 5,
         "label": "power"
+      },
+      {
+        "type": "fan",
+        "x": 7.5,
+        "y": 21,
+        "w": 20.5,
+        "h": 62,
+        "label": "Fan 1"
+      },
+      {
+        "type": "fan",
+        "x": 29,
+        "y": 21,
+        "w": 20.5,
+        "h": 62,
+        "label": "Fan 2"
+      },
+      {
+        "type": "fan",
+        "x": 50.5,
+        "y": 21,
+        "w": 20.5,
+        "h": 62,
+        "label": "Fan 3"
+      },
+      {
+        "type": "fan",
+        "x": 72,
+        "y": 21,
+        "w": 20.5,
+        "h": 62,
+        "label": "Fan 4"
+      },
+      {
+        "type": "button",
+        "x": 96.5,
+        "y": 26,
+        "w": 2,
+        "h": 3.5,
+        "label": "UID"
       }
     ],
     "rear": [
@@ -121,7 +153,8 @@
         "x": 8.5,
         "y": 15,
         "w": 4.5,
-        "h": 20
+        "h": 20,
+        "cap": "bottom"
       },
       {
         "type": "button",
@@ -160,76 +193,172 @@
         "label": "iLO"
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 72,
         "y": 1,
         "w": 20,
-        "h": 24,
-        "label": "PSU 1"
+        "h": 24
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 1",
+        "x": 73.4,
+        "y": 2.2,
+        "w": 17.2,
+        "h": 4.8
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 73.2,
+        "y": 8.2,
+        "w": 7.6,
+        "h": 14.88
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 81.6,
+        "y": 8.2,
+        "w": 9.2,
+        "h": 14.88
+      },
+      {
+        "type": "tile",
         "x": 72,
         "y": 26,
         "w": 20,
-        "h": 24,
-        "label": "PSU 2"
+        "h": 24
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 2",
+        "x": 73.4,
+        "y": 27.2,
+        "w": 17.2,
+        "h": 4.8
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 73.2,
+        "y": 33.2,
+        "w": 7.6,
+        "h": 14.88
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 81.6,
+        "y": 33.2,
+        "w": 9.2,
+        "h": 14.88
+      },
+      {
+        "type": "tile",
         "x": 72,
         "y": 51,
         "w": 20,
-        "h": 24,
-        "label": "PSU 3"
+        "h": 24
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 3",
+        "x": 73.4,
+        "y": 52.2,
+        "w": 17.2,
+        "h": 4.8
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 73.2,
+        "y": 58.2,
+        "w": 7.6,
+        "h": 14.88
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 81.6,
+        "y": 58.2,
+        "w": 9.2,
+        "h": 14.88
+      },
+      {
+        "type": "tile",
         "x": 72,
         "y": 76,
         "w": 20,
-        "h": 22,
-        "label": "PSU 4"
+        "h": 22
+      },
+      {
+        "type": "label",
+        "label": "PSU 4",
+        "x": 73.4,
+        "y": 77.1,
+        "w": 17.2,
+        "h": 4.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 73.2,
+        "y": 82.6,
+        "w": 7.6,
+        "h": 13.64
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 81.6,
+        "y": 82.6,
+        "w": 9.2,
+        "h": 13.64
       },
       {
         "type": "slot",
-        "x": 15.0,
+        "x": 15,
         "y": 30,
         "w": 4.5,
         "h": 68,
-        "label": "9"
+        "label": "PCIe 9"
       },
       {
         "type": "slot",
-        "x": 21.3,
+        "x": 21.5,
         "y": 30,
         "w": 4.5,
         "h": 68,
-        "label": "8"
+        "label": "PCIe 8"
       },
       {
         "type": "slot",
-        "x": 27.6,
+        "x": 27.5,
         "y": 30,
         "w": 4.5,
         "h": 68,
-        "label": "7"
+        "label": "PCIe 7"
       },
       {
         "type": "slot",
-        "x": 33.9,
+        "x": 34,
         "y": 30,
         "w": 4.5,
         "h": 68,
-        "label": "6"
+        "label": "PCIe 6"
       },
       {
         "type": "slot",
-        "x": 40.2,
+        "x": 40,
         "y": 30,
         "w": 4.5,
         "h": 68,
-        "label": "5"
+        "label": "PCIe 5"
       },
       {
         "type": "slot",
@@ -237,31 +366,31 @@
         "y": 30,
         "w": 4.5,
         "h": 68,
-        "label": "4"
+        "label": "PCIe 4"
       },
       {
         "type": "slot",
-        "x": 52.8,
+        "x": 53,
         "y": 30,
         "w": 4.5,
         "h": 68,
-        "label": "3"
+        "label": "PCIe 3"
       },
       {
         "type": "slot",
-        "x": 59.1,
+        "x": 59,
         "y": 30,
         "w": 4.5,
         "h": 68,
-        "label": "2"
+        "label": "PCIe 2"
       },
       {
         "type": "slot",
-        "x": 65.4,
+        "x": 65.5,
         "y": 30,
         "w": 4.5,
         "h": 68,
-        "label": "1"
+        "label": "PCIe 1"
       }
     ]
   }

@@ -7,33 +7,28 @@
   "source": "checked on the web: HPE QuickSpecs (2 × GbE, 4–12 LFF); fixed: psus",
   "match": "ProLiant\\ DL80\\ Gen9",
   "front": {
-    "usb": 2,
-    "vga": true,
+    "usb": 1,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
       "count": 8,
       "cols": 4,
       "rows": 2,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
   },
   "back": {
     "slots": [
-      1,
-      2,
-      3,
-      4,
-      5,
-      6
+      1
     ],
     "bmc": {
       "label": "iLO",
       "name": "iLO 4"
     },
-    "serial": true,
+    "serial": false,
     "vga": true,
     "usb": 2,
     "nics": {
@@ -52,7 +47,7 @@
         "type": "vent",
         "x": 5.5,
         "y": 3,
-        "w": 89,
+        "w": 67.5,
         "h": 28
       },
       {
@@ -82,13 +77,6 @@
         "first": 1,
         "orientation": "horizontal",
         "order": "column"
-      },
-      {
-        "type": "panel",
-        "x": 0.5,
-        "y": 3,
-        "w": 4.5,
-        "h": 94
       }
     ],
     "rear": [
@@ -128,7 +116,7 @@
         "x": 48,
         "y": 32,
         "w": 16,
-        "h": 60
+        "h": 42
       },
       {
         "type": "nic",
@@ -141,12 +129,36 @@
         "first": 1
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 73,
         "y": 50,
         "w": 26,
-        "h": 46,
-        "label": "PSU"
+        "h": 46
+      },
+      {
+        "type": "label",
+        "label": "PSU",
+        "x": 74.82,
+        "y": 52.3,
+        "w": 22.36,
+        "h": 9.2
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 74.56,
+        "y": 63.8,
+        "w": 9.88,
+        "h": 28.52
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 85.48,
+        "y": 63.8,
+        "w": 11.96,
+        "h": 28.52
       }
     ]
   }

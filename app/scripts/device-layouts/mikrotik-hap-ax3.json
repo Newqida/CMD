@@ -1,0 +1,80 @@
+{
+  "front": [
+    {
+      "type": "plate",
+      "x": 38,
+      "y": 25,
+      "w": 24,
+      "h": 50,
+      "label": "MikroTik",
+      "names": [
+        "hAP ax3"
+      ]
+    }
+  ],
+  "rear": [
+    {
+      "type": "power",
+      "x": 4,
+      "y": 26,
+      "w": 5,
+      "h": 42,
+      "variant": "dc",
+      "label": "DC 12-28V"
+    },
+    {
+      "type": "button",
+      "x": 10.5,
+      "y": 28,
+      "w": 3.5,
+      "h": 36,
+      "label": "RESET"
+    },
+    {
+      "type": "nic",
+      "x": 22,
+      "y": 22,
+      "w": 33,
+      "h": 46,
+      "count": 5,
+      "first": 1,
+      "names": [
+        "2.5G",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    },
+    {
+      "type": "usb",
+      "x": 58,
+      "y": 26,
+      "w": 4,
+      "h": 42,
+      "count": 1,
+      "variant": "a90"
+    },
+    {
+      "type": "button",
+      "x": 70,
+      "y": 28,
+      "w": 3.5,
+      "h": 36,
+      "label": "MODE"
+    },
+    {
+      "type": "plate",
+      "x": 80,
+      "y": 20,
+      "w": 18,
+      "h": 50,
+      "label": "MikroTik",
+      "names": [
+        "hAP ax3"
+      ]
+    }
+  ],
+  "aspect": 6.436,
+  "aspectRear": 6.436
+}

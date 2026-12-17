@@ -8,7 +8,7 @@
   "match": "ProLiant\\ DL20\\ Gen10",
   "front": {
     "usb": 2,
-    "vga": true,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
@@ -45,19 +45,6 @@
   "layout": {
     "front": [
       {
-        "type": "bays",
-        "x": 5.5,
-        "y": 5,
-        "w": 51.5,
-        "h": 92,
-        "count": 4,
-        "cols": 2,
-        "rows": 2,
-        "first": 1,
-        "orientation": "horizontal",
-        "order": "column"
-      },
-      {
         "type": "usb",
         "x": 58,
         "y": 45,
@@ -67,19 +54,66 @@
         "orientation": "vertical"
       },
       {
-        "type": "button",
-        "x": 66,
-        "y": 70,
-        "w": 2,
-        "h": 20,
-        "label": "power"
-      },
-      {
         "type": "vent",
         "x": 70,
         "y": 12,
         "w": 25,
         "h": 86
+      },
+      {
+        "type": "optical",
+        "x": 6,
+        "y": 5,
+        "w": 34,
+        "h": 45,
+        "label": "DVD"
+      },
+      {
+        "type": "bays",
+        "x": 41,
+        "y": 5,
+        "w": 16,
+        "h": 45,
+        "count": 1,
+        "cols": 1,
+        "rows": 1,
+        "first": 4,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "bays",
+        "x": 6,
+        "y": 55,
+        "w": 51,
+        "h": 42,
+        "count": 3,
+        "cols": 3,
+        "rows": 1,
+        "first": 1,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "panel",
+        "x": 61.5,
+        "y": 40,
+        "w": 2,
+        "h": 50
+      },
+      {
+        "type": "button",
+        "x": 63.8,
+        "y": 78,
+        "w": 2,
+        "h": 16,
+        "label": "UID"
+      },
+      {
+        "type": "button",
+        "x": 66.5,
+        "y": 72,
+        "w": 2,
+        "h": 20,
+        "label": "power"
       }
     ],
     "rear": [
@@ -148,12 +182,36 @@
         "h": 30
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 74,
         "y": 4,
         "w": 25,
-        "h": 94,
-        "label": "PSU"
+        "h": 94
+      },
+      {
+        "type": "label",
+        "label": "PSU",
+        "x": 75.75,
+        "y": 8.7,
+        "w": 21.5,
+        "h": 18.8
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 75.5,
+        "y": 32.2,
+        "w": 9.5,
+        "h": 58.28
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-left",
+        "x": 86,
+        "y": 32.2,
+        "w": 11.5,
+        "h": 58.28
       }
     ]
   }

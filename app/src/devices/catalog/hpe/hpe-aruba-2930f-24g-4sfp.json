@@ -48,7 +48,8 @@
         "h": 74,
         "count": 12,
         "rows": 2,
-        "first": 1
+        "first": 1,
+        "variant": "flip"
       },
       {
         "type": "nic",
@@ -58,14 +59,15 @@
         "h": 74,
         "count": 12,
         "rows": 2,
-        "first": 13
+        "first": 13,
+        "variant": "flip"
       },
       {
         "type": "plate",
-        "x": 87,
-        "y": 8,
-        "w": 10,
-        "h": 84,
+        "x": 92.0,
+        "y": 4,
+        "w": 7.8,
+        "h": 30,
         "label": "Aruba",
         "names": [
           "2930F"
@@ -73,10 +75,10 @@
       },
       {
         "type": "console",
-        "x": 92,
-        "y": 60,
-        "w": 4,
-        "h": 35,
+        "x": 92.6,
+        "y": 48,
+        "w": 3.9,
+        "h": 44,
         "label": "Console"
       }
     ],

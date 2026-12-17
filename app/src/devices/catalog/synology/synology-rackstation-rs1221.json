@@ -7,7 +7,7 @@
   "source": "checked against NetBox devicetype-library (RS1221-plus.yaml); maker datasheet; retailer listings",
   "match": "RackStation\\ RS1221\\+",
   "front": {
-    "usb": 2,
+    "usb": 0,
     "vga": false,
     "lcd": false,
     "optical": null,
@@ -29,7 +29,7 @@
       "name": "none"
     },
     "serial": true,
-    "vga": true,
+    "vga": false,
     "usb": 2,
     "nics": {
       "count": 4,
@@ -40,5 +40,107 @@
       "count": 1,
       "spec": "hot-plug"
     }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "button",
+        "x": 9.5,
+        "y": 20,
+        "w": 3,
+        "h": 14,
+        "label": "power"
+      },
+      {
+        "type": "label",
+        "x": 86,
+        "y": 6,
+        "w": 8,
+        "h": 10,
+        "label": "RS1221+"
+      },
+      {
+        "type": "bays",
+        "x": 13.5,
+        "y": 33,
+        "w": 86.0,
+        "h": 61,
+        "count": 8,
+        "cols": 4,
+        "rows": 2,
+        "first": 0,
+        "orientation": "horizontal"
+      }
+    ],
+    "rear": [
+      {
+        "type": "fan",
+        "x": 1.0,
+        "y": 12.0,
+        "w": 18.0,
+        "h": 78.0,
+        "label": "Fan 1"
+      },
+      {
+        "type": "slot",
+        "x": 26.0,
+        "y": 7.0,
+        "w": 14.0,
+        "h": 18.0,
+        "label": "PCIe 1",
+        "variant": "low"
+      },
+      {
+        "type": "usb",
+        "x": 46.0,
+        "y": 6.0,
+        "w": 4.0,
+        "h": 22.0,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "nic",
+        "x": 51.0,
+        "y": 8.0,
+        "w": 15.0,
+        "h": 20.0,
+        "count": 4,
+        "label": "LAN",
+        "first": 1
+      },
+      {
+        "type": "esata",
+        "x": 67.0,
+        "y": 10.0,
+        "w": 6.0,
+        "h": 15.0,
+        "count": 1
+      },
+      {
+        "type": "power",
+        "x": 23.0,
+        "y": 50.0,
+        "w": 12.0,
+        "h": 46.0,
+        "variant": "flat-top"
+      },
+      {
+        "type": "serial",
+        "x": 37.0,
+        "y": 32.0,
+        "w": 5.0,
+        "h": 18.0,
+        "label": "Console"
+      },
+      {
+        "type": "fan",
+        "x": 80.0,
+        "y": 12.0,
+        "w": 19.0,
+        "h": 78.0,
+        "label": "Fan 2"
+      }
+    ]
   }
 }

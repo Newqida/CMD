@@ -23,8 +23,7 @@
   "back": {
     "slots": [
       1,
-      2,
-      3
+      2
     ],
     "bmc": {
       "label": "iDRAC",
@@ -174,23 +173,69 @@
         "y": 58,
         "w": 2,
         "h": 32,
-        "label": "ID"
+        "label": "UID"
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 58.5,
         "y": 4,
         "w": 20.5,
-        "h": 92,
-        "label": "PSU 1"
+        "h": 92
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 1",
+        "x": 59.94,
+        "y": 8.6,
+        "w": 17.63,
+        "h": 18.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 69.98,
+        "y": 31.6,
+        "w": 7.79,
+        "h": 57.04
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 59.73,
+        "y": 31.6,
+        "w": 9.43,
+        "h": 57.04
+      },
+      {
+        "type": "tile",
         "x": 79.5,
         "y": 4,
         "w": 19.5,
-        "h": 92,
-        "label": "PSU 2"
+        "h": 92
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 80.86,
+        "y": 8.6,
+        "w": 16.77,
+        "h": 18.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 90.42,
+        "y": 31.6,
+        "w": 7.41,
+        "h": 57.04
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 80.67,
+        "y": 31.6,
+        "w": 8.97,
+        "h": 57.04
       }
     ]
   }

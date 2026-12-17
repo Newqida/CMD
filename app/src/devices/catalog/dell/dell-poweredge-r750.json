@@ -35,7 +35,7 @@
       "label": "iDRAC",
       "name": "iDRAC9"
     },
-    "serial": true,
+    "serial": false,
     "vga": true,
     "usb": 2,
     "nics": {
@@ -85,7 +85,7 @@
         "w": 1.5,
         "h": 28,
         "count": 1,
-        "orientation": "vertical"
+        "variant": "a90"
       },
       {
         "type": "vga",
@@ -101,17 +101,41 @@
         "w": 1.5,
         "h": 22,
         "count": 1,
-        "orientation": "vertical"
+        "variant": "micro",
+        "label": "iDRAC"
       }
     ],
     "rear": [
       {
-        "type": "psu",
+        "type": "tile",
         "x": 0.5,
         "y": 48,
         "w": 21.5,
-        "h": 50,
-        "label": "PSU 1"
+        "h": 50
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 2,
+        "y": 50.5,
+        "w": 18.49,
+        "h": 10
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 12.54,
+        "y": 63,
+        "w": 8.17,
+        "h": 31
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 1.79,
+        "y": 63,
+        "w": 9.89,
+        "h": 31
       },
       {
         "type": "slot",
@@ -188,11 +212,13 @@
         "first": 1
       },
       {
-        "type": "vent",
+        "type": "slot",
         "x": 39,
         "y": 78,
         "w": 15,
-        "h": 18
+        "h": 18,
+        "label": "OCP",
+        "variant": "slim"
       },
       {
         "type": "button",
@@ -200,7 +226,7 @@
         "y": 78,
         "w": 2,
         "h": 16,
-        "label": "ID"
+        "label": "UID"
       },
       {
         "type": "bmc",
@@ -227,12 +253,35 @@
         "h": 20
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 78,
         "y": 48,
         "w": 21.5,
-        "h": 50,
-        "label": "PSU 2"
+        "h": 50
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 79.5,
+        "y": 50.5,
+        "w": 18.49,
+        "h": 10
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 90.04,
+        "y": 63,
+        "w": 8.17,
+        "h": 31
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 79.29,
+        "y": 63,
+        "w": 9.89,
+        "h": 31
       }
     ]
   }

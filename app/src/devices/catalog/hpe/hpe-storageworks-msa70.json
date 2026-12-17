@@ -11,7 +11,7 @@
       "count": 25,
       "cols": 25,
       "rows": 1,
-      "first": 0,
+      "first": 1,
       "orientation": "vertical"
     }
   },
@@ -27,43 +27,117 @@
   "layout": {
     "front": [
       {
-        "type": "psu",
+        "type": "bays",
+        "x": 1,
+        "y": 3,
+        "w": 90,
+        "h": 94,
+        "count": 25,
+        "cols": 25,
+        "rows": 1,
+        "first": 1,
+        "orientation": "vertical"
+      },
+      {
+        "type": "label",
+        "x": 92,
+        "y": 40,
+        "w": 7.5,
+        "h": 14,
+        "label": "MSA70"
+      }
+    ],
+    "rear": [
+      {
+        "type": "tile",
         "x": 0.5,
-        "y": 2,
-        "w": 10,
-        "h": 12,
-        "label": "PSU 2"
+        "y": 3,
+        "w": 20,
+        "h": 94
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 1.9,
+        "y": 7.7,
+        "w": 17.2,
+        "h": 18.8
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 6.1,
+        "y": 31.2,
+        "w": 8.8,
+        "h": 58.28
+      },
+      {
+        "type": "fan",
+        "x": 21.5,
+        "y": 3,
+        "w": 12,
+        "h": 94,
+        "label": "Fan 2"
       },
       {
         "type": "io",
-        "x": 0.5,
-        "y": 18,
+        "x": 35,
+        "y": 3,
+        "w": 30,
+        "h": 46,
+        "label": "I/O B",
+        "names": [
+          "IN",
+          "OUT"
+        ],
+        "variant": "8088"
+      },
+      {
+        "type": "io",
+        "x": 35,
+        "y": 51,
+        "w": 30,
+        "h": 46,
+        "label": "I/O A",
+        "names": [
+          "IN",
+          "OUT"
+        ],
+        "variant": "8088"
+      },
+      {
+        "type": "fan",
+        "x": 66.5,
+        "y": 3,
         "w": 12,
-        "h": 14,
-        "label": "SAS",
-        "count": 2
+        "h": 94,
+        "label": "Fan 1"
       },
       {
-        "type": "bays",
-        "x": 10,
-        "y": 28,
-        "w": 80,
-        "h": 68,
-        "count": 25,
-        "cols": 5,
-        "rows": 5,
-        "first": 1,
-        "orientation": "horizontal"
+        "type": "tile",
+        "x": 79.5,
+        "y": 3,
+        "w": 20,
+        "h": 94
       },
       {
-        "type": "psu",
-        "x": 86,
-        "y": 2,
-        "w": 10,
-        "h": 12,
-        "label": "PSU 1"
+        "type": "label",
+        "label": "PSU 1",
+        "x": 80.9,
+        "y": 7.7,
+        "w": 17.2,
+        "h": 18.8
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 85.1,
+        "y": 31.2,
+        "w": 8.8,
+        "h": 58.28
       }
-    ],
-    "rear": []
+    ]
   }
 }

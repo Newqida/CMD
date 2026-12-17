@@ -1,0 +1,116 @@
+{
+ "aspect": 5.87,
+ "aspectRear": 5.87,
+ "front": [
+  {
+   "type": "plate",
+   "x": 38,
+   "y": 20,
+   "w": 24,
+   "h": 45,
+   "label": "tp-link",
+   "names": [
+    "Archer VR2100v"
+   ]
+  },
+  {
+   "type": "leds",
+   "x": 10,
+   "y": 40,
+   "w": 24,
+   "h": 25,
+   "count": 8
+  }
+ ],
+ "rear": [
+  {
+   "type": "antenna",
+   "x": 1,
+   "y": 0,
+   "w": 5,
+   "h": 13
+  },
+  {
+   "type": "antenna",
+   "x": 48.5,
+   "y": 0,
+   "w": 5,
+   "h": 13
+  },
+  {
+   "type": "antenna",
+   "x": 93,
+   "y": 0,
+   "w": 5,
+   "h": 13
+  },
+  {
+   "type": "power",
+   "x": 9.5,
+   "y": 25,
+   "w": 5.5,
+   "h": 46,
+   "variant": "dc",
+   "label": "12V DC"
+  },
+  {
+   "type": "nic",
+   "x": 17,
+   "y": 20,
+   "w": 29.5,
+   "h": 60,
+   "count": 4,
+   "first": 1,
+   "names": [
+    "LAN1",
+    "LAN2",
+    "LAN3",
+    "LAN4/WAN"
+   ]
+  },
+  {
+   "type": "button",
+   "x": 62.8,
+   "y": 30,
+   "w": 4.2,
+   "h": 40,
+   "label": "DECT"
+  },
+  {
+   "type": "nic",
+   "x": 71.3,
+   "y": 20,
+   "w": 4.1,
+   "h": 60,
+   "count": 1,
+   "first": 5,
+   "names": [
+    "DSL"
+   ]
+  },
+  {
+   "type": "nic",
+   "x": 77.8,
+   "y": 20,
+   "w": 4.1,
+   "h": 60,
+   "count": 1,
+   "first": 6,
+   "names": [
+    "Phone1"
+   ]
+  },
+  {
+   "type": "nic",
+   "x": 84,
+   "y": 20,
+   "w": 4.3,
+   "h": 60,
+   "count": 1,
+   "first": 7,
+   "names": [
+    "Phone2"
+   ]
+  }
+ ]
+}

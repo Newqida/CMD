@@ -48,38 +48,39 @@
       {
         "type": "panel",
         "x": 8.5,
-        "y": 3,
+        "y": 12,
         "w": 16.5,
-        "h": 15,
+        "h": 20,
         "lcd": true
       },
       {
         "type": "usb",
         "x": 26,
-        "y": 4,
+        "y": 12,
         "w": 4,
-        "h": 12,
-        "count": 2
+        "h": 19,
+        "count": 2,
+        "variant": "a90"
       },
       {
         "type": "vga",
         "x": 31,
-        "y": 4,
+        "y": 13,
         "w": 7,
-        "h": 12
+        "h": 16
       },
       {
         "type": "optical",
         "x": 66,
-        "y": 4,
+        "y": 15,
         "w": 27,
-        "h": 11,
+        "h": 15,
         "label": "DVD"
       },
       {
         "type": "bays",
         "x": 10,
-        "y": 30,
+        "y": 32,
         "w": 54,
         "h": 66,
         "count": 6,
@@ -94,26 +95,26 @@
       {
         "type": "slot",
         "x": 8,
-        "y": 6,
-        "w": 30,
-        "h": 28,
-        "label": "PCI 1"
+        "y": 4,
+        "w": 29,
+        "h": 36,
+        "label": "PCIe 1"
       },
       {
         "type": "slot",
-        "x": 57,
+        "x": 38.5,
         "y": 8,
         "w": 39,
         "h": 12,
-        "label": "PCI 2"
+        "label": "PCIe 2"
       },
       {
         "type": "slot",
-        "x": 57,
+        "x": 38.5,
         "y": 28,
         "w": 39,
         "h": 12,
-        "label": "PCI 3"
+        "label": "PCIe 3"
       },
       {
         "type": "bmc",
@@ -121,7 +122,7 @@
         "y": 62,
         "w": 5.5,
         "h": 28,
-        "label": "iDRAC"
+        "label": "DRAC"
       },
       {
         "type": "serial",
@@ -161,15 +162,69 @@
         "y": 66,
         "w": 7,
         "h": 20,
-        "label": "ID"
+        "label": "UID"
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 78.5,
-        "y": 8,
+        "y": 4,
         "w": 20.5,
-        "h": 88,
-        "label": "PSU"
+        "h": 45
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 79.94,
+        "y": 6.25,
+        "w": 17.63,
+        "h": 9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 89.98,
+        "y": 17.5,
+        "w": 7.79,
+        "h": 27.9
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 79.73,
+        "y": 17.5,
+        "w": 9.43,
+        "h": 27.9
+      },
+      {
+        "type": "tile",
+        "x": 78.5,
+        "y": 51,
+        "w": 20.5,
+        "h": 45
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 79.94,
+        "y": 53.25,
+        "w": 17.63,
+        "h": 9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 89.98,
+        "y": 64.5,
+        "w": 7.79,
+        "h": 27.9
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 79.73,
+        "y": 64.5,
+        "w": 9.43,
+        "h": 27.9
       }
     ]
   }

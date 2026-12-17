@@ -22,5 +22,86 @@
     1
   ],
   "wanLabel": "WAN",
-  "console": "rj45"
+  "console": "rj45",
+  "layout": {
+    "front": [
+      {
+        "type": "plate",
+        "x": 30,
+        "y": 26,
+        "w": 40,
+        "h": 48,
+        "label": "Cisco",
+        "names": [
+          "ASA 5506-X"
+        ]
+      }
+    ],
+    "rear": [
+      {
+        "type": "power",
+        "x": 2,
+        "y": 28,
+        "w": 8.5,
+        "h": 44,
+        "label": "12V",
+        "variant": "dc"
+      },
+      {
+        "type": "usb",
+        "x": 12,
+        "y": 22,
+        "w": 5,
+        "h": 34,
+        "count": 1,
+        "title": "Console",
+        "variant": "mini"
+      },
+      {
+        "type": "console",
+        "x": 18.5,
+        "y": 24,
+        "w": 6,
+        "h": 50,
+        "label": "CONSOLE"
+      },
+      {
+        "type": "usb",
+        "x": 26,
+        "y": 22,
+        "w": 5,
+        "h": 34,
+        "count": 1,
+        "variant": "a"
+      },
+      {
+        "type": "button",
+        "x": 32.5,
+        "y": 38,
+        "w": 3.5,
+        "h": 24,
+        "label": "RESET"
+      },
+      {
+        "type": "mgmt",
+        "x": 49,
+        "y": 63.25,
+        "w": 6.25,
+        "h": 24.25,
+        "label": "MGMT"
+      },
+      {
+        "type": "nic",
+        "x": 44.75,
+        "y": 32.5,
+        "w": 54,
+        "h": 26,
+        "count": 8,
+        "first": 1,
+        "rows": 1,
+        "title": "GigabitEthernet 1/1-1/8"
+      }
+    ],
+    "aspect": 4.545
+  }
 }

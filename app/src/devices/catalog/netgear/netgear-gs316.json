@@ -17,5 +17,50 @@
     "label": "SFP"
   },
   "sfp": [],
-  "desktop": true
+  "desktop": true,
+  "layout": {
+    "aspect": 10.593,
+    "aspectRear": 10.593,
+    "front": [
+      {
+        "type": "plate",
+        "x": 1,
+        "y": 6,
+        "w": 10,
+        "h": 28,
+        "label": "NETGEAR",
+        "names": [
+          "GS316"
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 9,
+        "y": 35,
+        "w": 87,
+        "h": 55,
+        "count": 16,
+        "first": 1,
+        "cap": "bottom"
+      }
+    ],
+    "rear": [
+      {
+        "type": "vent",
+        "x": 20,
+        "y": 30,
+        "w": 38,
+        "h": 40
+      },
+      {
+        "type": "power",
+        "x": 84,
+        "y": 28,
+        "w": 4.5,
+        "h": 48,
+        "variant": "dc",
+        "label": "12V DC"
+      }
+    ]
+  }
 }

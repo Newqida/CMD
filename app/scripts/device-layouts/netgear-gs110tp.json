@@ -1,0 +1,68 @@
+{
+ "aspect": 8.741,
+ "aspectRear": 8.741,
+ "front": [
+  {
+   "type": "plate",
+   "x": 1,
+   "y": 8,
+   "w": 12,
+   "h": 30,
+   "label": "NETGEAR",
+   "names": [
+    "GS110TP"
+   ]
+  },
+  {
+   "type": "nic",
+   "x": 15.8,
+   "y": 35,
+   "w": 55.8,
+   "h": 55,
+   "count": 8,
+   "first": 1
+  },
+  {
+   "type": "sfp",
+   "x": 76,
+   "y": 35,
+   "w": 6,
+   "h": 50,
+   "count": 1,
+   "first": 9,
+   "names": [
+    "9F"
+   ]
+  },
+  {
+   "type": "sfp",
+   "x": 86.5,
+   "y": 35,
+   "w": 6,
+   "h": 50,
+   "count": 1,
+   "first": 10,
+   "names": [
+    "10F"
+   ]
+  }
+ ],
+ "rear": [
+  {
+   "type": "vent",
+   "x": 18,
+   "y": 30,
+   "w": 38,
+   "h": 38
+  },
+  {
+   "type": "power",
+   "x": 85,
+   "y": 28,
+   "w": 5,
+   "h": 48,
+   "variant": "dc",
+   "label": "54V DC"
+  }
+ ]
+}

@@ -7,8 +7,8 @@
   "source": "checked against NetBox devicetype-library (ProLiant-DL360p-Gen8.yaml)",
   "match": "ProLiant\\ DL360p\\ Gen8",
   "front": {
-    "usb": 2,
-    "vga": true,
+    "usb": 3,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
@@ -99,6 +99,14 @@
         "rows": 1,
         "first": 7,
         "orientation": "horizontal"
+      },
+      {
+        "type": "button",
+        "x": 86.5,
+        "y": 5,
+        "w": 2,
+        "h": 14,
+        "label": "UID"
       }
     ],
     "rear": [
@@ -126,7 +134,13 @@
         "h": 38,
         "count": 4,
         "label": "",
-        "first": 1
+        "first": 1,
+        "names": [
+          "4",
+          "3",
+          "2",
+          "1"
+        ]
       },
       {
         "type": "vga",
@@ -169,12 +183,68 @@
         "rows": 4
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 80,
         "y": 4,
         "w": 19,
-        "h": 92,
-        "label": "PSU"
+        "h": 92
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 81.33,
+        "y": 8.6,
+        "w": 16.34,
+        "h": 18.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 81.14,
+        "y": 31.6,
+        "w": 7.22,
+        "h": 57.04
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 89.12,
+        "y": 31.6,
+        "w": 8.74,
+        "h": 57.04
+      },
+      {
+        "type": "tile",
+        "x": 59,
+        "y": 4,
+        "w": 19,
+        "h": 92
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 60.33,
+        "y": 8.6,
+        "w": 16.34,
+        "h": 18.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 60.14,
+        "y": 31.6,
+        "w": 7.22,
+        "h": 57.04
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 68.12,
+        "y": 31.6,
+        "w": 8.74,
+        "h": 57.04
       }
     ]
   }

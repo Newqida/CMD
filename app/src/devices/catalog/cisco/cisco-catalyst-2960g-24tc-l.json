@@ -27,5 +27,101 @@
     27,
     28
   ],
-  "console": "rj45"
+  "console": "rj45",
+  "layout": {
+    "front": [
+      {
+        "type": "plate",
+        "x": 0.8,
+        "y": 8,
+        "w": 9,
+        "h": 84,
+        "label": "Cisco",
+        "names": [
+          "Catalyst 2960G"
+        ]
+      },
+      {
+        "type": "button",
+        "x": 11,
+        "y": 56,
+        "w": 3.0,
+        "h": 28,
+        "label": "Mode"
+      },
+      {
+        "type": "nic",
+        "x": 20,
+        "y": 14,
+        "w": 22,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 1,
+        "label": "",
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 43,
+        "y": 14,
+        "w": 15,
+        "h": 74,
+        "count": 8,
+        "rows": 2,
+        "first": 13,
+        "label": "",
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 60,
+        "y": 14,
+        "w": 8,
+        "h": 74,
+        "count": 4,
+        "rows": 2,
+        "first": 21,
+        "label": "",
+        "variant": "flip",
+        "title": "dual-purpose"
+      },
+      {
+        "type": "sfp",
+        "x": 70,
+        "y": 14,
+        "w": 9,
+        "h": 74,
+        "count": 4,
+        "rows": 2,
+        "first": 21,
+        "title": "SFP 21-24"
+      }
+    ],
+    "rear": [
+      {
+        "type": "power",
+        "x": 4,
+        "y": 28,
+        "w": 6.2,
+        "h": 44,
+        "label": "AC"
+      },
+      {
+        "type": "console",
+        "x": 16,
+        "y": 22,
+        "w": 4.0,
+        "h": 56,
+        "label": "CONSOLE"
+      },
+      {
+        "type": "vent",
+        "x": 56,
+        "y": 16,
+        "w": 40,
+        "h": 68
+      }
+    ]
+  }
 }

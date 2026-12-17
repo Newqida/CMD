@@ -284,7 +284,7 @@ CATALOG = [
     router('MikroTik', 'CCR2116-12G-4S+', 13, [1], sfp=4, desktop=False, block=6, rows=2, note=SRC + '; 12 GbE + 1 management + 4 SFP+'),
     switch('MikroTik', 'CRS112-8P-4S-IN', 8, 4, block=8, rows=1, poe=8, desktop=True),
     switch('MikroTik', 'CRS310-8G+2S+IN', 8, 2, block=8, rows=1, label='2.5 GbE', uplink_label='SFP+ 10G', desktop=True),
-    switch('TP-Link', 'TL-SG3210', 8, 2, block=8, rows=1, console='rj45'),
+    switch('TP-Link', 'TL-SG3210', 8, 2, block=8, rows=1, console='rj45', desktop=True),  # 294 mm box, not a 19-inch panel
     switch('TP-Link', 'TL-SG2210P', 8, 2, block=8, rows=1, poe=8, desktop=True),
     switch('TP-Link', 'TL-SG3428X', 24, 4, uplink_label='SFP+ 10G', console='rj45'),
     switch('D-Link', 'DGS-1210-24P', 24, 4, combo=True, poe=20, uplink_label='combo SFP'),
@@ -403,6 +403,42 @@ def apply_fixes(t):
     return t
 
 
+def reconcile(t, layout):
+    """the drawn panel is the checked one (Visio, vendor figures): counts the app relies on follow it"""
+    if t['kind'] not in ('server', 'tower', 'shelf'):
+        return t
+    rear, front = layout.get('rear', []), layout.get('front', [])
+    of = lambda side, typ: [e for e in side if e.get('type') == typ]
+    nics = sum(e.get('count', 1) for e in of(rear, 'nic'))
+    psus = len(of(rear, 'psu')) or len(of(front, 'psu'))
+    slots = sorted({int(m.group(1)) for e in of(rear, 'slot') for m in [re.match(r'PCIe\s*(\d+)', e.get('label', ''))] if m})
+    bay_els = of(front, 'bays')
+    back, fr = t['back'], t['front']
+    if t['kind'] == 'shelf':
+        if psus: back['psus'] = psus
+        fans = len(of(rear, 'fan'))
+        if fans: back['fans'] = fans
+    else:
+        if nics: back['nics']['count'] = nics
+        if psus: back['psus']['count'] = psus
+        if slots: back['slots'] = slots if t['kind'] == 'server' else len(slots)
+        if t['kind'] == 'server':
+            back['vga'] = bool(of(rear, 'vga'))
+            back['serial'] = bool(of(rear, 'serial'))
+    if front and t['kind'] in ('server', 'tower'):
+        fr['usb'] = sum(e.get('count', 1) for e in of(front, 'usb'))
+        if t['kind'] == 'server':
+            fr['vga'] = bool(of(front, 'vga'))
+    if bay_els:
+        total = sum(e.get('count', 0) for e in bay_els)
+        b = fr['bays']
+        if len(bay_els) == 1:
+            e = bay_els[0]
+            b.update({k: e[k] for k in ('cols', 'rows', 'first', 'orientation') if k in e})
+        b['count'] = total
+    return t
+
+
 def main():
     if os.path.isdir(ROOT):
         shutil.rmtree(ROOT)
@@ -413,6 +449,7 @@ def main():
         lp = os.path.join(LAYOUTS, f"{t['id']}.json")
         if os.path.exists(lp):
             t['layout'] = json.load(open(lp))
+            t = reconcile(t, t['layout'])
         folder = os.path.join(ROOT, slug(t['vendor']))
         os.makedirs(folder, exist_ok=True)
         with open(os.path.join(folder, f"{t['id']}.json"), 'w') as f:

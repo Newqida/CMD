@@ -7,7 +7,7 @@
   "source": "checked against NetBox devicetype-library (PowerEdge-R440.yml); fixed: nics",
   "match": "PowerEdge\\ R440",
   "front": {
-    "usb": 2,
+    "usb": 3,
     "vga": true,
     "lcd": false,
     "optical": null,
@@ -33,7 +33,7 @@
     "vga": true,
     "usb": 2,
     "nics": {
-      "count": 4,
+      "count": 2,
       "prefix": "Gb",
       "chip": "1 GbE"
     },
@@ -98,9 +98,18 @@
         "x": 95,
         "y": 30,
         "w": 3,
+        "h": 24,
+        "count": 1,
+        "variant": "a90"
+      },
+      {
+        "type": "usb",
+        "x": 95,
+        "y": 64,
+        "w": 3,
         "h": 28,
         "count": 1,
-        "orientation": "vertical"
+        "variant": "micro"
       }
     ],
     "rear": [
@@ -110,7 +119,7 @@
         "y": 60,
         "w": 3.5,
         "h": 30,
-        "label": "ID"
+        "label": "UID"
       },
       {
         "type": "serial",
@@ -124,7 +133,8 @@
         "x": 5,
         "y": 44,
         "w": 9,
-        "h": 46
+        "h": 46,
+        "cap": "bottom"
       },
       {
         "type": "bmc",
@@ -152,38 +162,98 @@
         "count": 2,
         "rows": 2,
         "label": "Gb",
-        "first": 1
+        "first": 1,
+        "names": [
+          "Gb1",
+          "Gb2"
+        ],
+        "cap": "bottom"
       },
       {
         "type": "slot",
-        "x": 41,
+        "x": 37,
         "y": 12,
-        "w": 33,
+        "w": 36,
         "h": 26,
-        "label": "PCIe 1"
+        "label": "PCIe 2"
       },
       {
         "type": "vent",
-        "x": 41,
+        "x": 37,
         "y": 46,
-        "w": 32,
+        "w": 36,
         "h": 40
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 74,
         "y": 4,
         "w": 12,
-        "h": 92,
-        "label": "PSU 1"
+        "h": 92
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 1",
+        "x": 74.84,
+        "y": 8.6,
+        "w": 10.32,
+        "h": 18.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 80.72,
+        "y": 31.6,
+        "w": 4.56,
+        "h": 57.04
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 74.72,
+        "y": 31.6,
+        "w": 5.52,
+        "h": 57.04
+      },
+      {
+        "type": "tile",
         "x": 87,
         "y": 4,
         "w": 12,
-        "h": 92,
-        "label": "PSU 2"
+        "h": 92
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 87.84,
+        "y": 8.6,
+        "w": 10.32,
+        "h": 18.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 93.72,
+        "y": 31.6,
+        "w": 4.56,
+        "h": 57.04
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 87.72,
+        "y": 31.6,
+        "w": 5.52,
+        "h": 57.04
+      },
+      {
+        "type": "slot",
+        "x": 24.5,
+        "y": 8,
+        "w": 11,
+        "h": 30,
+        "label": "PCIe 1",
+        "variant": "low"
       }
     ]
   }

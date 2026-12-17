@@ -9,10 +9,10 @@
   "front": {
     "bays": {
       "count": 4,
-      "cols": 4,
-      "rows": 1,
-      "first": 0,
-      "orientation": "vertical"
+      "cols": 2,
+      "rows": 2,
+      "first": 1,
+      "orientation": "horizontal"
     },
     "optical": false,
     "usb": 2
@@ -69,54 +69,69 @@
     ],
     "rear": [
       {
-        "type": "power",
-        "x": 13,
-        "y": 76,
-        "w": 6,
-        "h": 10
+        "type": "slot",
+        "x": 8,
+        "y": 53,
+        "w": 24,
+        "h": 18,
+        "label": "PCIe 1",
+        "variant": "low"
       },
       {
         "type": "fan",
         "x": 43,
-        "y": 4,
-        "w": 32,
-        "h": 64,
+        "y": 5,
+        "w": 30,
+        "h": 56,
         "label": "Fan"
+      },
+      {
+        "type": "power",
+        "x": 11,
+        "y": 77,
+        "w": 7,
+        "h": 10,
+        "variant": "flat-top"
       },
       {
         "type": "nic",
         "x": 35,
-        "y": 72,
-        "w": 23,
-        "h": 15,
+        "y": 74,
+        "w": 22,
+        "h": 13,
         "count": 4,
+        "first": 1,
         "label": "",
-        "first": 1
+        "names": [
+          "1",
+          "2",
+          "3",
+          "4"
+        ]
       },
       {
         "type": "vga",
-        "x": 59,
-        "y": 74,
-        "w": 13,
-        "h": 13
+        "x": 60,
+        "y": 76,
+        "w": 12,
+        "h": 12
       },
       {
-        "type": "io",
+        "type": "label",
         "x": 75,
-        "y": 74,
-        "w": 9,
-        "h": 12,
-        "label": "DP",
-        "count": 1
+        "y": 78,
+        "w": 8,
+        "h": 8,
+        "label": "DP"
       },
       {
         "type": "usb",
         "x": 86,
         "y": 58,
-        "w": 7,
-        "h": 30,
+        "w": 6,
+        "h": 31,
         "count": 4,
-        "rows": 4
+        "orientation": "vertical"
       }
     ],
     "aspect": 2.103,

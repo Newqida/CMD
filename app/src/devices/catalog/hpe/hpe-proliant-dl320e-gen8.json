@@ -7,15 +7,15 @@
   "source": "checked against NetBox devicetype-library (ProLiant-DL320e-Gen8.yml)",
   "match": "ProLiant\\ DL320e\\ Gen8",
   "front": {
-    "usb": 2,
-    "vga": true,
+    "usb": 3,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
       "count": 4,
       "cols": 4,
       "rows": 1,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -86,6 +86,21 @@
         "rows": 1,
         "first": 1,
         "orientation": "horizontal"
+      },
+      {
+        "type": "button",
+        "x": 86,
+        "y": 3,
+        "w": 2.5,
+        "h": 14,
+        "label": "UID"
+      },
+      {
+        "type": "panel",
+        "x": 94.5,
+        "y": 28,
+        "w": 2,
+        "h": 36
       }
     ],
     "rear": [
@@ -164,12 +179,68 @@
         "label": "iLO"
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 80,
         "y": 4,
         "w": 19,
-        "h": 92,
-        "label": "PSU"
+        "h": 92
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 81.33,
+        "y": 8.6,
+        "w": 16.34,
+        "h": 18.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 81.14,
+        "y": 31.6,
+        "w": 7.22,
+        "h": 57.04
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-left",
+        "x": 89.12,
+        "y": 31.6,
+        "w": 8.74,
+        "h": 57.04
+      },
+      {
+        "type": "tile",
+        "x": 60,
+        "y": 4,
+        "w": 18.5,
+        "h": 92
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 61.3,
+        "y": 8.6,
+        "w": 15.91,
+        "h": 18.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 61.11,
+        "y": 31.6,
+        "w": 7.03,
+        "h": 57.04
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-left",
+        "x": 68.88,
+        "y": 31.6,
+        "w": 8.51,
+        "h": 57.04
       }
     ]
   }

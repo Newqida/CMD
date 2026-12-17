@@ -77,5 +77,164 @@
     47,
     48
   ],
-  "console": "rj45"
+  "console": "rj45",
+  "layout": {
+    "front": [
+      {
+        "type": "plate",
+        "x": 5.4,
+        "y": 3,
+        "w": 9.0,
+        "h": 17,
+        "label": "JUNIPER",
+        "names": [
+          "EX2300-48P"
+        ]
+      },
+      {
+        "type": "vent",
+        "x": 15.5,
+        "y": 4,
+        "w": 63.5,
+        "h": 15
+      },
+      {
+        "type": "nic",
+        "x": 5.9,
+        "y": 33,
+        "w": 17.7,
+        "h": 50,
+        "count": 12,
+        "rows": 2,
+        "cols": 6,
+        "first": 0,
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 24.2,
+        "y": 33,
+        "w": 17.6,
+        "h": 50,
+        "count": 12,
+        "rows": 2,
+        "cols": 6,
+        "first": 12,
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 42.4,
+        "y": 33,
+        "w": 17.7,
+        "h": 50,
+        "count": 12,
+        "rows": 2,
+        "cols": 6,
+        "first": 24,
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 60.7,
+        "y": 33,
+        "w": 18.4,
+        "h": 50,
+        "count": 12,
+        "rows": 2,
+        "cols": 6,
+        "first": 36,
+        "variant": "flip"
+      },
+      {
+        "type": "sfp",
+        "x": 79.8,
+        "y": 56,
+        "w": 11.0,
+        "h": 27,
+        "count": 4,
+        "rows": 1,
+        "first": 49,
+        "names": [
+          "0",
+          "1",
+          "2",
+          "3"
+        ]
+      },
+      {
+        "type": "console",
+        "x": 92.0,
+        "y": 56,
+        "w": 2.9,
+        "h": 27,
+        "label": "CON"
+      },
+      {
+        "type": "button",
+        "x": 95.3,
+        "y": 60,
+        "w": 1.4,
+        "h": 20,
+        "label": "Mode"
+      }
+    ],
+    "rear": [
+      {
+        "type": "mgmt",
+        "x": 7.9,
+        "y": 26,
+        "w": 2.9,
+        "h": 24,
+        "label": "MGMT"
+      },
+      {
+        "type": "usb",
+        "x": 7.9,
+        "y": 56,
+        "w": 2.9,
+        "h": 22,
+        "count": 1
+      },
+      {
+        "type": "console",
+        "x": 11.9,
+        "y": 40,
+        "w": 2.9,
+        "h": 34,
+        "label": "CON"
+      },
+      {
+        "type": "fan",
+        "x": 28.6,
+        "y": 10,
+        "w": 7.1,
+        "h": 80,
+        "label": "Fan 1"
+      },
+      {
+        "type": "fan",
+        "x": 40.7,
+        "y": 10,
+        "w": 7.3,
+        "h": 80,
+        "label": "Fan 2"
+      },
+      {
+        "type": "slot",
+        "x": 61.3,
+        "y": 18,
+        "w": 16.0,
+        "h": 62,
+        "label": "Module"
+      },
+      {
+        "type": "power",
+        "x": 83.8,
+        "y": 24,
+        "w": 5.7,
+        "h": 56
+      }
+    ]
+  }
 }

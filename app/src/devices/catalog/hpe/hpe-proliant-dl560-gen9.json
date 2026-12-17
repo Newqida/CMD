@@ -7,15 +7,15 @@
   "source": "checked on the web: HPE QuickSpecs (FlexibleLOM 4 × GbE)",
   "match": "ProLiant\\ DL560\\ Gen9",
   "front": {
-    "usb": 2,
-    "vga": true,
+    "usb": 1,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
       "count": 8,
       "cols": 8,
       "rows": 1,
-      "first": 0,
+      "first": 1,
       "orientation": "vertical"
     },
     "fanModules": 0
@@ -26,9 +26,7 @@
       2,
       3,
       4,
-      5,
-      6,
-      7
+      5
     ],
     "bmc": {
       "label": "iLO",
@@ -76,7 +74,7 @@
         "w": 1.5,
         "h": 20,
         "count": 1,
-        "orientation": "vertical"
+        "variant": "a90"
       },
       {
         "type": "panel",
@@ -135,15 +133,13 @@
         "h": 22,
         "count": 4,
         "label": "",
-        "first": 1
-      },
-      {
-        "type": "usb",
-        "x": 25.5,
-        "y": 76,
-        "w": 12,
-        "h": 22,
-        "count": 4
+        "first": 1,
+        "names": [
+          "4",
+          "3",
+          "2",
+          "1"
+        ]
       },
       {
         "type": "button",
@@ -176,20 +172,86 @@
         "h": 22
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 77.5,
         "y": 2,
         "w": 20,
-        "h": 46,
-        "label": "PSU 1"
+        "h": 46
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 1",
+        "x": 78.9,
+        "y": 4.3,
+        "w": 17.2,
+        "h": 9.2
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 78.7,
+        "y": 15.8,
+        "w": 7.6,
+        "h": 28.52
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 87.1,
+        "y": 15.8,
+        "w": 9.2,
+        "h": 28.52
+      },
+      {
+        "type": "tile",
         "x": 77.5,
         "y": 50,
         "w": 20,
-        "h": 46,
-        "label": "PSU 2"
+        "h": 46
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 78.9,
+        "y": 52.3,
+        "w": 17.2,
+        "h": 9.2
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 78.7,
+        "y": 63.8,
+        "w": 7.6,
+        "h": 28.52
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 87.1,
+        "y": 63.8,
+        "w": 9.2,
+        "h": 28.52
+      },
+      {
+        "type": "usb",
+        "x": 25.5,
+        "y": 76,
+        "w": 5,
+        "h": 22,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "usb",
+        "x": 32,
+        "y": 76,
+        "w": 5,
+        "h": 22,
+        "count": 2,
+        "orientation": "vertical"
       }
     ]
   }

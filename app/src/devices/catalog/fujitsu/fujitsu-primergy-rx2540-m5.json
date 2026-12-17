@@ -27,17 +27,18 @@
       3,
       4,
       5,
-      6
+      7,
+      8
     ],
     "bmc": {
       "label": "iRMC",
       "name": "iRMC S5"
     },
-    "serial": true,
+    "serial": false,
     "vga": true,
     "usb": 2,
     "nics": {
-      "count": 4,
+      "count": 6,
       "prefix": "Gb",
       "chip": "1 GbE"
     },
@@ -45,5 +46,234 @@
       "count": 2,
       "spec": "hot-plug"
     }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "button",
+        "x": 1,
+        "y": 8,
+        "w": 4,
+        "h": 14,
+        "label": "power"
+      },
+      {
+        "type": "usb",
+        "x": 0.5,
+        "y": 28,
+        "w": 5,
+        "h": 14,
+        "count": 2
+      },
+      {
+        "type": "bays",
+        "x": 6,
+        "y": 4,
+        "w": 87.5,
+        "h": 92,
+        "count": 12,
+        "cols": 4,
+        "rows": 3,
+        "first": 0,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "vga",
+        "x": 94.5,
+        "y": 8,
+        "w": 5,
+        "h": 14
+      },
+      {
+        "type": "button",
+        "x": 95,
+        "y": 28,
+        "w": 4,
+        "h": 12,
+        "label": "UID"
+      }
+    ],
+    "rear": [
+      {
+        "type": "bays",
+        "x": 2,
+        "y": 3,
+        "w": 33,
+        "h": 45,
+        "count": 4,
+        "cols": 2,
+        "rows": 2,
+        "first": 12,
+        "orientation": "horizontal"
+      },
+      {
+        "type": "tile",
+        "x": 2,
+        "y": 50,
+        "w": 16.5,
+        "h": 47
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 3.16,
+        "y": 52.35,
+        "w": 14.19,
+        "h": 9.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 11.24,
+        "y": 64.1,
+        "w": 6.27,
+        "h": 29.14
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 2.99,
+        "y": 64.1,
+        "w": 7.59,
+        "h": 29.14
+      },
+      {
+        "type": "tile",
+        "x": 19,
+        "y": 50,
+        "w": 16.5,
+        "h": 47
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 20.16,
+        "y": 52.35,
+        "w": 14.19,
+        "h": 9.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 28.24,
+        "y": 64.1,
+        "w": 6.27,
+        "h": 29.14
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 19.99,
+        "y": 64.1,
+        "w": 7.59,
+        "h": 29.14
+      },
+      {
+        "type": "slot",
+        "x": 36.5,
+        "y": 4,
+        "w": 4,
+        "h": 68,
+        "label": "PCIe 1",
+        "variant": "low"
+      },
+      {
+        "type": "slot",
+        "x": 41,
+        "y": 4,
+        "w": 4,
+        "h": 68,
+        "label": "PCIe 2",
+        "variant": "low"
+      },
+      {
+        "type": "slot",
+        "x": 45.5,
+        "y": 4,
+        "w": 4,
+        "h": 68,
+        "label": "PCIe 3",
+        "variant": "low"
+      },
+      {
+        "type": "slot",
+        "x": 51,
+        "y": 3,
+        "w": 28,
+        "h": 15,
+        "label": "PCIe 5"
+      },
+      {
+        "type": "slot",
+        "x": 51,
+        "y": 19,
+        "w": 28,
+        "h": 15,
+        "label": "PCIe 4"
+      },
+      {
+        "type": "nic",
+        "x": 51,
+        "y": 70,
+        "w": 15,
+        "h": 27,
+        "count": 4,
+        "label": "LoM",
+        "first": 1
+      },
+      {
+        "type": "bmc",
+        "x": 66.5,
+        "y": 49,
+        "w": 4,
+        "h": 19,
+        "label": "iRMC"
+      },
+      {
+        "type": "vga",
+        "x": 71,
+        "y": 49,
+        "w": 7,
+        "h": 19
+      },
+      {
+        "type": "usb",
+        "x": 66.5,
+        "y": 70,
+        "w": 4,
+        "h": 25,
+        "count": 2,
+        "orientation": "vertical"
+      },
+      {
+        "type": "nic",
+        "x": 71,
+        "y": 70,
+        "w": 9,
+        "h": 25,
+        "count": 2,
+        "label": "Gb",
+        "first": 5,
+        "cap": "bottom"
+      },
+      {
+        "type": "slot",
+        "x": 84,
+        "y": 4,
+        "w": 5.5,
+        "h": 92,
+        "label": "PCIe 7",
+        "variant": "low"
+      },
+      {
+        "type": "slot",
+        "x": 91,
+        "y": 4,
+        "w": 5.5,
+        "h": 92,
+        "label": "PCIe 8",
+        "variant": "low"
+      }
+    ]
   }
 }

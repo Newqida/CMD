@@ -26,5 +26,91 @@
       "count": 1
     },
     "slots": 0
+  },
+  "layout": {
+    "aspect": 1.17,
+    "aspectRear": 1.17,
+    "front": [
+      {
+        "type": "bays",
+        "x": 13.0,
+        "y": 14.0,
+        "w": 65.0,
+        "h": 72.0,
+        "count": 4,
+        "cols": 4,
+        "rows": 1,
+        "first": 0,
+        "orientation": "vertical"
+      },
+      {
+        "type": "usb",
+        "x": 89.5,
+        "y": 69.0,
+        "w": 5.0,
+        "h": 9.0,
+        "count": 1,
+        "variant": "a90"
+      },
+      {
+        "type": "button",
+        "x": 89.0,
+        "y": 84.0,
+        "w": 7.0,
+        "h": 11.0,
+        "label": "power"
+      }
+    ],
+    "rear": [
+      {
+        "type": "fan",
+        "x": 4.0,
+        "y": 12.5,
+        "w": 46.0,
+        "h": 50,
+        "label": "Fan 1"
+      },
+      {
+        "type": "fan",
+        "x": 51.0,
+        "y": 12.5,
+        "w": 45.0,
+        "h": 50,
+        "label": "Fan 2"
+      },
+      {
+        "type": "nic",
+        "x": 10,
+        "y": 66.5,
+        "w": 13.8,
+        "h": 10.8,
+        "count": 2,
+        "label": "LAN",
+        "first": 1
+      },
+      {
+        "type": "esata",
+        "x": 10.5,
+        "y": 78.3,
+        "w": 9,
+        "h": 4.5,
+        "count": 1
+      },
+      {
+        "type": "power",
+        "x": 10.5,
+        "y": 84,
+        "w": 7,
+        "h": 7.5
+      },
+      {
+        "type": "usb",
+        "x": 66,
+        "y": 84.5,
+        "w": 7,
+        "h": 6,
+        "count": 1
+      }
+    ]
   }
 }

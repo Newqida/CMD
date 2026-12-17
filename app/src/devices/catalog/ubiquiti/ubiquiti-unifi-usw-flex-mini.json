@@ -17,5 +17,55 @@
     "label": "SFP"
   },
   "sfp": [],
-  "desktop": true
+  "desktop": true,
+  "layout": {
+    "aspect": 5.095,
+    "aspectRear": 5.095,
+    "front": [
+      {
+        "type": "nic",
+        "x": 6,
+        "y": 24,
+        "w": 62,
+        "h": 52,
+        "count": 5,
+        "rows": 1,
+        "first": 1
+      },
+      {
+        "type": "usb",
+        "x": 72,
+        "y": 30,
+        "w": 9,
+        "h": 40,
+        "count": 1,
+        "variant": "c",
+        "label": "Power"
+      },
+      {
+        "type": "plate",
+        "x": 84,
+        "y": 28,
+        "w": 14,
+        "h": 44,
+        "label": "Ubiquiti",
+        "names": [
+          "Flex Mini"
+        ]
+      }
+    ],
+    "rear": [
+      {
+        "type": "plate",
+        "x": 30,
+        "y": 30,
+        "w": 40,
+        "h": 40,
+        "label": "Ubiquiti",
+        "names": [
+          "USW-Flex-Mini"
+        ]
+      }
+    ]
+  }
 }

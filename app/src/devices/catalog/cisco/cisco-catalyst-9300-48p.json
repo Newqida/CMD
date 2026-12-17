@@ -77,5 +77,230 @@
     47,
     48
   ],
-  "console": "rj45"
+  "console": "rj45",
+  "layout": {
+    "front": [
+      {
+        "type": "plate",
+        "x": 0.8,
+        "y": 8,
+        "w": 7,
+        "h": 84,
+        "label": "Cisco",
+        "names": [
+          "Catalyst 9300"
+        ]
+      },
+      {
+        "type": "button",
+        "x": 8.4,
+        "y": 56,
+        "w": 2.8,
+        "h": 28,
+        "label": "Mode"
+      },
+      {
+        "type": "button",
+        "x": 12,
+        "y": 56,
+        "w": 2.8,
+        "h": 28,
+        "label": "UID"
+      },
+      {
+        "type": "usb",
+        "x": 15.8,
+        "y": 18,
+        "w": 3.4,
+        "h": 36,
+        "count": 1,
+        "variant": "mini",
+        "title": "Console"
+      },
+      {
+        "type": "usb",
+        "x": 20,
+        "y": 52,
+        "w": 3.4,
+        "h": 36,
+        "count": 1,
+        "variant": "a"
+      },
+      {
+        "type": "nic",
+        "x": 24.5,
+        "y": 14,
+        "w": 15.8,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 1,
+        "label": "",
+        "variant": "flip",
+        "title": "PoE+"
+      },
+      {
+        "type": "nic",
+        "x": 41,
+        "y": 14,
+        "w": 15.8,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 13,
+        "label": "",
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 57.5,
+        "y": 14,
+        "w": 15.8,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 25,
+        "label": "",
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 74,
+        "y": 14,
+        "w": 15.8,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 37,
+        "label": "",
+        "variant": "flip"
+      },
+      {
+        "type": "sfp",
+        "x": 91,
+        "y": 14,
+        "w": 6.4,
+        "h": 74,
+        "count": 4,
+        "rows": 2,
+        "first": 49,
+        "title": "network module"
+      }
+    ],
+    "rear": [
+      {
+        "type": "tile",
+        "x": 2,
+        "y": 12,
+        "w": 22,
+        "h": 76
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 3.54,
+        "y": 15.8,
+        "w": 18.92,
+        "h": 15.2
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 14.32,
+        "y": 34.8,
+        "w": 8.36,
+        "h": 47.12
+      },
+      {
+        "type": "power",
+        "x": 3.32,
+        "y": 34.8,
+        "w": 10.12,
+        "h": 47.12
+      },
+      {
+        "type": "tile",
+        "x": 25,
+        "y": 12,
+        "w": 22,
+        "h": 76
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 26.54,
+        "y": 15.8,
+        "w": 18.92,
+        "h": 15.2
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 37.32,
+        "y": 34.8,
+        "w": 8.36,
+        "h": 47.12
+      },
+      {
+        "type": "power",
+        "x": 26.32,
+        "y": 34.8,
+        "w": 10.12,
+        "h": 47.12
+      },
+      {
+        "type": "fan",
+        "x": 49,
+        "y": 16,
+        "w": 10,
+        "h": 68,
+        "label": "Fan 1",
+        "fans": 1
+      },
+      {
+        "type": "fan",
+        "x": 60,
+        "y": 16,
+        "w": 10,
+        "h": 68,
+        "label": "Fan 2",
+        "fans": 1
+      },
+      {
+        "type": "fan",
+        "x": 71,
+        "y": 16,
+        "w": 10,
+        "h": 68,
+        "label": "Fan 3",
+        "fans": 1
+      },
+      {
+        "type": "console",
+        "x": 83,
+        "y": 18,
+        "w": 3.8,
+        "h": 52,
+        "label": "CONSOLE"
+      },
+      {
+        "type": "mgmt",
+        "x": 87.4,
+        "y": 18,
+        "w": 3.8,
+        "h": 52,
+        "label": "MGMT"
+      },
+      {
+        "type": "usb",
+        "x": 92,
+        "y": 18,
+        "w": 3.4,
+        "h": 52,
+        "count": 1,
+        "variant": "a",
+        "title": "SSD"
+      }
+    ]
+  }
 }

@@ -22,11 +22,7 @@
   },
   "back": {
     "slots": [
-      1,
-      2,
-      3,
-      4,
-      5
+      2
     ],
     "bmc": {
       "label": "iDRAC",
@@ -82,7 +78,8 @@
         "w": 1.5,
         "h": 56,
         "count": 2,
-        "orientation": "vertical"
+        "orientation": "vertical",
+        "variant": "a90"
       },
       {
         "type": "vga",
@@ -99,7 +96,7 @@
         "y": 74,
         "w": 2,
         "h": 20,
-        "label": "ID"
+        "label": "UID"
       },
       {
         "type": "serial",
@@ -113,7 +110,8 @@
         "x": 7,
         "y": 69,
         "w": 7,
-        "h": 24
+        "h": 24,
+        "cap": "bottom"
       },
       {
         "type": "bmc",
@@ -141,7 +139,11 @@
         "count": 2,
         "rows": 2,
         "label": "Gb",
-        "first": 1
+        "first": 1,
+        "names": [
+          "Gb1",
+          "Gb2"
+        ]
       },
       {
         "type": "bays",
@@ -171,20 +173,66 @@
         "h": 18
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 77,
         "y": 3,
         "w": 19,
-        "h": 45,
-        "label": "PSU 1"
+        "h": 45
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 1",
+        "x": 78.33,
+        "y": 5.25,
+        "w": 16.34,
+        "h": 9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 87.64,
+        "y": 16.5,
+        "w": 7.22,
+        "h": 27.9
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 78.14,
+        "y": 16.5,
+        "w": 8.74,
+        "h": 27.9
+      },
+      {
+        "type": "tile",
         "x": 77,
         "y": 51,
         "w": 19,
-        "h": 45,
-        "label": "PSU 2"
+        "h": 45
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 78.33,
+        "y": 53.25,
+        "w": 16.34,
+        "h": 9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 87.64,
+        "y": 64.5,
+        "w": 7.22,
+        "h": 27.9
+      },
+      {
+        "type": "power",
+        "variant": "flat-left",
+        "x": 78.14,
+        "y": 64.5,
+        "w": 8.74,
+        "h": 27.9
       }
     ]
   }

@@ -18,7 +18,7 @@ export default async function RackPage(props: { params: Promise<{ id: string }> 
   const rack = await prisma.rack.findUnique({ where: { id }, include: { location: true } })
   if (!rack) notFound()
   const role = (await getServerSession(authOptions))?.user?.role ?? 'viewer'
-  const select = { id: true, name: true, role: true, templateId: true, positionU: true, face: true, rackId: true } as const
+  const select = { id: true, name: true, role: true, templateId: true, positionU: true, rackSlot: true, face: true, rackId: true } as const
   const devices = await prisma.device.findMany({
     where: { OR: [{ rackId: id }, { rackId: null, locationId: rack.locationId, status: { not: 'decommissioned' } }] },
     select, orderBy: { name: 'asc' },

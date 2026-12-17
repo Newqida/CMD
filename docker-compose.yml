@@ -155,6 +155,8 @@ services:
       # device templates of this site (*.json, same format as app/src/devices/templates) — picked up without a rebuild;
       # writable: the template editor (/inventory/templates/<id>/edit) saves here
       - ./data/templates:/data/templates
+      # reference drawings for the template editor (Visio stencils exported as PNG; your own, never in the repo)
+      - ./data/visio-ref:/data/visio-ref:ro
       # inventory.json (topology from Proxmox, scripts/audit.sh) and site.json (site description) are mounted
       # in docker-compose.override.yml — install.sh creates it.
     healthcheck:

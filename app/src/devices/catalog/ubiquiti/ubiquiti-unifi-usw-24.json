@@ -22,5 +22,65 @@
   "sfp": [
     25,
     26
-  ]
+  ],
+  "layout": {
+    "front": [
+      {
+        "type": "panel",
+        "x": 1.5,
+        "y": 14,
+        "w": 7,
+        "h": 72,
+        "lcd": true
+      },
+      {
+        "type": "nic",
+        "x": 11,
+        "y": 14,
+        "w": 48,
+        "h": 72,
+        "count": 24,
+        "rows": 2,
+        "first": 1
+      },
+      {
+        "type": "sfp",
+        "x": 61,
+        "y": 14,
+        "w": 10,
+        "h": 72,
+        "count": 2,
+        "rows": 1,
+        "first": 25
+      },
+      {
+        "type": "plate",
+        "x": 85,
+        "y": 25,
+        "w": 13,
+        "h": 50,
+        "label": "Ubiquiti",
+        "names": [
+          "USW-24"
+        ]
+      }
+    ],
+    "rear": [
+      {
+        "type": "vent",
+        "x": 4,
+        "y": 18,
+        "w": 45,
+        "h": 64
+      },
+      {
+        "type": "power",
+        "x": 83,
+        "y": 25,
+        "w": 13,
+        "h": 50,
+        "label": "AC"
+      }
+    ]
+  }
 }

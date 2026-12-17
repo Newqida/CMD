@@ -181,3 +181,15 @@ export function autoLayout(tpl: DeviceTemplate): FaceLayout | null {
   if (tpl.kind === 'switch' || tpl.kind === 'router') return { front: [], rear: portBoxRear(tpl) }
   return null
 }
+
+/** A device that is not rack-mounted — a tower or a desktop box — is drawn in its own proportions instead of a
+ *  19-inch panel: `aspect` (width / height of the face) comes from its layout. Returns null for rack devices. */
+export function faceAspect(tpl: DeviceTemplate, side: 'front' | 'rear'): number | null {
+  const standalone = tpl.kind === 'tower' || !!(tpl as { desktop?: boolean }).desktop
+  if (!standalone) return null
+  const l = tpl.layout
+  return (side === 'rear' ? l?.aspectRear : undefined) ?? l?.aspect ?? (tpl.kind === 'tower' ? 0.48 : 4)
+}
+
+/** the "units" that give Face those proportions (one unit is 44.45 mm of a 482.6 mm wide panel) */
+export const unitsForAspect = (aspect: number) => 482.6 / 44.45 / aspect

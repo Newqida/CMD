@@ -8,10 +8,11 @@ import { Rows3, Server, FileJson } from 'lucide-react'
 import { placeOf } from '@/lib/devicePlace'
 import Link from 'next/link'
 import DeviceFace, { TowerFace } from '@/components/registry/DeviceFace'
+import { faceAspect } from '@/lib/face/auto'
 import { useInventory } from '@/hooks/useInventory'
 
 // a 19-inch panel is 482.6 mm wide and 44.45 mm per rack unit: draw it in those proportions
-const rackAspect = (units: number) => `482.6 / ${44.45 * Math.max(1, units)}`
+const rackAspect = (units: number, width = 1) => `${482.6 * (width > 0 && width < 1 ? width : 1)} / ${44.45 * Math.max(1, units)}`
 
 function Reference({ id, side, tall }: { id: string; side: 'front' | 'rear'; tall?: boolean }) {
   const [shown, setShown] = useState(true)
@@ -48,7 +49,10 @@ function Card({ tpl, refs }: { tpl: DeviceTemplate; refs: boolean }) {
         (['front', 'rear'] as const).map((side) => (
           <div key={side} className="space-y-1">
             <span className="text-[10px] uppercase tracking-wide text-text-muted">{t(side)}</span>
-            <div style={{ aspectRatio: rackAspect(tpl.units) }} className="w-full max-w-[1000px]"><DeviceFace templateId={tpl.id} side={side} name={tpl.model} sub={tpl.vendor} /></div>
+            <div style={faceAspect(tpl, side)
+              ? { aspectRatio: faceAspect(tpl, side) as number }
+              : { aspectRatio: rackAspect(tpl.units, tpl.width), maxWidth: `${Math.round(1000 * (tpl.width && tpl.width < 1 ? tpl.width : 1))}px` }}
+              className={faceAspect(tpl, side) ? 'w-full max-w-[560px]' : 'w-full'}><DeviceFace templateId={tpl.id} side={side} name={tpl.model} sub={tpl.vendor} /></div>
             {refs && <Reference id={tpl.id} side={side} />}
           </div>
         ))

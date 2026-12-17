@@ -26,5 +26,74 @@
     50,
     51,
     52
-  ]
+  ],
+  "layout": {
+    "front": [
+      {
+        "type": "panel",
+        "x": 1.5,
+        "y": 14,
+        "w": 6,
+        "h": 72,
+        "lcd": true
+      },
+      {
+        "type": "nic",
+        "x": 9.5,
+        "y": 14,
+        "w": 62,
+        "h": 72,
+        "count": 48,
+        "rows": 2,
+        "first": 1
+      },
+      {
+        "type": "sfp",
+        "x": 73,
+        "y": 14,
+        "w": 16,
+        "h": 72,
+        "count": 4,
+        "rows": 1,
+        "first": 49
+      },
+      {
+        "type": "plate",
+        "x": 90.5,
+        "y": 25,
+        "w": 8.5,
+        "h": 50,
+        "label": "Ubiquiti",
+        "names": [
+          "USW-Pro-48"
+        ]
+      }
+    ],
+    "rear": [
+      {
+        "type": "vent",
+        "x": 4,
+        "y": 18,
+        "w": 45,
+        "h": 64
+      },
+      {
+        "type": "power",
+        "x": 68,
+        "y": 30,
+        "w": 6,
+        "h": 40,
+        "variant": "dc",
+        "label": "RPS"
+      },
+      {
+        "type": "power",
+        "x": 83,
+        "y": 25,
+        "w": 13,
+        "h": 50,
+        "label": "AC"
+      }
+    ]
+  }
 }

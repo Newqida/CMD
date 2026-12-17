@@ -58,10 +58,10 @@
     "front": [
       {
         "type": "plate",
-        "x": 0.5,
-        "y": 8,
-        "w": 9,
-        "h": 84,
+        "x": 0.6,
+        "y": 2,
+        "w": 8.7,
+        "h": 26,
         "label": "Aruba",
         "names": [
           "2530-24G PoE+"
@@ -69,10 +69,10 @@
       },
       {
         "type": "console",
-        "x": 9,
-        "y": 70,
-        "w": 4,
-        "h": 35,
+        "x": 1.0,
+        "y": 58,
+        "w": 3.4,
+        "h": 38,
         "label": "Console"
       },
       {
@@ -84,7 +84,7 @@
         "count": 12,
         "rows": 2,
         "first": 1,
-        "label": ""
+        "variant": "flip"
       },
       {
         "type": "nic",
@@ -94,7 +94,8 @@
         "h": 74,
         "count": 12,
         "rows": 2,
-        "first": 13
+        "first": 13,
+        "variant": "flip"
       },
       {
         "type": "sfp",

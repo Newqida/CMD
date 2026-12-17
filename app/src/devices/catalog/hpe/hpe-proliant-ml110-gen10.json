@@ -15,7 +15,7 @@
       "orientation": "horizontal"
     },
     "optical": true,
-    "usb": 2
+    "usb": 3
   },
   "back": {
     "nics": {
@@ -25,50 +25,108 @@
     "psus": {
       "count": 1
     },
-    "slots": 3,
+    "slots": 5,
     "bmc": "iLO 5"
   },
   "layout": {
     "front": [
       {
         "type": "vent",
-        "x": 12,
-        "y": 5,
-        "w": 76,
-        "h": 7
+        "x": 15,
+        "y": 4.5,
+        "w": 62,
+        "h": 5
       },
       {
         "type": "optical",
-        "x": 10,
-        "y": 15,
-        "w": 75,
-        "h": 3,
+        "x": 9,
+        "y": 15.5,
+        "w": 67,
+        "h": 2.5,
         "label": "ODD"
       },
       {
         "type": "button",
-        "x": 85,
-        "y": 11,
-        "w": 7,
-        "h": 5,
+        "x": 86,
+        "y": 16,
+        "w": 4,
+        "h": 2.5,
         "label": "power"
       },
       {
         "type": "vent",
-        "x": 10,
+        "x": 8,
         "y": 20,
-        "w": 82,
-        "h": 76
+        "w": 84,
+        "h": 56
+      },
+      {
+        "type": "usb",
+        "x": 12,
+        "y": 83.5,
+        "w": 5,
+        "h": 8,
+        "count": 1,
+        "variant": "a90"
+      },
+      {
+        "type": "vent",
+        "x": 27,
+        "y": 79,
+        "w": 41,
+        "h": 18
+      },
+      {
+        "type": "usb",
+        "x": 82,
+        "y": 81,
+        "w": 6,
+        "h": 10,
+        "count": 2,
+        "variant": "a90",
+        "orientation": "vertical"
       }
     ],
     "rear": [
       {
-        "type": "psu",
+        "type": "tile",
+        "x": 13,
+        "y": 3,
+        "w": 75,
+        "h": 19
+      },
+      {
+        "type": "label",
+        "label": "PSU",
+        "x": 18.25,
+        "y": 3.95,
+        "w": 64.5,
+        "h": 3.8
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 17.5,
+        "y": 8.7,
+        "w": 28.5,
+        "h": 11.78
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-bottom",
+        "x": 49,
+        "y": 8.7,
+        "w": 34.5,
+        "h": 11.78
+      },
+      {
+        "type": "button",
         "x": 12,
-        "y": 4,
-        "w": 45,
-        "h": 20,
-        "label": "PSU"
+        "y": 31,
+        "w": 3,
+        "h": 1.5,
+        "label": "UID"
       },
       {
         "type": "vga",
@@ -80,76 +138,95 @@
       {
         "type": "nic",
         "x": 11,
-        "y": 43,
-        "w": 12,
-        "h": 5,
+        "y": 42.5,
+        "w": 13,
+        "h": 4.5,
         "count": 2,
         "label": "",
-        "first": 1
+        "names": [
+          "2",
+          "1"
+        ]
       },
       {
         "type": "usb",
-        "x": 10,
-        "y": 49,
+        "x": 12,
+        "y": 48,
         "w": 8,
-        "h": 16,
-        "count": 4,
-        "rows": 2
+        "h": 5,
+        "count": 2,
+        "variant": "a90"
       },
       {
         "type": "bmc",
-        "x": 24,
+        "x": 21,
         "y": 49,
-        "w": 6,
-        "h": 5,
+        "w": 7,
+        "h": 4,
         "label": "iLO"
+      },
+      {
+        "type": "usb",
+        "x": 12,
+        "y": 60,
+        "w": 8,
+        "h": 4,
+        "count": 2,
+        "variant": "a90"
       },
       {
         "type": "fan",
         "x": 40,
         "y": 38,
-        "w": 50,
-        "h": 25,
+        "w": 46,
+        "h": 20,
         "label": "Fan"
       },
       {
         "type": "slot",
-        "x": 14,
-        "y": 70,
-        "w": 62,
-        "h": 3,
+        "x": 15,
+        "y": 70.5,
+        "w": 48,
+        "h": 2.5,
         "label": "PCIe 1"
       },
       {
         "type": "slot",
-        "x": 14,
+        "x": 15,
         "y": 75,
-        "w": 62,
-        "h": 3,
+        "w": 48,
+        "h": 2.5,
         "label": "PCIe 2"
       },
       {
         "type": "slot",
-        "x": 14,
-        "y": 80,
-        "w": 62,
-        "h": 3,
+        "x": 15,
+        "y": 79.5,
+        "w": 48,
+        "h": 2.5,
         "label": "PCIe 3"
       },
       {
+        "type": "serial",
+        "x": 38,
+        "y": 84,
+        "w": 16,
+        "h": 3
+      },
+      {
         "type": "slot",
-        "x": 14,
-        "y": 85,
-        "w": 62,
-        "h": 3,
+        "x": 15,
+        "y": 89,
+        "w": 48,
+        "h": 2.5,
         "label": "PCIe 4"
       },
       {
         "type": "slot",
-        "x": 14,
-        "y": 90,
-        "w": 62,
-        "h": 3,
+        "x": 15,
+        "y": 93.5,
+        "w": 48,
+        "h": 2.5,
         "label": "PCIe 5"
       }
     ],

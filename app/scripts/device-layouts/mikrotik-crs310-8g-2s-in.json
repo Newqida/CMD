@@ -1,0 +1,101 @@
+{
+  "front": [
+    {
+      "type": "vent",
+      "x": 2,
+      "y": 6,
+      "w": 38,
+      "h": 26
+    },
+    {
+      "type": "plate",
+      "x": 2,
+      "y": 36,
+      "w": 26,
+      "h": 26,
+      "label": "MikroTik",
+      "names": [
+        "CRS310-8G+2S+IN"
+      ]
+    },
+    {
+      "type": "button",
+      "x": 12.5,
+      "y": 68,
+      "w": 3.5,
+      "h": 17,
+      "label": "reset"
+    },
+    {
+      "type": "power",
+      "x": 29,
+      "y": 50,
+      "w": 5,
+      "h": 33,
+      "variant": "dc",
+      "label": "18-57 V"
+    },
+    {
+      "type": "usb",
+      "x": 34.5,
+      "y": 50,
+      "w": 4,
+      "h": 33,
+      "count": 1,
+      "variant": "a90"
+    },
+    {
+      "type": "nic",
+      "x": 42,
+      "y": 28,
+      "w": 30,
+      "h": 55,
+      "count": 8,
+      "rows": 2,
+      "first": 1,
+      "variant": "flip",
+      "names": [
+        "2",
+        "1",
+        "4",
+        "3",
+        "6",
+        "5",
+        "8",
+        "7"
+      ]
+    },
+    {
+      "type": "sfp",
+      "x": 73,
+      "y": 60,
+      "w": 16,
+      "h": 23,
+      "count": 2,
+      "first": 9,
+      "names": [
+        "SFP+1",
+        "SFP+2"
+      ]
+    },
+    {
+      "type": "vent",
+      "x": 73,
+      "y": 6,
+      "w": 26,
+      "h": 28
+    }
+  ],
+  "rear": [
+    {
+      "type": "fan",
+      "x": 25,
+      "y": 16,
+      "w": 20,
+      "h": 72,
+      "label": "Fan"
+    }
+  ],
+  "aspect": 4.545,
+  "aspectRear": 4.545
+}

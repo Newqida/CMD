@@ -27,5 +27,124 @@
     27,
     28
   ],
-  "console": "rj45"
+  "console": "rj45",
+  "layout": {
+    "front": [
+      {
+        "type": "plate",
+        "x": 0.8,
+        "y": 8,
+        "w": 7,
+        "h": 84,
+        "label": "Cisco",
+        "names": [
+          "Catalyst 2960-X"
+        ]
+      },
+      {
+        "type": "button",
+        "x": 8.4,
+        "y": 56,
+        "w": 2.8,
+        "h": 28,
+        "label": "Mode"
+      },
+      {
+        "type": "usb",
+        "x": 12.2,
+        "y": 18,
+        "w": 3.4,
+        "h": 36,
+        "count": 1,
+        "variant": "mini",
+        "title": "Console"
+      },
+      {
+        "type": "usb",
+        "x": 16.6,
+        "y": 52,
+        "w": 5.6,
+        "h": 36,
+        "count": 2,
+        "variant": "a"
+      },
+      {
+        "type": "console",
+        "x": 23.4,
+        "y": 22,
+        "w": 4.0,
+        "h": 56,
+        "label": "CONSOLE"
+      },
+      {
+        "type": "mgmt",
+        "x": 28.2,
+        "y": 22,
+        "w": 4.0,
+        "h": 56,
+        "label": "MGMT"
+      },
+      {
+        "type": "nic",
+        "x": 35,
+        "y": 14,
+        "w": 22,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 1,
+        "label": "",
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 58,
+        "y": 14,
+        "w": 22,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 13,
+        "label": "",
+        "variant": "flip"
+      },
+      {
+        "type": "sfp",
+        "x": 82,
+        "y": 14,
+        "w": 9,
+        "h": 74,
+        "count": 4,
+        "rows": 2,
+        "first": 25,
+        "title": "SFP"
+      }
+    ],
+    "rear": [
+      {
+        "type": "power",
+        "x": 4,
+        "y": 28,
+        "w": 6.2,
+        "h": 44,
+        "label": "AC"
+      },
+      {
+        "type": "slot",
+        "x": 20,
+        "y": 14,
+        "w": 22,
+        "h": 72,
+        "label": "FlexStack",
+        "variant": "slim"
+      },
+      {
+        "type": "vent",
+        "x": 60,
+        "y": 16,
+        "w": 36,
+        "h": 68
+      }
+    ]
+  }
 }

@@ -9,11 +9,11 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { TEMPLATES } from '@/lib/devices'
+import { TEMPLATES, quartersOf } from '@/lib/devices'
 import { call } from './api'
 import DeviceFace, { TowerFace, U_PX, fullDepth } from './DeviceFace'
 
-export interface RackDevice { id: number; name: string; role: string; templateId: string | null; positionU: number | null; face: string | null; rackId: number | null }
+export interface RackDevice { id: number; name: string; role: string; templateId: string | null; positionU: number | null; rackSlot?: number | null; face: string | null; rackId: number | null }
 interface Props {
   rack: { id: number; name: string; heightU: number }; devices: RackDevice[]; canEdit: boolean
   /** called after a device was moved, for a page that holds its own copy of the list (Inventory) */
@@ -24,17 +24,29 @@ interface Props {
   hrefOf?: (id: number) => string
 }
 type Side = 'front' | 'rear'
-interface Drag { dev: RackDevice; grabU: number; overU: number | null; overPlatform: boolean; x: number; y: number }
+interface Drag { dev: RackDevice; grabU: number; overU: number | null; overSlot: number; overPlatform: boolean; x: number; y: number }
 
 const unitsOf = (d: RackDevice) => (d.templateId && TEMPLATES[d.templateId]?.units) || 1
 const top = (d: RackDevice) => (d.positionU as number) + unitsOf(d) - 1
 const onSide = (d: RackDevice, side: Side) => !d.face || d.face === side || fullDepth(d.templateId)
 
-/** Does `d` placed at `bottom` overlap another placed device on a side they share? */
-function clashes(all: RackDevice[], d: RackDevice, bottom: number): boolean {
+// A box narrower than the rack takes some of the four quarters of its unit (template `width`); `rackSlot` is the
+// first of them, counted from the left as seen from the front. From the rear the same box sits mirrored.
+const quarters = (d: RackDevice) => quartersOf(d.templateId)
+const slotOf = (d: RackDevice) => (quarters(d) < 4 ? Math.max(0, Math.min(4 - quarters(d), d.rackSlot ?? 0)) : 0)
+/** left edge and width of a device in its unit, percent, on that side */
+const across = (d: RackDevice, side: Side, slot = slotOf(d)) => {
+  const q = quarters(d)
+  const first = side === 'front' ? slot : 4 - slot - q
+  return { left: `${first * 25}%`, width: `${q * 25}%` }
+}
+
+/** Does `d` placed at `bottom` (and in quarter `slot`) overlap another placed device on a side they share? */
+function clashes(all: RackDevice[], d: RackDevice, bottom: number, slot = slotOf(d)): boolean {
   const t = bottom + unitsOf(d) - 1
+  const q = quarters(d)
   return all.some((o) => o.id !== d.id && o.positionU !== null && (['front', 'rear'] as Side[]).some((s) => onSide(o, s) && onSide(d, s))
-    && o.positionU <= t && bottom <= top(o))
+    && o.positionU <= t && bottom <= top(o) && slotOf(o) < slot + q && slot < slotOf(o) + quarters(o))
 }
 
 export default function RackElevation({ rack, devices, canEdit, onChanged, extra, hrefOf }: Props) {
@@ -62,21 +74,30 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, extra
     const bottom = underPointer - dr.grabU
     return Math.max(1, Math.min(rack.heightU - unitsOf(dr.dev) + 1, bottom))
   }, [rack.heightU])
+  // which quarter of the unit a narrow box goes to: the one under the pointer (front column)
+  const hitSlot = useCallback((x: number, dr: Drag): number => {
+    const q = quarters(dr.dev)
+    const el = colRef.current
+    if (q >= 4 || !el) return 0
+    const r = el.getBoundingClientRect()
+    return Math.max(0, Math.min(4 - q, Math.floor(((x - r.left) / r.width) * 4 - (q - 1) / 2)))
+  }, [])
 
   useEffect(() => {
     if (!drag) return
     const move = (e: PointerEvent) => {
       const p = platRef.current?.getBoundingClientRect()
       const overPlatform = !!p && e.clientX >= p.left && e.clientX <= p.right && e.clientY >= p.top && e.clientY <= p.bottom
-      setDrag((d) => d && { ...d, x: e.clientX, y: e.clientY, overPlatform, overU: overPlatform ? null : hitU(e.clientY, e.clientX, d) })
+      setDrag((d) => d && { ...d, x: e.clientX, y: e.clientY, overPlatform, overU: overPlatform ? null : hitU(e.clientY, e.clientX, d), overSlot: hitSlot(e.clientX, d) })
     }
     const up = async () => {
       const d = drag
       setDrag(null)
       let body: Record<string, unknown> | null = null
-      if (d.overU !== null && d.overU !== d.dev.positionU) {
-        if (clashes(devices, d.dev, d.overU)) { setErr(t('rackClash')); return }
-        body = { rackId: rack.id, positionU: d.overU }
+      const narrow = quarters(d.dev) < 4
+      if (d.overU !== null && (d.overU !== d.dev.positionU || d.dev.rackId !== rack.id || (narrow && d.overSlot !== slotOf(d.dev)))) {
+        if (clashes(devices, d.dev, d.overU, d.overSlot)) { setErr(t('rackClash')); return }
+        body = { rackId: rack.id, positionU: d.overU, rackSlot: narrow ? d.overSlot : null }
       } else if (d.overPlatform && d.dev.positionU !== null) body = { positionU: null }
       if (!body) return
       setBusy(true)
@@ -88,16 +109,16 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, extra
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up, { once: true })
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
-  }, [drag, devices, hitU, rack.id, router, t, onChanged])
+  }, [drag, devices, hitU, hitSlot, rack.id, router, t, onChanged])
 
   const start = (dev: RackDevice, e: React.PointerEvent, grabU: number) => {
     if (!canEdit || busy || e.button !== 0) return
     e.preventDefault()
-    setDrag({ dev, grabU, overU: dev.positionU, overPlatform: false, x: e.clientX, y: e.clientY })
+    setDrag({ dev, grabU, overU: dev.positionU, overSlot: slotOf(dev), overPlatform: false, x: e.clientX, y: e.clientY })
   }
 
   const column = (side: Side, withRef: boolean) => {
-    const preview = drag && drag.overU !== null ? { bottom: drag.overU, units: unitsOf(drag.dev), bad: clashes(devices, drag.dev, drag.overU) } : null
+    const preview = drag && drag.overU !== null ? { bottom: drag.overU, units: unitsOf(drag.dev), bad: clashes(devices, drag.dev, drag.overU, drag.overSlot), x: across(drag.dev, side, drag.overSlot) } : null
     return (
       <figure className="flex-1 min-w-[300px] max-w-[560px]">
         <figcaption className="text-sm font-medium text-text-primary mb-2">{t(side)}</figcaption>
@@ -110,10 +131,10 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, extra
               {Array.from({ length: rack.heightU }, (_, i) => <div key={i} className="border-b border-white/4" style={{ height: U_PX }} />)}
               {placed.map((d) => {
                 const visible = onSide(d, side)
-                const style = { top: (rack.heightU - top(d)) * U_PX, height: unitsOf(d) * U_PX }
+                const style = { top: (rack.heightU - top(d)) * U_PX, height: unitsOf(d) * U_PX, ...across(d, side) }
                 const dragging = drag?.dev.id === d.id
                 return (
-                  <div key={d.id} style={style} className={`absolute inset-x-0 px-px py-px ${dragging ? 'opacity-30' : ''} ${canEdit ? 'cursor-grab active:cursor-grabbing' : ''}`}
+                  <div key={d.id} style={style} className={`absolute px-px py-px ${dragging ? 'opacity-30' : ''} ${canEdit ? 'cursor-grab active:cursor-grabbing' : ''}`}
                     onPointerDown={(e) => {
                       const r = e.currentTarget.getBoundingClientRect()
                       start(d, e, unitsOf(d) - 1 - Math.floor((e.clientY - r.top) / U_PX))
@@ -127,8 +148,8 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, extra
                 )
               })}
               {preview && (
-                <div className={`absolute inset-x-0 rounded-[3px] border-2 pointer-events-none ${preview.bad ? 'border-red-400 bg-red-500/15' : 'border-accent bg-accent/15'}`}
-                  style={{ top: (rack.heightU - (preview.bottom + preview.units - 1)) * U_PX, height: preview.units * U_PX }} />
+                <div className={`absolute rounded-[3px] border-2 pointer-events-none ${preview.bad ? 'border-red-400 bg-red-500/15' : 'border-accent bg-accent/15'}`}
+                  style={{ top: (rack.heightU - (preview.bottom + preview.units - 1)) * U_PX, height: preview.units * U_PX, ...preview.x }} />
               )}
             </div>
             <Post n={rack.heightU} right />
@@ -159,7 +180,7 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, extra
                     <Link href={href(d.id)} draggable={false} onClick={(e) => { if (canEdit) e.preventDefault() }} onDoubleClick={() => router.push(href(d.id))}>
                       {tower
                         ? <TowerFace name={d.name} sub={sub(d)} templateId={d.templateId} tone={drag?.dev.id === d.id ? 'drag' : undefined} />
-                        : <div className="w-[220px]" style={{ height: unitsOf(d) * U_PX }}><DeviceFace templateId={d.templateId} role={d.role} side="front" name={d.name} sub={sub(d)} /></div>}
+                        : <div style={{ width: 220 * quarters(d) / 4, height: unitsOf(d) * U_PX }}><DeviceFace templateId={d.templateId} role={d.role} side="front" name={d.name} sub={sub(d)} /></div>}
                     </Link>
                   </li>
                 )

@@ -34,191 +34,412 @@
         "orientation": "vertical"
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 0.5,
         "y": 86,
         "w": 15.5,
-        "h": 12,
-        "label": "PSU 1"
+        "h": 12
       },
       {
-        "type": "psu",
-        "x": 17.0,
+        "type": "label",
+        "label": "PSU 1",
+        "x": 1.59,
+        "y": 86.6,
+        "w": 13.33,
+        "h": 2.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 1.43,
+        "y": 89.6,
+        "w": 5.89,
+        "h": 7.44
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-top",
+        "x": 7.94,
+        "y": 89.6,
+        "w": 7.13,
+        "h": 7.44
+      },
+      {
+        "type": "tile",
+        "x": 17,
         "y": 86,
         "w": 15.5,
-        "h": 12,
-        "label": "PSU 2"
+        "h": 12
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 2",
+        "x": 18.09,
+        "y": 86.6,
+        "w": 13.33,
+        "h": 2.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 17.93,
+        "y": 89.6,
+        "w": 5.89,
+        "h": 7.44
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-top",
+        "x": 24.44,
+        "y": 89.6,
+        "w": 7.13,
+        "h": 7.44
+      },
+      {
+        "type": "tile",
         "x": 33.5,
         "y": 86,
         "w": 15.5,
-        "h": 12,
-        "label": "PSU 3"
+        "h": 12
       },
       {
-        "type": "psu",
-        "x": 50.0,
+        "type": "label",
+        "label": "PSU 3",
+        "x": 34.59,
+        "y": 86.6,
+        "w": 13.33,
+        "h": 2.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 34.43,
+        "y": 89.6,
+        "w": 5.89,
+        "h": 7.44
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-top",
+        "x": 40.94,
+        "y": 89.6,
+        "w": 7.13,
+        "h": 7.44
+      },
+      {
+        "type": "tile",
+        "x": 50,
         "y": 86,
         "w": 15.5,
-        "h": 12,
-        "label": "PSU 4"
+        "h": 12
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 4",
+        "x": 51.09,
+        "y": 86.6,
+        "w": 13.33,
+        "h": 2.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 50.93,
+        "y": 89.6,
+        "w": 5.89,
+        "h": 7.44
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-top",
+        "x": 57.44,
+        "y": 89.6,
+        "w": 7.13,
+        "h": 7.44
+      },
+      {
+        "type": "tile",
         "x": 66.5,
         "y": 86,
         "w": 15.5,
-        "h": 12,
-        "label": "PSU 5"
+        "h": 12
       },
       {
-        "type": "psu",
-        "x": 83.0,
+        "type": "label",
+        "label": "PSU 5",
+        "x": 67.58,
+        "y": 86.6,
+        "w": 13.33,
+        "h": 2.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 67.43,
+        "y": 89.6,
+        "w": 5.89,
+        "h": 7.44
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-top",
+        "x": 73.94,
+        "y": 89.6,
+        "w": 7.13,
+        "h": 7.44
+      },
+      {
+        "type": "tile",
+        "x": 83,
         "y": 86,
         "w": 15.5,
-        "h": 12,
-        "label": "PSU 6"
+        "h": 12
+      },
+      {
+        "type": "label",
+        "label": "PSU 6",
+        "x": 84.08,
+        "y": 86.6,
+        "w": 13.33,
+        "h": 2.4
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 83.93,
+        "y": 89.6,
+        "w": 5.89,
+        "h": 7.44
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-top",
+        "x": 90.44,
+        "y": 89.6,
+        "w": 7.13,
+        "h": 7.44
       }
     ],
     "rear": [
       {
         "type": "fan",
-        "x": 8,
-        "y": 1,
-        "w": 15,
-        "h": 18,
+        "x": 6,
+        "y": 2,
+        "w": 16.5,
+        "h": 17,
         "label": "Fan 1"
       },
       {
         "type": "fan",
-        "x": 25,
-        "y": 1,
-        "w": 15,
-        "h": 18,
+        "x": 24,
+        "y": 2,
+        "w": 16.5,
+        "h": 17,
         "label": "Fan 2"
       },
       {
         "type": "fan",
         "x": 42,
-        "y": 1,
-        "w": 15,
-        "h": 18,
+        "y": 2,
+        "w": 16.5,
+        "h": 17,
         "label": "Fan 3"
       },
       {
         "type": "fan",
-        "x": 59,
-        "y": 1,
-        "w": 15,
-        "h": 18,
+        "x": 60,
+        "y": 2,
+        "w": 16.5,
+        "h": 17,
         "label": "Fan 4"
       },
       {
         "type": "fan",
-        "x": 76,
-        "y": 1,
-        "w": 15,
-        "h": 18,
+        "x": 77,
+        "y": 2,
+        "w": 16.5,
+        "h": 17,
         "label": "Fan 5"
       },
       {
-        "type": "fan",
+        "type": "slot",
         "x": 8,
-        "y": 65,
-        "w": 15,
+        "y": 22,
+        "w": 39,
+        "h": 6.5,
+        "label": "IC 1"
+      },
+      {
+        "type": "slot",
+        "x": 49,
+        "y": 22,
+        "w": 41,
+        "h": 6.5,
+        "label": "IC 2"
+      },
+      {
+        "type": "slot",
+        "x": 8,
+        "y": 30,
+        "w": 39,
+        "h": 6.5,
+        "label": "IC 3"
+      },
+      {
+        "type": "slot",
+        "x": 49,
+        "y": 30,
+        "w": 41,
+        "h": 6.5,
+        "label": "IC 4"
+      },
+      {
+        "type": "slot",
+        "x": 8,
+        "y": 38.5,
+        "w": 39,
+        "h": 6.5,
+        "label": "IC 5"
+      },
+      {
+        "type": "slot",
+        "x": 49,
+        "y": 38.5,
+        "w": 41,
+        "h": 6.5,
+        "label": "IC 6"
+      },
+      {
+        "type": "slot",
+        "x": 8,
+        "y": 45.5,
+        "w": 39,
+        "h": 6.5,
+        "label": "IC 7"
+      },
+      {
+        "type": "slot",
+        "x": 49,
+        "y": 45.5,
+        "w": 41,
+        "h": 6.5,
+        "label": "IC 8"
+      },
+      {
+        "type": "bmc",
+        "x": 9,
+        "y": 53,
+        "w": 22,
+        "h": 4.5,
+        "label": "OA 1"
+      },
+      {
+        "type": "bmc",
+        "x": 58,
+        "y": 53,
+        "w": 22,
+        "h": 4.5,
+        "label": "OA 2"
+      },
+      {
+        "type": "fan",
+        "x": 6,
+        "y": 64,
+        "w": 16.5,
         "h": 19,
         "label": "Fan 6"
       },
       {
         "type": "fan",
-        "x": 25,
-        "y": 65,
-        "w": 15,
+        "x": 24,
+        "y": 64,
+        "w": 16.5,
         "h": 19,
         "label": "Fan 7"
       },
       {
         "type": "fan",
         "x": 42,
-        "y": 65,
-        "w": 15,
+        "y": 64,
+        "w": 16.5,
         "h": 19,
         "label": "Fan 8"
       },
       {
         "type": "fan",
-        "x": 59,
-        "y": 65,
-        "w": 15,
+        "x": 60,
+        "y": 64,
+        "w": 16.5,
         "h": 19,
         "label": "Fan 9"
       },
       {
         "type": "fan",
-        "x": 76,
-        "y": 65,
-        "w": 15,
+        "x": 77,
+        "y": 64,
+        "w": 16.5,
         "h": 19,
         "label": "Fan 10"
       },
       {
-        "type": "bmc",
-        "x": 6,
-        "y": 24,
-        "w": 40,
-        "h": 6,
-        "label": "OA 1"
-      },
-      {
-        "type": "bmc",
-        "x": 54,
-        "y": 24,
-        "w": 40,
-        "h": 6,
-        "label": "OA 2"
-      },
-      {
-        "type": "io",
-        "x": 10,
-        "y": 38,
-        "w": 80,
-        "h": 5,
-        "label": "Interconnect 1-2",
-        "count": 8
-      },
-      {
-        "type": "io",
-        "x": 10,
-        "y": 45,
-        "w": 80,
-        "h": 5,
-        "label": "Interconnect 3-4",
-        "count": 8
-      },
-      {
-        "type": "io",
-        "x": 10,
-        "y": 52,
-        "w": 80,
-        "h": 5,
-        "label": "Interconnect 5-8",
-        "count": 4
-      },
-      {
         "type": "power",
         "x": 5,
-        "y": 88,
-        "w": 30,
-        "h": 10
+        "y": 91,
+        "w": 8,
+        "h": 8,
+        "label": "PS 6",
+        "variant": "flat-top"
       },
       {
         "type": "power",
-        "x": 60,
-        "y": 88,
-        "w": 30,
-        "h": 10
+        "x": 22,
+        "y": 91,
+        "w": 8,
+        "h": 8,
+        "label": "PS 5",
+        "variant": "flat-top"
+      },
+      {
+        "type": "power",
+        "x": 32,
+        "y": 91,
+        "w": 8,
+        "h": 8,
+        "label": "PS 4",
+        "variant": "flat-top"
+      },
+      {
+        "type": "power",
+        "x": 63,
+        "y": 91,
+        "w": 8,
+        "h": 8,
+        "label": "PS 3",
+        "variant": "flat-top"
+      },
+      {
+        "type": "power",
+        "x": 73,
+        "y": 91,
+        "w": 8,
+        "h": 8,
+        "label": "PS 2",
+        "variant": "flat-top"
+      },
+      {
+        "type": "power",
+        "x": 90,
+        "y": 91,
+        "w": 8,
+        "h": 8,
+        "label": "PS 1",
+        "variant": "flat-top"
       }
     ]
   }

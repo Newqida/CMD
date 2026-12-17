@@ -413,6 +413,7 @@ model Device {
   rack         Rack?       @relation(fields: [rackId], references: [id], onDelete: SetNull)
   positionU    Int?
   face         String?     // front / rear
+  rackSlot     Int?        // a part-width box (template `width` < 1): which quarter of the unit, 0–3 from the left as seen from the front
   monitored    Boolean     @default(false)
   metrics      Json?       // RackEntry.metrics: instance, ipmiJob, enclosure, switch, nics, sysDisk
   layout       Json?       // RackEntry: cards, raid, pool, attachedTo, fanControl

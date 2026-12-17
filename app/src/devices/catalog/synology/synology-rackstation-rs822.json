@@ -7,7 +7,7 @@
   "source": "checked against NetBox devicetype-library (RS822+.yaml)",
   "match": "RackStation\\ RS822\\+",
   "front": {
-    "usb": 2,
+    "usb": 0,
     "vga": false,
     "lcd": false,
     "optical": null,
@@ -29,7 +29,7 @@
       "name": "none"
     },
     "serial": true,
-    "vga": true,
+    "vga": false,
     "usb": 2,
     "nics": {
       "count": 4,
@@ -40,5 +40,107 @@
       "count": 1,
       "spec": "hot-plug"
     }
+  },
+  "layout": {
+    "front": [
+      {
+        "type": "button",
+        "x": 44.5,
+        "y": 3,
+        "w": 3,
+        "h": 30,
+        "label": "power"
+      },
+      {
+        "type": "bays",
+        "x": 6,
+        "y": 37,
+        "w": 88,
+        "h": 58,
+        "count": 4,
+        "cols": 4,
+        "rows": 1,
+        "first": 0,
+        "orientation": "horizontal"
+      }
+    ],
+    "rear": [
+      {
+        "type": "power",
+        "x": 7,
+        "y": 28,
+        "w": 13.5,
+        "h": 57,
+        "variant": "flat-top"
+      },
+      {
+        "type": "fan",
+        "x": 21.4,
+        "y": 8,
+        "w": 10.5,
+        "h": 85,
+        "label": "Fan 1"
+      },
+      {
+        "type": "fan",
+        "x": 43.5,
+        "y": 8,
+        "w": 9.8,
+        "h": 85,
+        "label": "Fan 2"
+      },
+      {
+        "type": "serial",
+        "x": 55.4,
+        "y": 6,
+        "w": 7,
+        "h": 36,
+        "label": "Console",
+        "font": 0.75
+      },
+      {
+        "type": "nic",
+        "x": 53.3,
+        "y": 50,
+        "w": 13.4,
+        "h": 44,
+        "count": 4,
+        "label": "LAN",
+        "first": 1
+      },
+      {
+        "type": "fan",
+        "x": 67.8,
+        "y": 8,
+        "w": 9.4,
+        "h": 85,
+        "label": "Fan 3"
+      },
+      {
+        "type": "slot",
+        "x": 78,
+        "y": 6,
+        "w": 16,
+        "h": 42,
+        "label": "PCIe 1",
+        "variant": "low"
+      },
+      {
+        "type": "usb",
+        "x": 81.5,
+        "y": 56,
+        "w": 6.5,
+        "h": 36,
+        "count": 2
+      },
+      {
+        "type": "esata",
+        "x": 91.5,
+        "y": 56,
+        "w": 5,
+        "h": 36,
+        "count": 1
+      }
+    ]
   }
 }

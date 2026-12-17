@@ -1,0 +1,64 @@
+{
+  "front": [
+    {
+      "type": "power",
+      "x": 1.8,
+      "y": 40,
+      "w": 6.5,
+      "h": 32,
+      "variant": "dc",
+      "label": "12-57 V"
+    },
+    {
+      "type": "plate",
+      "x": 13.5,
+      "y": 9,
+      "w": 11,
+      "h": 24,
+      "label": "MikroTik",
+      "names": [
+        "hEX S"
+      ]
+    },
+    {
+      "type": "sfp",
+      "x": 11.5,
+      "y": 37,
+      "w": 14,
+      "h": 41,
+      "count": 1,
+      "first": 6,
+      "names": [
+        "SFP"
+      ]
+    },
+    {
+      "type": "nic",
+      "x": 27.5,
+      "y": 26,
+      "w": 68.5,
+      "h": 54,
+      "count": 5,
+      "first": 1,
+      "names": [
+        "1 PoE in",
+        "2",
+        "3",
+        "4",
+        "5 PoE out"
+      ]
+    }
+  ],
+  "rear": [
+    {
+      "type": "label",
+      "x": 32,
+      "y": 42,
+      "w": 36,
+      "h": 16,
+      "label": "hEX S RB760iGS"
+    }
+  ],
+  "aspect": 4.036,
+  "aspectRear": 4.036
+}

@@ -1,0 +1,60 @@
+{
+  "front": [
+    {
+      "type": "power",
+      "x": 5.8,
+      "y": 34,
+      "w": 8.2,
+      "h": 42,
+      "variant": "dc",
+      "label": "DC 8-30V"
+    },
+    {
+      "type": "plate",
+      "x": 18.5,
+      "y": 12,
+      "w": 9,
+      "h": 34,
+      "label": "MikroTik",
+      "names": [
+        "hEX"
+      ]
+    },
+    {
+      "type": "button",
+      "x": 16,
+      "y": 64,
+      "w": 2.5,
+      "h": 16,
+      "label": "RES"
+    },
+    {
+      "type": "nic",
+      "x": 31.5,
+      "y": 26,
+      "w": 61.5,
+      "h": 55,
+      "count": 5,
+      "first": 1,
+      "names": [
+        "Internet",
+        "2",
+        "3",
+        "4",
+        "5"
+      ]
+    }
+  ],
+  "rear": [
+    {
+      "type": "label",
+      "x": 32,
+      "y": 42,
+      "w": 36,
+      "h": 16,
+      "label": "hEX RB750Gr3"
+    }
+  ],
+  "aspect": 4.036,
+  "aspectRear": 4.036
+}

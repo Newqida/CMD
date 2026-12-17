@@ -7,15 +7,15 @@
   "source": "checked against NetBox devicetype-library (ProLiant-DL380-Gen11.yaml)",
   "match": "ProLiant\\ DL380\\ Gen11",
   "front": {
-    "usb": 2,
-    "vga": true,
+    "usb": 1,
+    "vga": false,
     "lcd": false,
     "optical": null,
     "bays": {
       "count": 12,
       "cols": 4,
       "rows": 3,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -27,9 +27,7 @@
       3,
       4,
       5,
-      6,
-      7,
-      8
+      6
     ],
     "bmc": {
       "label": "iLO",
@@ -52,13 +50,6 @@
   "layout": {
     "front": [
       {
-        "type": "panel",
-        "x": 0.5,
-        "y": 3,
-        "w": 4.5,
-        "h": 94
-      },
-      {
         "type": "bays",
         "x": 5,
         "y": 3,
@@ -72,13 +63,20 @@
         "order": "column"
       },
       {
+        "type": "panel",
+        "x": 94.8,
+        "y": 8,
+        "w": 1.9,
+        "h": 32
+      },
+      {
         "type": "usb",
-        "x": 97,
-        "y": 5,
-        "w": 2,
-        "h": 45,
-        "count": 2,
-        "orientation": "vertical"
+        "x": 97.2,
+        "y": 25,
+        "w": 2.2,
+        "h": 24,
+        "count": 1,
+        "variant": "a90"
       }
     ],
     "rear": [
@@ -190,12 +188,68 @@
         "h": 18
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 82,
         "y": 48,
         "w": 16,
-        "h": 50,
-        "label": "PSU 1"
+        "h": 50
+      },
+      {
+        "type": "label",
+        "label": "PSU 1",
+        "x": 83.12,
+        "y": 50.5,
+        "w": 13.76,
+        "h": 10
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 82.96,
+        "y": 63,
+        "w": 6.08,
+        "h": 31
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-left",
+        "x": 89.68,
+        "y": 63,
+        "w": 7.36,
+        "h": 31
+      },
+      {
+        "type": "tile",
+        "x": 66,
+        "y": 48,
+        "w": 15.5,
+        "h": 50
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 67.08,
+        "y": 50.5,
+        "w": 13.33,
+        "h": 10
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 66.93,
+        "y": 63,
+        "w": 5.89,
+        "h": 31
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-left",
+        "x": 73.44,
+        "y": 63,
+        "w": 7.13,
+        "h": 31
       }
     ]
   }

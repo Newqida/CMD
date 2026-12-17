@@ -17,7 +17,8 @@ import { rackOfKind } from '@/lib/devices'
 import DataStatus from '@/components/DataStatus'
 import ScaleToFit from '@/components/ScaleToFit'
 import RackSwitch from './RackSwitch'
-import LiveFace, { faceStateServer, faceStateShelf, faceStateSwitch, hasFace } from './LiveFace'
+import RackDetail from './RackDetail'
+import { InsideFans, RaidChips, ShelfChips } from './RackExtras'
 import { ShelfIoModules, ServerRear } from './RackRear'
 import { GrafanaLink } from '@/components/dashboard/SectionHeader'
 import type { HardwareSnapshot, HwNic, HwShelf, HwSas } from '@/lib/collect/collectors/hardware'
@@ -30,6 +31,7 @@ export default function HardwareRack() {
   const hw = status.data && 'servers' in status.data && 'switches' in status.data && 'peerNames' in status.data ? status.data : null
   const [view, setView] = useState<'front' | 'back'>('front')
   // detailed — every device drawn from its template like the real panel (LiveFace); scheme — the classic diagram with SAS cables
+  // personal: kept in this browser
   const [style, setStyleState] = useState<'detail' | 'scheme'>(() => { try { return (localStorage.getItem('hw-style') as 'detail' | 'scheme') || 'detail' } catch { return 'detail' } })
   const setStyle = (v: 'detail' | 'scheme') => { setStyleState(v); try { localStorage.setItem('hw-style', v) } catch { /* private window */ } }
   const inv = useInventory()
@@ -49,10 +51,12 @@ export default function HardwareRack() {
           <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
           <span className="ml-auto"><DataStatus status={status} compact /></span>
         </div>
-        {/* "loading" only while the first snapshot is on its way: a site with no rack described would
-            otherwise spin for ever, which reads as a broken page rather than an empty one */}
+        {/* Three different things, said as three different things: still arriving, could not be read, and
+            nothing to draw. Saying "nothing stands in the rack" while the badge says ERROR is a lie about
+            the site — the rack may be full and the collector simply silent. "loading" only covers the first
+            snapshot, so a site with no rack described does not spin for ever. */}
         <div className="text-xs text-text-muted py-10 text-center max-w-md mx-auto">
-          {status.loading ? t('loading') : t('none')}
+          {status.error ? t('failed') : status.loading ? t('loading') : t('none')}
         </div>
       </div>
     )
@@ -118,29 +122,13 @@ export default function HardwareRack() {
 
 
     const ambientH: Health = (srvD.ambientC ?? 0) >= 32 ? 'bad' : (srvD.ambientC ?? 0) >= 27 ? 'warn' : 'ok'
-    const shelfTempH: Health = (shD.maxTempC ?? 0) >= 60 ? 'bad' : (shD.maxTempC ?? 0) >= 50 ? 'warn' : 'ok'
 
     // shelf values — in the caption above the chassis (shared by the front and rear views)
     // RAID volume state — in the caption above the server
-    const rebuilding = srvD.bays.find(b => b.disk?.raidState === 'rebuild')?.disk
-    // only a volume that is not optimal gets a chip — a healthy RAID needs no caption
-    const raidChips = srvD.raid.filter(v => v.state !== 'optimal' || rebuilding).map(v => (
-      <Chip key={v.vd} tone={v.state === 'optimal' ? 'text-accent' : v.state === 'offline' ? 'text-red-400' : 'text-yellow-400'}>
-        {t('raidLabel', { level: v.level })}: {t.has(`raidVd.${v.state}`) ? t(`raidVd.${v.state}`) : v.state}{rebuilding ? ` · ${t('raidRebuild', { p: rebuilding.rebuildPct ?? 0 })}` : ''}
-      </Chip>
-    ))
+    const raidChips = <RaidChips srv={srvD} />
     const shelfBays = shT ? slotsOf(shT.front.bays, shD.bays) : shD.bays
 
-    const shelfChips = (
-      <>
-        <Chip tone={poolOk ? 'text-accent' : 'text-red-400'}>{t('pool')}: {(pool.state ?? '?').toUpperCase()}</Chip>
-        <span {...hover(<TipBody title={t('temps')} health={shelfTempH} healthLabel={t(shelfTempH)}>
-          {shD.temps.map(s => <Row key={s.sensor} k={s.sensor.replace(/\[(\d+)\]/g, ' $1').replace(/-/g, ' ')} v={`${s.celsius} °C`} />)}
-        </TipBody>)}>
-          <Chip tone={HEALTH_TEXT[shelfTempH]}><Thermometer size={10} />{t('maxTemp')} {shD.maxTempC ?? '—'} °C</Chip>
-        </span>
-        </>
-    )
+    const shelfChips = <ShelfChips shelf={shD} hover={hover} />
 
     // shelf fan module: a square "window", a two-line caption with a fixed font size
     const fanBox = (f: HwShelf['fans'][number] | undefined) => f && (
@@ -216,25 +204,7 @@ export default function HardwareRack() {
           </div>
 
           {/* inside: the fan modules (each with 2 rotors A/B) stand in a row behind the drive cage */}
-          {srvT.front.fanModules > 0 && <div className="mx-7 mt-1.5 rounded-sm border border-dashed border-border/60 bg-black/20 px-2 py-1.5 flex items-center gap-3">
-            <PanelLabel>{t('inside')}</PanelLabel>
-            <div className="flex-1 grid gap-2" style={{ gridTemplateColumns: `repeat(${srvT.front.fanModules}, minmax(0, 1fr))` }}>
-              {Array.from({ length: srvT.front.fanModules }, (_, m) => m).map(m => (
-                <div key={m} className="flex items-center justify-center gap-1 rounded-sm bg-hw-panel border border-hw-edge-dim py-1">
-                  {srvD.fans.filter(f => f.name.startsWith(String(m + 1))).map(f => (
-                    <span key={f.name}
-                      {...hover(<TipBody title={t('fan', { n: f.name })} health={f.ok ? 'ok' : 'bad'} healthLabel={t(f.ok ? 'ok' : 'bad')}>
-                        <Row k="RPM" v={t('rpm', { v: f.rpm.toLocaleString() })} />
-                      </TipBody>)}
-                      className="cursor-default">
-                      <Fan size={16} className={`hw-fan ${f.ok ? (f.rpm > 9000 ? 'text-yellow-400' : 'text-accent/80') : 'text-red-400'}`} style={f.rpm > 0 ? spinStyle(f.rpm) : { animation: 'none' }} />
-                    </span>
-                  ))}
-                  <span className="text-[8px] font-mono text-text-muted ml-0.5">{m + 1}</span>
-                </div>
-              ))}
-            </div>
-          </div>}
+          <InsideFans srv={srvD} modules={srvT.front.fanModules} hover={hover} />
           </>)}
 
           <div className="h-5" />
@@ -262,11 +232,6 @@ export default function HardwareRack() {
               </div>
             )}
             <div className={EAR}><span className="h-1.5 w-1.5 rounded-full bg-black/60" /><span className="h-1.5 w-1.5 rounded-full bg-black/60" /></div>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-7 pt-1.5">
-            {(['raidz', 'special', 'l2arc', 'system'] as const).map(k => (
-              <span key={k} className="flex items-center gap-1.5 text-[0.625rem] text-text-muted"><span className="h-[5px] w-3 rounded-xs" style={{ background: ROLE_COLOR[k] }} />{t(`role.${k}`)}</span>
-            ))}
           </div>
           </>)}
         </>
@@ -376,13 +341,7 @@ export default function HardwareRack() {
       </div>
 
       {style === 'detail' ? (
-        <div className="space-y-4">
-          {swList.map(x => hasFace(x.r.tpl, view === 'front' ? 'front' : 'rear')
-            ? <LiveFace key={x.d.key} tpl={x.r.tpl} side={view === 'front' ? 'front' : 'rear'} state={faceStateSwitch(x.d)} name={x.r.title} />
-            : <RackSwitch key={x.d.key} entry={x.r} sw={x.d} net={net} hover={hover} peerName={peerName} />)}
-          {srvList.map(x => <LiveFace key={x.d.key} tpl={x.r.tpl} side={view === 'front' ? 'front' : 'rear'} state={faceStateServer(x.d)} name={x.r.title} />)}
-          {shList.map(x => <LiveFace key={x.d.key} tpl={x.r.tpl} side={view === 'front' ? 'front' : 'rear'} state={faceStateShelf(x.d)} name={x.r.title} />)}
-        </div>
+        <RackDetail hw={hw} view={view} swList={swList} srvList={srvList} shList={shList} hover={hover} peerName={peerName} />
       ) : (<>
       {swList.map(x => <RackSwitch key={x.d.key} entry={x.r} sw={x.d} net={net} hover={hover} peerName={peerName} />)}
 

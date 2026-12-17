@@ -4,8 +4,8 @@
 import { TEMPLATES, type DeviceTemplate } from '@/lib/devices'
 import { CHASSIS } from '@/components/infrastructure/HardwareRackParts'
 import { TowerFront } from './ServerFaces'
-import Face from '@/components/hw/Face'
-import { faceLayout } from '@/lib/face/auto'
+import Face, { RackEar } from '@/components/hw/Face'
+import { faceAspect, faceLayout, unitsForAspect } from '@/lib/face/auto'
 
 export const U_PX = 24
 
@@ -240,14 +240,31 @@ export default function DeviceFace({ templateId, side, name, sub, tone, role }: 
   // drawn element by element (lib/face): servers and shelves on both sides, switches and routers at the back
   const layout = tpl ? faceLayout(tpl) : null
   const elements = layout ? (side === 'front' ? layout.front : layout.rear) : []
+  // a desktop box or a tower keeps its own shape and has no rack ears
+  const standalone = tpl ? faceAspect(tpl, side) : null
+  if (tpl && elements.length && standalone) return (
+    <div className="h-full flex items-center justify-center">
+      <div className={`${CHASSIS} ${ring} relative h-full`} style={{ aspectRatio: `${standalone}` }} title={`${name} · ${tpl.vendor} ${tpl.model}`}>
+        <Face elements={elements} units={unitsForAspect(standalone)} />
+      </div>
+    </div>
+  )
+  // a part-width box (a mini-PC on a shelf): no rack ears, its panel only as wide as it really is
+  if (tpl && elements.length && tpl.width && tpl.width < 1) return (
+    <div className={`relative h-full ${CHASSIS} ${ring}`} title={`${name} · ${tpl.vendor} ${tpl.model}`}>
+      <Face elements={elements} units={Math.max(1, tpl.units)} panelMm={482.6 * tpl.width} />
+      {name !== tpl.model && <span className="absolute left-[2%] top-0 max-w-[70%] truncate rounded-b-[2px] bg-black/60 px-1 text-[8px] leading-[11px] text-text-primary pointer-events-none">{name}</span>}
+    </div>
+  )
   if (tpl && elements.length) return (
     <div className={`h-full flex items-stretch ${CHASSIS} ${ring}`} title={`${name} · ${tpl.vendor} ${tpl.model}`}>
-      <span className={EARS} />
+      <RackEar />
       <div className="relative flex-1 min-w-0">
         <Face elements={elements} units={Math.max(1, tpl.units)} />
-        <span className={`absolute ${elements.some((e) => e.type === 'plate' && e.x < 20) ? 'right-[0.3%]' : 'left-[0.3%]'} top-0 max-w-[30%] truncate rounded-b-[2px] bg-black/60 px-1 text-[8px] leading-[11px] text-text-primary pointer-events-none`}>{name}</span>
+        {/* the device's own name; a drawing of the model itself (the gallery) needs none — it would lie over the parts */}
+        {name !== tpl.model && <span className={`absolute ${elements.some((e) => e.type === 'plate' && e.x < 20) ? 'right-[0.3%]' : 'left-[0.3%]'} top-0 max-w-[30%] truncate rounded-b-[2px] bg-black/60 px-1 text-[8px] leading-[11px] text-text-primary pointer-events-none`}>{name}</span>}
       </div>
-      <span className={EARS} />
+      <RackEar />
     </div>
   )
   // switches and routers: a nameplate tile like the real faceplate (maker, model, PWR/FAULT), the ports in framed blocks

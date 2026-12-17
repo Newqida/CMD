@@ -21,5 +21,121 @@
     1
   ],
   "wanLabel": "WAN",
-  "console": "serial"
+  "console": "serial",
+  "layout": {
+    "front": [
+      {
+        "type": "vent",
+        "x": 5.1,
+        "y": 17,
+        "w": 89.8,
+        "h": 25
+      },
+      {
+        "type": "nic",
+        "x": 6.6,
+        "y": 58,
+        "w": 18.4,
+        "h": 27,
+        "count": 5,
+        "rows": 1,
+        "first": 1,
+        "label": "ETH"
+      },
+      {
+        "type": "nic",
+        "x": 25.6,
+        "y": 58,
+        "w": 18.2,
+        "h": 27,
+        "count": 5,
+        "rows": 1,
+        "first": 6,
+        "label": "ETH"
+      },
+      {
+        "type": "nic",
+        "x": 45.8,
+        "y": 58,
+        "w": 10.4,
+        "h": 27,
+        "count": 3,
+        "rows": 1,
+        "first": 11,
+        "label": "ETH"
+      },
+      {
+        "type": "serial",
+        "x": 56.7,
+        "y": 56,
+        "w": 4.8,
+        "h": 30,
+        "label": "Console"
+      },
+      {
+        "type": "button",
+        "x": 63.0,
+        "y": 60,
+        "w": 1.4,
+        "h": 20,
+        "label": "Reset"
+      },
+      {
+        "type": "plate",
+        "x": 84.8,
+        "y": 50,
+        "w": 10.7,
+        "h": 36,
+        "label": "MikroTik",
+        "names": [
+          "RB1100AHx4"
+        ]
+      }
+    ],
+    "rear": [
+      {
+        "type": "power",
+        "x": 8.0,
+        "y": 28,
+        "w": 5.7,
+        "h": 48,
+        "label": "Power 1",
+        "variant": "flat-right"
+      },
+      {
+        "type": "power",
+        "x": 19.3,
+        "y": 28,
+        "w": 5.7,
+        "h": 48,
+        "label": "Power 2",
+        "variant": "flat-right"
+      },
+      {
+        "type": "power",
+        "x": 39.1,
+        "y": 46,
+        "w": 3.1,
+        "h": 30,
+        "variant": "dc",
+        "label": "DC 12-57V"
+      },
+      {
+        "type": "label",
+        "x": 50.0,
+        "y": 52,
+        "w": 10.0,
+        "h": 18,
+        "label": "microSD"
+      },
+      {
+        "type": "fan",
+        "x": 63.6,
+        "y": 12,
+        "w": 6.2,
+        "h": 68,
+        "label": "Fan 1"
+      }
+    ]
+  }
 }

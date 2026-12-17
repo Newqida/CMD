@@ -28,7 +28,12 @@ export type ElementType =
   | 'switch'    // a rocker power switch
   | 'plate'     // the maker's nameplate: label = maker, names[0] = model; PWR / FAULT lights
   | 'leds'      // a row of status LEDs: count (power, fault, activity…)
-  | 'sas'       // SAS ports (mini-SAS SFF-8088 / HD SFF-8644): count, names = their captions (IN, OUT…)
+  | 'sas'       // SAS ports (mini-SAS SFF-8088 / HD SFF-8644): count, names = their captions (IN, OUT…); variant hd|8088
+  | 'scsi'      // SCSI VHDCI / HD68 ports of older shelves and tape units: count, names
+  | 'tile'      // a plate behind a group of controls (power, USB, VGA, LCD): put it FIRST so it sits behind them
+  | 'ps2'       // PS/2 keyboard / mouse sockets (older servers): count, names (KB, MS)
+  | 'esata'     // eSATA ports (desktop NAS, older servers): count
+  | 'display'   // two-digit 7-segment status display (shelf I/O modules: error code, two green bars when fine)
 
 export interface FaceElement {
   type: ElementType
@@ -51,14 +56,31 @@ export interface FaceElement {
   rocker?: boolean
   /** io / sas / nic: caption of each port, e.g. IN, OUT */
   names?: string[]
+  /** a caption of your own above the part (any type) */
+  title?: string
+  /** a picture of your own drawn instead of the standard part: the id of an uploaded PNG */
+  image?: string
+  /** turn the element on the panel, in degrees (0, 90, 180, 270 or anything in between) */
+  rotate?: number
+  /** psu / power: the side the mains inlet sits on (Dell draws it left, HPE right); default left */
+  side?: 'left' | 'right'
+  /** usb: a|b|mini|micro|c · sas: hd (square SFF-8644) | 8088 (wide) · slot: full|low|slim */
+  variant?: string
+  /** the size of this element's captions: 1 — as everywhere on the panel, 2 — twice as big (0.4 … 3) */
+  font?: number
+  /** which side of the part its caption sits on; default above, 'bottom' puts it under (where the room is) */
+  cap?: 'top' | 'bottom'
 }
 
-/** `aspect` — width / height of a tower's face (rack devices take theirs from the units) */
-export interface FaceLayout { front: FaceElement[]; rear: FaceElement[]; aspect?: number; aspectRear?: number }
+/** `aspect` — width / height of the face of a device that is not rack-mounted (a tower or a desktop box);
+ *  rack devices take their proportions from their height in units.
+ *  `widthMm` — the real width of that face, so the editor can measure its parts in millimetres
+ *  (a rack panel is always 482.6 mm wide, a desktop box is whatever the datasheet says). */
+export interface FaceLayout { front: FaceElement[]; rear: FaceElement[]; aspect?: number; aspectRear?: number; widthMm?: number }
 
 export const ELEMENT_TYPES: ElementType[] = [
   'bays', 'psu', 'power', 'nic', 'sfp', 'bmc', 'mgmt', 'console', 'usb', 'vga', 'serial', 'slot', 'fan', 'vent',
-  'panel', 'optical', 'io', 'antenna', 'label', 'button', 'switch', 'leds', 'sas', 'plate',
+  'panel', 'optical', 'io', 'antenna', 'label', 'button', 'switch', 'leds', 'sas', 'plate', 'scsi', 'display', 'esata', 'ps2', 'tile',
 ]
 
 const num = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi
@@ -77,6 +99,13 @@ export function cleanElement(raw: unknown): FaceElement | null {
   if (e.lcd === true) out.lcd = true
   if (num(e.fans, 0, 4) && Number.isInteger(e.fans)) out.fans = e.fans as number
   if (e.rocker === true) out.rocker = true
+  if (e.side === 'left' || e.side === 'right') out.side = e.side
+  if (num(e.rotate, -360, 360)) out.rotate = Math.round(e.rotate as number)
+  if (typeof e.title === 'string' && e.title.trim()) out.title = e.title.trim().slice(0, 40)
+  if (typeof e.image === 'string' && /^[a-f0-9]{8,40}$/.test(e.image)) out.image = e.image
+  if (typeof e.variant === 'string' && /^[a-z0-9-]{1,8}$/.test(e.variant)) out.variant = e.variant
+  if (num(e.font, 0.4, 3) && e.font !== 1) out.font = +(e.font as number).toFixed(2)
+  if (e.cap === 'bottom') out.cap = 'bottom'
   if (Array.isArray(e.names)) out.names = e.names.filter((n): n is string => typeof n === 'string').map((n) => n.trim().slice(0, 12)).slice(0, 16)
   return out
 }
@@ -87,7 +116,8 @@ export function cleanLayout(raw: unknown): FaceLayout | undefined {
   const side = (v: unknown) => (Array.isArray(v) ? v.slice(0, 200).map(cleanElement).filter((x): x is FaceElement => !!x) : [])
   const front = side(r.front), rear = side(r.rear)
   if (!front.length && !rear.length) return undefined
-  const aspect = typeof r.aspect === 'number' && r.aspect >= 0.2 && r.aspect <= 4 ? +r.aspect.toFixed(3) : undefined
-  const ar = typeof r.aspectRear === 'number' && r.aspectRear >= 0.2 && r.aspectRear <= 4 ? +r.aspectRear.toFixed(3) : undefined
-  return { front, rear, ...(aspect ? { aspect } : {}), ...(ar ? { aspectRear: ar } : {}) }
+  const aspect = typeof r.aspect === 'number' && r.aspect >= 0.2 && r.aspect <= 20 ? +r.aspect.toFixed(3) : undefined
+  const ar = typeof r.aspectRear === 'number' && r.aspectRear >= 0.2 && r.aspectRear <= 20 ? +r.aspectRear.toFixed(3) : undefined
+  const wmm = typeof r.widthMm === 'number' && r.widthMm >= 20 && r.widthMm <= 1200 ? +r.widthMm.toFixed(1) : undefined
+  return { front, rear, ...(aspect ? { aspect } : {}), ...(ar ? { aspectRear: ar } : {}), ...(wmm ? { widthMm: wmm } : {}) }
 }

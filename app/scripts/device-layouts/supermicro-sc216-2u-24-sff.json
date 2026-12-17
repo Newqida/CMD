@@ -1,0 +1,199 @@
+{
+  "front": [
+    {
+      "type": "bays",
+      "x": 3,
+      "y": 4,
+      "w": 88,
+      "h": 92,
+      "count": 24,
+      "cols": 24,
+      "rows": 1,
+      "first": 0,
+      "orientation": "vertical"
+    },
+    {
+      "type": "button",
+      "x": 93,
+      "y": 8,
+      "w": 4,
+      "h": 14,
+      "label": "power"
+    },
+    {
+      "type": "panel",
+      "x": 92.5,
+      "y": 26,
+      "w": 5,
+      "h": 40
+    }
+  ],
+  "rear": [
+    {
+      "type": "serial",
+      "x": 2,
+      "y": 58,
+      "w": 4.5,
+      "h": 34
+    },
+    {
+      "type": "bmc",
+      "x": 7,
+      "y": 58,
+      "w": 3.5,
+      "h": 15.5,
+      "label": "IPMI"
+    },
+    {
+      "type": "usb",
+      "x": 7,
+      "y": 75,
+      "w": 3.5,
+      "h": 17,
+      "count": 2,
+      "orientation": "vertical"
+    },
+    {
+      "type": "nic",
+      "x": 11,
+      "y": 58,
+      "w": 8,
+      "h": 34,
+      "count": 2,
+      "label": "LAN",
+      "first": 1
+    },
+    {
+      "type": "vga",
+      "x": 19.5,
+      "y": 58,
+      "w": 4.5,
+      "h": 34
+    },
+    {
+      "type": "slot",
+      "x": 30,
+      "y": 6,
+      "w": 4,
+      "h": 86,
+      "label": "PCIe 1",
+      "variant": "low"
+    },
+    {
+      "type": "slot",
+      "x": 35,
+      "y": 6,
+      "w": 4,
+      "h": 86,
+      "label": "PCIe 2",
+      "variant": "low"
+    },
+    {
+      "type": "slot",
+      "x": 40.5,
+      "y": 6,
+      "w": 4,
+      "h": 86,
+      "label": "PCIe 3",
+      "variant": "low"
+    },
+    {
+      "type": "slot",
+      "x": 45.5,
+      "y": 6,
+      "w": 4,
+      "h": 86,
+      "label": "PCIe 4",
+      "variant": "low"
+    },
+    {
+      "type": "slot",
+      "x": 51,
+      "y": 6,
+      "w": 4,
+      "h": 86,
+      "label": "PCIe 5",
+      "variant": "low"
+    },
+    {
+      "type": "slot",
+      "x": 56,
+      "y": 6,
+      "w": 4,
+      "h": 86,
+      "label": "PCIe 6",
+      "variant": "low"
+    },
+    {
+      "type": "slot",
+      "x": 61,
+      "y": 6,
+      "w": 4,
+      "h": 86,
+      "label": "PCIe 7",
+      "variant": "low"
+    },
+    {
+      "type": "tile",
+      "x": 68,
+      "y": 4,
+      "w": 30,
+      "h": 44
+    },
+    {
+      "type": "label",
+      "label": "PSU 2",
+      "x": 70.1,
+      "y": 6.2,
+      "w": 25.8,
+      "h": 8.8
+    },
+    {
+      "type": "vent",
+      "variant": "round",
+      "x": 84.8,
+      "y": 17.2,
+      "w": 11.4,
+      "h": 27.28
+    },
+    {
+      "type": "power",
+      "variant": "flat-top",
+      "x": 69.8,
+      "y": 17.2,
+      "w": 13.8,
+      "h": 27.28
+    },
+    {
+      "type": "tile",
+      "x": 68,
+      "y": 52,
+      "w": 30,
+      "h": 44
+    },
+    {
+      "type": "label",
+      "label": "PSU 1",
+      "x": 70.1,
+      "y": 54.2,
+      "w": 25.8,
+      "h": 8.8
+    },
+    {
+      "type": "vent",
+      "variant": "round",
+      "x": 84.8,
+      "y": 65.2,
+      "w": 11.4,
+      "h": 27.28
+    },
+    {
+      "type": "power",
+      "variant": "flat-top",
+      "x": 69.8,
+      "y": 65.2,
+      "w": 13.8,
+      "h": 27.28
+    }
+  ]
+}

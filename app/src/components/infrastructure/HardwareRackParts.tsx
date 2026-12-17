@@ -27,7 +27,7 @@ export const ROLE_COLOR: Record<DiskRoleKey, string> = {
   l2arc: 'var(--distinct-2)', spare: 'var(--distinct-9)', dedup: 'var(--distinct-6)', system: 'var(--distinct-3)', unknown: 'rgb(var(--text-muted))',
 }
 
-function diskHealth(d: HwDisk): Health {
+export function diskHealth(d: HwDisk): Health {
   if (d.raidState && !['online', 'rebuild', 'hotspare'].includes(d.raidState)) return 'bad'
   if (d.raidState === 'rebuild') return 'warn'
   if (!d.smartOk || !d.sesOk || (d.wearLeftPct !== null && d.wearLeftPct < 20) || (d.pending ?? 0) > 0) return 'bad'
@@ -106,7 +106,7 @@ export function TipBody({ title, sub, health, healthLabel, children }: {
   )
 }
 
-function DiskTip({ d, t, shared }: { d: HwDisk; t: T; shared?: boolean }) {
+export function DiskTip({ d, t, shared }: { d: HwDisk; t: T; shared?: boolean }) {
   const h = diskHealth(d)
   const cnt = (v: number | null, warn: number, bad: number) =>
     v === null ? undefined : v >= bad ? 'text-red-400' : v >= warn ? 'text-yellow-400' : undefined
@@ -179,13 +179,13 @@ export function Bay({ b, t, hover, vertical, shared }: { b: HwBay; t: T; hover: 
 }
 
 // ── RJ-45 / panel port ──
-export function Jack({ up, activity, label, tip, hover, wide, tone, big, lost }: {
-  up: boolean | null; activity: number; label: string; tip: ReactNode; hover: Hover; wide?: boolean; tone?: string; big?: boolean; lost?: boolean
+export function Jack({ up, activity, label, tip, hover, wide, tone, big, lost, anchor }: {
+  up: boolean | null; activity: number; label: string; tip: ReactNode; hover: Hover; wide?: boolean; tone?: string; big?: boolean; lost?: boolean; anchor?: string
 }) {
   const live = up === true && activity > 512
   const box = big ? (wide ? 'w-[42px] h-[28px]' : 'w-[32px] h-[28px]') : (wide ? 'w-[26px] h-[14px]' : 'w-[17px] h-[14px]')
   return (
-    <div {...hover(tip)} className="flex flex-col items-center gap-[2px] cursor-default group">
+    <div {...hover(tip)} data-anchor={anchor} className="flex flex-col items-center gap-[2px] cursor-default group">
       <div className={`${box} rounded-[2px] border relative
         ${up ? 'border-hw-port-up bg-hw-port' : lost ? 'border-red-400/80 bg-hw-port' : 'border-hw-edge-dim bg-hw-port/60'} group-hover:border-accent/70 transition-colors`}>
         <span className={`absolute inset-x-[3px] bottom-0 ${big ? 'h-[9px]' : 'h-[5px]'} bg-hw-slot rounded-t-[1px]`} />

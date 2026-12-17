@@ -13,12 +13,17 @@ import switch48 from '@/devices/templates/generic-switch-48.json'
 import r630x8 from '@/devices/templates/dell-poweredge-r630-8sff.json'
 import r630x10 from '@/devices/templates/dell-poweredge-r630-10sff.json'
 import hapAx2 from '@/devices/templates/mikrotik-hap-ax2.json'
+import miniPc from '@/devices/templates/generic-mini-pc-quarter.json'
+import laptop from '@/devices/templates/generic-laptop-quarter.json'
 import { CATALOG } from '@/devices/catalog'
 
 export interface BayLayout { count: number; cols: number; rows: number; first: number; orientation: 'horizontal' | 'vertical' }
 interface Base {
   id: string; vendor: string; model: string; units: number; source: string
   match?: string /* regular expression for the model name — for auto-discovery */
+  /** share of the rack's width the device takes (0.25 — a mini-PC or laptop, four of them side by side in one
+   *  unit; 0.5 — half). Absent — the full 19-inch width */
+  width?: number
   /** the panels drawn element by element (lib/face); without it the standard layout is built from the counts */
   layout?: FaceLayout
 }
@@ -67,7 +72,7 @@ export type DeviceTemplate = ServerTemplate | ShelfTemplate | SwitchTemplate | R
 // Built-in templates plus the site's own (data/templates/*.json, lib/siteTemplates.ts) — registered at run time on
 // the server and, through /api/inventory, in the browser, so a new template needs no rebuild.
 export const TEMPLATES: Record<string, DeviceTemplate> = Object.fromEntries(
-  ([r610, d3710, procurve2626, server1u, shelf24, switch24, switch48, r630x8, r630x10, hapAx2, ...CATALOG] as unknown as DeviceTemplate[]).map((t) => [t.id, t]),
+  ([r610, d3710, procurve2626, server1u, shelf24, switch24, switch48, r630x8, r630x10, hapAx2, miniPc, laptop, ...CATALOG] as unknown as DeviceTemplate[]).map((t) => [t.id, t]),
 )
 
 const KINDS = new Set(['server', 'shelf', 'switch', 'router', 'tower', 'blade'])
@@ -88,6 +93,21 @@ export function registerTemplates(list: unknown[]): string[] {
   const ok = list.filter(isTemplate)
   for (const t of ok) TEMPLATES[t.id] = { ...t, layout: cleanLayout((t as { layout?: unknown }).layout) }
   return ok.map(t => t.id)
+}
+
+/** ids last taken from the site, so one that is gone can be put back the way it shipped */
+let fromSite: string[] = []
+
+/** The site's templates as they are NOW: registers them and gives back a model the site no longer overrides —
+ *  the built-in drawing returns, or the model disappears if it only ever existed as a site file.
+ *  The browser calls it after the editor saves or resets a template; without it the page keeps the old drawing. */
+export function syncSiteTemplates(list: unknown[]): void {
+  const taken = registerTemplates(list)
+  for (const id of fromSite) {
+    if (taken.includes(id)) continue
+    if (BUILTIN[id]) TEMPLATES[id] = BUILTIN[id]; else delete TEMPLATES[id]
+  }
+  fromSite = taken
 }
 
 /** A site.json → rack entry: which site device to draw with which template. */
@@ -151,3 +171,10 @@ export function templateForModel(model: string | null | undefined): string | nul
   }
   return null
 }
+
+/** how many of the four quarter-width places in a rack unit a template takes (4 — the full width) */
+export function quartersOf(templateId: string | null | undefined): number {
+  const w = templateId ? TEMPLATES[templateId]?.width : undefined
+  return w && w > 0 && w < 1 ? Math.max(1, Math.min(4, Math.round(w * 4))) : 4
+}
+

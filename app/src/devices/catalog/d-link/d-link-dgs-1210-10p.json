@@ -33,5 +33,70 @@
     7,
     8
   ],
-  "desktop": true
+  "desktop": true,
+  "layout": {
+    "aspect": 6.364,
+    "aspectRear": 6.364,
+    "front": [
+      {
+        "type": "plate",
+        "x": 2,
+        "y": 12,
+        "w": 15,
+        "h": 76,
+        "label": "D-Link",
+        "names": [
+          "DGS-1210-10P"
+        ]
+      },
+      {
+        "type": "button",
+        "x": 19.5,
+        "y": 38,
+        "w": 2.8,
+        "h": 26,
+        "label": "Reset"
+      },
+      {
+        "type": "nic",
+        "x": 25,
+        "y": 20,
+        "w": 44,
+        "h": 62,
+        "count": 8,
+        "rows": 1,
+        "first": 1,
+        "label": "",
+        "title": "PoE"
+      },
+      {
+        "type": "sfp",
+        "x": 71,
+        "y": 20,
+        "w": 12,
+        "h": 62,
+        "count": 2,
+        "rows": 1,
+        "first": 9,
+        "title": "SFP"
+      }
+    ],
+    "rear": [
+      {
+        "type": "power",
+        "x": 6,
+        "y": 30,
+        "w": 9,
+        "h": 40,
+        "label": "AC"
+      },
+      {
+        "type": "vent",
+        "x": 30,
+        "y": 18,
+        "w": 50,
+        "h": 64
+      }
+    ]
+  }
 }

@@ -23,155 +23,480 @@
     "front": [
       {
         "type": "bays",
-        "x": 2,
-        "y": 3,
-        "w": 95,
-        "h": 88,
+        "x": 6,
+        "y": 4,
+        "w": 87.5,
+        "h": 87,
         "count": 16,
         "cols": 8,
         "rows": 2,
         "first": 1,
-        "orientation": "vertical"
+        "orientation": "vertical",
+        "order": "row"
       },
       {
         "type": "usb",
-        "x": 6,
+        "x": 7.5,
         "y": 92,
         "w": 4,
         "h": 5,
-        "count": 2
+        "count": 2,
+        "variant": "a90"
       },
       {
         "type": "vga",
-        "x": 11,
+        "x": 12,
         "y": 92,
-        "w": 6,
+        "w": 5,
         "h": 5
       },
       {
         "type": "panel",
-        "x": 28,
+        "x": 27,
         "y": 92,
-        "w": 12,
+        "w": 17,
         "h": 5,
         "lcd": true
+      },
+      {
+        "type": "button",
+        "x": 19,
+        "y": 92,
+        "w": 2.5,
+        "h": 5,
+        "label": "power"
       }
     ],
     "rear": [
       {
-        "type": "bmc",
-        "x": 6,
-        "y": 1,
-        "w": 20,
-        "h": 7,
-        "label": "CMC 1"
+        "type": "tile",
+        "x": 1,
+        "y": 76,
+        "w": 15.5,
+        "h": 23
       },
       {
-        "type": "bmc",
-        "x": 74,
-        "y": 1,
-        "w": 20,
-        "h": 7,
-        "label": "CMC 2"
+        "type": "label",
+        "label": "PSU 1",
+        "x": 2.08,
+        "y": 77.15,
+        "w": 13.33,
+        "h": 4.6
       },
       {
-        "type": "io",
-        "x": 40,
-        "y": 1,
-        "w": 18,
-        "h": 7,
-        "label": "iKVM",
-        "count": 1
+        "type": "power",
+        "variant": "flat-top",
+        "x": 4.1,
+        "y": 90.26,
+        "w": 9.3,
+        "h": 6.9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 3.79,
+        "y": 82.67,
+        "w": 9.92,
+        "h": 6.9
+      },
+      {
+        "type": "tile",
+        "x": 17.5,
+        "y": 76,
+        "w": 15.5,
+        "h": 23
+      },
+      {
+        "type": "label",
+        "label": "PSU 2",
+        "x": 18.59,
+        "y": 77.15,
+        "w": 13.33,
+        "h": 4.6
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 20.6,
+        "y": 90.26,
+        "w": 9.3,
+        "h": 6.9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 20.29,
+        "y": 82.67,
+        "w": 9.92,
+        "h": 6.9
+      },
+      {
+        "type": "tile",
+        "x": 34,
+        "y": 76,
+        "w": 15.5,
+        "h": 23
+      },
+      {
+        "type": "label",
+        "label": "PSU 3",
+        "x": 35.09,
+        "y": 77.15,
+        "w": 13.33,
+        "h": 4.6
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 37.1,
+        "y": 90.26,
+        "w": 9.3,
+        "h": 6.9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 36.79,
+        "y": 82.67,
+        "w": 9.92,
+        "h": 6.9
+      },
+      {
+        "type": "tile",
+        "x": 50.5,
+        "y": 76,
+        "w": 15.5,
+        "h": 23
+      },
+      {
+        "type": "label",
+        "label": "PSU 4",
+        "x": 51.59,
+        "y": 77.15,
+        "w": 13.33,
+        "h": 4.6
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 53.6,
+        "y": 90.26,
+        "w": 9.3,
+        "h": 6.9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 53.29,
+        "y": 82.67,
+        "w": 9.92,
+        "h": 6.9
+      },
+      {
+        "type": "tile",
+        "x": 67,
+        "y": 76,
+        "w": 15.5,
+        "h": 23
+      },
+      {
+        "type": "label",
+        "label": "PSU 5",
+        "x": 68.08,
+        "y": 77.15,
+        "w": 13.33,
+        "h": 4.6
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 70.1,
+        "y": 90.26,
+        "w": 9.3,
+        "h": 6.9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 69.79,
+        "y": 82.67,
+        "w": 9.92,
+        "h": 6.9
+      },
+      {
+        "type": "tile",
+        "x": 83.5,
+        "y": 76,
+        "w": 15.5,
+        "h": 23
+      },
+      {
+        "type": "label",
+        "label": "PSU 6",
+        "x": 84.58,
+        "y": 77.15,
+        "w": 13.33,
+        "h": 4.6
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 86.6,
+        "y": 90.26,
+        "w": 9.3,
+        "h": 6.9
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 86.29,
+        "y": 82.67,
+        "w": 9.92,
+        "h": 6.9
       },
       {
         "type": "fan",
         "x": 1,
         "y": 10,
         "w": 18,
-        "h": 64,
-        "label": "Fans"
+        "h": 20.5,
+        "label": "Fan 1"
+      },
+      {
+        "type": "fan",
+        "x": 1,
+        "y": 31.5,
+        "w": 18,
+        "h": 20.5,
+        "label": "Fan 2"
+      },
+      {
+        "type": "fan",
+        "x": 1,
+        "y": 53,
+        "w": 18,
+        "h": 20.5,
+        "label": "Fan 3"
+      },
+      {
+        "type": "fan",
+        "x": 41,
+        "y": 10,
+        "w": 18,
+        "h": 20.5,
+        "label": "Fan 4"
+      },
+      {
+        "type": "fan",
+        "x": 41,
+        "y": 31.5,
+        "w": 18,
+        "h": 20.5,
+        "label": "Fan 5"
+      },
+      {
+        "type": "fan",
+        "x": 41,
+        "y": 53,
+        "w": 18,
+        "h": 20.5,
+        "label": "Fan 6"
       },
       {
         "type": "fan",
         "x": 81,
         "y": 10,
         "w": 18,
-        "h": 64,
-        "label": "Fans"
+        "h": 20.5,
+        "label": "Fan 7"
       },
       {
         "type": "fan",
-        "x": 40,
-        "y": 10,
+        "x": 81,
+        "y": 31.5,
         "w": 18,
-        "h": 64,
-        "label": "Fans"
+        "h": 20.5,
+        "label": "Fan 8"
+      },
+      {
+        "type": "fan",
+        "x": 81,
+        "y": 53,
+        "w": 18,
+        "h": 20.5,
+        "label": "Fan 9"
       },
       {
         "type": "io",
         "x": 20,
         "y": 10,
-        "w": 19,
+        "w": 6,
         "h": 64,
-        "label": "I/O A1 B1 C1",
-        "count": 3
+        "label": "I/O A1",
+        "names": [
+          "STK 1",
+          "STK 2",
+          "17",
+          "18",
+          "19",
+          "20",
+          "SFP 21",
+          "SFP 22",
+          "SFP 23",
+          "SFP 24",
+          "CONSOLE"
+        ],
+        "variant": "hd"
       },
       {
         "type": "io",
-        "x": 59,
+        "x": 26.5,
         "y": 10,
-        "w": 20,
+        "w": 6,
         "h": 64,
-        "label": "I/O A2 B2 C2",
-        "count": 3
+        "label": "I/O B1",
+        "names": [
+          "STK 1",
+          "STK 2",
+          "17",
+          "18",
+          "19",
+          "20",
+          "SFP 21",
+          "SFP 22",
+          "SFP 23",
+          "SFP 24",
+          "CONSOLE"
+        ],
+        "variant": "hd"
       },
       {
-        "type": "psu",
-        "x": 1.0,
-        "y": 76,
-        "w": 15.5,
-        "h": 23,
-        "label": "PSU 1"
+        "type": "io",
+        "x": 33,
+        "y": 10,
+        "w": 6,
+        "h": 64,
+        "label": "I/O C1",
+        "names": [
+          "STK 1",
+          "STK 2",
+          "17",
+          "18",
+          "19",
+          "20",
+          "SFP 21",
+          "SFP 22",
+          "SFP 23",
+          "SFP 24",
+          "CONSOLE"
+        ],
+        "variant": "hd"
       },
       {
-        "type": "psu",
-        "x": 17.5,
-        "y": 76,
-        "w": 15.5,
-        "h": 23,
-        "label": "PSU 2"
+        "type": "io",
+        "x": 60,
+        "y": 10,
+        "w": 6,
+        "h": 64,
+        "label": "I/O C2",
+        "names": [
+          "STK 1",
+          "STK 2",
+          "17",
+          "18",
+          "19",
+          "20",
+          "SFP 21",
+          "SFP 22",
+          "SFP 23",
+          "SFP 24",
+          "CONSOLE"
+        ],
+        "variant": "hd"
       },
       {
-        "type": "psu",
-        "x": 34.0,
-        "y": 76,
-        "w": 15.5,
-        "h": 23,
-        "label": "PSU 3"
+        "type": "io",
+        "x": 66.5,
+        "y": 10,
+        "w": 6,
+        "h": 64,
+        "label": "I/O B2",
+        "names": [
+          "STK 1",
+          "STK 2",
+          "17",
+          "18",
+          "19",
+          "20",
+          "SFP 21",
+          "SFP 22",
+          "SFP 23",
+          "SFP 24",
+          "CONSOLE"
+        ],
+        "variant": "hd"
       },
       {
-        "type": "psu",
-        "x": 50.5,
-        "y": 76,
-        "w": 15.5,
-        "h": 23,
-        "label": "PSU 4"
+        "type": "io",
+        "x": 73,
+        "y": 10,
+        "w": 6,
+        "h": 64,
+        "label": "I/O A2",
+        "names": [
+          "STK 1",
+          "STK 2",
+          "17",
+          "18",
+          "19",
+          "20",
+          "SFP 21",
+          "SFP 22",
+          "SFP 23",
+          "SFP 24",
+          "CONSOLE"
+        ],
+        "variant": "hd"
       },
       {
-        "type": "psu",
-        "x": 67.0,
-        "y": 76,
-        "w": 15.5,
-        "h": 23,
-        "label": "PSU 5"
+        "type": "io",
+        "x": 6,
+        "y": 1,
+        "w": 20,
+        "h": 7,
+        "label": "CMC 1",
+        "names": [
+          "Gb",
+          "STK",
+          "COM"
+        ]
       },
       {
-        "type": "psu",
-        "x": 83.5,
-        "y": 76,
-        "w": 15.5,
-        "h": 23,
-        "label": "PSU 6"
+        "type": "io",
+        "x": 37,
+        "y": 1,
+        "w": 22,
+        "h": 7,
+        "label": "iKVM",
+        "names": [
+          "ETH",
+          "USB-A",
+          "USB-A",
+          "VGA"
+        ]
+      },
+      {
+        "type": "io",
+        "x": 74,
+        "y": 1,
+        "w": 20,
+        "h": 7,
+        "label": "CMC 2",
+        "names": [
+          "Gb",
+          "STK",
+          "COM"
+        ]
       }
     ]
   }

@@ -11,7 +11,7 @@
       "count": 12,
       "cols": 4,
       "rows": 3,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     }
   },
@@ -73,9 +73,12 @@
         "h": 46,
         "label": "I/O A",
         "names": [
-          "1",
-          "2"
-        ]
+          "Mfg",
+          "DP-1",
+          "DP-2",
+          "DISP"
+        ],
+        "variant": "hd"
       },
       {
         "type": "io",
@@ -85,9 +88,12 @@
         "h": 46,
         "label": "I/O B",
         "names": [
-          "1",
-          "2"
-        ]
+          "Mfg",
+          "DP-1",
+          "DP-2",
+          "DISP"
+        ],
+        "variant": "hd"
       },
       {
         "type": "fan",
@@ -98,22 +104,68 @@
         "label": "Fan 2"
       },
       {
-        "type": "psu",
+        "type": "tile",
         "x": 78.5,
         "y": 3,
         "w": 20,
-        "h": 46,
-        "label": "PSU 1",
-        "fans": 1
+        "h": 46
       },
       {
-        "type": "psu",
+        "type": "label",
+        "label": "PSU 1",
+        "x": 79.9,
+        "y": 5.3,
+        "w": 17.2,
+        "h": 9.2
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 79.7,
+        "y": 16.8,
+        "w": 7.6,
+        "h": 28.52
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 88.1,
+        "y": 16.8,
+        "w": 9.2,
+        "h": 28.52
+      },
+      {
+        "type": "tile",
         "x": 78.5,
         "y": 51,
         "w": 20,
-        "h": 46,
+        "h": 46
+      },
+      {
+        "type": "label",
         "label": "PSU 2",
-        "fans": 1
+        "x": 79.9,
+        "y": 53.3,
+        "w": 17.2,
+        "h": 9.2
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 79.7,
+        "y": 64.8,
+        "w": 7.6,
+        "h": 28.52
+      },
+      {
+        "type": "power",
+        "side": "right",
+        "variant": "flat-right",
+        "x": 88.1,
+        "y": 64.8,
+        "w": 9.2,
+        "h": 28.52
       }
     ]
   }

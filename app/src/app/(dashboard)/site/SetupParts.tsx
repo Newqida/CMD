@@ -193,6 +193,7 @@ export function SetupStepView({ step, isAdmin }: { step: SetupStep; isAdmin: boo
 
       {step === 'sources' && <Sources d={d} />}
       {step === 'modules' && <Modules d={d} isAdmin={isAdmin} onSaved={() => void load()} />}
+      {step === 'hardware' && <SelfReported d={d} />}
       {step === 'hardware' && <Todo d={d} ids={['rack', 'instance', 'cards']} />}
       {step === 'hardware' && <RackState d={d} />}
       {step === 'network' && <Todo d={d} ids={['devices', 'gateway', 'services']} />}
@@ -315,6 +316,31 @@ function Todo({ d, ids }: { d: SiteStatus; ids: string[] }) {
               <span className={`block ${x.done ? 'text-text-muted' : 'text-text-primary'}`}>{t(`todo.${x.id}.title`)}</span>
               {!x.done && <span className="block text-xs text-text-muted">{t(`todo.${x.id}.how`)}</span>}
             </span>
+          </li>
+        ))}
+      </ul>
+    </Box>
+  )
+}
+
+/** Servers that said themselves what they are: shown as found, with nothing asked of the person. */
+function SelfReported({ d }: { d: SiteStatus }) {
+  const t = useTranslations('setup')
+  if (d.selfReported.length === 0) return null
+  return (
+    <Box title={t('self.title')}>
+      <p className="mb-3 text-xs text-text-muted">{t('self.lead')}</p>
+      <ul className="grid gap-2 md:grid-cols-2">
+        {d.selfReported.map((r) => (
+          <li key={r.id}>
+            <Link href={`/servers/${r.id}`} className="flex items-start gap-3 rounded-lg border border-border px-3 py-2.5 hover:border-accent/50">
+              <ToneIcon tone="done" />
+              <span className="min-w-0">
+                <span className="block text-sm text-text-primary truncate">{r.name}</span>
+                <span className="block text-xs text-text-muted truncate">{[r.model, r.serial && `S/N ${r.serial}`, r.place].filter(Boolean).join(' · ') || '—'}</span>
+                <span className="block text-xs text-text-muted">{r.deviceId !== null ? t('self.inRegistry') : t('self.notYet')}</span>
+              </span>
+            </Link>
           </li>
         ))}
       </ul>

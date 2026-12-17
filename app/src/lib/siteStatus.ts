@@ -1,6 +1,7 @@
 // Site state for the Site page: what is connected, which modules have data, what is on the diagram
 // and what is left to fill in by hand. Read-only: edits go into site.json or the site editor (see INSTALL.md).
 import { moduleDef } from '@/modules/defs'
+import { prisma } from '@/lib/prisma'
 import { loadInventory, moduleOn, prometheusConfigured, prometheusAuth, MODULES, type ModuleName } from '@/lib/inventory'
 import { TEMPLATES } from '@/lib/devices'
 import { query } from '@/lib/collect/prom'
@@ -19,6 +20,8 @@ export interface SiteStatus {
   rack: { device: string; title: string; kind: string; template: string; templateFound: boolean; items: Record<string, number> }[]
   todo: { id: 'rack' | 'gateway' | 'devices' | 'services' | 'cards' | 'instance'; done: boolean }[]
   counts: { guests: number; templates: number }
+  /** servers that report by themselves: what they are is known from them, nothing to fill in */
+  selfReported: { id: string; name: string; model: string | null; serial: string | null; place: string | null; deviceId: number | null }[]
 }
 
 async function reachable(url: string, path: string, auth?: { username: string; password: string }): Promise<boolean> {
@@ -78,9 +81,30 @@ export async function collectSiteStatus(): Promise<SiteStatus> {
 
   const servers = (inv.rack ?? []).filter((r) => TEMPLATES[r.template]?.kind === 'server')
   const hasHba = modules.find((m) => m.id === 'enclosure')?.enabled && (inv.rack ?? []).some((r) => TEMPLATES[r.template]?.kind === 'shelf')
+  const reporters = await prisma.agent.findMany({
+    where: { revokedAt: null },
+    select: { id: true, hostname: true, name: true, site: true, chassisSerial: true, deviceId: true },
+    orderBy: { hostname: 'asc' },
+  }).catch(() => [])
+  const bound = await prisma.device.findMany({
+    where: { id: { in: reporters.map((a) => a.deviceId).filter((x): x is number => x !== null) } },
+    select: { id: true, manufacturer: true, model: true, location: { select: { name: true } } },
+  }).catch(() => [])
+  const devOf = new Map(bound.map((d) => [d.id, d]))
+  const selfReported: SiteStatus['selfReported'] = reporters.map((a) => {
+    const dev = a.deviceId !== null ? devOf.get(a.deviceId) : undefined
+    return {
+      id: a.id, name: a.name?.trim() || a.hostname,
+      model: [dev?.manufacturer, dev?.model].filter(Boolean).join(' ') || null,
+      serial: a.chassisSerial, place: dev?.location?.name ?? a.site ?? null, deviceId: dev?.id ?? null,
+    }
+  })
+  // a server in the registry by its own report counts as hardware on the diagram: nobody has to describe it
+  const selfInRegistry = selfReported.some((r) => r.deviceId !== null)
+
   const todo: SiteStatus['todo'] = [
-    { id: 'rack', done: rack.length > 0 },
-    { id: 'instance', done: servers.length > 0 && servers.every((r) => r.metrics?.instance || inv.host.prometheusInstance) },
+    { id: 'rack', done: rack.length > 0 || selfInRegistry },
+    { id: 'instance', done: selfInRegistry || (servers.length > 0 && servers.every((r) => r.metrics?.instance || inv.host.prometheusInstance)) },
     { id: 'devices', done: inv.devices.length > 0 },
     { id: 'gateway', done: inv.gateway.vmid > 0 || inv.gateway.ips.length > 0 },
     { id: 'services', done: inv.services.length > 0 },
@@ -99,7 +123,7 @@ export async function collectSiteStatus(): Promise<SiteStatus> {
       { id: 'loki', configured: Boolean(lokiUrl), ok: lokiUrl ? lokiOk : null, detail: lokiUrl },
       { id: 'alertmanager', configured: Boolean(amUrl), ok: amUrl ? amOk : null, detail: amUrl },
     ],
-    modules, rack, todo,
+    modules, rack, todo, selfReported,
     // what Proxmox reports now, not what an old inventory.json once listed
     counts: { guests: guests && Array.isArray(guests.data) ? guests.data.length : 0, templates: Object.keys(TEMPLATES).length },
   }

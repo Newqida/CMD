@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
 import { listGuests } from '@/lib/proxmox'
 import { vmDestroy } from '@/lib/proxmoxPower'
 import { logger } from '@/lib/logger'
@@ -32,15 +31,10 @@ export async function POST(req: Request, props: { params: Promise<{ vmid: string
   }
 
   // 1. Session
-  const session = await getServerSession(authOptions)
-  if (!session?.user?.name) {
-    return NextResponse.json({ error: 'auth required' }, { status: 401 })
-  }
   // Admin-only for destroy (unlike power actions, which any logged-in
   // user may run, because they are reversible).
-  if (session.user.role !== 'admin') {
-    return NextResponse.json({ error: 'admin only' }, { status: 403 })
-  }
+  const { session, error } = await requireRole('admin')
+  if (error) return error
 
   // 2. Danger header
   if (req.headers.get('x-cc-danger') !== 'yes') {
@@ -82,7 +76,7 @@ export async function POST(req: Request, props: { params: Promise<{ vmid: string
 
   logger.warn({
     audit: 'vm-destroy',
-    user:  session.user.name,
+    user:  session.user?.name ?? '?',
     vmid,
     hostname: vm.name,
     type: vm.type,

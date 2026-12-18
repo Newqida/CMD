@@ -1,6 +1,5 @@
 import { NextRequest } from 'next/server'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
 import { isValidPlaybookName } from '@/lib/ansible'
 import { runnerJob } from '@/lib/runner'
 import { startRun, finishRun, exitCodeOf } from '@/lib/scriptRuns'
@@ -19,13 +18,8 @@ export const dynamic = 'force-dynamic'
 export async function POST(req: NextRequest) {
   const off = moduleOff('scripts')
   if (off) return off
-  const session = await getServerSession(authOptions)
-  if (session?.user?.role !== 'admin') {
-    return new Response(JSON.stringify({ error: 'admin only' }), {
-      status: 403,
-      headers: { 'content-type': 'application/json' },
-    })
-  }
+  const { session, error } = await requireRole('admin')
+  if (error) return error
 
   const name = new URL(req.url).searchParams.get('name') ?? ''
   if (!isValidPlaybookName(name)) {
@@ -36,7 +30,7 @@ export async function POST(req: NextRequest) {
   }
 
   // the playbook runs in cc-runner (no app secrets there); its text output is turned into SSE lines here
-  const runId = await startRun('ansible', name, session?.user?.name ?? '?')
+  const runId = await startRun('ansible', name, session.user?.name ?? '?')
   const upstream = await runnerJob({ kind: 'ansible', name }, req.signal)
   if (!upstream.ok || !upstream.body) {
     await finishRun(runId, null, false)

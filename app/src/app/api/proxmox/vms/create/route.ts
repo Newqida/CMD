@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createLxc } from '@/lib/proxmoxPower'
-import { getServerSession } from 'next-auth'
-import { authOptions } from '@/lib/auth'
+import { requireRole } from '@/lib/auth'
 import { logger } from '@/lib/logger'
 
 // POST /api/proxmox/vms/create — admin-only. Creates an LXC container.
@@ -13,10 +12,8 @@ import { logger } from '@/lib/logger'
 
 
 export async function POST(req: NextRequest) {
-  const session = await getServerSession(authOptions)
-  if (session?.user?.role !== 'admin') {
-    return NextResponse.json({ error: 'admin only' }, { status: 403 })
-  }
+  const { session, error } = await requireRole('admin')
+  if (error) return error
 
   let body: unknown
   try {
@@ -97,7 +94,7 @@ export async function POST(req: NextRequest) {
     start:        b.start === true,
   })
 
-  const user = session?.user?.name ?? 'anonymous'
+  const user = session.user?.name ?? 'anonymous'
   if (!result.ok) {
     logger.warn({ audit: 'vm-create', user, vmid: b.vmid, hostname: b.hostname, error: result.error }, 'create failed')
     return NextResponse.json({ error: result.error }, { status: 400 })

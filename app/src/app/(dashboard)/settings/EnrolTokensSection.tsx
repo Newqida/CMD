@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { tokenState, when, type EnrolTokenRow, type TokenState } from './agents'
 
@@ -58,7 +58,9 @@ export default function EnrolTokensSection() {
   const [endpoint, setEndpoint] = useState('')
   const [endpoints, setEndpoints] = useState<{ url: string; kind: 'site' | 'agents' | 'tunnel' }[]>([])
 
-  async function refresh() {
+  // useCallback with no dependencies: it only calls setters, so it is the same function on every render
+  // and the effect below can name it honestly instead of leaving it out of the list.
+  const refresh = useCallback(async () => {
     setLoading(true)
     setError(null)
     try {
@@ -75,11 +77,12 @@ export default function EnrolTokensSection() {
     } finally {
       setLoading(false)
     }
-  }
+  }, [])
+
 
   useEffect(() => {
     queueMicrotask(() => { void refresh() })
-  }, [])
+  }, [refresh])
 
   async function create(e: React.FormEvent) {
     e.preventDefault()

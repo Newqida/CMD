@@ -37,6 +37,18 @@ as_user() {
 set -a; . ./.env; set +a
 id -u "$USER_NAME" >/dev/null 2>&1 || die "the account $USER_NAME does not exist — install.sh --native creates it"
 
+# The runner runs whatever an admin types, so it gets an account of its own. Under $USER_NAME it could read
+# cmd-native.env (the group's), the application's /proc/<pid>/environ and every file the application owns,
+# and write over the application's code — everything the container used to keep from it.
+RUNNER_NAME="${USER_NAME}-runner"
+if ! id -u "$RUNNER_NAME" >/dev/null 2>&1; then
+  $SUDO useradd --system --no-create-home --home-dir /var/lib/cmd-runner --shell /usr/sbin/nologin "$RUNNER_NAME" 2>/dev/null \
+    || $SUDO useradd --system --no-create-home --home-dir /var/lib/cmd-runner --shell /sbin/nologin "$RUNNER_NAME" \
+    || die "could not create the account $RUNNER_NAME — make it by hand and run this again"
+  note "created the account the runner runs as: $RUNNER_NAME"
+fi
+export RUNNER_NAME
+
 # ── 1. What this machine is missing ───────────────────────────────────────────────────────────────────
 say "7a. System packages"
 mgr=""

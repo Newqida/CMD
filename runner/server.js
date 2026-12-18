@@ -11,7 +11,7 @@
 import { createServer } from 'node:http'
 import { spawn } from 'node:child_process'
 import { timingSafeEqual } from 'node:crypto'
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -26,7 +26,12 @@ if (TOKEN.length < 16) { console.error('[fatal] RUNNER_TOKEN (16+ chars) is requ
 // the token is not needed in any child: drop it from what jobs could inherit
 delete process.env.RUNNER_TOKEN
 
-const cleanEnv = (extra = {}) => ({ PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', HOME: process.env.HOME ?? '/home/runner', LANG: 'C.UTF-8', ...extra })
+// The SSH key jobs log in with: mounted at /ansible-keys in the container; natively systemd hands it over as a
+// credential (cmd-runner.service, LoadCredential), because the runner's account cannot read the file itself.
+const SSH_KEY = [process.env.CREDENTIALS_DIRECTORY && join(process.env.CREDENTIALS_DIRECTORY, 'ssh-key'), '/ansible-keys/id_ed25519']
+  .find(p => p && existsSync(p))
+
+const cleanEnv = (extra = {}) => ({ PATH: '/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin', HOME: process.env.HOME ?? '/home/runner', LANG: 'C.UTF-8', ...(SSH_KEY ? { CMD_SSH_KEY: SSH_KEY } : {}), ...extra })
 
 function authorized(req) {
   const got = Buffer.from(String(req.headers['x-runner-token'] ?? '')), want = Buffer.from(TOKEN)

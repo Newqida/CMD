@@ -195,17 +195,43 @@ function sameOrigin(req) {
 
 // SSH host keys in the OpenSSH known_hosts format, shared with cc-app and cc-runner (./data/ssh).
 // First contact: the key is remembered. Later: a different key (another machine on that address) is refused.
+//
+// A host is known by its name, not by its name and key type. Once any key of a host is on file, only the
+// types on file are offered to it (serverHostKeys) and only a key on file is accepted — otherwise a machine
+// in the middle could answer with a type nobody remembered yet (ecdsa where ed25519 was saved) and be taken
+// for a first contact. OpenSSH in cc-app saves one type per host, so a host whose saved type this library
+// cannot speak is refused with a message rather than quietly trusted under another.
 const KNOWN_HOSTS = process.env.SSH_KNOWN_HOSTS ?? '/ssh/known_hosts'
-function hostKeyOk(host, port, key) {
-  const name = port === 22 ? host : `[${host}]:${port}`
-  const type = key.subarray(4, 4 + key.readUInt32BE(0)).toString()
-  const blob = key.toString('base64')
+const HOST_KEY_ALGOS = {
+  'ssh-ed25519': ['ssh-ed25519'],
+  'ecdsa-sha2-nistp256': ['ecdsa-sha2-nistp256'],
+  'ecdsa-sha2-nistp384': ['ecdsa-sha2-nistp384'],
+  'ecdsa-sha2-nistp521': ['ecdsa-sha2-nistp521'],
+  'ssh-rsa': ['rsa-sha2-512', 'rsa-sha2-256', 'ssh-rsa'],
+}
+const hostKeyName = (host, port) => (port === 22 ? host : `[${host}]:${port}`)
+function knownHostKeys(name) {
   let lines = []
   try { lines = readFileSync(KNOWN_HOSTS, 'utf8').split('\n') } catch { /* no file yet */ }
-  const known = lines.map(l => l.trim().split(/\s+/)).filter(f => f.length >= 3 && f[0].split(',').includes(name) && f[1] === type)
+  return lines.map(l => l.trim().split(/\s+/))
+    .filter(f => f.length >= 3 && !f[0].startsWith('#') && !f[0].startsWith('@') && f[0].split(',').includes(name))
+    .map(f => ({ type: f[1], blob: f[2] }))
+}
+// The host key algorithms to offer a host: those of its saved keys, or null when nothing is saved yet
+// (first contact, the library's defaults). An empty list means saved keys exist but none can be checked here.
+function hostKeyAlgorithms(name) {
+  const known = knownHostKeys(name)
+  if (!known.length) return null
+  return [...new Set(known.flatMap(k => HOST_KEY_ALGOS[k.type] ?? []))]
+}
+function hostKeyOk(host, port, key) {
+  const name = hostKeyName(host, port)
+  const type = key.subarray(4, 4 + key.readUInt32BE(0)).toString()
+  const blob = key.toString('base64')
+  const known = knownHostKeys(name)
   if (known.length) {
-    const ok = known.some(f => f[2] === blob)
-    if (!ok) console.warn(`[ssh] host key of ${name} CHANGED — refused (remove its line from data/ssh/known_hosts if the change is expected)`)
+    const ok = known.some(k => k.type === type && k.blob === blob)
+    if (!ok) console.warn(`[ssh] host key of ${name} (${type}) does not match the one on file — refused (remove its line from data/ssh/known_hosts if the change is expected)`)
     return ok
   }
   try { appendFileSync(KNOWN_HOSTS, `${name} ${type} ${blob}\n`, { mode: 0o600 }); console.log(`[ssh] remembered host key of ${name} (${type})`) }
@@ -331,11 +357,17 @@ wss.on('connection', (ws, req, session) => {
     }
   }
 
+  const hostAlgos = hostKeyAlgorithms(hostKeyName(target.host, target.port))
+  if (hostAlgos && !hostAlgos.length) {
+    ws.send(`\x1b[31mThe host key on file for ${target.host} is of a type the terminal cannot check — refused\x1b[0m\r\n`)
+    ws.close(4403, 'host key type'); return
+  }
   ssh.connect({
     host: target.host,
     port: target.port,
     username: user,
     privateKey: key,
+    ...(hostAlgos ? { algorithms: { serverHostKey: hostAlgos } } : {}),
     hostVerifier: (key) => hostKeyOk(target.host, target.port, key),
     // Give the network a little time to reconnect in a ProxyJump chain.
     readyTimeout: 15_000,

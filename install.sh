@@ -598,14 +598,21 @@ if [[ "$MODE" == "--no-start" ]]; then say "Files are ready. Start: docker compo
 # Linux hands out to outgoing connections (32768-60999), so a client socket can be holding 48000 at the
 # moment CMD starts, and the bind fails for no reason anyone will guess. Reserving the range costs nothing
 # and ends that class of bug. Best effort: in some containers the knob is read-only, and CMD runs anyway.
+# /etc/sysctl.d belongs to root, so this goes through $SUDO like the key folders above. It used to test
+# whether the folder was writable by the user running the installer — never true without root — and quietly
+# skipped the whole thing on every ordinary install.
 reserve_ports() {
   local conf=/etc/sysctl.d/90-cmd-ports.conf want=48000-48999
-  [[ -w /etc/sysctl.d ]] 2>/dev/null || return 0
+  [[ -d /etc/sysctl.d ]] || return 0
   local now; now="$(sysctl -n net.ipv4.ip_local_reserved_ports 2>/dev/null || true)"
   case ",$now," in *",$want,"*) return 0 ;; esac
-  printf '# CMD keeps its own ports out of the range Linux uses for outgoing connections.\nnet.ipv4.ip_local_reserved_ports = %s\n' "${now:+$now,}$want" > "$conf" 2>/dev/null || return 0
-  if sysctl -p "$conf" >/dev/null 2>&1; then note "ports $want reserved from the ephemeral range ($conf)"
-  else rm -f "$conf"; note "could not reserve ports $want on this kernel — harmless, but a busy port can delay a start"; fi
+  if ! printf '# CMD keeps its own ports out of the range Linux uses for outgoing connections.\nnet.ipv4.ip_local_reserved_ports = %s\n' "${now:+$now,}$want" \
+       | $SUDO tee "$conf" >/dev/null 2>&1; then
+    note "could not write $conf — ports $want stay in the ephemeral range, a busy port can delay a start"
+    return 0
+  fi
+  if $SUDO sysctl -p "$conf" >/dev/null 2>&1; then note "ports $want reserved from the ephemeral range ($conf)"
+  else $SUDO rm -f "$conf"; note "could not reserve ports $want on this kernel — harmless, but a busy port can delay a start"; fi
 }
 reserve_ports
 

@@ -337,6 +337,9 @@ Three things are worth knowing before choosing this road:
 - **The services run as `cmd`**, a system account with no shell, created by the installer
   (`CMD_SERVICE_USER` renames it). Each unit gets a sandbox in place of what the container gave: no new
   privileges, no capabilities, a read-only system with the install's own folders named as exceptions.
+  The runner is the exception to the shared account: it runs as `cmd-runner` (`<CMD_SERVICE_USER>-runner`),
+  sees none of `cmd`'s files or processes, keeps its home in `/var/lib/cmd-runner`, and gets the SSH key
+  through systemd — scripts find it as `$CMD_SSH_KEY`.
 - **An update is the same command.** Pull in the clone and run `./install.sh --update --native`: the
   build is redone, the units rewritten, the services restarted. The database, the keys and `.env` are
   left as they are. (The installation itself has no `.git` to pull into — what is installed is what

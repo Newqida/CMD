@@ -8,6 +8,7 @@ set -euo pipefail
 
 HOME_DIR="${1:?where CMD lives}"
 USER_NAME="${2:?the account the services run as}"
+RUNNER_NAME="${RUNNER_NAME:-${USER_NAME}-runner}"
 SUDO="${SUDO:-}"
 UNITS="$HOME_DIR/scripts/native/units"
 
@@ -19,19 +20,27 @@ note() { printf '  %s\n' "$*"; }
 
 say "7h. Services"
 changed=0
+rewritten=()
 for unit in cmd-app cmd-terminal cmd-runner cmd-victoria; do
   sed -e "s|@HOME@|$HOME_DIR|g" \
       -e "s|@USER@|$USER_NAME|g" \
+      -e "s|@RUNNER@|$RUNNER_NAME|g" \
       -e "s|@RETENTION@|${CMD_METRICS_RETENTION:-13}|g" \
       "$UNITS/$unit.service" > "/tmp/$unit.service.$$"
   if ! cmp -s "/tmp/$unit.service.$$" "/etc/systemd/system/$unit.service" 2>/dev/null; then
     $SUDO install -m 644 "/tmp/$unit.service.$$" "/etc/systemd/system/$unit.service"
     changed=1
+    rewritten+=("$unit")
     note "wrote /etc/systemd/system/$unit.service"
   fi
   rm -f "/tmp/$unit.service.$$"
 done
 [[ $changed -eq 1 ]] && $SUDO systemctl daemon-reload
+# A rewritten unit only takes effect when its service restarts; "enable --now" below starts what is stopped
+# and leaves a running service on the old unit — the runner went on running as the old account after an update.
+for unit in "${rewritten[@]}"; do
+  [[ "$unit" == cmd-app ]] || $SUDO systemctl try-restart "$unit" >/dev/null 2>&1 || true
+done
 
 # Reading a service's journal is a group membership, not a privilege: with it the Logs page works
 # natively, without it that page is the only thing that does not.

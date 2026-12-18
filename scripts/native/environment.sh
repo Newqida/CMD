@@ -11,6 +11,7 @@ set -euo pipefail
 
 HOME_DIR="${1:?where CMD lives}"
 USER_NAME="${2:?the account the services run as}"
+RUNNER_NAME="${RUNNER_NAME:-${USER_NAME}-runner}"
 SUDO="${SUDO:-}"
 
 cd "$HOME_DIR"
@@ -75,7 +76,10 @@ note "cmd-native.env — $(grep -c '=' "$HOME_DIR/cmd-native.env") settings, rea
 {
   printf 'RUNNER_TOKEN=%s\n' "${RUNNER_TOKEN:-}"
   printf 'RUNNER_BIND=127.0.0.1\n'
+  printf 'ANSIBLE_DIR=%s\n' "$HOME_DIR/runtime/app/ansible"
 } > /tmp/cmd-runner.env.$$
-$SUDO install -m 640 -o root -g "$USER_NAME" /tmp/cmd-runner.env.$$ "$HOME_DIR/cmd-runner.env"
+# The runner's own group, not $USER_NAME's: the runner is a separate account and must not be in the group
+# that reads cmd-native.env.
+$SUDO install -m 640 -o root -g "$RUNNER_NAME" /tmp/cmd-runner.env.$$ "$HOME_DIR/cmd-runner.env"
 rm -f /tmp/cmd-runner.env.$$
 note "cmd-runner.env — the token and its address, no other secret of CMD's"

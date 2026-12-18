@@ -432,9 +432,9 @@ answers never arrive. Pass them with `sudo env VAR=… bash install.sh`, as abov
 
 ### Windows and macOS
 
-CMD itself is seven Linux containers, so on Windows it runs under Docker Desktop with the **WSL2** backend (the Hyper-V
-backend has no shell to run the wizard in), and on macOS under Docker Desktop as it is. The host-level features (power,
-firewall, the backup timer on the hypervisor) stay hidden there — everything else is the same.
+CMD itself is seven Linux containers. On Windows they run in Docker Engine inside a Debian on **WSL2**, which
+`install.ps1` sets up (below) — Docker Desktop is not needed. On macOS they run under Docker Desktop or Colima. The
+host-level features (power, firewall, the backup timer on the hypervisor) stay hidden there — everything else is the same.
 
 On macOS the installer answers `http://localhost:48000` to the browser-address question by itself: Docker
 publishes the port there, and the Mac's own address changes every time it joins another network. It also

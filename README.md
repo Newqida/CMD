@@ -191,7 +191,9 @@ keep: [CONTRIBUTING.md](CONTRIBUTING.md).
 ## Adding a module
 
 Each module is a folder `app/src/modules/<id>/` with `module.json` (description) and `collect.ts` (collectors);
-the steps are listed at the top of `app/src/modules/index.ts` and in `docs/MODULES.md`. If you only need one number from Prometheus,
+the steps are listed at the top of `app/src/modules/index.ts`: the folder, its import line in `modules/defs.ts` (and in
+`modules/index.ts` when it has `collect.ts`), its id in `MODULES` (`lib/modules.ts` — `test/modules.test.ts` checks
+they match), and the translation `site.mod.gives.<id>`. If you only need one number from Prometheus,
 you do not need a module: **Site → Editor → Custom tiles**.
 
 ## Adding a device

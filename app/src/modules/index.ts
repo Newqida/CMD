@@ -6,7 +6,7 @@
 // scripts/check-site.py and scripts/discover.py read the same module.json files. Descriptions only (client-safe):
 // ./defs.ts; this file adds the collectors and is server-only.
 //   modules/<id>/tile.tsx    — an optional Dashboard tile, listed in ./tiles.ts
-// A new module: the folder, its import line in ./defs.ts (and in this file when it has collect.ts), its id in MODULES (lib/inventory.ts — test/modules.test.ts checks
+// A new module: the folder, its import line in ./defs.ts (and in this file when it has collect.ts), its id in MODULES (lib/modules.ts — test/modules.test.ts checks
 // they match), the translation site.mod.gives.<id>.
 import type { ModuleCollector } from './types'
 import type { ModuleName } from '@/lib/inventory'

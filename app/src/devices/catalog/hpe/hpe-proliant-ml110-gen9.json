@@ -180,12 +180,13 @@
         "w": 7,
         "h": 10.5,
         "count": 2,
-        "rows": 2,
+        "rows": 1,
         "label": "",
         "names": [
           "1",
           "2"
-        ]
+        ],
+        "orientation": "vertical"
       },
       {
         "type": "fan",
@@ -241,7 +242,8 @@
         "y": 93.5,
         "w": 8,
         "h": 3,
-        "label": "iLO"
+        "label": "iLO",
+        "orientation": "vertical"
       }
     ],
     "aspect": 0.444,

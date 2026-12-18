@@ -170,7 +170,8 @@
         "y": 81,
         "w": 6,
         "h": 4.5,
-        "label": "iDRAC"
+        "label": "iDRAC",
+        "orientation": "vertical"
       },
       {
         "type": "usb",

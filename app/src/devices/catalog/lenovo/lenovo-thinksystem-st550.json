@@ -174,7 +174,8 @@
         "y": 33,
         "w": 7.8,
         "h": 3.8,
-        "label": "XCC"
+        "label": "XCC",
+        "orientation": "vertical"
       },
       {
         "type": "usb",
@@ -192,9 +193,10 @@
         "w": 7.8,
         "h": 8.8,
         "count": 2,
-        "rows": 2,
+        "rows": 1,
         "label": "NIC",
-        "first": 1
+        "first": 1,
+        "orientation": "vertical"
       },
       {
         "type": "vga",

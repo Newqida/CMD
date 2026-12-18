@@ -196,7 +196,8 @@
         "y": 70.5,
         "w": 7,
         "h": 4.5,
-        "label": "iDRAC"
+        "label": "iDRAC",
+        "orientation": "vertical"
       },
       {
         "type": "serial",

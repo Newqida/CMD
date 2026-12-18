@@ -143,12 +143,13 @@
         "w": 6.5,
         "h": 9.5,
         "count": 2,
-        "rows": 2,
+        "rows": 1,
         "label": "",
         "names": [
           "1",
           "2"
-        ]
+        ],
+        "orientation": "vertical"
       },
       {
         "type": "button",
@@ -220,7 +221,8 @@
         "y": 93,
         "w": 5,
         "h": 3.5,
-        "label": "iLO"
+        "label": "iLO",
+        "orientation": "vertical"
       }
     ],
     "aspect": 0.469,

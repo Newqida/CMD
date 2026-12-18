@@ -234,7 +234,8 @@
         "y": 80,
         "w": 6,
         "h": 4,
-        "label": "iDRAC"
+        "label": "iDRAC",
+        "orientation": "vertical"
       },
       {
         "type": "nic",

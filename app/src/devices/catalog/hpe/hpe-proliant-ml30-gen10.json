@@ -133,12 +133,13 @@
         "w": 8,
         "h": 18,
         "count": 2,
-        "rows": 2,
+        "rows": 1,
         "label": "",
         "names": [
           "1",
           "2"
-        ]
+        ],
+        "orientation": "vertical"
       },
       {
         "type": "bmc",
@@ -146,7 +147,8 @@
         "y": 68,
         "w": 6,
         "h": 4,
-        "label": "iLO"
+        "label": "iLO",
+        "orientation": "vertical"
       },
       {
         "type": "fan",

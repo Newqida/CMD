@@ -146,7 +146,9 @@
         "names": [
           "2",
           "1"
-        ]
+        ],
+        "orientation": "vertical",
+        "rows": 2
       },
       {
         "type": "usb",
@@ -163,7 +165,8 @@
         "y": 49,
         "w": 7,
         "h": 4,
-        "label": "iLO"
+        "label": "iLO",
+        "orientation": "vertical"
       },
       {
         "type": "usb",

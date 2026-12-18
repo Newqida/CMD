@@ -179,7 +179,8 @@
         "y": 66,
         "w": 17,
         "h": 8,
-        "label": "iDRAC"
+        "label": "iDRAC",
+        "orientation": "vertical"
       },
       {
         "type": "fan",

@@ -176,7 +176,8 @@
         "y": 71,
         "w": 7,
         "h": 4.5,
-        "label": "iDRAC"
+        "label": "iDRAC",
+        "orientation": "vertical"
       },
       {
         "type": "tile",

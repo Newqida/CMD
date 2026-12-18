@@ -229,9 +229,10 @@ function Sfp({ label, anchor, below }: { label?: string; anchor: string; below?:
   )
 }
 
-/** a single port standing apart (iDRAC, iLO, Mgmt, Console): its name neatly above */
+/** a single port standing apart (iDRAC, iLO, Mgmt, Console): its name neatly above; `orientation: "vertical"` —
+ *  turned upright, latch at the right, as on a tower's rear panel (the same turn a vertical group of ports gets) */
 function Mgmt({ e, anchor }: { e: FaceElement; anchor: string }) {
-  return <div className="absolute" style={at(e)}><Rj45 label={e.label ?? e.type.toUpperCase()} anchor={anchor} mgmt={e.type !== 'console'} below={capBelow(e)} /></div>
+  return <div className="absolute" style={at(e)}><Rj45 label={e.label ?? e.type.toUpperCase()} anchor={anchor} mgmt={e.type !== 'console'} below={capBelow(e)} turned={e.orientation === 'vertical'} /></div>
 }
 
 // ── service connectors ──

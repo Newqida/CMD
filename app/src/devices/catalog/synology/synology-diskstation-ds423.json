@@ -86,7 +86,9 @@
         "h": 13,
         "count": 2,
         "label": "LAN",
-        "first": 1
+        "first": 1,
+        "orientation": "vertical",
+        "rows": 2
       },
       {
         "type": "usb",

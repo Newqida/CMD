@@ -90,7 +90,8 @@ server {
         proxy_set_header X-CMD-Client-Cert \$ssl_client_escaped_cert;
     }
 
-    location = /api/agent/enrol    { include $OUT_DIR/agent-pass.inc; }
+    # the same limit as on the ordinary port (zone cmd_enrol, nginx/conf.d/app.conf)
+    location = /api/agent/enrol    { limit_req zone=cmd_enrol burst=30 nodelay; limit_req_status 429; include $OUT_DIR/agent-pass.inc; }
     location = /api/agent/snapshot { include $OUT_DIR/agent-pass.inc; }
     location = /api/agent/devices  { include $OUT_DIR/agent-pass.inc; }
     location = /api/agent/events   { include $OUT_DIR/agent-pass.inc; }

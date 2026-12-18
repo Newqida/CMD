@@ -141,7 +141,7 @@ else
   step "4. Migrations apply and match schema.prisma"
   pg="preflight-pg-$$"; net="preflight-net-$$"
   docker network create "$net" >/dev/null 2>&1
-  docker run -d --name "$pg" --network "$net" -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=ci postgres:16-alpine >/dev/null
+  docker run -d --name "$pg" --network "$net" -e POSTGRES_USER=ci -e POSTGRES_PASSWORD=ci -e POSTGRES_DB=ci postgres:16.16-alpine >/dev/null
   ready=""
   for _ in $(seq 1 40); do docker exec "$pg" pg_isready -U ci >/dev/null 2>&1 && { ready=1; break; }; sleep 1; done
   if [ -z "$ready" ]; then fail "postgres for the migration check did not start"; else

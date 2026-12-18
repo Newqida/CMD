@@ -13,7 +13,9 @@ volumes:
 services:
 
   postgres:
-    image: postgres:16-alpine
+    # pinned, like every other image here: a floating tag changes under a `pull` and a build stops being
+    # repeatable. Raise it on purpose (a minor of 16 needs no migration; 17 does — pg_upgrade).
+    image: postgres:16.16-alpine
     container_name: cc-postgres
     restart: unless-stopped
     # the entrypoint fixes data-dir ownership and drops to the postgres user
@@ -244,7 +246,7 @@ services:
   # and method — inspect (which carries a container's environment), exec, create, any POST — gets 403
   # (docker-proxy/entrypoint.sh). Reachable only on cc-docker (cc-terminal), not from cc-app or cc-runner.
   docker-proxy:
-    image: nginx:alpine
+    image: nginx:1.31.11-alpine
     container_name: cc-docker-proxy
     restart: unless-stopped
     entrypoint: ["/bin/sh", "/proxy/entrypoint.sh"]
@@ -327,7 +329,7 @@ services:
       - cc-network
 
   nginx:
-    image: nginx:alpine
+    image: nginx:1.31.11-alpine
     container_name: cc-nginx
     restart: unless-stopped
     # the nginx master starts as root and drops to the nginx user: only those capabilities stay

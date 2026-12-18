@@ -50,19 +50,6 @@ ENV PORT=3000
 ENV HOSTNAME="0.0.0.0"
 ENV NEXT_TELEMETRY_DISABLED=1
 
-# Deploy metadata — passed from CI as build args. Read by
-# /api/deploy/status.
-ARG DEPLOY_SHA=""
-ARG DEPLOY_BRANCH=""
-ARG DEPLOY_MESSAGE=""
-ARG DEPLOY_AUTHOR=""
-ARG DEPLOY_TS=""
-ENV DEPLOY_SHA=$DEPLOY_SHA
-ENV DEPLOY_BRANCH=$DEPLOY_BRANCH
-ENV DEPLOY_MESSAGE=$DEPLOY_MESSAGE
-ENV DEPLOY_AUTHOR=$DEPLOY_AUTHOR
-ENV DEPLOY_TS=$DEPLOY_TS
-
 # Non-root user for security
 # uid 1001 owns the mounted SSH key folders (install.sh); a home dir is needed for ~/.ansible.
 RUN groupadd --system --gid 1001 nodejs && \

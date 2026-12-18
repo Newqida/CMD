@@ -493,7 +493,10 @@ never arrives, so an agent that was offline comes back to nothing instead of to 
 - **A disk with no serial anywhere** is reported with its WWN in the serial field, because the registry tracks
   a disk by whatever identifies it. If such a disk is also seen by another source under a real serial, it can
   appear twice until the hub matches disks by serial *or* WWN.
-- **Platform adapters** (Proxmox, libvirt, Docker) and the collector mode (Redfish, IPMI, SNMP, vCenter).
+- **Platform adapters for libvirt and Docker.** Proxmox is there: its installer makes a token the hub reads
+  through the tunnel (`platform.go`).
+- **IPMI and vCenter in the collector mode.** The collector reads Redfish BMCs and SNMP devices today
+  (`collect.go`, `snmp.go`).
 - **Telemetry from a collected box** (a UPS's battery, a PDU's amps). Identity is reported; the numbers
   still travel the exporter road.
 - **Disks behind a Windows storage controller.** `Win32_DiskDrive` shows the virtual disk, the same blind

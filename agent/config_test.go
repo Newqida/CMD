@@ -146,3 +146,22 @@ func TestAlignConfiguredHub(t *testing.T) {
 		t.Errorf("a missing settings file should be quiet, got %q (%v)", old, err)
 	}
 }
+
+// The private link is taken when the hub offers it, and only an explicit setting turns it down: the machine
+// CMD runs on enrols with CMD_AGENT_VPN=0, and any other server must not lose its tunnel to a missing line.
+func TestThePrivateLinkIsOnUnlessTurnedOff(t *testing.T) {
+	settings := filepath.Join(t.TempDir(), "no-such-settings")
+	for _, c := range []struct {
+		value string
+		want  bool
+	}{{"", true}, {"0", false}, {"off", false}, {"1", true}} {
+		t.Setenv("CMD_AGENT_VPN", c.value)
+		cfg, err := loadConfig(settings)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if cfg.VPN != c.want {
+			t.Errorf("CMD_AGENT_VPN=%q: tunnel %v, want %v", c.value, cfg.VPN, c.want)
+		}
+	}
+}

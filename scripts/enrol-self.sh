@@ -97,5 +97,8 @@ if [[ "$(id -u)" -ne 0 ]]; then
   sudo -n true 2>/dev/null || note "sudo will ask for your password: the agent is a system service"
 fi
 note "installing the agent on this machine, hub $HUB"
-$AS_ROOT "$INSTALLER" --hub "$HUB" --token "$token" --metrics "$METRICS"
+# CMD_AGENT_VPN=0: this machine IS the end of the private link, and a tunnel from it to itself would only
+# route its own reports out through the public endpoint and back. It is said in the agent's settings, so
+# a later re-enrolment keeps to it as well.
+$AS_ROOT env CMD_AGENT_VPN=0 "$INSTALLER" --hub "$HUB" --token "$token" --metrics "$METRICS"
 note "done — this machine now appears in CMD like any other server (Settings → Agents)"

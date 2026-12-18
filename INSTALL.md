@@ -91,7 +91,9 @@ defaults and says so. Run from inside a clone it installs **that** clone, and do
 An agent already reaches CMD over HTTPS with a client certificate, and CMD never reaches into the agent's
 network. The tunnel adds one thing to that: the agents' listener no longer has to be open to the world.
 
-It is off unless you ask for it. Two steps turn it on:
+It is off unless you ask for it. A fresh `./install.sh` asks (`CMD_VPN=yes` in automation) and does all of
+it — `wireguard-tools`, the keys, `CMD_VPN_ENDPOINT`, the container. On a site that is already installed,
+two steps turn it on:
 
 ```bash
 scripts/vpn.sh init                      # the hub's key pair, once. It prints the endpoint to use next
@@ -100,8 +102,9 @@ docker compose --profile vpn up -d
 ```
 
 From then on **every server enrolling gets its place in the tunnel in the same answer as its certificate**
-— the hub generates the key pair, keeps only the public half, and the agent writes `cmd0.conf` and brings
-the interface up if WireGuard is installed there. Nothing is typed on either side.
+— the hub generates the key pair, keeps only the public half, the agent writes `cmd0.conf`, and
+`agent/install.sh` installs `wireguard-tools` there and brings `cmd0` up (`--no-vpn` keeps a server out).
+Nothing is typed on either side.
 
 Inside the tunnel CMD is `10.77.0.1` and each agent gets its own address from `10.77.0.0/24`
 (`CMD_VPN_NET` moves the range). The range is split so the two hands never collide: CMD issues `.2`
@@ -426,6 +429,7 @@ sudo env CMD_NONINTERACTIVE=1 CMD_SOURCE=none CMD_PORT=48000 \
 | `NEXTAUTH_URL` | the address people open CMD at | this machine's IP and port |
 | `PROXMOX_HOST`, `PROXMOX_PORT`, `PROXMOX_NODE`, `PROXMOX_TOKEN_ID`, `PROXMOX_TOKEN_SECRET` | the platform to read, with `CMD_SOURCE=proxmox` | — |
 | `PROXMOX_POWER_TOKEN_ID`, `PROXMOX_POWER_TOKEN_SECRET` | a second token, if CMD may start and stop guests | — |
+| `CMD_VPN` / `CMD_VPN_ENDPOINT` | `yes` for the private link to agents (WireGuard), and the address agents dial for it; `yes` also allows installing `wireguard-tools` | `no` / — |
 
 `sudo -E` does not work for this on every system: the sudo on GitHub runners (sudo-rs) ignores `-E` and the
 answers never arrive. Pass them with `sudo env VAR=… bash install.sh`, as above.

@@ -5,13 +5,32 @@ network. The tunnel adds one thing to that: **the agents' listener no longer has
 
 It is off unless you ask for it.
 
-## Turning it on, on the hub
+## The easy way: at install
+
+A fresh `./install.sh` (the Docker road) asks one question after the address of CMD:
+
+```
+Private link to agents over WireGuard: yes, or no — servers then report through a tunnel (yes/no) [no]: yes
+Address agents dial for the tunnel: this machine's public IP or DNS name (forward 48400/udp to it) [192.0.2.10]: cmd.example.com
+```
+
+On yes it installs `wireguard-tools` on the hub (showing the command first), writes `CMD_VPN_ENDPOINT` to
+`.env`, runs `scripts/vpn.sh init` and starts the tunnel container with the rest. In automation the same is
+`CMD_VPN=yes CMD_VPN_ENDPOINT=cmd.example.com`. The services road (`--native`) has no tunnel container, and
+does not ask.
+
+On the servers nothing has to be prepared: `agent/install.sh` installs `wireguard-tools` from the
+distribution's repository when the hub has given that server a place in the tunnel, brings `cmd0` up and
+enables it at boot. `--no-vpn` (or `CMD_AGENT_VPN=0` in `/etc/default/cmd-agent`) keeps a server out. The
+machine CMD runs on enrols itself with `CMD_AGENT_VPN=0`: it is the end of the tunnel, not a peer in it.
+
+## Turning it on later, on the hub
 
 ```bash
 sudo scripts/vpn.sh init                 # the hub's key pair, once. It prints the endpoint to use next
 ```
 
-`init` needs root: it makes the hub's private key and the folder that key lives in, and that folder must
+`init` installs `wireguard-tools` if it is missing, and it needs root: it makes the hub's private key and the folder that key lives in, and that folder must
 belong to root and be readable by the tunnel container — which runs as root with every capability dropped,
 `DAC_OVERRIDE` included, so ordinary permission bits apply to it in full. A folder owned by the person who
 ran the command is a wall the container cannot climb.
@@ -28,8 +47,10 @@ connection that is your public address and the port you forwarded; behind a rout
 the hub first, or nothing will ever hand-shake.
 
 From then on **every server enrolling gets its place in the tunnel in the same answer as its certificate**.
-The hub generates the key pair, keeps only the public half, and the agent writes `cmd0.conf` and brings the
-interface up if WireGuard is installed there. Nothing is typed on either side.
+The hub generates the key pair, keeps only the public half, and the agent writes `cmd0.conf`;
+`agent/install.sh` installs WireGuard there if needed and brings the interface up. Nothing is typed on either
+side. Servers enrolled **before** the tunnel was turned on get no place in it by themselves: enrol them again
+(a new invitation and `agent/install.sh --token …`).
 
 ## What it looks like from the agent's side
 

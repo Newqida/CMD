@@ -455,6 +455,27 @@ else
   # (agent-ca-init.sh derives its names from the same answer).
   AGENT_HOST="$(printf '%s' "$NEXTAUTH_URL" | sed -n 's|^https\{0,1\}://\([^:/]*\).*|\1|p')"
   CMD_AGENT_URL="${CMD_AGENT_URL:-https://${AGENT_HOST:-127.0.0.1}:${CMD_AGENT_PORT:-48100}}"
+  # The private link (docs/install/private-link.md): a WireGuard endpoint here, and every server that enrols
+  # gets its place in it with its certificate — the agent installer puts wireguard-tools on that server
+  # and brings the tunnel up. Asked here because the agents are told where to dial when they enrol, so a
+  # tunnel switched on later leaves every server enrolled before it outside. A container of its own, so
+  # the services road (--native) has none. CMD_VPN=yes and CMD_VPN_ENDPOINT answer it in automation.
+  CMD_VPN_ENDPOINT="${CMD_VPN_ENDPOINT:-}"
+  if [[ -z "$NATIVE" ]]; then
+    while :; do
+      ask CMD_VPN "Private link to agents over WireGuard: yes, or no — servers then report through a tunnel (yes/no)" "no"
+      case "$CMD_VPN" in [YyДд]*) CMD_VPN="yes"; break ;; [NnНн]*) CMD_VPN="no"; break ;; esac
+      [[ "${CMD_NONINTERACTIVE:-}" == "1" || ! -t 0 ]] && die "CMD_VPN: yes or no"
+      note "answer yes or no"; CMD_VPN=""
+    done
+    if [[ "$CMD_VPN" == "yes" ]]; then
+      ask CMD_VPN_ENDPOINT "Address agents dial for the tunnel: this machine's public IP or DNS name (forward ${CMD_VPN_PORT:-48400}/udp to it)" "${AGENT_HOST:-}"
+      [[ -n "$CMD_VPN_ENDPOINT" ]] || die "CMD_VPN_ENDPOINT: the address agents dial for the tunnel (or CMD_VPN=no)"
+      [[ "$CMD_VPN_ENDPOINT" == *:* ]] || CMD_VPN_ENDPOINT="${CMD_VPN_ENDPOINT}:${CMD_VPN_PORT:-48400}"
+    else
+      CMD_VPN_ENDPOINT=""
+    fi
+  fi
   if [[ "$CMD_SOURCE" == "proxmox" ]]; then
     [[ -n "$PROXMOX_HOST" && -n "$PROXMOX_NODE" && -n "$PROXMOX_TOKEN_ID" && -n "$PROXMOX_TOKEN_SECRET" ]] \
       || die "for a Proxmox site the address, node and token are all required (or answer none)"
@@ -502,6 +523,9 @@ CMD_PORT=${CMD_PORT}
 # becomes the address inside the tunnel — https://10.77.0.1:48100 — and the port can then be closed on
 # the firewall, which is what takes CMD off the internet entirely (docs/install/private-link.md).
 CMD_AGENT_URL=${CMD_AGENT_URL}
+# The private link: what an agent dials to reach the tunnel, host:port. Empty means no tunnel, and no
+# server is offered a place in one (scripts/vpn.sh init makes the hub's keys; docs/install/private-link.md).
+CMD_VPN_ENDPOINT=${CMD_VPN_ENDPOINT}
 CMD_BACKUP_DIR=./data/backups
 CMD_DOCS_DIR=./data/docs
 WIKI_FS_WRITABLE=notes
@@ -661,6 +685,29 @@ reserve_ports() {
 }
 reserve_ports
 
+# The private link, when it was asked for: the hub's keys are made on this machine, by wg from
+# wireguard-tools (scripts/vpn.sh init), and the tunnel container starts with the rest below. Only on a
+# fresh install with an answer of yes — an existing tunnel is never made again, which would lock out
+# every agent in it, and a site that said no keeps saying no until someone runs scripts/vpn.sh init.
+if [[ -z "$NATIVE" && "${CMD_VPN:-}" == "yes" ]] && ! $SUDO test -e data/vpn/wg0.base.conf; then
+  say "Private link (WireGuard)"
+  if ! command -v wg >/dev/null; then
+    mgr="$(pkg_manager)"
+    # CMD_VPN=yes in automation is the permission in writing; at a terminal the command is shown first
+    if [[ -n "$mgr" && "$mgr" != brew ]] \
+       && { [[ "${CMD_NONINTERACTIVE:-}" == "1" ]] || confirm "install wireguard-tools ($(install_command "$mgr" wireguard-tools))?"; }; then
+      run_install "$mgr" wireguard-tools >/dev/null || true
+    fi
+  fi
+  if ! command -v wg >/dev/null; then
+    note "wireguard-tools is not installed — CMD starts without the tunnel; install it, then: sudo scripts/vpn.sh init && docker compose --profile vpn up -d"
+  elif $SUDO bash scripts/vpn.sh init; then
+    VPN_STARTS=1
+  else
+    note "the tunnel was not set up — CMD starts without it; try again: sudo scripts/vpn.sh init"
+  fi
+fi
+
 say "7. Build and start"
 # From here the files stay: the database is about to be created with the secrets that are in .env, so
 # throwing it away would leave a database nobody can open. A failure here is fixed and the install re-run.
@@ -673,7 +720,7 @@ else
   # The tunnel is a profile of its own, started by scripts/vpn.sh — and so a plain `up` never rebuilt it:
   # an update brought new code to every container but this one. Where it runs, it is updated with the rest.
   profiles=()
-  docker inspect cc-vpn >/dev/null 2>&1 && profiles=(--profile vpn)
+  { [[ -n "${VPN_STARTS:-}" ]] || docker inspect cc-vpn >/dev/null 2>&1; } && profiles=(--profile vpn)
   docker compose "${profiles[@]}" up -d --build
   printf '  waiting for readiness'
   for _ in $(seq 1 60); do

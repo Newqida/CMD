@@ -200,6 +200,12 @@ To open a shell on this server from CMD's Terminal page, add `--terminal` to the
 host keys and puts the terminal's key into root's `authorized_keys` (`--user` for another account), limited to
 a shell. Details and what the hub refuses: `agent/README.md`, «The web terminal».
 
+## The private link
+
+When the hub has a WireGuard tunnel (`docs/install/private-link.md`), enrolment gives this server a place in
+it, and the installer installs `wireguard-tools`, brings `cmd0` up and enables it at boot — the lines start
+with `private link:`. Only the hub's address goes through the tunnel. `--no-vpn` keeps the server out.
+
 ## Taking it off
 
 ```bash

@@ -96,7 +96,7 @@ Architecture: $arch
 Maintainer: ${PACKAGE_MAINTAINER}
 Section: admin
 Priority: optional
-Recommends: curl, dmidecode, smartmontools
+Recommends: curl, dmidecode, smartmontools, wireguard-tools
 Homepage: ${PACKAGE_HOMEPAGE}
 Description: CMD agent - reports a server's inventory to a CMD hub
  Sends an hourly snapshot of the iron (chassis, disks with SMART health,
@@ -185,6 +185,7 @@ URL:            ${PACKAGE_HOMEPAGE}
 Recommends:     curl
 Recommends:     dmidecode
 Recommends:     smartmontools
+Recommends:     wireguard-tools
 # a static Go binary: there is nothing to find, and rpm must not go looking
 AutoReqProv:    no
 %global _build_id_links none

@@ -294,8 +294,13 @@ certificate: the agent writes `/etc/wireguard/cmd0.conf` (mode 600) and, when `w
 brings the interface up and enables it at boot. Only the hub's address is routed through the tunnel —
 nothing else on the machine is touched.
 
-Install `wireguard-tools` first if you want the tunnel up at enrolment; without it the agent writes the
-configuration, says so, and carries on over the address it already has. Enrolling again replaces the
+`install.sh` finishes the job: when enrolment left a `cmd0.conf`, it installs `wireguard-tools` from the
+distribution's repository (apt, dnf, yum, zypper, pacman, apk), brings `cmd0` up and enables
+`wg-quick@cmd0`; running it again does the same for a server enrolled before. `--no-vpn` — or
+`CMD_AGENT_VPN=0` in `/etc/default/cmd-agent` — turns the hub's offer down. Enrolled by hand with
+`cmd-agent enrol` and no WireGuard here, the agent writes the configuration, says so, and carries on over the
+address it already has; the deb and rpm packages recommend `wireguard-tools`. `--uninstall` takes `cmd0` down
+and removes its configuration. Enrolling again replaces the
 configuration, because the hub issues a new key pair each time and stops letting the old one in.
 
 ## Metrics — vmagent next to the agent (Linux and macOS)

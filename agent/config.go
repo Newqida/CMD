@@ -47,6 +47,11 @@ type Config struct {
 	AgentURL     string
 	AgentURLFile string
 
+	// The private link (vpn.go). On unless turned off: CMD_AGENT_VPN=0 keeps this server out of the hub's
+	// tunnel even when the hub offers it a place — the machine CMD runs on, for one, has no use for a
+	// tunnel to itself.
+	VPN bool
+
 	// Where the hub address is remembered when the settings file does not carry it. A packaged install
 	// (apt, dnf, Ansible) has no settings file to write, and enrolling is the moment the agent learns
 	// which hub it answers to — so that is where it gets written down, beside the token it belongs with.
@@ -86,6 +91,7 @@ func loadConfig(path string) (*Config, error) {
 		TargetsFile:         defaultTargetsFile,
 		CollectPasswordFile: defaultCollectPasswordFile,
 		MTLS:                true,
+		VPN:                 true,
 		CertFile:            defaultCertFile,
 		KeyFile:             defaultKeyFile,
 		CaFile:              defaultCaFile,
@@ -138,6 +144,9 @@ func loadConfig(path string) (*Config, error) {
 	// on by default, and only an explicit value turns it off: a setting left out must not weaken anything
 	if v := get("CMD_AGENT_MTLS"); v != "" {
 		cfg.MTLS = truthy(v)
+	}
+	if v := get("CMD_AGENT_VPN"); v != "" {
+		cfg.VPN = truthy(v)
 	}
 	if v := get("CMD_AGENT_CERT_FILE"); v != "" {
 		cfg.CertFile = v

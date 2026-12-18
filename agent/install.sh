@@ -10,6 +10,7 @@
 #   ./install.sh --hub … --token … --power                   # a collector that may also switch iron off
 #   ./install.sh --hub … --token … --no-node-exporter        # do not install node_exporter here
 #   ./install.sh --hub … --token … --terminal                # let CMD's web terminal in (SSH server + key)
+#   ./install.sh --hub … --token … --no-vpn                  # stay out of the hub's private link (WireGuard)
 #   ./install.sh --uninstall                                 # remove the agent and everything it wrote
 #
 # What it does: puts the binary in /usr/local/bin, writes /etc/default/cmd-agent (never overwriting it),
@@ -31,6 +32,9 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""; power=""; proxmox=""; terminal=""
+# The private link: taken when the hub offers this server a place in it (vpn.go), and then wireguard-tools
+# is installed here to bring it up. --no-vpn (CMD_AGENT_VPN=0) turns the offer down.
+vpn="${CMD_AGENT_VPN:-}"
 # node_exporter is what makes the machine's own metrics exist; vmagent only carries them. On by default
 # on the push road, because a server that reports its iron and shows no graphs is the thing people then
 # write in asking about. CMD_NODE_EXPORTER=0 or --no-node-exporter leaves the machine's monitoring alone.
@@ -53,6 +57,8 @@ while [ $# -gt 0 ]; do
     # (setup-terminal.sh). Off unless asked for here or answered yes at the question; --no-terminal skips that.
     --terminal) terminal="1"; shift ;;
     --no-terminal) terminal="0"; shift ;;
+    --vpn) vpn="1"; shift ;;
+    --no-vpn) vpn="0"; shift ;;
     --node-exporter) nodeexp="1"; shift ;;
     --no-node-exporter) nodeexp="0"; shift ;;
     --uninstall) uninstall="1"; shift ;;
@@ -66,7 +72,7 @@ while [ $# -gt 0 ]; do
     --metrics) metrics="$2"; shift 2 ;;
     --metrics-queue) queue="$2"; shift 2 ;;
     --scrape) scrapes="$scrapes $2"; shift 2 ;;
-    -h|--help) sed -n '2,23p' "$SELF"; exit 0 ;;
+    -h|--help) sed -n '2,26p' "$SELF"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -87,6 +93,15 @@ if [ -n "$uninstall" ]; then
           /etc/systemd/system/cmd-agent-power.service /etc/systemd/system/cmd-agent-power.timer \
           /etc/systemd/system/cmd-vmagent.service
     systemctl daemon-reload || true
+  fi
+  # the private link: down, off at boot, and its key gone — the hub stops letting it in once revoked, but
+  # a key nobody needs should not stay on the disk either. wireguard-tools itself stays: it is a package
+  # like any other, and this machine may have tunnels of its own.
+  if [ -f /etc/wireguard/cmd0.conf ]; then
+    command -v systemctl >/dev/null && systemctl disable --now wg-quick@cmd0 >/dev/null 2>&1 || true
+    command -v wg-quick >/dev/null && ip link show cmd0 >/dev/null 2>&1 && wg-quick down cmd0 >/dev/null 2>&1 || true
+    rm -f /etc/wireguard/cmd0.conf
+    echo "the private link to CMD (cmd0) was taken down and its configuration removed"
   fi
   # the web terminal's key, wherever setup-terminal.sh put it: a server that leaves CMD must not keep a door
   # open for it. One marked line per file, so nothing else in those files is touched.
@@ -173,6 +188,20 @@ elif [ -z "$hub_changed" ]; then
   echo "$conf already exists — left alone (--force overwrites it)"
 fi
 
+# The private link setting is kept in the settings file, so the binary reads the same answer at a
+# re-enrolment later, with or without this installer. Given here, it is written; not given, the file's
+# own answer stands, and with no answer anywhere the tunnel is taken when the hub offers one.
+if [ -n "$vpn" ]; then
+  case "$vpn" in 0|no|off|false) vpn="0" ;; *) vpn="1" ;; esac
+  if grep -q "^CMD_AGENT_VPN=" "$conf" 2>/dev/null; then
+    sed -i "s|^CMD_AGENT_VPN=.*|CMD_AGENT_VPN=${vpn}|" "$conf"
+  else
+    printf '# 0 — stay out of the hub private link (WireGuard), even when the hub offers this server a place in it\nCMD_AGENT_VPN=%s\n' "$vpn" >> "$conf"
+  fi
+else
+  case "$(sed -n 's/^CMD_AGENT_VPN=//p' "$conf" 2>/dev/null | tail -1)" in 0|no|off|false) vpn="0" ;; *) vpn="1" ;; esac
+fi
+
 # ---------------------------------------------------------------------------------------------------
 # Enrolment. A token already on disk is not by itself a reason to do nothing: it may belong to another
 # hub, or to a server that was revoked or deleted there, and then the agent talks to a hub that answers
@@ -225,6 +254,50 @@ if command -v systemctl >/dev/null; then
   echo "timer enabled: $(systemctl is-active cmd-agent.timer)"
 else
   echo "no systemd here — run 'cmd-agent once' from cron, or 'cmd-agent run' as a service"
+fi
+
+# ---------------------------------------------------------------------------------------------------
+# The private link. When the hub has a WireGuard endpoint, enrolling left its place in the tunnel in
+# /etc/wireguard/cmd0.conf — and the agent can only bring that up if wg-quick is already here, which on a
+# fresh server it never was: the tunnel stayed a file, and the line saying so scrolled past. So the
+# installer finishes the job: wireguard-tools from the distribution's own repository, cmd0 up, and on at
+# boot. A configuration file is the hub's offer, so nothing is installed on a server the hub offered
+# nothing; --no-vpn turns the offer down. This also runs on a re-install, which is how a server enrolled
+# before this existed gets its tunnel up.
+# ---------------------------------------------------------------------------------------------------
+wg_conf="${CMD_AGENT_WG_DIR:-/etc/wireguard}/cmd0.conf"
+if [ "$vpn" = "1" ] && [ -s "$wg_conf" ]; then
+  if ! command -v wg-quick >/dev/null; then
+    echo "private link: the hub gave this server a place in its tunnel — installing wireguard-tools"
+    if command -v apt-get >/dev/null; then
+      DEBIAN_FRONTEND=noninteractive apt-get install -y -q wireguard-tools >/dev/null 2>&1 \
+        || { apt-get update -q >/dev/null 2>&1; DEBIAN_FRONTEND=noninteractive apt-get install -y -q wireguard-tools >/dev/null 2>&1; } || true
+    elif command -v dnf >/dev/null; then dnf install -y -q wireguard-tools >/dev/null 2>&1 || true
+    elif command -v yum >/dev/null; then yum install -y -q wireguard-tools >/dev/null 2>&1 || true
+    elif command -v zypper >/dev/null; then zypper --non-interactive -q install wireguard-tools >/dev/null 2>&1 || true
+    elif command -v pacman >/dev/null; then pacman -S --needed --noconfirm wireguard-tools >/dev/null 2>&1 || true
+    elif command -v apk >/dev/null; then apk add -q wireguard-tools >/dev/null 2>&1 || true
+    fi
+  fi
+  if ! command -v wg-quick >/dev/null; then
+    echo "  note: wireguard-tools could not be installed here — the agent reports over its usual address;" >&2
+    echo "        install it by hand, then: wg-quick up cmd0 && systemctl enable wg-quick@cmd0" >&2
+  else
+    if ip link show cmd0 >/dev/null 2>&1; then
+      echo "private link: cmd0 is up"
+    elif out="$(wg-quick up cmd0 2>&1)"; then
+      echo "private link: cmd0 is up"
+    else
+      echo "  note: cmd0 could not be brought up — the agent reports over its usual address:" >&2
+      printf '%s\n' "$out" | tail -3 | sed 's/^/        /' >&2
+    fi
+    if command -v systemctl >/dev/null; then
+      systemctl enable wg-quick@cmd0 >/dev/null 2>&1 && echo "private link: on at boot (wg-quick@cmd0)" \
+        || echo "  note: cmd0 will not come back by itself after a reboot (systemctl enable wg-quick@cmd0)" >&2
+    fi
+  fi
+elif [ "$vpn" = "0" ] && [ -s "$wg_conf" ]; then
+  echo "private link: turned off here (CMD_AGENT_VPN=0), $wg_conf is left as it is — ./install.sh --uninstall removes it"
 fi
 
 # ---------------------------------------------------------------------------------------------------

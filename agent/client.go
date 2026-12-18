@@ -140,6 +140,8 @@ func enrol(cfg *Config, enrolToken string) error {
 	// enrolled: this server is in either way, and anything that goes wrong here is said out loud.
 	if parsed.VPN == nil {
 		fmt.Println("private link: the hub has none — calls go over the address above")
+	} else if !cfg.VPN {
+		fmt.Println("private link: turned off on this machine (CMD_AGENT_VPN=0) — calls go over the address above")
 	} else if err := saveVPN(parsed.VPN); err != nil {
 		fmt.Printf("private link: %v — calls go over the address above\n", err)
 	}

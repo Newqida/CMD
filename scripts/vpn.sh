@@ -32,12 +32,30 @@ SERVICE="${CMD_VPN_SERVICE:-cc-vpn}"
 
 note() { printf '  %s\n' "$*"; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
+# The keys are made on the host, not in the container, so wg has to be here. "init" is the act of turning
+# the tunnel on, run as root, so it installs the one package itself from the distribution's repository;
+# everything else only reads, and says what is missing.
+if ! command -v wg >/dev/null && [[ "${1:-}" == "init" && "$(id -u)" -eq 0 ]]; then
+  note "wireguard-tools is not installed here — installing it (the hub's keys are made on this machine)"
+  if command -v apt-get >/dev/null; then
+    DEBIAN_FRONTEND=noninteractive apt-get install -y -q wireguard-tools >/dev/null 2>&1 \
+      || { apt-get update -q >/dev/null 2>&1; DEBIAN_FRONTEND=noninteractive apt-get install -y -q wireguard-tools >/dev/null 2>&1; } || true
+  elif command -v dnf >/dev/null; then dnf install -y -q wireguard-tools >/dev/null 2>&1 || true
+  elif command -v yum >/dev/null; then yum install -y -q wireguard-tools >/dev/null 2>&1 || true
+  elif command -v zypper >/dev/null; then zypper --non-interactive -q install wireguard-tools >/dev/null 2>&1 || true
+  elif command -v pacman >/dev/null; then pacman -S --needed --noconfirm wireguard-tools >/dev/null 2>&1 || true
+  elif command -v apk >/dev/null; then apk add -q wireguard-tools >/dev/null 2>&1 || true
+  fi
+fi
 command -v wg >/dev/null || die "wireguard-tools is not installed here — apt install wireguard-tools (the keys are made on the host, not in the container)"
 
 endpoint_of() {
   # What a peer must dial. The address people open CMD at is the best guess there is; it is printed, not
   # assumed, so a wrong one is visible before an agent is sent away with it.
   local host="${CMD_VPN_ENDPOINT:-}"
+  # install.sh writes the answer to .env, and runs this through sudo, which leaves the environment behind
+  [[ -z "$host" && -f .env ]] && host="$(sed -n 's/^CMD_VPN_ENDPOINT=//p' .env | tr -d '"' | tail -1)"
+  [[ "$host" == *:* ]] && { printf '%s' "$host"; return; }
   if [[ -z "$host" && -f .env ]]; then
     host="$(sed -n 's|^NEXTAUTH_URL=https\{0,1\}://\([^:/]*\).*|\1|p' .env | head -1)"
   fi
@@ -102,7 +120,11 @@ EOF
   ep="$(endpoint_of)"
   note "endpoint agents will dial: $ep"
   note_if_local "$ep"
-  note "put that in .env as CMD_VPN_ENDPOINT, or the hub hands out no peers at enrolment"
+  if [[ -f .env ]] && grep -q '^CMD_VPN_ENDPOINT=.' .env; then
+    note "CMD_VPN_ENDPOINT is set in .env — servers that enrol from now on get their place in the tunnel"
+  else
+    note "put that in .env as CMD_VPN_ENDPOINT, or the hub hands out no peers at enrolment"
+  fi
   note "start it: docker compose --profile vpn up -d"
 }
 

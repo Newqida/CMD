@@ -59,11 +59,13 @@ if [ -s "$ROOT/.publish-deny" ]; then
   if [ -f "$ROOT/.publishignore" ]; then
     while read -r p; do case "$p" in ''|'#'*) continue ;; esac; rm -rf "$PUB/${p%/}"; done < "$ROOT/.publishignore"
   fi
-  hits="$(cd "$PUB" && grep -rnIiF -f "$deny" --exclude-dir=.git . | wc -l)"
+  # the list itself and installed packages are never published (both are outside git), and a short string
+  # turns up in minified vendor code by chance — in --worktree mode both made this gate fail on every run
+  hits="$(cd "$PUB" && grep -rnIiF -f "$deny" --exclude-dir=.git --exclude-dir=node_modules --exclude=.publish-deny . | wc -l)"
   [ "$hits" -eq 0 ] && pass "nothing from .publish-deny in what gets published" \
     || fail "strings from .publish-deny in the public part: $hits — to see them: grep -rnIiF -f .publish-deny ."
   # the same strings inside the internal paths are fine only while those paths stay out of the copy
-  inside="$(cd "$TREE" && grep -rnIiF -f "$deny" --exclude-dir=.git . | wc -l)"
+  inside="$(cd "$TREE" && grep -rnIiF -f "$deny" --exclude-dir=.git --exclude-dir=node_modules --exclude=.publish-deny . | wc -l)"
   if [ "$inside" -gt "$hits" ]; then
     printf '  note  %s more hit(s) live in paths .publishignore strips (docs/, publish scripts) —\n' "$((inside - hits))"
     printf '        they would become public if this repository itself is ever pushed as it is\n'

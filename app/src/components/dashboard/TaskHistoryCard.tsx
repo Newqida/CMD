@@ -8,6 +8,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ListChecks, Loader2 } from 'lucide-react'
 import { useAggEntry } from '@/lib/useAggEntry'
+import { useMounted } from '@/lib/useMounted'
 
 interface Task {
   upid: string
@@ -37,6 +38,9 @@ function stamp(sec: number): string {
 
 export default function TaskHistoryCard() {
   const t = useTranslations('dashboard.tasks')
+  // the browser's clock and zone: a server page draws this card on the server too, in its own zone, and the
+  // mismatch makes React redraw the whole page (error #418)
+  const mounted = useMounted()
   const tasks = useAggEntry<Task[]>('normal.tasks').data
   const guests = useAggEntry<Guest[]>('normal.guests').data ?? []
   const byId = new Map(guests.map(g => [String(g.vmid), g]))
@@ -64,7 +68,7 @@ export default function TaskHistoryCard() {
                   <td className="pr-3 text-text-muted truncate max-w-0 w-full text-xs">
                     {g ? <Link href={`/infrastructure/${task.id}`} className="hover:text-accent">{target}</Link> : target}
                   </td>
-                  <td className="text-text-muted font-mono whitespace-nowrap text-right text-xs">{task.state === 'running' ? t('running') : stamp(task.start)}</td>
+                  <td className="text-text-muted font-mono whitespace-nowrap text-right text-xs">{task.state === 'running' ? t('running') : mounted ? stamp(task.start) : ''}</td>
                 </tr>
               )
             })}

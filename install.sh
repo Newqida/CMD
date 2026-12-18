@@ -628,6 +628,13 @@ else
     [[ "$(docker inspect -f '{{.State.Health.Status}}' cc-app 2>/dev/null)" == "healthy" ]] && { echo " — ready"; break; }
     printf '.'; sleep 5
   done
+  # cc-app healthy is not yet CMD reachable: the address people open is the proxy's published port, and the
+  # proxy comes up a moment after the app. Wait for that door too, so the address printed below answers.
+  port="$(sed -n 's/^CMD_PORT=//p' .env | tr -d '"' | tail -1)"
+  command -v curl >/dev/null && for _ in $(seq 1 30); do
+    curl -s -o /dev/null --max-time 3 "http://127.0.0.1:${port:-48000}/api/health" && break
+    sleep 1
+  done
 fi
 set -a; . ./.env; set +a
 say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}   login: ${ADMIN_USERNAME}   (password — in .env)"

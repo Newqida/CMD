@@ -1,7 +1,8 @@
 // cc-terminal — WebSocket → SSH bridge for the CMD web terminal.
 //
-// Auth: the NextAuth JWT (from the next-auth.session-token or __Secure-... cookie) is verified
-// with NEXTAUTH_SECRET (the same as cc-app's). If invalid — the connection is closed with 4401.
+// Auth: the browser's session cookie is handed to cc-app (/api/auth/session), which says who it is and
+// what role they have now. This service never holds NEXTAUTH_SECRET: with it, a terminal taken over could
+// mint an admin session of its own. Its exchange with cc-app is signed with TERMINAL_TOKEN instead.
 //
 // SSH: the private key is read once at start from /keys/id_ed25519 (mounted volume).
 // The public key must be in ~/.ssh/authorized_keys of every target host.
@@ -19,14 +20,16 @@ import { readFileSync, appendFileSync } from 'node:fs'
 import { URL } from 'node:url'
 import { WebSocketServer } from 'ws'
 import { Client as SSHClient } from 'ssh2'
-import { parse as parseCookie } from 'cookie'
-import { hkdf, createHmac } from 'node:crypto'
-import { promisify } from 'node:util'
+import { createHmac } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import Docker from 'dockerode'
 
 const PORT = parseInt(process.env.TERMINAL_PORT ?? '3001', 10)
-const NEXTAUTH_SECRET = process.env.NEXTAUTH_SECRET
+// The key of the exchange with cc-app: HMAC-SHA256 of NEXTAUTH_SECRET over "cc-terminal", which is what cc-app
+// derives too (app/src/lib/terminal/hosts.ts). install.sh writes it into .env; only a native install, where
+// this service reads the application's environment file anyway, still has the secret to derive it from.
+const TERMINAL_TOKEN = process.env.TERMINAL_TOKEN
+  || (process.env.NEXTAUTH_SECRET ? createHmac('sha256', process.env.NEXTAUTH_SECRET).update('cc-terminal').digest('hex') : '')
 const SSH_KEY_PATH = process.env.SSH_KEY_PATH ?? '/keys/id_ed25519'
 const SSH_USER_DEFAULT = process.env.SSH_USER ?? 'root'
 
@@ -78,8 +81,8 @@ function parseAllowedHosts(spec) {
   return map
 }
 
-if (!NEXTAUTH_SECRET) {
-  console.error('[fatal] NEXTAUTH_SECRET env is required')
+if (!TERMINAL_TOKEN) {
+  console.error('[fatal] TERMINAL_TOKEN env is required (./install.sh --update writes it into .env)')
   process.exit(1)
 }
 
@@ -95,36 +98,6 @@ try {
 console.log(`[boot] hosts from env: ${[...ENV_HOSTS.keys()].join(', ') || '(none)'}`)
 console.log(`[boot] allowed containers: ${[...ALLOWED_CONTAINERS].join(', ') || '(none — logs disabled)'}`)
 console.log(`[boot] allowed units: ${[...ALLOWED_UNITS].join(', ') || '(none — journald logs disabled)'}`)
-
-// -----------------------------------------------------------------------------
-// NextAuth JWT verification.
-// NextAuth (v4) encrypts the JWT as JWE (it does not sign a JWS). The key is derived
-// from NEXTAUTH_SECRET with HKDF, salt='' and info='NextAuth.js Generated Encryption Key'.
-// -----------------------------------------------------------------------------
-
-const hkdfP = promisify(hkdf)
-
-async function getNextAuthKey() {
-  const raw = await hkdfP('sha256', NEXTAUTH_SECRET, '', 'NextAuth.js Generated Encryption Key', 32)
-  return new Uint8Array(raw)
-}
-let cachedKey
-async function verifySessionCookie(cookieHeader) {
-  if (!cookieHeader) return null
-  const cookies = parseCookie(cookieHeader)
-  const token = cookies['__Secure-next-auth.session-token'] ?? cookies['next-auth.session-token']
-  if (!token) return null
-  try {
-    if (!cachedKey) cachedKey = await getNextAuthKey()
-    // NextAuth v4 uses A256GCM
-    const { jwtDecrypt } = await import('jose')
-    const { payload } = await jwtDecrypt(token, cachedKey, { clockTolerance: 60 })
-    return payload
-  } catch (err) {
-    console.warn('[auth] JWT verify failed:', err.message)
-    return null
-  }
-}
 
 // -----------------------------------------------------------------------------
 // HTTP + WebSocket server
@@ -144,8 +117,8 @@ const httpServer = createServer((req, res) => {
 // The "terminal for everyone" setting lives in the cc-app database; it is queried over the internal docker network.
 // Any error = "no": by default only admins get a shell.
 const APP_URL = process.env.APP_URL ?? 'http://app:3000'
-// shared secret with the app: HMAC of NEXTAUTH_SECRET (see app/src/lib/terminal/hosts.ts)
-const INTERNAL = { 'x-cmd-internal': createHmac('sha256', NEXTAUTH_SECRET).update('cc-terminal').digest('hex') }
+// shared with the app: see TERMINAL_TOKEN above and app/src/lib/terminal/hosts.ts
+const INTERNAL = { 'x-cmd-internal': TERMINAL_TOKEN }
 
 async function refreshHosts() {
   try {
@@ -176,12 +149,17 @@ async function terminalOpenForAll() {
   } catch { return false }
 }
 
-// The cookie only proves who signed in. Whether the account still exists and its current role are asked
-// from the app (the same check its own API uses, lib/auth.ts); any error = no access.
-async function currentRole(cookieHeader) {
+// Who the cookie belongs to is asked from the app, which alone can open it: the same check its own API
+// uses (lib/auth.ts), so a deleted account, a changed password or a changed role count at once.
+// Only the session cookies travel, nothing else the browser sent. Any error = no access.
+async function sessionOf(cookieHeader) {
+  const cookie = String(cookieHeader ?? '').split(';').map(c => c.trim())
+    .filter(c => /^(__Secure-|__Host-)?next-auth\.session-token(\.\d+)?=/.test(c)).join('; ')
+  if (!cookie) return null
   try {
-    const r = await fetch(`${APP_URL}/api/auth/session`, { headers: { cookie: cookieHeader }, signal: AbortSignal.timeout(3000) })
-    return r.ok ? ((await r.json())?.user?.role ?? null) : null
+    const r = await fetch(`${APP_URL}/api/auth/session`, { headers: { cookie }, signal: AbortSignal.timeout(3000) })
+    const user = r.ok ? (await r.json())?.user : null
+    return user?.role ? { id: user.id ?? null, name: user.name ?? null, role: user.role } : null
   } catch { return null }
 }
 
@@ -272,13 +250,12 @@ httpServer.on('upgrade', async (req, socket, head) => {
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy()
     return
   }
-  const session = await verifySessionCookie(req.headers.cookie)
-  const role = session ? await currentRole(req.headers.cookie) : null
-  if (!session || !role) {
+  const session = await sessionOf(req.headers.cookie)
+  if (!session) {
     socket.write('HTTP/1.1 401 Unauthorized\r\n\r\n'); socket.destroy()
     return
   }
-  session.role = role
+  const role = session.role
   // Shell = root SSH to hosts — admin only, unless the owner opened it to editors. Never to a viewer: that role
   // is read-only, and a root shell would undo every other limit it has. Logs are read-only, for every role.
   const shellAllowed = role === 'admin' || (role === 'editor' && await terminalOpenForAll())
@@ -287,7 +264,7 @@ httpServer.on('upgrade', async (req, socket, head) => {
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy()
     return
   }
-  const user = String(session.sub ?? session.email ?? session.name ?? 'unknown')
+  const user = String(session.id ?? session.name ?? 'unknown')
   if (!claimSlot(user)) {
     console.warn('[limit] too many terminal connections for', user)
     socket.write('HTTP/1.1 429 Too Many Requests\r\n\r\n'); socket.destroy()

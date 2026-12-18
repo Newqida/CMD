@@ -182,8 +182,10 @@ services:
       - cc-network
       - cc-docker
     environment:
-      # NEXTAUTH_SECRET is shared with the app — needed to verify the JWE session cookie
-      NEXTAUTH_SECRET: ${NEXTAUTH_SECRET}
+      # Not NEXTAUTH_SECRET: with it a terminal taken over could mint an admin session. The session is asked
+      # from cc-app instead (/api/auth/session), and the exchange with cc-app is signed with a key derived
+      # from the secret — install.sh writes it into .env (TERMINAL_TOKEN), the secret itself stays in cc-app.
+      TERMINAL_TOKEN: ${TERMINAL_TOKEN:?run ./install.sh --update, which adds TERMINAL_TOKEN to .env}
       # SSH host whitelist — protects against the client substituting the host parameter.
       # Format: name:host:port, comma-separated. The port is optional (default 22).
       ALLOWED_HOSTS: ${TERMINAL_ALLOWED_HOSTS:-}
@@ -236,25 +238,28 @@ services:
       timeout: 5s
       retries: 3
 
-  # Only container reads (GET /containers/…, incl. logs) reach the Docker daemon; everything else — exec,
-  # create, start/stop, images, volumes, any POST — gets 403. Reachable only on cc-docker (cc-terminal), not from cc-app or cc-runner.
+  # Only GET /containers/<name>/logs of a container on the list reaches the Docker daemon; every other path
+  # and method — inspect (which carries a container's environment), exec, create, any POST — gets 403
+  # (docker-proxy/entrypoint.sh). Reachable only on cc-docker (cc-terminal), not from cc-app or cc-runner.
   docker-proxy:
-    image: tecnativa/docker-socket-proxy:0.3.0
+    image: nginx:alpine
     container_name: cc-docker-proxy
     restart: unless-stopped
+    entrypoint: ["/bin/sh", "/proxy/entrypoint.sh"]
     networks:
       - cc-docker
     environment:
-      CONTAINERS: 1
-      POST: 0
-      INFO: 0
-      IMAGES: 0
-      NETWORKS: 0
-      VOLUMES: 0
-      EXEC: 0
+      # the same list cc-terminal checks; the proxy holds it too, so a terminal taken over gets no further
+      ALLOWED_CONTAINERS: ${TERMINAL_ALLOWED_CONTAINERS:-cc-app,cc-postgres,cc-nginx,cc-terminal}
     volumes:
+      - ./docker-proxy:/proxy:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
+    # nginx's master is root and sets its worker to root again: those two capabilities, nothing else
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
     security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs: [/tmp]
 
   # VictoriaMetrics: metrics the agents push (Prometheus remote-write). ONE node, not a cluster.
   # Retention 13 months — a year of year-on-year comparison plus a margin (platform/protocols.md).

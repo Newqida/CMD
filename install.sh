@@ -505,6 +505,19 @@ EOF
   note "after the first sign-in delete the ADMIN_PASSWORD line from .env (it is only needed to create the first admin)"
 fi
 
+# The terminal's key for its exchange with the app, derived from NEXTAUTH_SECRET the way the app derives it
+# (app/src/lib/terminal/hosts.ts), so the terminal no longer needs the secret itself — with which it could
+# mint any session. Worked out again on every run: an .env from before it gets the line, and one whose
+# secret was changed gets the new value rather than a key that no longer matches.
+terminal_token="$(printf '%s' cc-terminal | openssl dgst -sha256 -hmac "${NEXTAUTH_SECRET:?NEXTAUTH_SECRET is missing from .env}" -r | cut -d' ' -f1)"
+if [[ "$(sed -n 's/^TERMINAL_TOKEN=//p' .env | tail -1)" != "$terminal_token" ]]; then
+  # rewritten in place (truncate, not replace), so .env keeps its owner and its mode 600
+  env_rest="$(grep -v '^TERMINAL_TOKEN=' .env || true)"
+  printf '%s\nTERMINAL_TOKEN=%s\n' "$env_rest" "$terminal_token" > .env
+  note "TERMINAL_TOKEN written to .env — the terminal's key, derived from NEXTAUTH_SECRET"
+fi
+TERMINAL_TOKEN="$terminal_token"; unset terminal_token env_rest
+
 say "3. Folders and SSH keys"
 mkdir -p data/backups/snapshots data/docs/notes data/pve data/ssh data/templates
 # Everything the containers write belongs to uid 1001, the unprivileged user inside them: known_hosts, the

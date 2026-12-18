@@ -219,6 +219,22 @@ install_command() {
     brew)    echo "brew install $*" ;;
   esac
 }
+# The same command, run rather than printed: the words stay words, so nothing in them is read as shell a
+# second time — install_command's string is for the eye only. (It used to go through eval, under sudo.)
+# ${as[@]+...}: an empty array under set -u is an error in the bash 3.2 that macOS ships.
+run_install() {
+  local mgr="$1"; shift
+  local as=(); [[ -n "$SUDO" ]] && as=("$SUDO")
+  case "$mgr" in
+    apt-get) ${as[@]+"${as[@]}"} apt-get update && ${as[@]+"${as[@]}"} apt-get install -y "$@" ;;
+    dnf|yum) ${as[@]+"${as[@]}"} "$mgr" install -y "$@" ;;
+    pacman)  ${as[@]+"${as[@]}"} pacman -Sy --needed --noconfirm "$@" ;;
+    zypper)  ${as[@]+"${as[@]}"} zypper install -y "$@" ;;
+    apk)     ${as[@]+"${as[@]}"} apk add "$@" ;;
+    brew)    brew install "$@" ;;
+    *)       return 1 ;;
+  esac
+}
 # yes/no with a default of yes; in non-interactive mode nothing is installed behind anyone's back
 confirm() {
   local q="$1" answer=""
@@ -279,7 +295,8 @@ if [[ ${#MISSING[@]} -gt 0 ]]; then
   note "this would install them:"
   note "  $CMDLINE"
   if confirm "install the missing packages now?"; then
-    eval "$CMDLINE" || die "the packages could not be installed — install them by hand and run ./install.sh again"
+    # shellcheck disable=SC2086  # $PKGS is a list of package names, split on purpose
+    run_install "$MGR" $PKGS || die "the packages could not be installed — install them by hand and run ./install.sh again"
     STILL=()
     for c in "${NEED[@]}"; do command -v "$c" >/dev/null || STILL+=("$c"); done
     [[ -z "$NATIVE" ]] && command -v docker >/dev/null && engine_missing && STILL+=("the docker engine (dockerd)")

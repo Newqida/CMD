@@ -135,8 +135,28 @@ else
   TMP="$(mktemp -d)"
   trap 'rm -rf "$TMP"' EXIT
   note "release $REF"
-  curl -fsSL --max-time 300 "https://codeload.github.com/$REPO/tar.gz/$REF" \
-    | tar -xzf - -C "$TMP" || die "could not download $REPO at $REF"
+  # A release carries its source archive and the SHA-256 of it (.github/workflows/release.yml). Where both
+  # are there, the archive is installed only if the sum matches. A branch, or a release from before the
+  # sums were published, has none — that is said out loud, and the plain archive of the ref is used.
+  # CMD_REQUIRE_CHECKSUM=1 turns that fallback into a refusal.
+  ARCHIVE="$TMP/cmd.tar.gz"
+  base="https://github.com/$REPO/releases/download/$REF"
+  if curl -fsSL --max-time 30 "$base/SHA256SUMS" -o "$TMP/SHA256SUMS" 2>/dev/null; then
+    want="$(awk -v f="cmd-$REF.tar.gz" '$2 == f || $2 == "*" f {print $1}' "$TMP/SHA256SUMS" | head -1)"
+    [[ -n "$want" ]] || die "SHA256SUMS of $REF names no cmd-$REF.tar.gz — refusing to guess"
+    curl -fsSL --max-time 300 "$base/cmd-$REF.tar.gz" -o "$ARCHIVE" || die "could not download cmd-$REF.tar.gz"
+    if command -v sha256sum >/dev/null; then got="$(sha256sum "$ARCHIVE" | cut -d' ' -f1)"
+    else got="$(shasum -a 256 "$ARCHIVE" | cut -d' ' -f1)"; fi
+    [[ "$got" == "$want" ]] || die "cmd-$REF.tar.gz does not match its SHA-256 (got $got, published $want) — not installing it"
+    note "checksum verified: $want"
+  else
+    [[ "${CMD_REQUIRE_CHECKSUM:-}" == "1" ]] && die "$REF publishes no SHA256SUMS and CMD_REQUIRE_CHECKSUM=1"
+    note "$REF has no published checksum (a branch, or an older release) — trusting the download to GitHub's TLS alone"
+    curl -fsSL --max-time 300 "https://codeload.github.com/$REPO/tar.gz/$REF" -o "$ARCHIVE" \
+      || die "could not download $REPO at $REF"
+  fi
+  tar -xzf "$ARCHIVE" -C "$TMP" || die "the archive of $REF does not unpack"
+  rm -f "$ARCHIVE" "$TMP/SHA256SUMS"
   SRC="$(find "$TMP" -maxdepth 1 -mindepth 1 -type d | head -1)"
   [[ -f "$SRC/install.sh" ]] || die "the download has no install.sh — is $REPO at $REF a CMD tree?"
 fi

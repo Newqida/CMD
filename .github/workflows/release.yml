@@ -50,3 +50,27 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,scope=${{ matrix.name }},mode=max
+
+  # The source a fresh install downloads (scripts/bootstrap.sh), with its SHA-256 beside it. bootstrap.sh
+  # refuses an archive whose sum does not match, so what lands on a machine is byte for byte what was
+  # tagged — not whatever a cache or a mirror on the way served under that name.
+  source:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Archive and checksum
+        run: |
+          tag='${{ github.ref_name }}'
+          git archive --format=tar.gz --prefix="CMD-$tag/" -o "cmd-$tag.tar.gz" "$tag"
+          sha256sum "cmd-$tag.tar.gz" > SHA256SUMS
+          cat SHA256SUMS >> "$GITHUB_STEP_SUMMARY"
+      - name: Attach to the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag='${{ github.ref_name }}'
+          pre=''; case "$tag" in *-beta*) pre='--prerelease' ;; esac
+          gh release view "$tag" >/dev/null 2>&1 || gh release create "$tag" --verify-tag --title "$tag" --notes "" $pre
+          gh release upload "$tag" "cmd-$tag.tar.gz" SHA256SUMS --clobber

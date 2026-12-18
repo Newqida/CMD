@@ -85,7 +85,15 @@ if [[ ${#pkgs[@]} -gt 0 ]]; then
   esac
   note "missing: ${pkgs[*]}"
   note "running: $cmd"
-  eval "$cmd" || die "the packages could not be installed — install them by hand and run this again"
+  # The string above is for the eye; what runs is the same command with its words kept as words, so none
+  # of them is read as shell a second time (it went through eval, as root, before).
+  as=(); [[ -n "$SUDO" ]] && as=("$SUDO")
+  case "$mgr" in
+    apt-get) ${as[@]+"${as[@]}"} apt-get update && ${as[@]+"${as[@]}"} apt-get install -y "${mapped[@]}" ;;
+    dnf|yum) ${as[@]+"${as[@]}"} "$mgr" install -y "${mapped[@]}" ;;
+    pacman)  ${as[@]+"${as[@]}"} pacman -Sy --needed --noconfirm "${mapped[@]}" ;;
+    zypper)  ${as[@]+"${as[@]}"} zypper install -y "${mapped[@]}" ;;
+  esac || die "the packages could not be installed — install them by hand and run this again"
 else
   note "postgresql, nginx, ssh, ping, ansible — present"
 fi

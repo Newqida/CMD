@@ -69,8 +69,13 @@ if [ -s "$ROOT/.publish-deny" ]; then
     printf '        they would become public if this repository itself is ever pushed as it is\n'
   fi
   rm -rf "$PUB"; rm -f "$deny"
+elif [ "${CMD_NO_PUBLISH_DENY:-}" = "1" ]; then
+  # A clone with no site of its own has nothing to hide, and says so on purpose.
+  printf '  skip  no .publish-deny, and CMD_NO_PUBLISH_DENY=1 says this clone has no site data to keep out\n'
 else
-  printf '  skip  no .publish-deny — site data is not checked for\n'
+  # A missing list used to be a "skip", and the push went on — which is exactly how a site's address
+  # reached the public part on 14.12. A gate that opens when its list is gone is no gate: no list, no pass.
+  fail "no .publish-deny — the strings of this site that must never be published are not checked for. Put the list back (see HANDOVER), or set CMD_NO_PUBLISH_DENY=1 on a clone that has no site data"
 fi
 if [ "$MODE" = "head" ]; then
   bad="$(git -C "$ROOT" ls-files | grep -E '(^|/)\.env$|id_ed25519$|id_rsa$|^site\.json$|^inventory\.json$' | wc -l)"

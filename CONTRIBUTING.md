@@ -166,7 +166,10 @@ example configs, every UI string present in all three languages, TypeScript type
 code, that the migrations apply to an empty database and match `schema.prisma`, and that the agent builds,
 vets and tests for both Linux and Windows.
 
-It needs `python3`, Docker, and `app/node_modules` (`cd app && npm ci` once). Green here means CI will be
+It needs `python3`, Docker, and `app/node_modules` (`cd app && npm ci` once). It also needs `.publish-deny`,
+the list of a site's own strings (addresses, names) that must never reach the repository, kept outside git: without
+it the check fails rather than quietly passing. A clone that belongs to no site says so with
+`CMD_NO_PUBLISH_DENY=1 scripts/preflight.sh`. Green here means CI will be
 green, except for the two things only CI can do: building the Docker images and a fresh install from scratch.
 
 To have it run by itself before every push:

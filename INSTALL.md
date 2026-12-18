@@ -1106,7 +1106,7 @@ A run missed while the host was off happens at the next boot; the script waits u
 - After the first sign-in delete `ADMIN_PASSWORD` from `.env`: it is only used to create the first admin.
 - ZeroTier: for live members on the VPN tab set `ZEROTIER_API_TOKEN` (my.zerotier.com → Account → API Access Tokens).
 - If Prometheus requires a password (basic auth), set `PROMETHEUS_USER` and `PROMETHEUS_PASSWORD` in `.env`.
-- Without login only the login page, invitations and `/api/health` are reachable; Prometheus scrapes `/api/metrics` from the internal address.
+- Without login only the login page, invitations and `/api/health` are reachable; Prometheus scrapes `/api/metrics` from the internal address. nginx answers `/api/metrics` only to private networks and loopback (behind a proxy that sets `X-Forwarded-For`, the visitor's address is what counts). If your proxy does not pass the address on, set `CMD_METRICS_TOKEN` in `.env` and give Prometheus the same value (`authorization: { credentials: … }` in the `cmd` job).
 - Roles: `admin` — power, terminal, scripts, site editor; `editor` — docs, wiki, alert silences, the equipment registry (deleting there is admin); `viewer` — read-only. The role is checked against the database on every request: a deleted or demoted user loses access at once, a password change ends the other sessions.
 
 ## Several sites in one CMD

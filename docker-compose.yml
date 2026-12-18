@@ -94,6 +94,8 @@ services:
       CMD_SYNC_TOKEN: ${CMD_SYNC_TOKEN:-}
       # Prometheus reads the ICMP checks of the inventory with it (http_sd, job blackbox-icmp-cmd)
       CMD_PROBES_TOKEN: ${CMD_PROBES_TOKEN:-}
+      # optional Bearer for /api/metrics (nginx already limits it to private networks)
+      CMD_METRICS_TOKEN: ${CMD_METRICS_TOKEN:-}
       # The agents' own listener, as agents reach it (mutual TLS). Without it the hub issues no client
       # certificate at all: a certificate an agent has nowhere to present would only lock it out.
       CMD_AGENT_URL: ${CMD_AGENT_URL:-}

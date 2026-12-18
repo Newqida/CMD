@@ -5,7 +5,8 @@ import { getToken } from 'next-auth/jwt'
 //   login, invite, api/invite, api/auth — sign-in and accepting an invitation
 //   api/health   — Docker healthcheck
 //   api/config   — read-only public flags (demo mode, terminal access)
-//   api/metrics  — Prometheus scrape (text counters by route, no data from the site)
+//   api/metrics  — Prometheus scrape (text counters by route, no data from the site); nginx admits it
+//                  from private networks only, CMD_METRICS_TOKEN adds a Bearer check (api/metrics/route.ts)
 //   install      — the agent installer and the files it needs: `curl -fsSL https://<hub>/install | sh`.
 //                  No secret in them (the enrolment token is typed by whoever runs the command), and they
 //                  are the same files the project publishes with each release.

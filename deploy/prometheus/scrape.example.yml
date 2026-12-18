@@ -26,4 +26,6 @@ scrape_configs:
     static_configs: [{ targets: ['GATEWAY_IP:9191'] }]
   - job_name: cmd                      # CMD itself: collector metrics
     metrics_path: /api/metrics
+    # only with CMD_METRICS_TOKEN set in CMD's .env:
+    # authorization: { credentials: 'CMD_METRICS_TOKEN' }
     static_configs: [{ targets: ['CMD_IP:CMD_PORT'] }]

@@ -44,8 +44,11 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
   const racks = useJson<RackRow[]>(canEdit ? listUrl('rack') : null)
   // a device that reports through an agent has a dashboard of its own; the list of servers lives here, in the
   // registry, so this is where the way into it belongs
-  const servers = useJson<{ locations: { servers: { id: string; deviceId: number | null; hostname: string }[] }[] }>('/api/servers')
-  const serverId = servers.data?.locations
+  // /api/servers answers site → locations → servers; it used to be locations → servers, and reading the old
+  // shape took every device card down with it
+  const servers = useJson<{ sites: { locations: { servers: { id: string; deviceId: number | null; hostname: string }[] }[] }[] }>('/api/servers')
+  const serverId = (servers.data?.sites ?? [])
+    .flatMap((s) => s.locations)
     .flatMap((l) => l.servers)
     .find((x) => x.deviceId === id || (d !== null && x.hostname === d.slug))?.id ?? null
   const [form, setForm] = useState<{ entity: Entity; record?: Rec } | null>(null)

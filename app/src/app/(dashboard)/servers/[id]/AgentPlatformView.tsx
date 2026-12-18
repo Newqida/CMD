@@ -1,10 +1,12 @@
 'use client'
 
-// The top of a Proxmox server's page, drawn by the very cards of /platform: the node, the load of every
-// thread, the network, CT/VM, CPU and RAM with their ranges, the task log and the guests with their power
-// buttons. The data is that server's (lib/agentDashboard.ts), handed to the cards through AggOverride.
+// The top of a server's page, drawn by the very cards of /platform: the node, the load of every thread, the
+// network, CPU and RAM with their ranges — and on a Proxmox host whose Proxmox is connected, CT/VM, the task
+// log and the guests with their power buttons. The data is that server's (lib/agentDashboard.ts), handed to
+// the cards through AggOverride; a server with no hypervisor gets the same cards from its metrics alone.
 //
-// Until its Proxmox is connected the page says how to connect it, in one step, instead of a row of dashes.
+// A Proxmox host whose Proxmox is not connected yet also says how to connect it, in one step.
+// The first answer comes with the page (page.tsx), so nothing is drawn twice; the polling keeps it fresh.
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
@@ -18,52 +20,55 @@ import NodeCard from '@/components/dashboard/NodeCard'
 import KpiCards from '@/components/dashboard/KpiCards'
 import GuestsTable from '@/components/dashboard/GuestsTable'
 
-interface Resp {
+export interface DashResp {
   platform: { ok: true; address: string; node: string } | { ok: false; reason: string }
   entries: Record<string, AggEntry>
   mayControl: boolean
 }
 
-export default function AgentPlatformView({ serverId, hostname, onConnected }: {
+export default function AgentPlatformView({ serverId, hostname, isProxmox, initial }: {
   serverId: string; hostname: string
-  /** told once whether the Proxmox side is there, so the page can drop the tiles it would repeat */
-  onConnected: (yes: boolean) => void
+  /** the machine is a Proxmox host: without its Proxmox connected the page says how to connect it */
+  isProxmox: boolean
+  /** the answer the page was drawn with */
+  initial: DashResp | null
 }) {
   const t = useTranslations('servers.platform')
   const tUi = useTranslations('ui')
   const tSec = useTranslations('dashboard.sections')
-  const [data, setData] = useState<Resp | null>(null)
+  const [data, setData] = useState<DashResp | null>(initial)
 
   usePolling(async (alive) => {
     const r = await fetch(`/api/servers/${encodeURIComponent(serverId)}/platform`, { cache: 'no-store' }).catch(() => null)
-    // no answer is "not connected" for the page: it then draws the plain tiles instead of waiting forever
-    if (!r || !r.ok) { if (alive()) onConnected(false); return }
-    const j = (await r.json()) as Resp
-    if (!alive()) return
-    setData(j)
-    onConnected(j.platform.ok)
+    // a failed refresh keeps what is on the screen rather than blanking it
+    if (!r || !r.ok) return
+    const j = (await r.json()) as DashResp
+    if (alive()) setData(j)
   }, 10000, [serverId])
 
   if (!data) return null
-  if (!data.platform.ok) return <ConnectHint reason={data.platform.reason} hostname={hostname} />
+  const pve = data.platform.ok ? data.platform : null
 
   const guests = (data.entries['normal.guests']?.data ?? []) as { status?: string }[]
   const list = Array.isArray(guests) ? guests : []
   return (
-    <AggOverrideProvider value={{ entries: data.entries, loading: false, serverId, nodeName: data.platform.node, mayControl: data.mayControl }}>
+    <AggOverrideProvider value={{ entries: data.entries, loading: false, serverId, nodeName: pve?.node ?? hostname, mayControl: data.mayControl }}>
       <DashRangeProvider>
         <div className="space-y-4">
+          {isProxmox && !data.platform.ok && <ConnectHint reason={data.platform.reason} hostname={hostname} />}
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            <span className="text-xs text-text-muted">{t('through', { address: data.platform.address })}</span>
+            {pve && <span className="text-xs text-text-muted">{t('through', { address: pve.address })}</span>}
             <span className="ml-auto"><RangePicker label={tUi('dash.range')} /></span>
           </div>
           <DashSection id={`srv-${serverId}-overview`} title={tUi('dash.secOverview')}>
             <NodeCard />
-            <KpiCards running={list.filter((g) => g.status === 'running').length} stopped={list.filter((g) => g.status === 'stopped').length} />
+            <KpiCards guests={Boolean(pve)} running={list.filter((g) => g.status === 'running').length} stopped={list.filter((g) => g.status === 'stopped').length} />
           </DashSection>
-          <DashSection id={`srv-${serverId}-guests`} title={tSec('guests')}>
-            <GuestsTable />
-          </DashSection>
+          {pve && (
+            <DashSection id={`srv-${serverId}-guests`} title={tSec('guests')}>
+              <GuestsTable />
+            </DashSection>
+          )}
         </div>
       </DashRangeProvider>
     </AggOverrideProvider>

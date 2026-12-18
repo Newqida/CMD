@@ -127,11 +127,13 @@ export default function NodeCard() {
         </span>
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-xs text-text-muted mb-3">
-        <span className="flex items-center gap-1.5 min-w-0"><Cpu size={12} className="shrink-0" /><span className="text-text-primary truncate">{host.cpu.model}</span></span>
-        <span>{t('threads')} <span className="font-mono text-text-primary">{host.cpu.threads}</span> ({host.cpu.sockets}×{host.cpu.coresPerSocket}c)</span>
-        <span>{t('freq')} <span className="font-mono text-text-primary">{host.cpu.mhz} MHz</span></span>
-        <span>{t('kernel')} <span className="font-mono text-text-primary">{host.kernel}</span></span>
-        <span>{t('pve')} <span className="font-mono text-text-primary">{host.pveVersion || '—'}</span></span>
+        {/* a server read from its exporter alone may not know some of these (agentDashboard.ts): what is
+            unknown is left out rather than shown as a zero */}
+        {host.cpu.model && <span className="flex items-center gap-1.5 min-w-0"><Cpu size={12} className="shrink-0" /><span className="text-text-primary truncate">{host.cpu.model}</span></span>}
+        <span>{t('threads')} <span className="font-mono text-text-primary">{host.cpu.threads}</span>{host.cpu.sockets > 0 && ` (${host.cpu.sockets}×${host.cpu.coresPerSocket}c)`}</span>
+        {host.cpu.mhz > 0 && <span>{t('freq')} <span className="font-mono text-text-primary">{host.cpu.mhz} MHz</span></span>}
+        {host.kernel && <span>{t('kernel')} <span className="font-mono text-text-primary">{host.kernel}</span></span>}
+        {host.pveVersion && <span>{t('pve')} <span className="font-mono text-text-primary">{host.pveVersion}</span></span>}
       </div>
 
       <div className="grid grid-cols-1 gap-x-6 gap-y-3 lg:grid-cols-3">

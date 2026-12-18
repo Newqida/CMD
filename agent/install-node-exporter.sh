@@ -91,7 +91,9 @@ mark_owned() {
 }
 
 install -d -m 755 "$TEXTFILE"
-args="--web.listen-address=$LISTEN --collector.textfile.directory=$TEXTFILE"
+# cpu.info is off in node_exporter by default, and it is the only place the CPU model is in the metrics:
+# a server's page names its processor from it when there is no Proxmox to ask (app lib/agentDashboard.ts)
+args="--web.listen-address=$LISTEN --collector.textfile.directory=$TEXTFILE --collector.cpu.info"
 
 # 2. The distribution's package, where the distribution has one worth having. Debian and Ubuntu do, with
 #    their own user and unit; the arguments go into /etc/default, which is never overwritten if it is

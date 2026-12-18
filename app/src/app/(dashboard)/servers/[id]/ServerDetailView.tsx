@@ -8,12 +8,13 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowLeft, MapPin, Server as ServerIcon, Pencil, Check, X, HardDrive, History, Loader2 } from 'lucide-react'
+import { ArrowLeft, MapPin, Server as ServerIcon, Pencil, Check, X, HardDrive, History } from 'lucide-react'
 import { usePolling } from '@/lib/usePolling'
 import { useRole } from '@/hooks/useRole'
 import type { ServerDetail } from '@/lib/agentServers'
 import ServerIron, { Chassis } from './ServerIron'
-import AgentPlatformView from './AgentPlatformView'
+import AgentPlatformView, { type DashResp } from './AgentPlatformView'
+import { useMounted } from '@/lib/useMounted'
 
 function bytes(b: number | null, dec = 1): string {
   if (b === null || !Number.isFinite(b)) return '—'
@@ -146,6 +147,7 @@ function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: s
 function Events({ events }: { events: ServerDetail['events'] }) {
   const t = useTranslations('servers')
   const te = useTranslations('serverEvents')
+  const mounted = useMounted()
   const TONE: Record<string, string> = { bad: 'text-bad', warn: 'text-warn', info: 'text-text-muted' }
   // The kinds CMD has words for. One it does not — a newer agent than this hub — is shown by its own name
   // rather than dropped or called "unknown": the name is still information.
@@ -169,7 +171,7 @@ function Events({ events }: { events: ServerDetail['events'] }) {
         <ul className="space-y-2">
           {events.map((e) => (
             <li key={e.id} className="text-xs flex gap-3">
-              <span className="text-text-muted font-mono shrink-0 w-32">{new Date(e.at).toLocaleString()}</span>
+              <span className="text-text-muted font-mono shrink-0 w-32">{mounted ? new Date(e.at).toLocaleString() : ''}</span>
               <span className="min-w-0">
                 {/* a kind this hub has no words for is shown by its own name: a newer agent is not silenced */}
                 <span className={TONE[e.severity] ?? TONE.info}>{WORDS[e.kind] ?? e.kind}</span>
@@ -187,14 +189,18 @@ function Events({ events }: { events: ServerDetail['events'] }) {
   )
 }
 
-export default function ServerDetailView({ initial }: { initial: ServerDetail }) {
+export default function ServerDetailView({ initial, initialDash }: { initial: ServerDetail; initialDash: DashResp | null }) {
   const t = useTranslations('servers')
   const [s, setS] = useState(initial)
-  // a Proxmox host whose Proxmox is connected gets the cards of /platform, and the plain tiles would repeat them
-  // null until the first answer: on a Proxmox host the plain tiles are not drawn first and then swapped away
-  const [connected, setConnected] = useState<boolean | null>(null)
+  // Every server with metrics gets the cards of /platform (AgentPlatformView); a Proxmox host gets them even
+  // before its metrics arrive, with the line that connects its Proxmox. The plain tiles are only for a server
+  // that reports its iron and nothing else — they would repeat the cards anywhere else.
   const isProxmox = s.filesystems.some((f) => f.mount === '/etc/pve')
-  const plain = isProxmox ? connected === false : true
+  const dashboard = initialDash !== null && (isProxmox || s.metricsSeen)
+  const plain = !dashboard
+  // dates and times are the browser's: drawn on the server they come out in the server's zone and language, the
+  // browser disagrees, and React throws the whole page away and draws it again (error #418) — the flash
+  const mounted = useMounted()
 
   usePolling(async (alive) => {
     const r = await fetch(`/api/servers/${initial.id}`, { cache: 'no-store' })
@@ -220,11 +226,7 @@ export default function ServerDetailView({ initial }: { initial: ServerDetail })
         </div>
       )}
 
-      {isProxmox && <AgentPlatformView serverId={s.id} hostname={s.hostname} onConnected={setConnected} />}
-
-      {isProxmox && connected === null && (
-        <div className="flex items-center justify-center gap-2 py-16 text-xs text-text-muted"><Loader2 size={14} className="animate-spin" />{t('loading')}</div>
-      )}
+      {dashboard && <AgentPlatformView serverId={s.id} hostname={s.hostname} isProxmox={isProxmox} initial={initialDash} />}
 
       {plain && <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -281,8 +283,8 @@ export default function ServerDetailView({ initial }: { initial: ServerDetail })
       <div className="bg-surface border border-border rounded-xl p-4 text-xs text-text-muted grid grid-cols-2 gap-2 sm:grid-cols-4">
         <div><div className="mb-0.5">{t('os')}</div><div className="text-text-primary">{s.os ?? '—'}</div></div>
         <div><div className="mb-0.5">{t('agentVersion')}</div><div className="text-text-primary font-mono">{s.version ?? '—'}</div></div>
-        <div><div className="mb-0.5">{t('lastSeen')}</div><div className="text-text-primary">{s.lastSeenAt ? new Date(s.lastSeenAt).toLocaleString() : t('never')}</div></div>
-        <div><div className="mb-0.5">{t('enrolled')}</div><div className="text-text-primary">{new Date(s.enrolledAt).toLocaleDateString()}</div></div>
+        <div><div className="mb-0.5">{t('lastSeen')}</div><div className="text-text-primary">{!mounted ? '' : s.lastSeenAt ? new Date(s.lastSeenAt).toLocaleString() : t('never')}</div></div>
+        <div><div className="mb-0.5">{t('enrolled')}</div><div className="text-text-primary">{mounted ? new Date(s.enrolledAt).toLocaleDateString() : ''}</div></div>
       </div>
 
     </div>

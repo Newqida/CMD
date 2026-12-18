@@ -20,6 +20,8 @@ interface KpiData {
 
 interface Props {
   running: number
+  /** false on a machine with no hypervisor CMD reads: no CT/VM tile and no task log, only what it has */
+  guests?: boolean
   stopped: number
 }
 
@@ -111,7 +113,7 @@ function KpiCard({ label, icon: Icon, value, suffix, accentClass, iconClass, met
   )
 }
 
-export default function KpiCards({ running, stopped }: Props) {
+export default function KpiCards({ running, stopped, guests = true }: Props) {
   const t = useTranslations('dashboard.kpi')
   const kpi = useAggEntry<KpiData>('normal.kpi').data
 
@@ -123,7 +125,8 @@ export default function KpiCards({ running, stopped }: Props) {
   const fallback = Array.isArray(kpi?.history) ? kpi.history : []
 
   return (
-    <div className="kpi-hero-band grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div className={`kpi-hero-band grid grid-cols-1 gap-3 sm:grid-cols-2 ${guests ? 'lg:grid-cols-4' : ''}`}>
+      {guests && <>
       {/* CT/VM — Proxmox API; no sparkline needed (the running count does not oscillate). `kpi-hero` — the one accent
           tile of the Graphite theme (themes.css) */}
       <div className="kpi-hero bg-surface border border-border rounded-xl p-4 flex flex-col gap-2">
@@ -152,6 +155,8 @@ export default function KpiCards({ running, stopped }: Props) {
         </div>
       </div>
 
+      </>}
+
       <KpiCard
         label="CPU"
         icon={Cpu}
@@ -175,7 +180,7 @@ export default function KpiCards({ running, stopped }: Props) {
         sparkGradientId="kpi-spark-mem"
       />
 
-      <TaskHistoryCard />
+      {guests && <TaskHistoryCard />}
     </div>
   )
 }

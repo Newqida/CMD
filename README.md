@@ -99,8 +99,9 @@ Four levels — useful from the first minute, the rest is added following the hi
 | 2 | + a platform to read (Proxmox now) | containers and VMs, their power, node state, PVE backups |
 | 3 | + Prometheus and the collectors from `deploy/` | the charts and the Dashboard, the hardware diagram, flows, switch, shelf |
 
-The charts the Dashboard draws still read Prometheus; the metrics the agents push go to CMD's own
-VictoriaMetrics, and moving the UI onto it is the next step, not a finished one.
+The metrics the agents push go to CMD's own VictoriaMetrics. Without a Prometheus of your own, the installer
+points the UI at that store (`http://victoria:8428` in `site.json`), and the charts read what the agents sent;
+with one, the UI reads your Prometheus, and the collectors from `deploy/` feed it.
 
 ### 4. Adding servers: the agent
 
@@ -158,12 +159,14 @@ and `inventory.json` (containers and VMs from Proxmox).
 | `cc-app` | web UI, API, collectors, equipment registry, database backup |
 | `cc-runner` | admin scripts and Ansible; its environment holds only `RUNNER_TOKEN` |
 | `cc-terminal` | web terminal; asks `cc-app` for the user's role, checks the WebSocket origin |
-| `cc-docker-proxy` | read-only Docker API for the log viewer (no exec, start/stop or images) |
+| `cc-docker-proxy` | the log streams of the listed containers for the log viewer — nothing else of the Docker API (no inspect, exec, start/stop or images) |
 | `cc-nginx` | reverse proxy, HSTS over HTTPS, login rate limit, real client address behind Cloudflare |
 | `cc-postgres` | PostgreSQL 16 |
 | `cc-victoria` | VictoriaMetrics: the metrics agents push (one node, 13 months); no published port |
 
-No container keeps extra kernel capabilities (`cap_drop: ALL`, `no-new-privileges`).
+Every container drops all kernel capabilities (`cap_drop: ALL`, `no-new-privileges`) and adds back only what
+it needs: `cc-postgres` and `cc-nginx` to start as root and drop to their own user, `cc-docker-proxy` the same
+for its worker, `cc-vpn` `NET_ADMIN` for the WireGuard interface.
 
 ## Development
 

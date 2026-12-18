@@ -101,6 +101,8 @@ server {
     location = /api/agent/power    { include $OUT_DIR/agent-pass.inc; }
     # an agent's Proxmox token, made by its installer; the route itself insists on the certificate
     location = /api/agent/platform { include $OUT_DIR/agent-pass.inc; }
+    # a server letting the web terminal in (agent/setup-terminal.sh)
+    location = /api/agent/terminal { include $OUT_DIR/agent-pass.inc; }
 
     # Nothing else lives on this port: no pages, no sign-in, no other API.
     location / { return 404; }

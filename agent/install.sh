@@ -9,6 +9,7 @@
 #   ./install.sh --hub … --token … --metrics none            # inventory only (same as --no-metrics)
 #   ./install.sh --hub … --token … --power                   # a collector that may also switch iron off
 #   ./install.sh --hub … --token … --no-node-exporter        # do not install node_exporter here
+#   ./install.sh --hub … --token … --terminal                # let CMD's web terminal in (SSH server + key)
 #   ./install.sh --uninstall                                 # remove the agent and everything it wrote
 #
 # What it does: puts the binary in /usr/local/bin, writes /etc/default/cmd-agent (never overwriting it),
@@ -29,7 +30,7 @@ set -euo pipefail
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
-hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""; power=""; proxmox=""
+hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""; power=""; proxmox=""; terminal=""
 # node_exporter is what makes the machine's own metrics exist; vmagent only carries them. On by default
 # on the push road, because a server that reports its iron and shows no graphs is the thing people then
 # write in asking about. CMD_NODE_EXPORTER=0 or --no-node-exporter leaves the machine's monitoring alone.
@@ -48,6 +49,10 @@ while [ $# -gt 0 ]; do
     # On a Proxmox host: let CMD show the node and the guests and start and stop them, through the tunnel
     # (setup-proxmox.sh). Without it the installer asks, when it is run in a terminal.
     --proxmox) proxmox="1"; shift ;;
+    # Let the CMD web terminal in: an SSH server, the terminal's key, the machine in the hub's terminal list
+    # (setup-terminal.sh). Off unless asked for here or answered yes at the question; --no-terminal skips that.
+    --terminal) terminal="1"; shift ;;
+    --no-terminal) terminal="0"; shift ;;
     --node-exporter) nodeexp="1"; shift ;;
     --no-node-exporter) nodeexp="0"; shift ;;
     --uninstall) uninstall="1"; shift ;;
@@ -61,7 +66,7 @@ while [ $# -gt 0 ]; do
     --metrics) metrics="$2"; shift 2 ;;
     --metrics-queue) queue="$2"; shift 2 ;;
     --scrape) scrapes="$scrapes $2"; shift 2 ;;
-    -h|--help) sed -n '2,22p' "$SELF"; exit 0 ;;
+    -h|--help) sed -n '2,23p' "$SELF"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -83,7 +88,15 @@ if [ -n "$uninstall" ]; then
           /etc/systemd/system/cmd-vmagent.service
     systemctl daemon-reload || true
   fi
-  rm -f /usr/local/bin/cmd-agent /usr/local/bin/vmagent
+  # the web terminal's key, wherever setup-terminal.sh put it: a server that leaves CMD must not keep a door
+  # open for it. One marked line per file, so nothing else in those files is touched.
+  for keys in /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys; do
+    if [ -f "$keys" ] && grep -q ' cmd-terminal$' "$keys"; then
+      tmp="$(mktemp)"; grep -v ' cmd-terminal$' "$keys" > "$tmp" || true; cat "$tmp" > "$keys"; rm -f "$tmp"
+      echo "the CMD terminal's key was taken out of $keys"
+    fi
+  done
+  rm -f /usr/local/bin/cmd-agent /usr/local/bin/vmagent /usr/local/bin/cmd-agent-setup-terminal
   rm -f /etc/default/cmd-agent /etc/default/cmd-vmagent
   rm -rf /etc/cmd-vmagent /var/lib/cmd-agent /var/lib/cmd-vmagent /opt/cmd-agent
   # the packaged install owns /usr/bin/cmd-agent; removing a package's file behind its back would leave
@@ -119,7 +132,7 @@ if [ "$PWD" != "$KEEP" ]; then
   install -d -m 755 "$KEEP" "$KEEP/dist"
   install -m 755 "$SELF" "$KEEP/install.sh"
   for f in cmd-agent.service cmd-agent.timer cmd-agent-power.service cmd-agent-power.timer \
-           cmd-vmagent.service vmagent-scrape.yml README.md; do
+           cmd-vmagent.service vmagent-scrape.yml README.md setup-terminal.sh; do
     [ -e "$f" ] && install -m 644 "$f" "$KEEP/$f"
   done
   install -m 755 "$binary" "$KEEP/dist/$(basename "$binary")"
@@ -371,5 +384,23 @@ if [ -d /etc/pve ] && [ -f ./setup-proxmox.sh ]; then
     /usr/local/bin/cmd-agent-setup-proxmox || echo "  note: Proxmox was not connected — run cmd-agent-setup-proxmox later"
   elif [ ! -s /var/lib/cmd-agent/pve-platform.json ]; then
     echo "this is a Proxmox host: run cmd-agent-setup-proxmox to let CMD show and start/stop its guests"
+  fi
+fi
+
+# ---------------------------------------------------------------------------------------------------
+# The web terminal. The terminal is SSH from the hub, and nothing used to make that possible: a laptop or a
+# desktop has no SSH server, and no server had the terminal's key. The command that does both is always
+# installed; it runs now when --terminal was passed or the person at the terminal says yes, and the default
+# answer is no — an SSH server is a door, and opening one is the owner's decision (setup-terminal.sh).
+# ---------------------------------------------------------------------------------------------------
+if [ -f ./setup-terminal.sh ]; then
+  install -m 755 ./setup-terminal.sh /usr/local/bin/cmd-agent-setup-terminal
+  if [ "$terminal" = "1" ]; then
+    /usr/local/bin/cmd-agent-setup-terminal --yes || echo "  note: the terminal was not let in — run cmd-agent-setup-terminal later"
+  elif [ "$terminal" != "0" ] && [ -t 0 ] && ! grep -qs ' cmd-terminal$' /root/.ssh/authorized_keys; then
+    echo
+    /usr/local/bin/cmd-agent-setup-terminal || echo "  note: the terminal was not let in — run cmd-agent-setup-terminal later"
+  elif [ "$terminal" != "0" ] && ! grep -qs ' cmd-terminal$' /root/.ssh/authorized_keys; then
+    echo "to open this server in CMD's web terminal: run cmd-agent-setup-terminal (it installs an SSH server if needed and asks first)"
   fi
 fi

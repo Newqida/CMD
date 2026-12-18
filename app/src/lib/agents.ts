@@ -242,7 +242,11 @@ export async function touchAgent(id: string, info: { version?: string; os?: stri
  */
 export async function revokeAgent(id: string, by: string): Promise<boolean> {
   const done = await prisma.agent.updateMany({ where: { id, revokedAt: null }, data: { revokedAt: new Date(), revokedBy: by.slice(0, 64) } })
-  if (done.count > 0) await removePeer(id)
+  if (done.count > 0) {
+    await removePeer(id)
+    // its place in the web terminal goes too: a revoked server is not somewhere CMD should still open a shell
+    await prisma.terminalHost.deleteMany({ where: { agentId: id } })
+  }
   return done.count > 0
 }
 

@@ -486,6 +486,40 @@ never arrives, so an agent that was offline comes back to nothing instead of to 
     cmd-agent power        # one round, by hand, to see it work
     systemctl disable --now cmd-agent-power.timer   # take the permission back
 
+## The web terminal — letting CMD open a shell here
+
+CMD's Terminal page is SSH from the hub to the machine. Three things have to be true for that, and an agent
+install does not make any of them true unless asked: an SSH server runs here (a laptop or a desktop usually has
+none), the terminal's public key is in an account's `authorized_keys`, and the hub has the machine in its
+terminal list with its host keys. `cmd-agent-setup-terminal` (installed with the agent; `setup-terminal.sh`
+here) does all three, and asks first:
+
+    ./install.sh --hub … --token … --terminal     # at install time, no question
+    cmd-agent-setup-terminal                      # later; explains and asks
+    cmd-agent-setup-terminal --user ops           # log in as ops rather than root
+    cmd-agent-setup-terminal --address 192.0.2.20 --port 2222   # how the hub reaches this SSH server
+    cmd-agent-setup-terminal --from 192.0.2.10  # accept the key only from the hub's address
+    cmd-agent-setup-terminal --remove             # take the key out again
+
+What it does, in order:
+
+1. installs and starts `openssh-server` when there is none (apt, dnf, yum or zypper);
+2. sends the hub, over the agent's own token (and its client certificate, when it has one), the SSH port, the
+   user and the machine's public host keys. The hub adds the machine to the terminal under the server's short
+   host name and writes the host keys into `data/ssh/known_hosts`, so even the first connection is checked;
+3. puts the key the hub answers with into `authorized_keys` as one line marked `cmd-terminal`, with
+   `restrict,pty` — a shell, and no forwarding of ports, agents or X11.
+
+What the hub will not take from an agent: an address and port another terminal machine already has (409), and
+host keys for an address already in `known_hosts` — those are kept, and after a legitimate reinstall an admin
+removes the old line. Revoking the agent removes its terminal entry; `./install.sh --uninstall` removes the key
+line here. The installer asks this question only in a terminal and only while the key is not in root's
+`authorized_keys`; the answer it assumes is no, because an SSH server is a door. `--no-terminal` skips it.
+
+The terminal only shows machines when the `terminal` module is on in the hub's `site.json`, and only to an admin
+(or an editor, when the owner opened it to editors). Windows and macOS are not covered by the script yet: enable
+OpenSSH Server (Windows) or Remote Login (macOS), add the terminal key by hand and the machine on the Terminal page.
+
 ## Not here yet
 
 - **Disks behind a hardware RAID controller.** Only the virtual disk is visible in `/sys`; the drives

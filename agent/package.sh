@@ -84,6 +84,8 @@ build_deb() { # $1 arch as dpkg names it, $2 arch as the binary is named
   # Proxmox hosts are Debian, so only the .deb carries this: the one command that lets CMD show and drive
   # the guests through the tunnel. It asks before doing anything (setup-proxmox.sh).
   install -m 755 setup-proxmox.sh "$root/usr/bin/cmd-agent-setup-proxmox"
+  # letting the web terminal in: SSH server, the terminal's key, the machine in the hub's list (setup-terminal.sh)
+  install -m 755 setup-terminal.sh "$root/usr/bin/cmd-agent-setup-terminal"
   install -m 644 README.md "$root/usr/share/doc/cmd-agent/README.md"
   install -m 644 ../LICENSE "$root/usr/share/doc/cmd-agent/copyright"
 
@@ -170,6 +172,7 @@ build_rpm() { # $1 arch as rpm names it, $2 arch as the binary is named
   done
   install -m 644 vmagent-scrape.yml "$top/files/usr/share/cmd-agent/vmagent-scrape.yml"
   install -m 755 setup-metrics.sh "$top/files/usr/share/cmd-agent/setup-metrics.sh"
+  install -m 755 setup-terminal.sh "$top/files/usr/bin/cmd-agent-setup-terminal"
   install -m 644 ../LICENSE "$top/files/LICENSE"
 
   cat > "$top/SPECS/cmd-agent.spec" <<SPEC
@@ -205,6 +208,10 @@ Metrics are a second step on this road, because the package carries no vmagent:
 
   /usr/share/cmd-agent/setup-metrics.sh
 
+And the web terminal, when CMD should be able to open a shell here (it asks first):
+
+  cmd-agent-setup-terminal
+
 %install
 mkdir -p %{buildroot}
 cp -a %{_topdir}/files/usr %{buildroot}/
@@ -221,6 +228,7 @@ install -D -m 644 %{_topdir}/files/LICENSE %{buildroot}%{_datadir}/licenses/cmd-
 %dir %{_datadir}/cmd-agent
 %{_datadir}/cmd-agent/vmagent-scrape.yml
 %attr(755,root,root) %{_datadir}/cmd-agent/setup-metrics.sh
+%attr(755,root,root) %{_bindir}/cmd-agent-setup-terminal
 
 %post
 install -d -m 700 /var/lib/cmd-agent

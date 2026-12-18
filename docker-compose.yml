@@ -101,6 +101,8 @@ services:
       # The agents' own listener, as agents reach it (mutual TLS). Without it the hub issues no client
       # certificate at all: a certificate an agent has nowhere to present would only lock it out.
       CMD_AGENT_URL: ${CMD_AGENT_URL:-}
+      # the terminal's public key (install.sh puts it in .env), handed to a server that lets the terminal in
+      TERMINAL_PUBLIC_KEY: ${TERMINAL_PUBLIC_KEY:-}
       # The private link, when there is one (src/lib/vpn.ts). CMD_VPN_ENDPOINT is what an agent dials
       # from outside, host:port — without it the hub hands out no peers, because the configuration
       # would be one an agent cannot use.

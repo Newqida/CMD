@@ -91,6 +91,8 @@ model Agent {
   collectorId String?
   collector   Agent?    @relation("CollectedBy", fields: [collectorId], references: [id], onDelete: Cascade)
   collected   Agent[]   @relation("CollectedBy")
+  // the place its installer gave this server in the web terminal (agent/setup-terminal.sh); gone with the agent
+  terminalHost TerminalHost?
   version    String?
   os         String?
   // the location inside its site, as the invitation named it (a city, a room); free text on purpose
@@ -518,6 +520,10 @@ model TerminalHost {
   user      String   @default("root")
   keyFile   String?  // a private key in terminal-keys/ for this machine; empty — the shared id_ed25519
   note      String?
+  // set when the machine's own agent registered it (POST /api/agent/terminal) rather than an admin in the UI:
+  // one entry per agent, updated when it registers again and removed with the agent
+  agentId   String?  @unique
+  agent     Agent?   @relation(fields: [agentId], references: [id], onDelete: Cascade)
   createdBy String?
   createdAt DateTime @default(now())
 

@@ -193,6 +193,13 @@ Three consents have to line up, and any one missing leaves the agent reporting a
 The request expires after five minutes, and the collector refuses any address that is not a `redfish://`
 line in its own targets file.
 
+## The web terminal
+
+To open a shell on this server from CMD's Terminal page, add `--terminal` to the install command, or run
+`sudo cmd-agent-setup-terminal` later. It installs an SSH server if there is none, tells the hub the machine's
+host keys and puts the terminal's key into root's `authorized_keys` (`--user` for another account), limited to
+a shell. Details and what the hub refuses: `agent/README.md`, «The web terminal».
+
 ## Taking it off
 
 ```bash

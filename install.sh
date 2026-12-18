@@ -568,6 +568,16 @@ for k in terminal-keys host-shutdown-key firewall-key; do
   $SUDO chown -R "$OWNER" "$k"
 done
 note "where to put the public keys — see INSTALL.md, section \"SSH keys\""
+# The terminal's public key, in .env, for cc-app to hand to a server that lets the terminal in
+# (agent/setup-terminal.sh → /api/agent/terminal). Public, so it is no secret in .env; read through sudo
+# because the folder is 1001's and mode 700 by now. Rewritten only when it changed.
+terminal_pub="$($SUDO cat terminal-keys/id_ed25519.pub 2>/dev/null | head -1 || true)"
+if [[ -n "$terminal_pub" && "$(sed -n 's/^TERMINAL_PUBLIC_KEY=//p' .env | tail -1)" != "\"$terminal_pub\"" ]]; then
+  env_rest="$(grep -v '^TERMINAL_PUBLIC_KEY=' .env || true)"
+  printf '%s\nTERMINAL_PUBLIC_KEY="%s"\n' "$env_rest" "$terminal_pub" > .env
+  note "TERMINAL_PUBLIC_KEY written to .env — what a server adds to authorized_keys to let the terminal in"
+fi
+unset terminal_pub env_rest
 
 # The hub's own CA for agents (platform/protocols.md, «Взаимный TLS»): signs the client certificate an
 # agent gets at enrolment, and the certificate of the agents' own TLS listener in nginx. Never overwritten

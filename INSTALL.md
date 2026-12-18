@@ -671,7 +671,7 @@ The other modules use ready-made exporters: `ipmi_exporter`, `smartctl_exporter`
 
 | Key | Where the `.pub` goes | What it enables | How to restrict |
 |---|---|---|---|
-| `terminal-keys` | `authorized_keys` of the machines you add on the Terminal page (also used by Ansible in cc-runner) | the Terminal tab (admin only), Ansible | `from="CMD address"` |
+| `terminal-keys` | `authorized_keys` of the machines you add on the Terminal page (also used by Ansible in cc-runner). On a server with the agent, `cmd-agent-setup-terminal` does it, installs an SSH server if needed and adds the machine to the list (`agent/README.md`) | the Terminal tab (admin only), Ansible | `from="CMD address"`; the agent's script writes `restrict,pty` |
 | `host-shutdown-key` | root on the Proxmox server | host shutdown, fan speed | `command="/usr/local/bin/cc-host-cmd"` — script in `deploy/host/` |
 | `firewall-key` | root on the gateway | the Firewall tab | `command="/usr/local/bin/cc-firewall-cmd"` — script in `deploy/host/` |
 

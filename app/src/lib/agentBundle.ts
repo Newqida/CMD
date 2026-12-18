@@ -38,6 +38,8 @@ const PLAIN_FILES: Record<string, { file: string; type: string }> = {
     file: 'install-node-exporter.sh',
     type: 'text/x-shellscript; charset=utf-8',
   },
+  // letting the web terminal in; install.sh installs it as cmd-agent-setup-terminal and asks before running it
+  'setup-terminal.sh': { file: 'setup-terminal.sh', type: 'text/x-shellscript; charset=utf-8' },
   // macOS: its own installer, because launchd is not systemd, and the two jobs it loads
   'install-macos.sh': { file: 'install-macos.sh', type: 'text/x-shellscript; charset=utf-8' },
   'com.command-center.agent.plist': {

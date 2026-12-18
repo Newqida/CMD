@@ -263,7 +263,8 @@ func send(cfg *Config, token string, body []byte) error {
 }
 
 func post(cfg *Config, path, token string, body []byte) (int, []byte, error) {
-	req, err := http.NewRequest(http.MethodPost, postURL(cfg, path)+path, bytes.NewReader(body))
+	base := postURL(cfg, path)
+	req, err := http.NewRequest(http.MethodPost, base+path, bytes.NewReader(body))
 	if err != nil {
 		return 0, nil, err
 	}
@@ -272,7 +273,7 @@ func post(cfg *Config, path, token string, body []byte) (int, []byte, error) {
 	if token != "" {
 		req.Header.Set("Authorization", "Bearer "+token)
 	}
-	client := &http.Client{Timeout: httpTimeout, Transport: transport(cfg)}
+	client := &http.Client{Timeout: httpTimeout, Transport: transport(cfg, base)}
 	res, err := client.Do(req)
 	if err != nil {
 		return 0, nil, fmt.Errorf("the hub did not answer: %w", err)

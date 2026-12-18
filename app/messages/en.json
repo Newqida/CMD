@@ -178,8 +178,8 @@
     "footer": "© {year} command-center · ",
     "terminalAccess": {
       "title": "Web terminal",
-      "toggleLabel": "Allow the terminal for all users",
-      "hint": "Off — the terminal is admin only. It gives root over SSH, enable with care."
+      "toggleLabel": "Allow the terminal for editors",
+      "hint": "Off — the terminal is admin only. On — editors too; viewers never get it. It gives root over SSH, enable with care."
     },
     "system": {
       "host": "Proxmox address",

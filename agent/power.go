@@ -102,14 +102,15 @@ func powerLoop(cfg *Config) {
 }
 
 func takePowerTask(cfg *Config, token string) (*powerTask, error) {
-	req, err := http.NewRequest(http.MethodGet, postURL(cfg, "/api/agent/power")+"/api/agent/power", nil)
+	base := postURL(cfg, "/api/agent/power")
+	req, err := http.NewRequest(http.MethodGet, base+"/api/agent/power", nil)
 	if err != nil {
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "cmd-agent/"+version)
 	req.Header.Set("Authorization", "Bearer "+token)
-	client := &http.Client{Timeout: httpTimeout, Transport: transport(cfg)}
+	client := &http.Client{Timeout: httpTimeout, Transport: transport(cfg, base)}
 	res, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("the hub did not answer: %w", err)
@@ -171,7 +172,7 @@ func carryOut(cfg *Config, t powerTask) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if err := redfishReset(t.Target, who, password, cfg.Insecure, resetType); err != nil {
+	if err := redfishReset(t.Target, who, password, cfg.BMCInsecure, resetType); err != nil {
 		return "", err
 	}
 	return "the BMC accepted " + resetType, nil

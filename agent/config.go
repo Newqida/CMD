@@ -31,7 +31,11 @@ type Config struct {
 	Interval  time.Duration
 	SpoolDir  string
 	TokenFile string
-	Insecure  bool
+	// Insecure is about the hub alone; BMCInsecure about the BMCs the collector reads (Redfish), which are
+	// self-signed almost everywhere. One switch for both meant that a collector reading a BMC had to stop
+	// checking the hub too — and its token went to whoever answered.
+	Insecure    bool
+	BMCInsecure bool
 
 	// Взаимный TLS (platform/protocols.md): the key and certificate this server presents, the hub's own CA
 	// that signed it, and the agents' listener such a call goes to. MTLS is on unless the network makes it
@@ -124,6 +128,13 @@ func loadConfig(path string) (*Config, error) {
 		cfg.Interval = time.Duration(secs) * time.Second
 	}
 	cfg.Insecure = truthy(get("CMD_AGENT_INSECURE"))
+	// Left out, it follows CMD_AGENT_INSECURE, which is what it was before the two were split: a site that set
+	// that one for its BMCs keeps reading them, and can then turn the hub's check back on alone.
+	if v := get("CMD_BMC_INSECURE"); v != "" {
+		cfg.BMCInsecure = truthy(v)
+	} else {
+		cfg.BMCInsecure = cfg.Insecure
+	}
 	// on by default, and only an explicit value turns it off: a setting left out must not weaken anything
 	if v := get("CMD_AGENT_MTLS"); v != "" {
 		cfg.MTLS = truthy(v)

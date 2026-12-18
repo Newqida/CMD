@@ -37,8 +37,9 @@ export async function setNotificationsEnabled(enabled: boolean, updatedBy: strin
   })
 }
 
-// Web terminal: admin-only by default. true — allow any logged-in user
-// (the terminal = root SSH to hosts, enable deliberately). Read by cc-terminal through /api/config/terminal-access.
+// Web terminal: admin-only by default. true — editors too (the terminal = root SSH to hosts, enable deliberately).
+// Never viewers, whatever this says: a read-only role with a root shell is not read-only. The key keeps its old
+// name so a site that had it on keeps it on — for editors. Read by cc-terminal through /api/config/terminal-access.
 const TERMINAL_ALL_KEY = 'terminalAllUsers'
 export async function isTerminalForAll(): Promise<boolean> {
   const s = await prisma.appSetting.findUnique({ where: { key: TERMINAL_ALL_KEY } })

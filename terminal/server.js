@@ -279,8 +279,10 @@ httpServer.on('upgrade', async (req, socket, head) => {
     return
   }
   session.role = role
-  // Shell = root SSH to hosts — admin only (unless the owner opened it to everyone). Logs are read-only, for every role.
-  if (url.pathname === '/shell' && role !== 'admin' && !(await terminalOpenForAll())) {
+  // Shell = root SSH to hosts — admin only, unless the owner opened it to editors. Never to a viewer: that role
+  // is read-only, and a root shell would undo every other limit it has. Logs are read-only, for every role.
+  const shellAllowed = role === 'admin' || (role === 'editor' && await terminalOpenForAll())
+  if (url.pathname === '/shell' && !shellAllowed) {
     console.warn('[auth] shell denied for role', role)
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy()
     return

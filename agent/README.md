@@ -241,6 +241,7 @@ being updated.
 | `CMD_AGENT_SPOOL` | `/var/lib/cmd-agent/spool`, on Windows `…\cmd-agent\spool` | where snapshots wait while the hub is unreachable |
 | `CMD_AGENT_TOKEN_FILE` | `/var/lib/cmd-agent/token`, on Windows `…\cmd-agent\token` | this server's own token, mode 600 — on Windows the folder is open to Administrators and SYSTEM only |
 | `CMD_AGENT_INSECURE` | `0` | `1` accepts a hub certificate that cannot be verified (self-signed, internal address) |
+| `CMD_BMC_INSECURE` | as `CMD_AGENT_INSECURE` | `1` accepts the self-signed certificates of BMCs (Redfish) without touching the hub's check; `0` checks them. Set `CMD_AGENT_INSECURE=0` and this to `1` to read self-signed BMCs while the hub stays verified. The agents' own listener is checked against the hub's CA whatever either says |
 | `CMD_AGENT_MTLS` | `1` | `0` turns mutual TLS off for this server — the token alone. For a network whose proxy opens TLS, where a client certificate cannot survive |
 | `CMD_AGENT_URL` | — | the agents' own listener on the hub, `https://…:48100`. Empty: taken from the enrolment answer and kept in `hub-mtls-url` |
 | `CMD_AGENT_CERT_FILE` | `/var/lib/cmd-agent/client.crt` | the certificate the hub signed for this server |

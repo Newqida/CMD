@@ -62,7 +62,7 @@ func collectTargets(cfg *Config) error {
 			if who == "" {
 				who = cfg.CollectUser
 			}
-			dev, err := redfishDevice(t.host, who, password, cfg.Insecure)
+			dev, err := redfishDevice(t.host, who, password, cfg.BMCInsecure)
 			if err != nil {
 				failed++
 				fmt.Fprintf(os.Stderr, "cmd-agent: BMC %s could not be read (%v)\n", t.host, err)

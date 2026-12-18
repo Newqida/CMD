@@ -64,7 +64,7 @@ func redfishDevice(host, user, password string, insecure bool) (*ReportedDevice,
 	client := &http.Client{
 		Timeout: redfishTimeout,
 		// a BMC ships with a self-signed certificate it was born with; refusing it would mean refusing every
-		// BMC in the world, so this follows the agent's own --insecure rather than inventing a second rule
+		// BMC in the world, so this follows CMD_BMC_INSECURE (by default the same as CMD_AGENT_INSECURE)
 		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: insecure}}, //nolint:gosec
 	}
 

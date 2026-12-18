@@ -74,7 +74,7 @@ func captureSample(cfg *Config, args []string, out string, raw bool) error {
 		if err != nil {
 			return err
 		}
-		sources = redfishSample(target.host, who, password, cfg.Insecure)
+		sources = redfishSample(target.host, who, password, cfg.BMCInsecure)
 	case schemeSNMP:
 		community := target.who
 		if community == "" {

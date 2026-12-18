@@ -178,8 +178,8 @@
     "footer": "© {year} command-center · ",
     "terminalAccess": {
       "title": "Terminal WWW",
-      "toggleLabel": "Zezwól na terminal wszystkim użytkownikom",
-      "hint": "Wyłączone — terminal tylko dla admina. Daje root przez SSH, włączaj świadomie."
+      "toggleLabel": "Zezwól na terminal edytorom",
+      "hint": "Wyłączone — terminal tylko dla admina. Włączone — także dla edytorów; viewer nigdy go nie dostaje. Daje root przez SSH, włączaj świadomie."
     },
     "system": {
       "host": "Adres Proxmox",

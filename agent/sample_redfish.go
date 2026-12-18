@@ -45,8 +45,8 @@ func redfishSample(host, user, password string, insecure bool) []SampleSource {
 
 	client := &http.Client{
 		Timeout: redfishTimeout,
-		// a BMC ships with the self-signed certificate it was born with; this follows the agent's own
-		// --insecure rather than inventing a second rule for sampling
+		// a BMC ships with the self-signed certificate it was born with; this follows CMD_BMC_INSECURE,
+		// the same rule as reading the BMC (devices.go)
 		Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: insecure}}, //nolint:gosec
 	}
 

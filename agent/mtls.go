@@ -212,17 +212,23 @@ func renewIfNeeded(cfg *Config, token string) {
 }
 
 // transport is the one place TLS is decided: the client certificate when there is one, the hub's CA as the
-// only root when the hub gave us one, and plain TLS otherwise.
-func transport(cfg *Config) *http.Transport {
+// only root when the hub gave us one, and plain TLS otherwise. base is where the call goes.
+//
+// The agents' own listener presents a certificate of the hub's CA, which this server already holds — so a
+// call there is always checked, whatever CMD_AGENT_INSECURE says. That switch is for the ordinary address
+// (a self-signed hub, enrolment before there is a CA to check against), never for the listener.
+func transport(cfg *Config, base string) *http.Transport {
 	conf := &tls.Config{MinVersion: tls.VersionTLS12}
-	if cfg.Insecure {
-		conf.InsecureSkipVerify = true
-	}
+	pool := hubCAPool(cfg)
 	if pair := identity(cfg); pair != nil {
 		conf.Certificates = []tls.Certificate{*pair}
-		if pool := hubCAPool(cfg); pool != nil {
+		if pool != nil {
 			conf.RootCAs = pool
 		}
+	}
+	toListener := base != "" && base == agentURL(cfg) && base != cfg.HubURL
+	if cfg.Insecure && !(toListener && pool != nil) {
+		conf.InsecureSkipVerify = true
 	}
 	return &http.Transport{TLSClientConfig: conf}
 }

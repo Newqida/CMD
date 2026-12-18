@@ -526,14 +526,19 @@ fi
 # (app/src/lib/terminal/hosts.ts), so the terminal no longer needs the secret itself — with which it could
 # mint any session. Worked out again on every run: an .env from before it gets the line, and one whose
 # secret was changed gets the new value rather than a key that no longer matches.
-terminal_token="$(printf '%s' cc-terminal | openssl dgst -sha256 -hmac "${NEXTAUTH_SECRET:?NEXTAUTH_SECRET is missing from .env}" -r | cut -d' ' -f1)"
+# The secret is read from .env itself, the way every service gets it: on a fresh install it exists only in
+# the file just written (the heredoc above), never as a variable of this script — which is how the first
+# version of this line died on every new machine while updates of an existing one went through.
+auth_secret="$(set -a; . ./.env; printf '%s' "${NEXTAUTH_SECRET:-}")"
+[[ -n "$auth_secret" ]] || die "NEXTAUTH_SECRET is missing from .env"
+terminal_token="$(printf '%s' cc-terminal | openssl dgst -sha256 -hmac "$auth_secret" -r | cut -d' ' -f1)"
 if [[ "$(sed -n 's/^TERMINAL_TOKEN=//p' .env | tail -1)" != "$terminal_token" ]]; then
   # rewritten in place (truncate, not replace), so .env keeps its owner and its mode 600
   env_rest="$(grep -v '^TERMINAL_TOKEN=' .env || true)"
   printf '%s\nTERMINAL_TOKEN=%s\n' "$env_rest" "$terminal_token" > .env
   note "TERMINAL_TOKEN written to .env — the terminal's key, derived from NEXTAUTH_SECRET"
 fi
-TERMINAL_TOKEN="$terminal_token"; unset terminal_token env_rest
+TERMINAL_TOKEN="$terminal_token"; unset terminal_token env_rest auth_secret
 
 say "3. Folders and SSH keys"
 mkdir -p data/backups/snapshots data/docs/notes data/pve data/ssh data/templates

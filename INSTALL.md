@@ -707,6 +707,10 @@ and sees none of the app's secrets (session key, database password, Proxmox and 
 key (`terminal-keys`) and the site's `known_hosts`. Mount your own Ansible inventory over `/runner/ansible/inventory.yml`
 of the `runner` service in `docker-compose.override.yml`.
 
+Without Docker, put the inventory in the install folder as `ansible-inventory.yml` and run the installer again: it
+tells the runner where the file is. The runner remembers host keys in its own `/var/lib/cmd-runner/known_hosts`
+(it cannot write `data/ssh`), so the first playbook to a machine records its key there.
+
 ## Equipment registry (Inventory)
 
 The Inventory page is the registry of physical equipment: locations (nested: company → city → building → room),

@@ -77,6 +77,10 @@ note "cmd-native.env — $(grep -c '=' "$HOME_DIR/cmd-native.env") settings, rea
   printf 'RUNNER_TOKEN=%s\n' "${RUNNER_TOKEN:-}"
   printf 'RUNNER_BIND=127.0.0.1\n'
   printf 'ANSIBLE_DIR=%s\n' "$HOME_DIR/runtime/app/ansible"
+  # Its own known_hosts, in its own home: data/ssh is $USER_NAME's and the runner cannot write there.
+  printf 'SSH_KNOWN_HOSTS=/var/lib/cmd-runner/known_hosts\n'
+  # The site's inventory lives beside .env, because runtime/app/ansible is rebuilt on every update.
+  if [[ -f "$HOME_DIR/ansible-inventory.yml" ]]; then printf 'ANSIBLE_INVENTORY_FILE=%s\n' "$HOME_DIR/ansible-inventory.yml"; fi
 } > /tmp/cmd-runner.env.$$
 # The runner's own group, not $USER_NAME's: the runner is a separate account and must not be in the group
 # that reads cmd-native.env.

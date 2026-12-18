@@ -112,7 +112,7 @@ if [[ -z "$STAY_HERE" && -z "${CMD_RELOCATED:-}" && "$ROOT" != "$CMD_HOME" ]]; t
   tar -cf - --exclude=./.git --exclude=./node_modules --exclude=./app/node_modules --exclude=./app/.next \
             --exclude=./agent/dist --exclude=./.next \
             --exclude=./.env --exclude=./site.json --exclude=./inventory.json \
-            --exclude=./docker-compose.override.yml --exclude=./data \
+            --exclude=./docker-compose.override.yml --exclude=./ansible-inventory.yml --exclude=./data \
             --exclude=./terminal-keys --exclude=./firewall-key --exclude=./host-shutdown-key \
             . | $RELOC_SUDO tar -xf - -C "$CMD_HOME" \
     || die "could not copy the tree into $CMD_HOME"

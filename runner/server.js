@@ -18,6 +18,13 @@ import { join } from 'node:path'
 const PORT = Number(process.env.RUNNER_PORT ?? 3002)
 const TOKEN = process.env.RUNNER_TOKEN ?? ''
 const ANSIBLE_DIR = process.env.ANSIBLE_DIR ?? '/runner/ansible'
+// The site's own inventory. In the container it is mounted over inventory.yml; natively ANSIBLE_DIR is
+// rebuilt on every update, so the site keeps its file beside .env and environment.sh names it here.
+const INVENTORY = process.env.ANSIBLE_INVENTORY_FILE || join(ANSIBLE_DIR, 'inventory.yml')
+// Where host keys are remembered. Unset in the container: ansible.cfg names /ssh/known_hosts, shared with
+// cc-app and cc-terminal. Natively the runner is an account of its own that cannot write data/ssh, so it
+// keeps its own file in its home — and that path has to reach ssh, which only the arguments can do.
+const KNOWN_HOSTS = process.env.SSH_KNOWN_HOSTS
 const MAX_BODY = 256 * 1024
 const PLAYBOOK_RE = /^[a-z][a-z0-9-]{0,63}$/
 const LIMITS = { script: 60_000, ansible: 30 * 60_000 }
@@ -55,9 +62,14 @@ function prepare(job) {
     return { cmd: 'bash', args: [file], cwd: dir, env: cleanEnv(), cleanup: () => rmSync(dir, { recursive: true, force: true }), limit: LIMITS.script }
   }
   if (job?.kind === 'ansible' && typeof job.name === 'string' && PLAYBOOK_RE.test(job.name)) {
+    // The key goes in as ANSIBLE_PRIVATE_KEY_FILE rather than in the inventory: a path written there is a
+    // container's path (/ansible-keys), which a native install does not have.
+    const env = { ANSIBLE_FORCE_COLOR: 'false', ANSIBLE_STDOUT_CALLBACK: 'default', PYTHONUNBUFFERED: '1' }
+    if (SSH_KEY) env.ANSIBLE_PRIVATE_KEY_FILE = SSH_KEY
+    if (KNOWN_HOSTS) env.ANSIBLE_SSH_ARGS = `-o ControlMaster=auto -o ControlPersist=60s -o UserKnownHostsFile=${KNOWN_HOSTS} -o StrictHostKeyChecking=accept-new -o HashKnownHosts=no`
     return {
-      cmd: 'ansible-playbook', args: ['-i', join(ANSIBLE_DIR, 'inventory.yml'), join(ANSIBLE_DIR, 'playbooks', `${job.name}.yml`)],
-      cwd: ANSIBLE_DIR, env: cleanEnv({ ANSIBLE_FORCE_COLOR: 'false', ANSIBLE_STDOUT_CALLBACK: 'default', PYTHONUNBUFFERED: '1' }),
+      cmd: 'ansible-playbook', args: ['-i', INVENTORY, join(ANSIBLE_DIR, 'playbooks', `${job.name}.yml`)],
+      cwd: ANSIBLE_DIR, env: cleanEnv(env),
       cleanup: () => {}, limit: LIMITS.ansible,
     }
   }

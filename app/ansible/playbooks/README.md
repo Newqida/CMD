@@ -25,7 +25,9 @@ The first 2 lines of every playbook are comments parsed by the UI:
 ## SSH key
 
 Key in CMD: `terminal-keys/id_ed25519`. Mounted as
-`/ansible-keys/id_ed25519` inside the container, mode 600, owner nextjs (1001).
+`/ansible-keys/id_ed25519` inside the container, mode 600, owner nextjs (1001); without Docker systemd
+hands it to the runner as a credential. Either way the runner gives it to Ansible as
+`ANSIBLE_PRIVATE_KEY_FILE`, so the inventory does not need to name it.
 
 Its public part must be in `authorized_keys` of every target host.
 Hosts are listed in your inventory file.

@@ -1,11 +1,12 @@
 # Ansible inventory for Scripts → Playbooks. This is an example: put your own file next to docker-compose.yml
-# (e.g. ansible-inventory.yml) and mount it in docker-compose.override.yml:
-#       - ./ansible-inventory.yml:/app/ansible/inventory.yml:ro
-# SSH key — terminal-keys/id_ed25519 (inside the container /ansible-keys/id_ed25519).
+# as ansible-inventory.yml. With Docker, mount it for the runner in docker-compose.override.yml:
+#       - ./ansible-inventory.yml:/runner/ansible/inventory.yml:ro
+# Without Docker (--native) the installer finds it there by itself; run the installer again after adding it.
+# SSH key — terminal-keys/id_ed25519. The runner passes it to Ansible (ANSIBLE_PRIVATE_KEY_FILE), so the
+# inventory does not name it: a path written here would be right in one kind of install and wrong in the other.
 all:
   vars:
     ansible_user: root
-    ansible_ssh_private_key_file: /ansible-keys/id_ed25519
     ansible_python_interpreter: auto_silent
   children:
     proxmox:

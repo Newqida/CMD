@@ -7,7 +7,7 @@
 // fan tiles with the speed, supply tiles (status, value, grille, inlet), the LCD with the model under it.
 // With a live `state` every element shows its data; `state.tips` + `state.hover` give tooltips. Every element carries
 // `data-anchor` (bay:3, nic:1, sas:A, I/O A:DP-1 …) so CableLayer can draw cables between devices.
-import { createContext, useContext, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { Fan, Power, Disc3 } from 'lucide-react'
 import type { FaceElement } from '@/lib/face/types'
@@ -53,6 +53,9 @@ const at = (e: FaceElement): CSSProperties => ({
   ...(e.font && e.font !== 1 ? { ['--fs' as string]: String(e.font) } : {}),
 })
 /** a caption size: at most 8 px on the panel, times the element's own `font` when its layout asks for one */
+/** a name that must fit its box whole (a model plate): as big as fs(k), smaller when the box is too narrow for it
+ *  (a monospace letter is about 0.6 em wide; the box is a size container) */
+const fitText = (k: number, text = ''): CSSProperties => ({ fontSize: `min(calc(var(--u) * ${k} * var(--fs, 1)), calc(8px * var(--fs, 1)), ${(92 / (Math.max(1, text.length) * 0.62)).toFixed(2)}cqw)` })
 const fs = (k: number): CSSProperties => ({ fontSize: `min(calc(var(--u) * ${k} * var(--fs, 1)), calc(8px * var(--fs, 1)))` })
 /** a length in rack units: connectors keep their real size (one unit = 44.45 mm) on every device */
 const U = (k: number) => `calc(var(--u) * ${k})`
@@ -76,8 +79,10 @@ const SHAPE_IN = (w: number, h: number): CSSProperties => ({
 const CENTER = 'flex items-center justify-center'
 const box = (w: number, h: number): CSSProperties => ({ width: MM(w * 44.45), height: MM(h * 44.45), maxWidth: '100%', maxHeight: '100%' })
 // real connector sizes in units: RJ-45 14×12 mm, SFP 14×9, USB-A 13×6, D-sub shell 31×12, mini-SAS HD 11×10, 8088 18×8, C14 24×20
-const SZ = { rj45: [0.29, 0.245], sfp: [0.32, 0.2], usbA: [0.3, 0.13], usbB: [0.25, 0.23], dsub: [0.6, 0.26], sasHd: [0.26, 0.23], sas8088: [0.42, 0.18] } as const
+const SZ = { rj45: [0.31, 0.255], sfp: [0.32, 0.2], usbA: [0.3, 0.13], usbB: [0.25, 0.23], dsub: [0.6, 0.26], sasHd: [0.26, 0.23], sas8088: [0.42, 0.18] } as const
 const SIZED: CSSProperties = { containerType: 'size' }
+/** a connector at its real size (SZ, in rack units) on every device; only a place too small for it shrinks it */
+const REAL = (w: number, h: number): CSSProperties => ({ width: `min(${U(w)}, 100%)`, aspectRatio: `${w} / ${h}`, maxHeight: '100%' })
 /** the height an element has, in rack units, from its place on the panel */
 const boxU = (e: FaceElement, units: number) => (e.h / 100) * units
 /** true when the box is tall enough for the connector plus its caption (≈0.09 U); otherwise the caption is dropped
@@ -161,7 +166,9 @@ function Bays({ e }: { e: FaceElement }) {
   const cellW = ((e.w / 100) * panelMm - (cols - 1) * 3.1) / cols
   const cellH = ((e.h / 100) * units * 44.45 - (rows - 1) * 0.5) / rows
   const [long, short] = CADDY[(vertical ? cellW : cellH) < 22 ? 'sff' : 'lff']
-  const size: CSSProperties = { width: MM(vertical ? short : long), height: MM(vertical ? long : short), maxWidth: '100%', maxHeight: '100%' }
+  // a cell wider than any drive caddy is a blade or module slot: it fills its cell
+  const slot = Math.min(cellW, cellH) > 35
+  const size: CSSProperties = slot ? FILL : { width: MM(vertical ? short : long), height: MM(vertical ? long : short), maxWidth: '100%', maxHeight: '100%' }
   return (
     <div className="absolute grid" style={{ ...at(e), rowGap: '2px', columnGap: U(0.07), gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0,1fr))`, gridAutoFlow: byColumn ? 'column' : 'row' }}>
       {Array.from({ length: count }, (_, i) => <span key={i} className={`min-w-0 min-h-0 flex ${CENTER}`}><Caddy n={first + i} vertical={vertical} size={size} /></span>)}
@@ -171,7 +178,7 @@ function Bays({ e }: { e: FaceElement }) {
 
 // ── network ──
 /** RJ-45 jack: number above, latch slot at the bottom (top when flipped), glow by state */
-function Rj45({ label, anchor, mgmt, flip, fitIn, below }: { label?: string; anchor?: string; mgmt?: boolean; flip?: boolean; fitIn?: boolean; below?: boolean }) {
+function Rj45({ label, anchor, mgmt, flip, fitIn, below, turned }: { label?: string; anchor?: string; mgmt?: boolean; flip?: boolean; fitIn?: boolean; below?: boolean; turned?: boolean }) {
   const st = useContext(State)
   const p = anchor ? portOf(st, anchor) : undefined
   const { live, hc } = useLive(anchor ?? '')
@@ -180,10 +187,11 @@ function Rj45({ label, anchor, mgmt, flip, fitIn, below }: { label?: string; anc
   const led = t === 'ok' ? (mgmt ? 'bg-pink-400' : 'bg-emerald-400') : t === 'warn' ? 'bg-amber-400' : t === 'bad' ? 'bg-red-500' : mgmt ? 'bg-pink-400/40' : 'bg-white/10'
   return (
     <span {...live} className={`${hc} relative ${CENTER} group`} style={{ ...fs(1), ...FILL }}>
-      {label && <Tag on={!!p?.up} below={below}>{label}</Tag>}
-      <span className={`relative block rounded-[3px] border ${t ? BORDER[t] : 'border-hw-port-up'} bg-hw-port ${hc ? 'group-hover:brightness-125' : ''}`} style={SHAPE(...SZ.rj45)}>
+      <span className={`relative block rounded-[3px] border ${t ? BORDER[t] : 'border-hw-port-up'} bg-hw-port ${hc ? 'group-hover:brightness-125' : ''}`} style={turned ? REAL(SZ.rj45[1], SZ.rj45[0]) : REAL(...SZ.rj45)}>
+        {label && <Tag on={!!p?.up} below={below}>{label}</Tag>}
         <Glow t={t} />
-        <span className={`absolute inset-x-[18%] ${flip ? 'top-0 rounded-b-[1px]' : 'bottom-0 rounded-t-[1px]'} h-[32%] bg-hw-slot`} />
+        {/* the latch slot: below the opening, or at its side on a jack turned upright (a tower's rear panel) */}
+        <span className={`absolute ${turned ? 'inset-y-[18%] right-0 rounded-l-[1px] w-[32%]' : `inset-x-[18%] ${flip ? 'top-0 rounded-b-[1px]' : 'bottom-0 rounded-t-[1px]'} h-[32%]`} bg-hw-slot`} />
         <span className={`absolute ${flip ? 'bottom-[10%]' : 'top-[10%]'} left-[10%] h-[18%] w-[18%] rounded-full ${led} ${busy ? 'hw-led-activity' : ''}`} style={busy ? blink((p?.activity ?? 0) / 20000) : undefined} />
       </span>
     </span>
@@ -197,11 +205,14 @@ function Ports({ e }: { e: FaceElement }) {
   const first = e.first ?? 1
   const col = e.orientation === 'vertical'
   return (
-    <div className="absolute grid gap-x-[3%] gap-y-[2%] items-end" style={{ ...at(e), gridTemplateColumns: `repeat(${col ? rows : per}, minmax(0,1fr))`, gridTemplateRows: `repeat(${col ? per : rows}, minmax(0,1fr))`, gridAutoFlow: col ? 'column' : rows > 1 ? 'column' : 'row' }}>
+    // ports stand about 1.5 mm apart, as jacks in a row do — a gap in percent would eat half a 24-port row
+    <div className="absolute grid items-end" style={{ ...at(e), columnGap: MM(1.5), rowGap: MM(1), gridTemplateColumns: `repeat(${col ? rows : per}, minmax(0,1fr))`, gridTemplateRows: `repeat(${col ? per : rows}, minmax(0,1fr))`, gridAutoFlow: col ? 'column' : rows > 1 ? 'column' : 'row' }}>
       {Array.from({ length: n }, (_, i) => {
         const k = first + i
         const name = e.names?.[i] ?? (n > 1 || e.label ? `${e.label ?? ''}${n > 1 ? k : ''}` : undefined)
-        return e.type === 'sfp' ? <Sfp key={i} label={name ?? `${k}`} anchor={`sfp:${k}`} below={capBelow(e)} /> : <Rj45 key={i} label={name} anchor={`nic:${k}`} flip={e.variant === 'flip' && rows > 1 && i % rows === 1} fitIn below={capBelow(e)} />
+        // two rows: the top row is named above, the bottom row below — never between the rows, whatever `cap` says
+        const below = rows === 2 && !col ? i % 2 === 1 : capBelow(e)
+        return e.type === 'sfp' ? <Sfp key={i} label={name ?? `${k}`} anchor={`sfp:${k}`} below={below} /> : <Rj45 key={i} label={name} anchor={`nic:${k}`} flip={e.variant === 'flip' && rows > 1 && i % rows === 1} fitIn below={below} turned={col} />
       })}
     </div>
   )
@@ -213,8 +224,7 @@ function Sfp({ label, anchor, below }: { label?: string; anchor: string; below?:
   const t = tone(p)
   return (
     <span {...live} className={`${hc} relative ${CENTER}`} style={{ ...fs(1), ...FILL }}>
-      {label && <Tag on={!!p?.up} below={below}>{label}</Tag>}
-      <span className={`relative block rounded-[2px] border-2 bg-black ${t ? BORDER[t] : 'border-zinc-500/70'}`} style={SHAPE(...SZ.sfp)}><Glow t={t} /></span>
+      <span className={`relative block rounded-[2px] border-2 bg-black ${t ? BORDER[t] : 'border-zinc-500/70'}`} style={REAL(...SZ.sfp)}>{label && <Tag on={!!p?.up} below={below}>{label}</Tag>}<Glow t={t} /></span>
     </span>
   )
 }
@@ -235,7 +245,7 @@ function DSub({ kind, upright }: { kind: 'vga' | 'com'; upright?: boolean }) {
   })))
   // standing on its side (front panels of Dell 14G and later): turned inside the drawing, so it still fits its box
   return (
-    <svg viewBox={upright ? '0 0 46 120' : '0 0 120 46'} className="block" style={SHAPE_SVG} aria-hidden>
+    <svg viewBox={upright ? '0 0 46 120' : '0 0 120 46'} className="block w-full h-full" aria-hidden>
       <g transform={upright ? 'translate(46,0) rotate(90)' : undefined}>
         <rect x="2" y="2" width="116" height="42" rx="9" fill="#27272a" stroke="#52525b" strokeWidth="1.5" />
         <circle cx="10" cy="23" r="5.2" fill="#18181b" stroke="#71717a" strokeWidth="1.5" />
@@ -249,19 +259,25 @@ function DSub({ kind, upright }: { kind: 'vga' | 'com'; upright?: boolean }) {
 function Labelled({ e, anchor, connectorH = SZ.dsub[1], children }: { e: FaceElement; anchor: string; connectorH?: number; children: ReactNode }) {
   const { live, hc } = useLive(anchor)
   const units = useContext(Units)
-  const named = roomForCaption(e, units, upright(e, units, useContext(PanelW)) ? SZ.dsub[0] : connectorH)
+  const up = upright(e, units, useContext(PanelW))
+  const named = roomForCaption(e, units, up ? SZ.dsub[0] : connectorH)
+  // the shell at its real size, its name on the shell's edge — not on the edge of the place it stands in
   return (
     <div {...live} className={`${hc} absolute ${CENTER}`} style={{ ...at(e), ...fs(1) }}>
-      {named && <Tag below={capBelow(e)}>{e.label ?? e.type.toUpperCase()}</Tag>}
-      {children}
+      <span className="relative block" style={up ? REAL(SZ.dsub[1], SZ.dsub[0]) : REAL(...SZ.dsub)}>
+        {named && <Tag below={capBelow(e)}>{e.label ?? e.type.toUpperCase()}</Tag>}
+        {children}
+      </span>
     </div>
   )
 }
 
-/** USB socket: A (tongue), B (square with chamfers), mini / micro (small trapezoid), C (pill); amber when cabled */
+/** a socket at its real size in mm (w × h; `turned` stands it upright); only a place too small for it shrinks it */
+const mmBox = (w: number, h: number, turned?: boolean): CSSProperties =>
+  ({ width: MM(turned ? h : w), height: MM(turned ? w : h), maxWidth: '100%', maxHeight: '100%' })
 /** USB socket: A (tongue; `turned` stands it upright), B (square with chamfers), mini / micro (small trapezoid), C (pill);
- *  amber when cabled. `sz` overrides the real size (a group fits its sockets into its place) */
-function UsbSocket({ n, kind = 'a', turned, sz }: { n: number | string; kind?: string; turned?: boolean; sz?: CSSProperties }) {
+ *  amber when cabled */
+function UsbSocket({ n, kind = 'a', turned }: { n: number | string; kind?: string; turned?: boolean }) {
   const anchor = typeof n === 'number' ? `usb:${n}` : n
   const p = portOf(useContext(State), anchor)
   const { live, hc } = useLive(anchor)
@@ -269,18 +285,16 @@ function UsbSocket({ n, kind = 'a', turned, sz }: { n: number | string; kind?: s
   const edge = on ? 'border-amber-400/90 bg-amber-400/15' : 'border-sky-300/50 bg-black'
   const fill = on ? 'bg-amber-300/80' : 'bg-hw-edge-dim'
   if (kind === 'b') return (
-    <span {...live} className={`${hc} relative block shrink-0 border-2 rounded-[2px] ${edge}`} style={{ ...SHAPE(...SZ.usbB), ...(sz ?? {}), clipPath: 'polygon(20% 0, 80% 0, 100% 20%, 100% 100%, 0 100%, 0 20%)' }}>
+    <span {...live} className={`${hc} relative block shrink-0 border-2 rounded-[2px] ${edge}`} style={{ ...mmBox(12, 11, turned), clipPath: 'polygon(20% 0, 80% 0, 100% 20%, 100% 100%, 0 100%, 0 20%)' }}>
       <span className={`absolute inset-[28%] rounded-[1px] ${fill}`} />
     </span>
   )
   if (kind === 'mini' || kind === 'micro') return (
-    <span {...live} className={`${hc} block shrink-0 border ${edge}`} style={{ ...SHAPE(kind === 'micro' ? 0.2 : 0.17, kind === 'micro' ? 0.06 : 0.08), ...(sz ?? {}), clipPath: 'polygon(0 0, 100% 0, 86% 100%, 14% 100%)' }} />
+    <span {...live} className={`${hc} block shrink-0 border ${edge}`} style={{ ...(kind === 'micro' ? mmBox(7, 2.4, turned) : mmBox(7, 3.2, turned)), clipPath: 'polygon(0 0, 100% 0, 86% 100%, 14% 100%)' }} />
   )
-  if (kind === 'c') return <span {...live} className={`${hc} block rounded-full border ${edge}`} style={{ ...SHAPE(0.21, 0.08), ...(sz ?? {}) }} />
+  if (kind === 'c') return <span {...live} className={`${hc} block rounded-full border ${edge}`} style={{ ...mmBox(8.4, 2.8, turned) }} />
   // type A is the one size everywhere: 13 × 6 mm (upright: 6 × 13), never stretched to fill its group's box
-  const usbA: CSSProperties = turned
-    ? { width: MM(5.8), height: MM(13), maxWidth: '100%', maxHeight: '100%' }
-    : { width: MM(13), height: MM(5.8), maxWidth: '100%', maxHeight: '100%' }
+  const usbA = mmBox(13, 5.8, turned)
   return (
     <span {...live} className={`${hc} block shrink-0 rounded-[2px] border ${CENTER} ${edge}`} style={usbA}>
       <span className={`${turned ? 'w-[34%] h-[66%]' : 'h-[34%] w-[66%]'} rounded-[1px] ${fill}`} />
@@ -296,16 +310,12 @@ function Usb({ e }: { e: FaceElement }) {
   const turned = e.variant === 'a90'
   const kind = turned ? 'a' : e.variant
   const first = e.first ?? 1
-  // each socket takes an equal share of the place; the group's own box decides how big they are
-  // B / mini / micro / C share the group's place; type A keeps its real size (UsbSocket)
-  const sz: CSSProperties | undefined = kind === 'a' || kind === undefined ? undefined : stacked
-    ? { flex: '1 1 0', width: '100%', minHeight: 0 }
-    : { flex: '1 1 0', height: '100%', minWidth: 0 }
+  // every kind keeps its real size (UsbSocket); a group too small for them shrinks them, never stretches
   return (
     <div className="absolute" style={{ ...at(e), ...fs(1) }}>
-      {e.label && <Tag below={capBelow(e)}>{e.label}</Tag>}
-      <span className={`flex ${stacked ? 'flex-col' : 'flex-row'} items-center justify-center w-full h-full`} style={{ gap: U(0.05) }}>
-        {Array.from({ length: n }, (_, i) => <UsbSocket key={i} n={first + i} kind={kind} turned={turned} sz={sz} />)}
+      <span className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 max-w-full max-h-full flex ${stacked ? 'flex-col' : 'flex-row'} items-center justify-center`} style={{ gap: U(0.05) }}>
+        {e.label && <Tag below={capBelow(e)}>{e.label}</Tag>}
+        {Array.from({ length: n }, (_, i) => <UsbSocket key={i} n={first + i} kind={kind} turned={turned} />)}
       </span>
     </div>
   )
@@ -322,8 +332,8 @@ function SasPort({ name, anchor, kind = 'hd', below }: { name?: string; anchor?:
   const hd = kind !== '8088'
   return (
     <span {...live} className={`${hc} relative ${CENTER} w-full h-full`} style={fs(1)}>
-      {name && <Tag on={!!p?.up} below={below}>{name}</Tag>}
-      <span className={`relative block rounded-[3px] border-2 bg-black ${CENTER} ${border}`} style={hd ? SHAPE(...SZ.sasHd) : SHAPE(...SZ.sas8088)}>
+      <span className={`relative block rounded-[3px] border-2 bg-black ${CENTER} ${border}`} style={hd ? REAL(...SZ.sasHd) : REAL(...SZ.sas8088)}>
+        {name && <Tag on={!!p?.up} below={below}>{name}</Tag>}
         {t === 'ok' || t === 'bad' ? <Glow t={t === 'ok' ? 'warn' : 'bad'} /> : null}
         {hd
           ? <span className="w-[66%] h-[62%] grid grid-rows-2 gap-[12%]"><span className="rounded-[1px] border border-zinc-400/50 bg-zinc-800" /><span className="rounded-[1px] border border-zinc-400/50 bg-zinc-800" /></span>
@@ -395,11 +405,16 @@ function Io({ e }: { e: FaceElement }) {
     <div {...live} className={`${BOX} ${hc} bg-hw-panel flex ${tall ? 'flex-col items-center gap-[0.12em] py-[0.08em]' : 'items-center gap-[3%] pl-[2%] pr-[0.5em]'} overflow-hidden ${part?.h === 'bad' ? 'border-red-500/70' : ''} ${hc ? 'hover:border-accent/60 transition-colors' : ''}`} style={at(e)}>
       <span className={`h-[0.5em] w-[0.5em] rounded-full ${part ? LED_H[part.h] : 'bg-accent'} shrink-0`} style={fs(0.13)} />
       <Caption k={tall ? 0.1 : 0.13} className="text-text-primary shrink-0">{label}</Caption>
-      <span className={tall ? 'grid grid-cols-1 justify-items-center items-stretch' : 'ml-auto flex items-stretch h-[60%] self-center'} style={{ ...fs(1), gap: U(0.12) }}>
-        {names.map((n, i) => {
+      <span className={tall ? 'grid grid-cols-1 justify-items-center items-stretch' : `${e.spread ? 'flex-1 justify-evenly' : 'ml-auto'} flex items-stretch h-[60%] self-center`} style={{ ...fs(1), gap: U(0.12) }}>
+        {names.map((raw, i) => {
+          // "Name:kind" names a port whose connector its name does not tell (HPE D2x00 "Mfg:rj45")
+          const [n, kind] = raw.split(':')
           const key = `${label}:${n}`
+          if (kind === 'rj45') return cell(key, PORT_W.rj45, null, <Rj45 label={n} anchor={key} mgmt />)
           if (/^(disp|88)$/i.test(n)) return cell(key, PORT_W.display, null, <Display code={st ? st.codes?.[label] : undefined} />)
           if (/^(mini|micro)/i.test(n)) return cell(key, PORT_W.usb, 'USB', <UsbSocket n={key} kind={/^micro/i.test(n) ? 'micro' : 'mini'} />)
+          // a 6-pin mini-DIN service port (Dell enclosures' debug port): round, about 9.5 mm across
+          if (/^(debug|mini-?din)$/i.test(n)) return cell(key, PORT_W.usb, n, <span className="block rounded-full border-2 border-hw-border bg-black shrink-0" style={{ width: MM(9.5), height: MM(9.5), maxWidth: '100%', maxHeight: '100%' }} />)
           if (/^usb-a$/i.test(n)) return cell(key, PORT_W.usb, 'USB', <UsbSocket n={key} kind="a" />)
           if (/^(mfg|usb|usb-b)$/i.test(n)) return cell(key, PORT_W.usb, n, <UsbSocket n={key} kind="b" />)
           if (/^(com|serial)$/i.test(n)) return cell(key, PORT_W.dsub, n, <DSub kind="com" />)
@@ -503,6 +518,12 @@ function Panel({ e }: { e: FaceElement }) {
   const { live, hc } = useLive('panel')
   const hasPower = useContext(HasPower)
   const panelMm = useContext(PanelW)
+  if (e.variant === 'status') return (
+    // an enclosure's ear with status lights only — no power button (a disk shelf is switched at its supplies)
+    <div {...live} className={`${BOX} ${hc} bg-hw-panel flex flex-col items-center justify-start gap-[6%] pt-[10%]`} style={at(e)}>
+      {['bg-sky-400/90', 'bg-emerald-400/90', 'bg-hw-border'].map((c, i) => <span key={i} className={`shrink-0 rounded-full ${c}`} style={{ width: MM(3), height: MM(3) }} />)}
+    </div>
+  )
   if (!e.lcd) {
     // a control panel without a display: the power button and the health light (green — on, red — fault)
     const power = st?.parts?.power
@@ -567,7 +588,8 @@ function Slot({ e }: { e: FaceElement }) {
     : { left: `${e.x}%`, top: `${e.y + e.h / 2}%`, width: `min(${MM(len)}, ${e.w}%)`, height: MM(SLOT.thick), transform: 'translateY(-50%)' }
   return (
     <div {...live} className={`${hc} absolute rounded-[3px] border ${card ? 'border-hw-border bg-hw-panel' : 'border-hw-edge-dim bg-hw-deep'} flex ${standing ? 'flex-col' : ''} items-center gap-[0.12em] px-[0.1em] overflow-hidden`} style={{ ...size, ...fs(1) }}>
-      <Caption k={0.1} className="shrink-0 text-text-muted">{card ? `${label} · ${card.name}` : label}</Caption>
+      {/* a standing slot is 14 mm wide: its number alone fits, "PCIe 3" would be cut to "PCI…" */}
+      <Caption k={0.1} className="shrink-0 text-text-muted">{card ? `${label} · ${card.name}` : standing ? label.replace(/^PCI-?e?\s*/i, '') || label : label}</Caption>
       {card?.ports.length
         ? <span className="ml-auto flex items-center gap-[0.08em]" style={fs(0.11)}>{card.ports.map((p) => <CardPort key={p.name} name={p.name} h={p.h} />)}</span>
         : <span className="flex-1 self-stretch my-[0.05em]" style={{ backgroundImage: ribs }} />}
@@ -652,9 +674,9 @@ function Element({ e }: { e: FaceElement }) {
     case 'display': return <div className={`absolute ${CENTER}`} style={at(e)}>{e.label && <Tag below={capBelow(e)}>{e.label}</Tag>}<Display code={undefined} /></div>
     case 'plate':
       return (
-        <div className={`${BOX} bg-hw-deep border-hw-edge-dim flex flex-col items-center justify-center gap-[6%] text-center overflow-hidden px-[2%]`} style={at(e)}>
-          <span className="text-text-primary leading-none truncate max-w-full" style={fs(0.22)}>{e.label}</span>
-          {e.names?.[0] && <span className="text-text-muted leading-none truncate max-w-full" style={fs(0.16)}>{e.names[0]}</span>}
+        <div className={`${BOX} bg-hw-deep border-hw-edge-dim flex flex-col items-center justify-center gap-[6%] text-center overflow-hidden px-[2%]`} style={{ ...at(e), ...SIZED }}>
+          <span className="text-text-primary leading-none whitespace-nowrap" style={fitText(0.22, e.label)}>{e.label}</span>
+          {e.names?.[0] && <span className="text-text-muted leading-none whitespace-nowrap" style={fitText(0.16, e.names[0])}>{e.names[0]}</span>}
         </div>
       )
     case 'switch': return <div className="absolute flex items-center justify-center" style={{ ...at(e), ...SIZED }}><Rocker /></div>
@@ -682,14 +704,18 @@ const BLOCKERS = new Set(['bays', 'fan', 'tile', 'psu', 'io', 'optical'])
 const join = (a: Rect, b: Rect): Rect => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) })
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 /** plates (in panel percent) around the groups of ports of one side */
-function portPlates(elements: FaceElement[], units: number, PANEL_MM: number): Rect[] {
+interface Zone extends Rect { members: number[] }
+function portPlates(elements: FaceElement[], units: number, PANEL_MM: number): Zone[] {
   const hMm = units * 44.45
   const mm = (e: FaceElement): Rect => ({ x0: (e.x / 100) * PANEL_MM, y0: (e.y / 100) * hMm, x1: ((e.x + e.w) / 100) * PANEL_MM, y1: ((e.y + e.h) / 100) * hMm })
   const holders = elements.filter((e) => HOLDERS.has(e.type)).map(mm)
   const inside = (r: Rect) => holders.some((h) => { const cx = (r.x0 + r.x1) / 2, cy = (r.y0 + r.y1) / 2; return cx >= h.x0 && cx <= h.x1 && cy >= h.y0 && cy <= h.y1 })
-  const ports = elements
-    .filter((e) => PORTISH.has(e.type) || e.type === 'button' || e.type === 'leds' || e.type === 'panel')
-    .map(mm).filter((r) => !inside(r))
+  const portIdx = elements
+    .map((e, i) => [e, i] as const)
+    .filter(([e]) => PORTISH.has(e.type) || e.type === 'button' || e.type === 'leds' || e.type === 'panel')
+    .filter(([e]) => !inside(mm(e)))
+  const portEls = portIdx.map(([e]) => e)
+  const ports = portEls.map(mm)
   // ports less than ~18 mm apart share a zone; then the nearest zones join until a side has at most three — a
   // server's rear reads as two or three areas of connectors, not a frame around every port. Zones never swallow a
   // drive cage, a fan or a power supply.
@@ -698,9 +724,12 @@ function portPlates(elements: FaceElement[], units: number, PANEL_MM: number): R
   const group = ports.map((_, i) => i)
   const root = (i: number): number => (group[i] === i ? i : (group[i] = root(group[i])))
   for (let i = 0; i < ports.length; i++) for (let j = i + 1; j < ports.length; j++) if (near(ports[i], ports[j])) group[root(i)] = root(j)
-  const byRoot = new Map<number, Rect>()
-  ports.forEach((r, i) => { const k = root(i), b = byRoot.get(k); byRoot.set(k, b ? join(b, r) : { ...r }) })
-  const list = [...byRoot.values()]
+  const byRoot = new Map<number, Zone>()
+  ports.forEach((r, i) => { const k = root(i), b = byRoot.get(k); byRoot.set(k, b ? { ...join(b, r), members: [...b.members, portIdx[i][1]] } : { ...r, members: [portIdx[i][1]] }) })
+  const members = new Map<number, number>()
+  ports.forEach((_, i) => members.set(root(i), (members.get(root(i)) ?? 0) + 1))
+  const lone = new Set([...members].filter(([k, m]) => m === 1 && (portEls[k].count ?? 1) <= 1).map(([k]) => k))
+  const list = [...byRoot].filter(([k]) => !lone.has(k)).map(([, r]) => r)
   const blockers = elements.filter((e) => BLOCKERS.has(e.type)).map(mm)
   const blocked = (r: Rect) => blockers.some((b) => { const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; return cx > r.x0 && cx < r.x1 && cy > r.y0 && cy < r.y1 })
   while (list.length > MAX) {
@@ -712,14 +741,178 @@ function portPlates(elements: FaceElement[], units: number, PANEL_MM: number): R
       if (!best || d < best[2]) best = [a, b, d]
     }
     if (!best) break
-    list[best[0]] = join(list[best[0]], list[best[1]]); list.splice(best[1], 1)
+    list[best[0]] = { ...join(list[best[0]], list[best[1]]), members: [...list[best[0]].members, ...list[best[1]].members] }; list.splice(best[1], 1)
   }
   // room around a zone: a little at the sides and below, more above for the port names
   const PAD = 3.5, TOP = 7
   return list.map((b) => ({
+    members: b.members,
     x0: Math.max(0.4, ((b.x0 - PAD) / PANEL_MM) * 100), x1: Math.min(99.6, ((b.x1 + PAD) / PANEL_MM) * 100),
     y0: Math.max(2, ((b.y0 - TOP) / hMm) * 100), y1: Math.min(98, ((b.y1 + PAD) / hMm) * 100),
   }))
+}
+
+// ── the measured pass ──
+// The layout gives boxes; a connector is drawn at its real size inside its box, and its name sits outside the
+// connector. So after drawing, the panel is measured once more (and on every resize):
+//  1. a name that would leave the panel or run into another part goes to the other side of its connector;
+//  2. a group title is lifted clear of the port names under it;
+//  3. a zone plate is laid around what is really drawn — connectors, names, titles — with the same margin on every
+//     side, so its content is always centred and no name touches its frame.
+const shapesOf = (root: Element): Element[] => {
+  const out: Element[] = []
+  root.querySelectorAll('*').forEach((n) => {
+    if (n.closest('[data-cap]') || n.closest('[data-title]')) return
+    const cs = getComputedStyle(n)
+    if (n instanceof SVGSVGElement || (parseFloat(cs.borderTopWidth) > 0 && parseFloat(cs.borderLeftWidth) > 0)) {
+      const r = n.getBoundingClientRect()
+      if (r.width > 1 && r.height > 1) out.push(n)
+    }
+  })
+  return out
+}
+type Box = { left: number; top: number; right: number; bottom: number }
+const hits = (a: Box, b: Box, m = 0.5) => a.left < b.right - m && b.left < a.right - m && a.top < b.bottom - m && b.top < a.bottom - m
+const unite = (rs: Box[]): Box | null => rs.length ? rs.reduce((a, r) => ({ left: Math.min(a.left, r.left), top: Math.min(a.top, r.top), right: Math.max(a.right, r.right), bottom: Math.max(a.bottom, r.bottom) })) : null
+// where a name goes: its own side, the other side, or (no room above or below — a COM port in a 1U panel) beside it
+const PLACES = ['own', 'flip', 'right', 'left'] as const
+function placeCap(c: HTMLElement, at: (typeof PLACES)[number], below: boolean, gap: string) {
+  Object.assign(c.style, { top: '', bottom: '', left: '', right: '', translate: '', marginTop: '', marginBottom: '', marginLeft: '', marginRight: '' })
+  const down = at === 'own' ? below : !below
+  if (at === 'own' || at === 'flip') Object.assign(c.style, down
+    ? { top: '100%', bottom: 'auto', marginTop: gap, marginBottom: '0px' }
+    : { top: 'auto', bottom: '100%', marginBottom: gap, marginTop: '0px' })
+  else Object.assign(c.style, { top: '50%', bottom: 'auto', translate: '0 -50%', marginTop: '0px', marginBottom: '0px' },
+    at === 'right' ? { left: '100%', right: 'auto', marginLeft: gap } : { left: 'auto', right: '100%', marginRight: gap })
+}
+function tidy(host: HTMLElement, given: Zone[], units: number): Rect[] {
+  let zones = given
+  const hr = host.getBoundingClientRect()
+  if (hr.width < 4 || hr.height < 4) return zones
+  const wraps = [...host.querySelectorAll<HTMLElement>(':scope > [data-el]')]
+  const shapes = wraps.map((w) => shapesOf(w))
+  const all = shapes.flat()
+  // text keeps 1 mm from the panel's edge, so the plate around it can still have a frame
+  const mmPx = hr.height / (units * 44.45), edge = mmPx
+  const inPanel = (r: Box) => r.top >= hr.top + edge && r.bottom <= hr.bottom - edge && r.left >= hr.left + edge && r.right <= hr.right - edge
+  const caps = [...host.querySelectorAll<HTMLElement>('[data-cap]')].filter((c) => !c.closest('[data-title]'))
+  // a part that holds the connector (an I/O panel, a supply tile) must hold its name too; any other part must not be touched
+  const clean = (c: HTMLElement) => {
+    const r = c.getBoundingClientRect(), own = c.parentElement!, o = own.getBoundingClientRect()
+    if (placed.some((q) => q !== c && hits(r, q.getBoundingClientRect()))) return false
+    return inPanel(r) && !all.some((s) => {
+      if (s === own || own.contains(s) || s.contains(c)) return false
+      const b = s.getBoundingClientRect()
+      const holds = b.left <= o.left + 0.5 && b.right >= o.right - 0.5 && b.top <= o.top + 0.5 && b.bottom >= o.bottom - 0.5
+      return holds ? !(r.left >= b.left && r.right <= b.right && r.top >= b.top && r.bottom <= b.bottom) : hits(r, b)
+    })
+  }
+  // names already in place: a name must not land on another one either
+  const placed: HTMLElement[] = []
+  for (const c of caps) {
+    if (c.getBoundingClientRect().width === 0) continue
+    placed.push(c)
+    const below = c.classList.contains('top-full'), gap = c.dataset.gap ?? (c.dataset.gap = c.style.marginTop || c.style.marginBottom)
+    placeCap(c, 'own', below, gap)
+    if (clean(c)) continue
+    if (!PLACES.slice(1).some((at) => (placeCap(c, at, below, gap), clean(c)))) placeCap(c, 'own', below, gap)
+  }
+  // titles above (or below) the names of their own ports
+  host.querySelectorAll<HTMLElement>('[data-title]').forEach((t) => {
+    const tag = t.querySelector<HTMLElement>('[data-cap]'), w = t.parentElement
+    if (!tag || !w) return
+    tag.style.transform = ''
+    const own = unite([...w.querySelectorAll('[data-cap]')].filter((c) => !t.contains(c)).map((c) => c.getBoundingClientRect()).concat(shapesOf(w).map((s) => s.getBoundingClientRect())))
+    if (!own) return
+    tag.style.visibility = ''
+    const r = tag.getBoundingClientRect(), gap = 1.5
+    const below = r.top >= own.bottom - 1 || r.top > (own.top + own.bottom) / 2
+    // its own side first, then the other one; where neither has room (a 1U switch: names fill the height) the title
+    // is left out — the port names already say what the ports are
+    const dyUp = -Math.max(0, r.bottom - (own.top - gap)), dyDown = Math.max(0, own.bottom + gap - r.top)
+    const fits = (dy: number) => {
+      const b = { left: r.left, right: r.right, top: r.top + dy, bottom: r.bottom + dy }
+      return inPanel(b) && !all.some((sh) => !w.contains(sh) && hits(b, sh.getBoundingClientRect()))
+    }
+    const order = below ? [dyDown, (own.top - gap) - r.bottom] : [dyUp, own.bottom + gap - r.top]
+    const dy = order.find(fits)
+    if (dy === undefined) tag.style.visibility = 'hidden'
+    else if (dy) tag.style.transform = `translateY(${dy}px)`
+  })
+  // plates around what is drawn: as roomy as 3 mm on each side, never under 1.4 mm; the margin is the same on
+  // opposite sides (so the contents stay centred) and shrinks only where a neighbour, another plate or the
+  // panel's edge is closer
+  const loose = mmPx * 3, tight = Math.max(2, mmPx * 1.4), step = Math.max(0.5, mmPx * 0.25)
+  const boxesOf = (members: number[]) => {
+    const boxes: Box[] = []
+    for (const i of members) {
+      const w = wraps[i]
+      if (!w) continue
+      shapes[i].forEach((s) => boxes.push(s.getBoundingClientRect()))
+      w.querySelectorAll<HTMLElement>('[data-cap]').forEach((c) => { const r = c.getBoundingClientRect(); if (r.width && c.style.visibility !== 'hidden') boxes.push(r) })
+    }
+    return boxes
+  }
+  // a zone whose frame would take in a part that is not its own (an optical drive between the buttons and the
+  // VGA) is split into frames that do not: members join, left to right, while their box stays clear
+  const foreignTo = (mine: Set<number>) => wraps.flatMap((_, i) => (mine.has(i) ? [] : boxesOf([i])))
+  zones = zones.flatMap((z) => {
+    const mine = new Set(z.members)
+    const foreign = foreignTo(mine)
+    const clear = (ms: number[]) => { const u = unite(boxesOf(ms)); return !u || !foreign.some((o) => hits(u, o) && !(o.left <= u.left && o.right >= u.right && o.top <= u.top && o.bottom >= u.bottom)) }
+    if (clear(z.members)) return [z]
+    const at = (i: number) => unite(boxesOf([i]))
+    const order = [...z.members].sort((a, b) => (at(a)?.left ?? 0) - (at(b)?.left ?? 0) || (at(a)?.top ?? 0) - (at(b)?.top ?? 0))
+    const parts: number[][] = []
+    for (const i of order) {
+      const fit = parts.find((p) => clear([...p, i]))
+      if (fit) fit.push(i)
+      else parts.push([i])
+    }
+    return parts.map((members) => ({ ...z, members }))
+  })
+  const cores = zones.map((z) => unite(boxesOf(z.members)))
+  const inner: Box = { left: hr.left + hr.width * 0.004, right: hr.right - hr.width * 0.004, top: hr.top + hr.height * 0.004, bottom: hr.bottom - hr.height * 0.004 }
+  const made: Box[] = []
+  const out: Rect[] = []
+  zones.forEach((z, k) => {
+    const u = cores[k]
+    if (!u) return
+    const mine = new Set(z.members)
+    // a part the whole group sits on (a bezel, a grille behind it) is no neighbour
+    const under = (o: Box) => o.left <= u.left && o.right >= u.right && o.top <= u.top && o.bottom >= u.bottom
+    const others: Box[] = [...wraps.flatMap((_, i) => (mine.has(i) ? [] : boxesOf([i]))), ...cores.filter((c, j): c is Box => j !== k && !!c), ...made]
+      .filter((o) => !under(o))
+    const grow = (h: number, v: number): Box => ({ left: u.left - h, right: u.right + h, top: u.top - v, bottom: u.bottom + v })
+    const free = (b: Box) => b.left >= inner.left && b.right <= inner.right && b.top >= inner.top && b.bottom <= inner.bottom && !others.some((o) => hits(b, o))
+    let v = loose
+    while (v > tight && !free(grow(tight, v))) v -= step
+    v = Math.max(v, tight)
+    let h = loose
+    while (h > tight && !free(grow(h, v))) h -= step
+    h = Math.max(h, tight)
+    const b = grow(h, v)
+    // even 1.4 mm reaches a neighbour: pull in only the side it is on, down to the contents' own edge
+    for (let n = 0; n < 24; n++) {
+      const o = others.find((x) => hits(b, x))
+      if (!o) break
+      const side = [
+        { k: 'top', d: o.bottom <= u.top + 0.5 ? b.top - u.top : -Infinity, to: () => { b.top = Math.min(u.top, o.bottom + 0.5) } },
+        { k: 'bottom', d: o.top >= u.bottom - 0.5 ? u.bottom - b.bottom : -Infinity, to: () => { b.bottom = Math.max(u.bottom, o.top - 0.5) } },
+        { k: 'left', d: o.right <= u.left + 0.5 ? b.left - u.left : -Infinity, to: () => { b.left = Math.min(u.left, o.right + 0.5) } },
+        { k: 'right', d: o.left >= u.right - 0.5 ? u.right - b.right : -Infinity, to: () => { b.right = Math.max(u.right, o.left - 0.5) } },
+      ].filter((x) => x.d > -Infinity)
+      if (!side.length) break // the neighbour is over the contents themselves: nothing a margin can fix
+      side.forEach((x) => x.to())
+    }
+    made.push(b)
+    const pct = (x: number, o: number, sz: number) => ((x - o) / sz) * 100
+    out.push({
+      x0: Math.max(0.4, pct(b.left, hr.left, hr.width)), x1: Math.min(99.6, pct(b.right, hr.left, hr.width)),
+      y0: Math.max(0.4, pct(b.top, hr.top, hr.height)), y1: Math.min(99.6, pct(b.bottom, hr.top, hr.height)),
+    })
+  })
+  return out
 }
 
 /** a rack ear: the mounting flange at each side of a rack device, with its two screw holes */
@@ -734,21 +927,33 @@ export function RackEar() {
 
 /** a panel of `units` rack units drawn from elements; children are drawn over it (the editor's handles) */
 export default function Face({ elements, units, children, className = '', state = null, model, panelMm = 482.6 }: { elements: FaceElement[]; units: number; children?: ReactNode; className?: string; state?: FaceState | null; model?: string; panelMm?: number }) {
+  const layer = useRef<HTMLDivElement>(null)
+  const zones = useMemo(() => portPlates(elements, Math.max(0.1, units), panelMm), [elements, units, panelMm])
+  const [fitted, setFitted] = useState<Rect[] | null>(null)
+  useLayoutEffect(() => {
+    const host = layer.current
+    if (!host || typeof ResizeObserver === 'undefined') return
+    const run = () => setFitted(tidy(host, zones, Math.max(0.1, units)))
+    run()
+    const ro = new ResizeObserver(run)
+    ro.observe(host)
+    return () => ro.disconnect()
+  }, [zones, units])
   return (
-    <PanelW.Provider value={panelMm}><State.Provider value={state}><Units.Provider value={Math.max(1, units)}><Model.Provider value={model}><HasPower.Provider value={elements.some((e) => e.type === 'button' && /power|pwr/i.test(e.label ?? ''))}><FanCount.Provider value={elements.filter((e) => e.type === 'fan').reduce((n, e) => n + Math.max(1, e.fans ?? 1), 0)}>
+    <PanelW.Provider value={panelMm}><State.Provider value={state}><Units.Provider value={Math.max(0.1, units)}><Model.Provider value={model}><HasPower.Provider value={elements.some((e) => e.type === 'button' && /power|pwr/i.test(e.label ?? ''))}><FanCount.Provider value={elements.filter((e) => e.type === 'fan').reduce((n, e) => n + Math.max(1, e.fans ?? 1), 0)}>
     <div className={`relative w-full h-full ${className}`} style={{ containerType: 'size' }}>
       {/* the panel's scale lives on this inner layer: `cqh` here measures the panel above it (an element cannot
           measure itself), and both are registered lengths, so they are computed once and inherited as pixels */}
       {/* the chassis' own perforation, faint so it does not compete with the parts */}
       <div aria-hidden className="absolute inset-0 pointer-events-none opacity-[0.22]" style={{ backgroundImage: 'radial-gradient(circle, rgb(var(--hw-border)) 0.9px, transparent 1.3px), radial-gradient(circle, rgb(var(--hw-border)) 0.9px, transparent 1.3px)', backgroundSize: '6px 5.2px', backgroundPosition: '0 0, 3px 2.6px' }} />
-      <div className="absolute inset-0" style={{ ['--u' as string]: `${100 / Math.max(1, units)}cqh`, ['--mm' as string]: `calc(${100 / Math.max(1, units)}cqh / 44.45)` } as CSSProperties}>
-        {portPlates(elements, Math.max(1, units), panelMm).map((r, i) => (
-          <div key={`plate-${i}`} aria-hidden className="absolute rounded-xs bg-hw-deep border border-hw-edge-dim pointer-events-none" style={{ left: `${r.x0}%`, top: `${r.y0}%`, width: `${r.x1 - r.x0}%`, height: `${r.y1 - r.y0}%` }} />
+      <div ref={layer} className="absolute inset-0" style={{ ['--u' as string]: `${100 / Math.max(0.1, units)}cqh`, ['--mm' as string]: `calc(${100 / Math.max(0.1, units)}cqh / 44.45)` } as CSSProperties}>
+        {(fitted ?? zones).map((r, i) => (
+          <div key={`plate-${i}`} data-plate aria-hidden className="absolute rounded-xs bg-hw-deep border border-hw-edge-dim pointer-events-none" style={{ left: `${r.x0}%`, top: `${r.y0}%`, width: `${r.x1 - r.x0}%`, height: `${r.y1 - r.y0}%` }} />
         ))}
         {elements.map((e, i) => (
         <div key={i} data-el={i} data-type={e.type} className="contents">
           <Element e={e} />
-          {e.title && !e.image && <div className="absolute pointer-events-none" style={at(e)}><Tag below={capBelow(e)}>{e.title}</Tag></div>}
+          {e.title && !e.image && <div data-title className="absolute pointer-events-none" style={at(e)}><Tag below={capBelow(e)}>{e.title}</Tag></div>}
         </div>
       ))}
         {children}

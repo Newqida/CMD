@@ -100,6 +100,7 @@
         "variant": "dc",
         "label": "54V DC"
       }
-    ]
+    ],
+    "widthMm": 236
   }
 }

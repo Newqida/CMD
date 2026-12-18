@@ -5,7 +5,7 @@
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import Face, { RackEar, type FaceState, type Health } from '@/components/hw/Face'
-import { faceAspect, faceLayout, unitsForAspect } from '@/lib/face/auto'
+import { faceAspect, faceLayout, standaloneSize } from '@/lib/face/auto'
 import type { DeviceTemplate } from '@/lib/devices'
 import { CHASSIS, ROLE_COLOR, DevHeader } from './HardwareRackParts'
 import type { FaceElement } from '@/lib/face/types'
@@ -56,7 +56,7 @@ export default function LiveFace({ tpl, side, state, name, devKey, chips, below 
       {standalone ? (
         // a desktop box or a tower: its own shape, no rack ears
         <div data-chassis className={`${CHASSIS} relative`} style={{ aspectRatio: `${standalone}`, width: `${Math.min(100, standalone * 9)}%` }}>
-          <Face elements={elements} units={unitsForAspect(standalone)} state={state} model={`${tpl.vendor} ${tpl.model}`} />
+          <Face elements={elements} {...standaloneSize(tpl, standalone)} state={state} model={`${tpl.vendor} ${tpl.model}`} />
         </div>
       ) : (
         <div data-chassis className={`${CHASSIS} flex items-stretch`} style={{ aspectRatio: `482.6 / ${44.45 * units}` }}>

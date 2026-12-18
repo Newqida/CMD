@@ -43,41 +43,61 @@
       },
       {
         "type": "console",
-        "x": 13.5,
+        "x": 31.8,
         "y": 25,
-        "w": 4.5,
+        "w": 3.8,
         "h": 55,
         "label": "Console"
       },
       {
         "type": "usb",
-        "x": 19,
+        "x": 28.5,
         "y": 30,
-        "w": 4.5,
+        "w": 2.6,
         "h": 45,
         "count": 1,
         "variant": "micro",
         "label": "Console"
       },
       {
-        "type": "nic",
-        "x": 25.5,
-        "y": 14,
-        "w": 48,
-        "h": 72,
-        "count": 24,
-        "rows": 2,
-        "first": 1
-      },
-      {
         "type": "sfp",
-        "x": 76,
+        "x": 80,
         "y": 14,
-        "w": 22,
+        "w": 13,
         "h": 72,
         "count": 4,
         "rows": 1,
         "first": 25
+      },
+      {
+        "type": "nic",
+        "x": 36.5,
+        "y": 14,
+        "w": 13.6,
+        "h": 72,
+        "count": 8,
+        "rows": 2,
+        "first": 1
+      },
+      {
+        "type": "nic",
+        "x": 51,
+        "y": 14,
+        "w": 13.6,
+        "h": 72,
+        "count": 8,
+        "rows": 2,
+        "first": 9
+      },
+      {
+        "type": "nic",
+        "x": 65.6,
+        "y": 14,
+        "w": 13.6,
+        "h": 72,
+        "count": 8,
+        "rows": 2,
+        "first": 17
       }
     ],
     "rear": [

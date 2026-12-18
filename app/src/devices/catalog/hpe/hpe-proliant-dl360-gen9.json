@@ -113,25 +113,25 @@
       {
         "type": "slot",
         "x": 4,
-        "y": 5,
+        "y": 4,
         "w": 22,
-        "h": 38,
+        "h": 34,
         "label": "PCIe 1"
       },
       {
         "type": "slot",
         "x": 30,
-        "y": 5,
+        "y": 4,
         "w": 15,
-        "h": 38,
+        "h": 34,
         "label": "PCIe 2"
       },
       {
         "type": "slot",
         "x": 47,
-        "y": 5,
+        "y": 4,
         "w": 18,
-        "h": 38,
+        "h": 34,
         "label": "PCIe 3"
       },
       {
@@ -189,8 +189,9 @@
         "w": 14,
         "h": 36,
         "count": 4,
-        "label": "FlexLOM",
-        "first": 5
+        "label": "",
+        "first": 5,
+        "title": "FlexLOM"
       },
       {
         "type": "vga",

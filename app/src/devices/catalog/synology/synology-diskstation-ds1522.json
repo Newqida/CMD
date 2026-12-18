@@ -122,6 +122,7 @@
         "label": "LAN",
         "first": 1
       }
-    ]
+    ],
+    "widthMm": 248
   }
 }

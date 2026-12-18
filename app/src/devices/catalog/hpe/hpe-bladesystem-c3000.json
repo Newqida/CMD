@@ -28,10 +28,11 @@
         "w": 99,
         "h": 72,
         "count": 8,
-        "cols": 4,
-        "rows": 2,
+        "cols": 2,
+        "rows": 4,
         "first": 1,
-        "orientation": "vertical"
+        "orientation": "horizontal",
+        "order": "row"
       },
       {
         "type": "tile",

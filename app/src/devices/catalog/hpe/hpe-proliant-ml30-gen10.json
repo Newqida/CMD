@@ -33,17 +33,17 @@
       {
         "type": "optical",
         "x": 8,
-        "y": 5,
+        "y": 3,
         "w": 84,
-        "h": 11,
+        "h": 12,
         "label": "ODD"
       },
       {
-        "type": "vent",
+        "type": "tile",
         "x": 8,
-        "y": 17,
+        "y": 16,
         "w": 84,
-        "h": 11.5
+        "h": 12
       },
       {
         "type": "usb",
@@ -130,7 +130,7 @@
         "type": "nic",
         "x": 20,
         "y": 47,
-        "w": 6,
+        "w": 8,
         "h": 18,
         "count": 2,
         "rows": 2,
@@ -190,6 +190,7 @@
       }
     ],
     "aspect": 0.484,
-    "aspectRear": 0.48
+    "aspectRear": 0.48,
+    "widthMm": 175
   }
 }

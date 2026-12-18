@@ -31,7 +31,8 @@
         "x": 0.5,
         "y": 3,
         "w": 4.5,
-        "h": 94
+        "h": 94,
+        "variant": "status"
       },
       {
         "type": "bays",
@@ -135,7 +136,7 @@
         "h": 40,
         "label": "I/O A",
         "names": [
-          "Mfg",
+          "Mfg:rj45",
           "P1",
           "P2",
           "DISP"
@@ -150,7 +151,7 @@
         "h": 40,
         "label": "I/O B",
         "names": [
-          "Mfg",
+          "Mfg:rj45",
           "P1",
           "P2",
           "DISP"
@@ -164,6 +165,14 @@
         "w": 14,
         "h": 76,
         "label": "Fan 2"
+      },
+      {
+        "type": "button",
+        "label": "power",
+        "x": 91.5,
+        "y": 3,
+        "w": 3,
+        "h": 15
       }
     ]
   }

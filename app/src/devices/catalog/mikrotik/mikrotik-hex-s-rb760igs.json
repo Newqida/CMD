@@ -33,19 +33,19 @@
     "front": [
       {
         "type": "power",
-        "x": 1.8,
+        "x": 2.5,
         "y": 40,
-        "w": 6.5,
+        "w": 8,
         "h": 32,
         "variant": "dc",
-        "label": "12-57 V"
+        "label": "12-57V"
       },
       {
         "type": "plate",
         "x": 13.5,
-        "y": 9,
+        "y": 5,
         "w": 11,
-        "h": 24,
+        "h": 20,
         "label": "MikroTik",
         "names": [
           "hEX S"
@@ -91,6 +91,7 @@
       }
     ],
     "aspect": 4.036,
-    "aspectRear": 4.036
+    "aspectRear": 4.036,
+    "widthMm": 113
   }
 }

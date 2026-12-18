@@ -16,7 +16,7 @@
     }
   },
   "back": {
-    "fans": 1,
+    "fans": 2,
     "psus": 1,
     "ioModules": [
       "Expansion"
@@ -48,6 +48,13 @@
     ],
     "rear": [
       {
+        "type": "vent",
+        "x": 40.5,
+        "y": 8,
+        "w": 57.5,
+        "h": 62
+      },
+      {
         "type": "switch",
         "x": 7.6,
         "y": 22,
@@ -63,14 +70,6 @@
         "variant": "flat-top"
       },
       {
-        "type": "fan",
-        "x": 16.0,
-        "y": 4.0,
-        "w": 20.0,
-        "h": 88.0,
-        "label": "PSU fan"
-      },
-      {
         "type": "sas",
         "x": 79.5,
         "y": 76.0,
@@ -81,6 +80,14 @@
           "EXPANSION"
         ],
         "variant": "8088"
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 16.5,
+        "y": 5,
+        "w": 19,
+        "h": 86
       }
     ]
   }

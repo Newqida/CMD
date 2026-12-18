@@ -191,5 +191,12 @@ export function faceAspect(tpl: DeviceTemplate, side: 'front' | 'rear'): number 
   return (side === 'rear' ? l?.aspectRear : undefined) ?? l?.aspect ?? (tpl.kind === 'tower' ? 0.48 : 4)
 }
 
-/** the "units" that give Face those proportions (one unit is 44.45 mm of a 482.6 mm wide panel) */
-export const unitsForAspect = (aspect: number) => 482.6 / 44.45 / aspect
+/** How a standalone face (desktop box, tower) is drawn at its real size: its width in mm (the layout's `widthMm`;
+ *  without it a tower is taken as 200 mm and a desktop box as 44 mm tall) and its height in rack units — so a port
+ *  on a 141 mm switch is drawn as big as the same port on a 19-inch panel. */
+export function standaloneSize(tpl: DeviceTemplate, aspect: number): { units: number; panelMm: number } {
+  const given = tpl.layout?.widthMm
+  // a tower drawn lying down (wider than tall, e.g. an ML350 in its rack kit) is a 19-inch panel
+  const panelMm = tpl.kind === 'tower' && aspect > 1.2 ? 482.6 : given && given > 0 ? given : tpl.kind === 'tower' ? 200 : Math.min(482.6, aspect * 44)
+  return { panelMm, units: panelMm / aspect / 44.45 }
+}

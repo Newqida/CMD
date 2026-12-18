@@ -59,11 +59,12 @@
       },
       {
         "type": "usb",
-        "x": 0.5,
+        "x": 1.2,
         "y": 28,
-        "w": 5,
+        "w": 4.4,
         "h": 14,
-        "count": 2
+        "count": 2,
+        "variant": "a90"
       },
       {
         "type": "bays",
@@ -219,7 +220,8 @@
         "h": 27,
         "count": 4,
         "label": "LoM",
-        "first": 1
+        "first": 1,
+        "cap": "bottom"
       },
       {
         "type": "bmc",

@@ -141,7 +141,7 @@
         "w": 8,
         "h": 13.5,
         "count": 4,
-        "rows": 4,
+        "rows": 1,
         "orientation": "vertical",
         "names": [
           "4",
@@ -253,6 +253,7 @@
       }
     ],
     "aspect": 0.5,
-    "aspectRear": 0.5
+    "aspectRear": 0.5,
+    "widthMm": 218
   }
 }

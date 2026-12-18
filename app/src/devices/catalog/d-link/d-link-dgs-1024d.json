@@ -23,9 +23,9 @@
     "front": [
       {
         "type": "plate",
-        "x": 2,
+        "x": 1,
         "y": 12,
-        "w": 15,
+        "w": 12,
         "h": 76,
         "label": "D-Link",
         "names": [
@@ -34,13 +34,37 @@
       },
       {
         "type": "nic",
-        "x": 21,
+        "x": 26.5,
         "y": 16,
-        "w": 74,
+        "w": 20.5,
         "h": 70,
-        "count": 24,
+        "count": 8,
         "rows": 2,
         "first": 1,
+        "label": "",
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 49.5,
+        "y": 16,
+        "w": 20.5,
+        "h": 70,
+        "count": 8,
+        "rows": 2,
+        "first": 9,
+        "label": "",
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 72.5,
+        "y": 16,
+        "w": 20.5,
+        "h": 70,
+        "count": 8,
+        "rows": 2,
+        "first": 17,
         "label": "",
         "variant": "flip"
       }
@@ -48,19 +72,13 @@
     "rear": [
       {
         "type": "power",
-        "x": 6,
-        "y": 30,
+        "x": 82,
+        "y": 22,
         "w": 9,
-        "h": 40,
+        "h": 50,
         "label": "AC"
-      },
-      {
-        "type": "vent",
-        "x": 30,
-        "y": 18,
-        "w": 50,
-        "h": 64
       }
-    ]
+    ],
+    "widthMm": 279
   }
 }

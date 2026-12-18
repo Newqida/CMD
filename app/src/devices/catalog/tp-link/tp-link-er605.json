@@ -108,6 +108,7 @@
         "variant": "dc",
         "label": "12V DC"
       }
-    ]
+    ],
+    "widthMm": 158
   }
 }

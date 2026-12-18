@@ -33,20 +33,10 @@
         "first": 1
       },
       {
-        "type": "usb",
-        "x": 72,
-        "y": 30,
-        "w": 9,
-        "h": 40,
-        "count": 1,
-        "variant": "c",
-        "label": "Power"
-      },
-      {
         "type": "plate",
-        "x": 84,
+        "x": 78,
         "y": 28,
-        "w": 14,
+        "w": 18,
         "h": 44,
         "label": "Ubiquiti",
         "names": [
@@ -56,16 +46,16 @@
     ],
     "rear": [
       {
-        "type": "plate",
-        "x": 30,
-        "y": 30,
-        "w": 40,
-        "h": 40,
-        "label": "Ubiquiti",
-        "names": [
-          "USW-Flex-Mini"
-        ]
+        "type": "usb",
+        "x": 45,
+        "y": 32,
+        "w": 10,
+        "h": 36,
+        "count": 1,
+        "variant": "c",
+        "label": "Power"
       }
-    ]
+    ],
+    "widthMm": 107
   }
 }

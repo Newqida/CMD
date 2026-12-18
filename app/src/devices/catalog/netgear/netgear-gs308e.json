@@ -50,7 +50,8 @@
         "w": 35.5,
         "h": 55,
         "count": 4,
-        "first": 5
+        "first": 5,
+        "cap": "bottom"
       }
     ],
     "rear": [
@@ -63,6 +64,7 @@
         "variant": "dc",
         "label": "12V DC"
       }
-    ]
+    ],
+    "widthMm": 158
   }
 }

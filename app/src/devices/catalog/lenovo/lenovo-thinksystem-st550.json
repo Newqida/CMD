@@ -269,6 +269,7 @@
       }
     ],
     "aspect": 0.45,
-    "aspectRear": 0.37
+    "aspectRear": 0.37,
+    "widthMm": 175
   }
 }

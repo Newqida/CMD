@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, Copy, RotateCcw, Save, Scissors, Trash2, Undo2, Wand2 } from 'lucide-react'
 import { TEMPLATES } from '@/lib/devices'
-import { autoLayout, faceAspect, faceLayout, unitsForAspect } from '@/lib/face/auto'
+import { autoLayout, faceAspect, faceLayout, standaloneSize } from '@/lib/face/auto'
 import { canExplode, explode } from '@/lib/face/explode'
 import { heightForAspect, partAspect } from '@/lib/face/aspect'
 import { ELEMENT_TYPES, type ElementType, type FaceElement, type FaceLayout } from '@/lib/face/types'
@@ -167,7 +167,8 @@ export default function TemplateEditor({ id, canSave }: { id: string; canSave: b
   const standalone = own !== null
   const aspect = standalone ? (side === 'rear' ? shown?.aspectRear : undefined) ?? shown?.aspect ?? refAspect ?? own : null
   // such a box has no rack units either: pick the number that gives its panel the right proportions
-  const units = standalone ? unitsForAspect(aspect as number) : extraU ?? Math.max(1, tpl.units)
+  const own_ = standalone ? standaloneSize({ ...tpl, layout: shown ?? tpl.layout } as typeof tpl, aspect as number) : null
+  const units = own_ ? own_.units : extraU ?? Math.max(1, tpl.units)
   // how wide the face really is: a rack panel always 482.6 mm, a standalone box whatever its layout says
   const faceMm = standalone ? shown?.widthMm ?? null : PANEL_MM
   const panelH = faceMm === null ? null : standalone ? faceMm / (aspect as number) : units * UNIT_MM
@@ -252,7 +253,7 @@ export default function TemplateEditor({ id, canSave }: { id: string; canSave: b
               : { aspectRatio: `${PANEL_MM} / ${UNIT_MM * units}` }}
             onPointerMove={onMove} onPointerUp={onUp} onPointerDown={() => setSel(null)}
           >
-            <Face elements={els} units={units} />
+            <Face elements={els} units={units} panelMm={own_?.panelMm} />
             {refShown && refOk && (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={`/api/templates/ref?id=${encodeURIComponent(id)}&side=${side}`} alt="" onError={() => setRefOk(false)} onLoad={(e) => { if (standalone && side === 'front' && !refAspect && !shown?.aspect) { const im = e.currentTarget; setRefAspect(+(im.naturalWidth / im.naturalHeight).toFixed(3)) } }}

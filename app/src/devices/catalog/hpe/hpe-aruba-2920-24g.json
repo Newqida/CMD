@@ -102,6 +102,57 @@
         "first": 21
       }
     ],
-    "rear": []
+    "rear": [
+      {
+        "type": "slot",
+        "x": 11,
+        "y": 8,
+        "w": 22.5,
+        "h": 84,
+        "label": "Slot A"
+      },
+      {
+        "type": "slot",
+        "x": 34.5,
+        "y": 8,
+        "w": 22.5,
+        "h": 84,
+        "label": "Slot B"
+      },
+      {
+        "type": "slot",
+        "x": 58,
+        "y": 30,
+        "w": 14,
+        "h": 62,
+        "label": "Stacking"
+      },
+      {
+        "type": "power",
+        "x": 73,
+        "y": 6,
+        "w": 2.6,
+        "h": 30,
+        "variant": "dc",
+        "label": "XPS"
+      },
+      {
+        "type": "fan",
+        "x": 78,
+        "y": 12,
+        "w": 9.5,
+        "h": 76,
+        "label": "Fan",
+        "fans": 1
+      },
+      {
+        "type": "power",
+        "x": 89.5,
+        "y": 20,
+        "w": 6.5,
+        "h": 60,
+        "label": "AC"
+      }
+    ]
   }
 }

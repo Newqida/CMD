@@ -38,14 +38,6 @@
         ]
       },
       {
-        "type": "console",
-        "x": 1.5,
-        "y": 56,
-        "w": 3.4,
-        "h": 40,
-        "label": "Console"
-      },
-      {
         "type": "nic",
         "x": 11,
         "y": 14,
@@ -99,6 +91,41 @@
         "cap": "bottom"
       }
     ],
-    "rear": []
+    "rear": [
+      {
+        "type": "serial",
+        "x": 5.5,
+        "y": 30,
+        "w": 6,
+        "h": 40,
+        "label": "Console"
+      },
+      {
+        "type": "fan",
+        "x": 23,
+        "y": 12,
+        "w": 10,
+        "h": 76,
+        "label": "Fan 1",
+        "fans": 1
+      },
+      {
+        "type": "fan",
+        "x": 56,
+        "y": 12,
+        "w": 10,
+        "h": 76,
+        "label": "Fan 2",
+        "fans": 1
+      },
+      {
+        "type": "power",
+        "x": 85,
+        "y": 22,
+        "w": 8,
+        "h": 56,
+        "label": "AC"
+      }
+    ]
   }
 }

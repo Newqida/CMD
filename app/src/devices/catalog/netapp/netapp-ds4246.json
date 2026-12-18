@@ -31,7 +31,8 @@
         "x": 0.5,
         "y": 2,
         "w": 4,
-        "h": 30
+        "h": 30,
+        "variant": "status"
       },
       {
         "type": "bays",
@@ -55,28 +56,35 @@
         "h": 48
       },
       {
+        "type": "switch",
+        "x": 2.1,
+        "y": 13,
+        "w": 3,
+        "h": 11
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 1.6,
+        "y": 27,
+        "w": 5,
+        "h": 17
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 8.3,
+        "y": 10,
+        "w": 18,
+        "h": 37
+      },
+      {
         "type": "label",
         "label": "PSU 1",
         "x": 2.19,
         "y": 3.4,
         "w": 23.22,
         "h": 9.6
-      },
-      {
-        "type": "vent",
-        "variant": "round",
-        "x": 15.42,
-        "y": 15.4,
-        "w": 10.26,
-        "h": 29.76
-      },
-      {
-        "type": "power",
-        "variant": "flat-left",
-        "x": 1.92,
-        "y": 15.4,
-        "w": 12.42,
-        "h": 29.76
       },
       {
         "type": "tile",
@@ -86,28 +94,35 @@
         "h": 49
       },
       {
+        "type": "switch",
+        "x": 2.1,
+        "y": 62,
+        "w": 3,
+        "h": 11
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 1.6,
+        "y": 76,
+        "w": 5,
+        "h": 17
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 8.3,
+        "y": 59,
+        "w": 18,
+        "h": 38
+      },
+      {
         "type": "label",
         "label": "PSU 3",
         "x": 2.19,
         "y": 52.45,
         "w": 23.22,
         "h": 9.8
-      },
-      {
-        "type": "vent",
-        "variant": "round",
-        "x": 15.42,
-        "y": 64.7,
-        "w": 10.26,
-        "h": 30.38
-      },
-      {
-        "type": "power",
-        "variant": "flat-left",
-        "x": 1.92,
-        "y": 64.7,
-        "w": 12.42,
-        "h": 30.38
       },
       {
         "type": "io",
@@ -122,7 +137,8 @@
           "■",
           "●"
         ],
-        "variant": "8088"
+        "variant": "8088",
+        "spread": true
       },
       {
         "type": "io",
@@ -137,7 +153,8 @@
           "■",
           "●"
         ],
-        "variant": "8088"
+        "variant": "8088",
+        "spread": true
       },
       {
         "type": "tile",
@@ -145,6 +162,29 @@
         "y": 1,
         "w": 24.7,
         "h": 48
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 76,
+        "y": 10,
+        "w": 15.7,
+        "h": 37
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 93.4,
+        "y": 11,
+        "w": 5,
+        "h": 17
+      },
+      {
+        "type": "switch",
+        "x": 94.9,
+        "y": 31,
+        "w": 3,
+        "h": 11
       },
       {
         "type": "label",
@@ -155,27 +195,34 @@
         "h": 9.6
       },
       {
-        "type": "vent",
-        "variant": "round",
-        "x": 88.83,
-        "y": 15.4,
-        "w": 9.39,
-        "h": 29.76
-      },
-      {
-        "type": "power",
-        "variant": "flat-right",
-        "x": 76.48,
-        "y": 15.4,
-        "w": 11.36,
-        "h": 29.76
-      },
-      {
         "type": "tile",
         "x": 75,
         "y": 50,
         "w": 24.7,
         "h": 49
+      },
+      {
+        "type": "vent",
+        "variant": "round",
+        "x": 76,
+        "y": 59,
+        "w": 15.7,
+        "h": 38
+      },
+      {
+        "type": "power",
+        "variant": "flat-top",
+        "x": 93.4,
+        "y": 60,
+        "w": 5,
+        "h": 17
+      },
+      {
+        "type": "switch",
+        "x": 94.9,
+        "y": 80,
+        "w": 3,
+        "h": 11
       },
       {
         "type": "label",
@@ -184,22 +231,6 @@
         "y": 52.45,
         "w": 21.24,
         "h": 9.8
-      },
-      {
-        "type": "vent",
-        "variant": "round",
-        "x": 88.83,
-        "y": 64.7,
-        "w": 9.39,
-        "h": 30.38
-      },
-      {
-        "type": "power",
-        "variant": "flat-right",
-        "x": 76.48,
-        "y": 64.7,
-        "w": 11.36,
-        "h": 30.38
       }
     ]
   }

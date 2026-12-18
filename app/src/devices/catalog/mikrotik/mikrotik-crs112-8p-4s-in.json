@@ -45,7 +45,7 @@
         "type": "plate",
         "x": 1.5,
         "y": 9,
-        "w": 24,
+        "w": 20,
         "h": 28,
         "label": "MikroTik",
         "names": [
@@ -119,6 +119,7 @@
       }
     ],
     "aspect": 4.545,
-    "aspectRear": 4.545
+    "aspectRear": 4.545,
+    "widthMm": 200
   }
 }

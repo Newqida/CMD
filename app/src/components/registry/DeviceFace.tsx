@@ -5,7 +5,7 @@ import { TEMPLATES, type DeviceTemplate } from '@/lib/devices'
 import { CHASSIS } from '@/components/infrastructure/HardwareRackParts'
 import { TowerFront } from './ServerFaces'
 import Face, { RackEar } from '@/components/hw/Face'
-import { faceAspect, faceLayout, unitsForAspect } from '@/lib/face/auto'
+import { faceAspect, faceLayout, standaloneSize } from '@/lib/face/auto'
 
 export const U_PX = 24
 
@@ -245,7 +245,7 @@ export default function DeviceFace({ templateId, side, name, sub, tone, role }: 
   if (tpl && elements.length && standalone) return (
     <div className="h-full flex items-center justify-center">
       <div className={`${CHASSIS} ${ring} relative h-full`} style={{ aspectRatio: `${standalone}` }} title={`${name} · ${tpl.vendor} ${tpl.model}`}>
-        <Face elements={elements} units={unitsForAspect(standalone)} />
+        <Face elements={elements} {...standaloneSize(tpl, standalone)} />
       </div>
     </div>
   )

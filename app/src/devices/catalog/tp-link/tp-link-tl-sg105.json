@@ -25,9 +25,9 @@
       {
         "type": "plate",
         "x": 2,
-        "y": 8,
-        "w": 17,
-        "h": 28,
+        "y": 6,
+        "w": 15,
+        "h": 22,
         "label": "tp-link",
         "names": [
           "TL-SG105"
@@ -53,6 +53,7 @@
         "variant": "dc",
         "label": "5V DC"
       }
-    ]
+    ],
+    "widthMm": 100
   }
 }

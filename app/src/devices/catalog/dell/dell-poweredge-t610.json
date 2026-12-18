@@ -140,7 +140,7 @@
         "w": 6,
         "h": 9.5,
         "count": 2,
-        "rows": 2,
+        "rows": 1,
         "orientation": "vertical",
         "names": [
           "Gb1",
@@ -177,14 +177,6 @@
         "w": 7,
         "h": 4.5,
         "label": "iDRAC"
-      },
-      {
-        "type": "fan",
-        "x": 29,
-        "y": 32,
-        "w": 43,
-        "h": 44,
-        "label": "Fan"
       },
       {
         "type": "tile",
@@ -247,9 +239,26 @@
         "y": 85.4,
         "w": 14.26,
         "h": 11.16
+      },
+      {
+        "type": "fan",
+        "x": 29,
+        "y": 32,
+        "w": 43,
+        "h": 21,
+        "label": "Fan 1"
+      },
+      {
+        "type": "fan",
+        "x": 29,
+        "y": 55,
+        "w": 43,
+        "h": 21,
+        "label": "Fan 2"
       }
     ],
     "aspect": 0.5,
-    "aspectRear": 0.5
+    "aspectRear": 0.5,
+    "widthMm": 218
   }
 }

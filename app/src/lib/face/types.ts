@@ -50,6 +50,8 @@ export interface FaceElement {
   /** bays: number down the columns first (Dell 1U: 0 over 1) instead of along the rows */
   order?: 'row' | 'column'
   lcd?: boolean
+  /** io: its ports spread across the module at even distances (Dell MD12xx: debug … IN … OUT), not packed at the right */
+  spread?: boolean
   /** psu: fans in it (0 — no grille); fan: blades drawn */
   fans?: number
   /** psu: has a rocker power switch */

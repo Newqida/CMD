@@ -120,17 +120,17 @@
       {
         "type": "bmc",
         "x": 3,
-        "y": 8,
+        "y": 14,
         "w": 4.5,
-        "h": 34,
+        "h": 30,
         "label": "iLO"
       },
       {
         "type": "usb",
         "x": 3,
-        "y": 46,
+        "y": 50,
         "w": 3.5,
-        "h": 36,
+        "h": 34,
         "count": 2,
         "orientation": "vertical"
       },

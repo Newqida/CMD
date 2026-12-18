@@ -25,9 +25,9 @@
       {
         "type": "plate",
         "x": 1.5,
-        "y": 6,
+        "y": 4,
         "w": 18,
-        "h": 26,
+        "h": 18,
         "label": "tp-link",
         "names": [
           "TL-SG108E"
@@ -36,9 +36,9 @@
       {
         "type": "nic",
         "x": 10.7,
-        "y": 35,
+        "y": 30,
         "w": 78,
-        "h": 55,
+        "h": 50,
         "count": 8,
         "first": 1,
         "cap": "bottom"
@@ -54,6 +54,7 @@
         "variant": "dc",
         "label": "5V DC"
       }
-    ]
+    ],
+    "widthMm": 158
   }
 }

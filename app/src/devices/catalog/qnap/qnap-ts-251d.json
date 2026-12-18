@@ -117,7 +117,7 @@
         "type": "nic",
         "x": 30,
         "y": 58.5,
-        "w": 8,
+        "w": 12,
         "h": 10,
         "count": 1,
         "label": "LAN",
@@ -131,6 +131,7 @@
         "h": 6,
         "variant": "flat-top"
       }
-    ]
+    ],
+    "widthMm": 102
   }
 }

@@ -87,12 +87,13 @@
       {
         "type": "sfp",
         "x": 82.5,
-        "y": 14,
+        "y": 50,
         "w": 13.0,
-        "h": 74,
+        "h": 38,
         "count": 4,
         "rows": 1,
-        "first": 25
+        "first": 25,
+        "cap": "bottom"
       }
     ],
     "rear": [

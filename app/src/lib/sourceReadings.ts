@@ -5,7 +5,7 @@
 // (memory, load, a file system, a disk's temperature), so every page that reads a server reads this one too. Where a
 // host answers with a ready figure instead of a counter — its CPU, its network — the name is CMD's own (cmd_node_*).
 
-import type { StoredSource, SwitchPort } from './sourceStore'
+import type { BmcData, BmcSensor, StoredSource, SwitchPort } from './sourceStore'
 import { answerOf } from './sourceStore'
 import type { PveDisk } from './proxmox'
 import { VIRTUAL_DISK } from './registry/snapshot'
@@ -124,7 +124,7 @@ export function pveMetrics(readings: StoredSource['readings'], node: string, now
 export interface SourceSystem { vendor?: unknown; model?: unknown; serial?: unknown; uuid?: unknown; kind?: unknown }
 
 /** The snapshot this host would have sent, had an agent been on it (lib/registry/snapshot.ts, version 5). */
-export function pveSnapshot(readings: StoredSource['readings'], node: string, now: number, system?: SourceSystem): unknown {
+export function pveSnapshot(readings: StoredSource['readings'], node: string, now: number, system?: SourceSystem, enclosures?: unknown): unknown {
   const s = obj(answerOf(readings, `/nodes/${node}/status`))
   const version = String(s.pveversion ?? '').replace(/^pve-manager\//, '').split('/')[0]
   return {
@@ -133,6 +133,7 @@ export function pveSnapshot(readings: StoredSource['readings'], node: string, no
     agent: {},
     host: { hostname: node, device: '', os: version ? `Proxmox VE ${version}` : 'Proxmox VE' },
     ...(system ? { system } : {}),
+    ...(enclosures ? { enclosures } : {}),
     interfaces: pvePorts(readings, node),
     disks: pveDisks(readings, node).filter((d) => d.serial && d.serial !== 'unknown' && !VIRTUAL_DISK.test(d.model ?? '')).map((d) => {
       const smart = parseSmart(answerOf(readings, `/nodes/${node}/disks/smart`, { disk: d.devpath }))
@@ -189,4 +190,37 @@ export function normalizeSwitch(v: unknown): { uptime: number; ports: SwitchPort
     }
   }
   return { uptime: count(o.uptime), ports, learned }
+}
+
+// ── a management controller ──
+
+const BMC_TYPES = ['temp', 'fan', 'volt', 'amp', 'watt'] as const
+
+/** What a collector sent about a controller, checked before it is kept. */
+export function normalizeBmc(v: unknown): BmcData | null {
+  const o = obj(v)
+  if (!Array.isArray(o.sensors)) return null
+  const sensors = rows(o.sensors).slice(0, 512).flatMap((s): BmcSensor[] => {
+    const type = BMC_TYPES.find((x) => x === s.type), value = num(s.value), name = text(s.name, 64)
+    return type && name && Number.isFinite(value) ? [{ id: count(s.id), name, type, value, state: s.state === 1 || s.state === 2 ? s.state : 0 }] : []
+  })
+  return {
+    via: o.via === 'redfish' ? 'redfish' : 'ipmi', vendor: text(o.vendor, 120), model: text(o.model, 120), serial: text(o.serial, 120),
+    firmware: text(o.firmware, 64), power: typeof o.power === 'boolean' ? o.power : null, sensors,
+  }
+}
+
+/** The figures under the names ipmi_exporter gives them, so every page that reads a server's iron reads these. */
+const BMC_METRIC: Record<BmcSensor['type'], [string, string]> = {
+  temp: ['ipmi_temperature_celsius', 'ipmi_temperature_state'], fan: ['ipmi_fan_speed_rpm', 'ipmi_fan_speed_state'],
+  volt: ['ipmi_voltage_volts', 'ipmi_voltage_state'], amp: ['ipmi_current_amperes', 'ipmi_current_state'], watt: ['ipmi_power_watts', 'ipmi_power_state'],
+}
+
+export function bmcMetrics(b: BmcData): MetricLine[] {
+  const out: MetricLine[] = b.power === null ? [] : [{ name: 'ipmi_chassis_power_state', labels: {}, value: b.power ? 1 : 0 }]
+  for (const s of b.sensors) {
+    const labels = { id: String(s.id), name: s.name }
+    out.push({ name: BMC_METRIC[s.type][0], labels, value: s.value }, { name: BMC_METRIC[s.type][1], labels, value: s.state })
+  }
+  return out
 }

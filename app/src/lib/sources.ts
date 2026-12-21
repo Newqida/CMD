@@ -2,7 +2,8 @@
 //
 //   a person types an address and a login on the site's page → the password is sealed to that site's collector
 //   (lib/sourceSeal.ts) → the collector asks for its list, reads, and answers (agent/sources.go) → a Proxmox host
-//   becomes a server like any other, with a snapshot, figures and guests; a switch becomes a device Inventory offers.
+//   becomes a server like any other, with a snapshot, figures and guests; a switch becomes a device Inventory offers;
+//   a management controller lends its sensors to the server it sits in.
 //
 // The collector's word is trusted as far as its site goes and no further: it answers only for the sources given to
 // it, and what it says never lands on a server that reports for itself.
@@ -13,15 +14,15 @@ import { randomBytes } from 'crypto'
 import { prisma } from '@/lib/prisma'
 import { logger } from '@/lib/logger'
 import { recordCollectedHost, type AgentIdentity } from '@/lib/agents'
-import { writeMetrics } from '@/lib/collect/prom'
-import { normalizeSnapshot, SNAPSHOTS_DIR } from '@/lib/registry/snapshot'
+import { query, writeMetrics } from '@/lib/collect/prom'
+import { normalizeSnapshot, readSnapshots, SNAPSHOTS_DIR } from '@/lib/registry/snapshot'
 import { DEVICE_REPORTS_DIR, normalizeDevices, type ReportedDevice } from '@/lib/registry/deviceReport'
 import { safeHost } from '@/lib/serverMetrics'
 import { sealedFor, sealForCollector, sourcePublicKey } from '@/lib/sourceSeal'
 import { dropSource, mergeReadings, readSource, writeSource, type StoredSource } from '@/lib/sourceStore'
-import { exposition, facePorts, normalizeSwitch, pveMetrics, pveSnapshot, switchMetrics, type SourceSystem } from '@/lib/sourceReadings'
+import { bmcMetrics, exposition, facePorts, normalizeBmc, normalizeSwitch, pveMetrics, pveSnapshot, switchMetrics, type SourceSystem } from '@/lib/sourceReadings'
 
-export const SOURCE_KINDS = ['proxmox', 'snmp'] as const
+export const SOURCE_KINDS = ['proxmox', 'snmp', 'bmc'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
 export const SOURCE_STATUSES = ['waiting', 'ok', 'limited', 'wrong-login', 'no-answer', 'no-rights', 'needs-token', 'cert-changed', 'needs-secret', 'error'] as const
 export const AUTH_PROTOCOLS = ['sha', 'sha256', 'md5'] as const
@@ -32,6 +33,8 @@ export const COLLECTOR_QUIET_MS = 3 * 60_000
 export interface SourceInput {
   kind: SourceKind; name: string; address: string; username: string
   password: string; privPassword: string; authProtocol: string
+  /** bmc: the server it sits in */
+  hostId: string
 }
 
 const HOST = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/
@@ -53,7 +56,7 @@ export function cleanAddress(raw: string): { address: string } | { problem: Addr
   return { address: port ? `${v}:${port}` : v }
 }
 
-export type InputProblem = AddressProblem | 'kind' | 'username' | 'password' | 'password-short' | 'body'
+export type InputProblem = AddressProblem | 'kind' | 'username' | 'password' | 'password-short' | 'host' | 'body'
 
 const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
 /** a password is taken as typed: a space at its end may be part of it */
@@ -70,11 +73,15 @@ export function validSource(body: unknown): SourceInput | { problem: InputProble
   const password = asTyped(o.password), privPassword = asTyped(o.privPassword)
   if (kind === 'proxmox' && !PVE_USER.test(username)) return { problem: 'username' }
   if (kind === 'snmp' && username && !/^[\x21-\x7e]{1,32}$/.test(username)) return { problem: 'username' }
+  if (kind === 'bmc' && !/^[\x21-\x7e]{1,64}$/.test(username)) return { problem: 'username' }
   if (!password) return { problem: 'password' }
   // SNMPv3 takes no pass phrase under eight characters, and a switch says nothing about why it stays silent
   if (kind === 'snmp' && username && (password.length < 8 || (privPassword && privPassword.length < 8))) return { problem: 'password-short' }
   const authProtocol = AUTH_PROTOCOLS.find((x) => x === o.authProtocol) ?? 'sha'
-  return { kind, name: str(o.name, 64), address: a.address, username, password, privPassword, authProtocol }
+  // nothing in a controller's answer says for certain which of the site's servers it sits in: a person does
+  const hostId = kind === 'bmc' ? str(o.hostId, 40) : ''
+  if (kind === 'bmc' && !hostId) return { problem: 'host' }
+  return { kind, name: str(o.name, 64), address: a.address, username, password, privPassword, authProtocol, hostId }
 }
 
 // ── the person's end ──
@@ -93,13 +100,26 @@ export async function collectorsOf(siteId: number): Promise<SourceCollectorRow[]
   }))
 }
 
+/** The servers of a site a controller may belong to: iron, not a container or a VM. */
+export async function hostsOf(siteId: number): Promise<{ id: string; name: string }[]> {
+  const [agents, snaps] = await Promise.all([
+    prisma.agent.findMany({ where: { siteRefId: siteId, revokedAt: null }, select: { id: true, hostname: true, name: true }, orderBy: { hostname: 'asc' } }),
+    readSnapshots(),
+  ])
+  const virt = new Set(snaps.filter((s) => s.host.virt).map((s) => s.host.hostname))
+  return agents.filter((a) => !virt.has(a.hostname)).map((a) => ({ id: a.id, name: a.name?.trim() || a.hostname }))
+}
+
 export interface SourceRow {
   id: string; kind: SourceKind; name: string; address: string; username: string
   collector: string; collectorOnline: boolean
   status: string; detail: string | null; fingerprint: string | null; node: string | null
   checkedAt: string | null; lastOkAt: string | null
-  /** the server's page, for a Proxmox host */
+  /** the page of the server this is, or sits in */
   href: string | null
+  hostId: string | null
+  /** a controller: how it is read and how many sensors answer */
+  bmc: { via: 'redfish' | 'ipmi'; sensors: number } | null
   device: { name: string; vendor: string; model: string; serial: string; firmware: string } | null
   ports: { up: number; total: number } | null
 }
@@ -107,28 +127,29 @@ export interface SourceRow {
 export async function listSources(siteId: number): Promise<SourceRow[]> {
   const list = await prisma.source.findMany({
     where: { siteId }, orderBy: { createdAt: 'asc' },
-    include: { collector: { select: { hostname: true, name: true, sourceKey: true, sourceSeenAt: true } } },
+    include: { host: { select: { hostname: true, name: true } }, collector: { select: { hostname: true, name: true, sourceKey: true, sourceSeenAt: true } } },
   })
   return Promise.all(list.map(async (s) => {
-    const stored = s.kind === 'snmp' ? await readSource(s.id) : null
-    const device = stored?.device ?? null
+    const stored = s.kind !== 'proxmox' ? await readSource(s.id) : null
+    const bmc = stored?.bmc ?? null
+    const device = stored?.device ?? (bmc && { ...bmc, name: '' })
     const face = stored?.switch ? facePorts(stored.switch.ports) : null
     return {
-      id: s.id, kind: s.kind as SourceKind, name: s.name || s.node || device?.name || s.address, address: s.address, username: s.username,
+      id: s.id, kind: s.kind as SourceKind, name: s.name || (s.kind === 'bmc' && s.host && (s.host.name?.trim() || s.host.hostname)) || s.node || device?.name || s.address, address: s.address, username: s.username,
       collector: s.collector.name?.trim() || s.collector.hostname,
       collectorOnline: Boolean(s.collector.sourceSeenAt && Date.now() - s.collector.sourceSeenAt.getTime() < COLLECTOR_QUIET_MS),
       // a collector enrolled afresh has another key: it says so itself a moment later, the page need not wait for it
       status: s.collector.sourceKey && !sealedFor(s.secret, s.collector.sourceKey) ? 'needs-secret' : s.status,
       detail: s.detail, fingerprint: s.fingerprint, node: s.node,
       checkedAt: s.checkedAt?.toISOString() ?? null, lastOkAt: s.lastOkAt?.toISOString() ?? null,
-      href: s.hostId ? `/servers/${s.hostId}` : null,
+      href: s.hostId ? `/servers/${s.hostId}` : null, hostId: s.hostId, bmc: bmc && { via: bmc.via, sensors: bmc.sensors.length },
       device: device && { name: device.name, vendor: device.vendor, model: device.model, serial: device.serial, firmware: device.firmware },
       ports: face && { up: face.filter((p) => p.up).length, total: face.length },
     }
   }))
 }
 
-export type SaveResult = { ok: true; id: string } | { ok: false; reason: 'no-collector' | 'collector-old' | 'taken' | 'not-found' }
+export type SaveResult = { ok: true; id: string } | { ok: false; reason: 'no-collector' | 'collector-old' | 'taken' | 'not-found' | 'host' }
 
 /** Stores a new source, or a known one with its login entered again. The password is sealed here and forgotten. */
 export async function saveSource(siteId: number, input: SourceInput, opts: { id?: string; collectorId?: string; by: string }): Promise<SaveResult> {
@@ -146,18 +167,21 @@ export async function saveSource(siteId: number, input: SourceInput, opts: { id?
   if (!collector) return { ok: false, reason: 'no-collector' }
   if (!collector.sourceKey || !sourcePublicKey(collector.sourceKey)) return { ok: false, reason: 'collector-old' }
 
+  const host = input.kind === 'bmc' ? await prisma.agent.findFirst({ where: { id: input.hostId, siteRefId: siteId, revokedAt: null }, select: { id: true, hostname: true } }) : null
+  if (input.kind === 'bmc' && !host) return { ok: false, reason: 'host' }
+
   // the id is part of the seal, so it has to exist before the row does
   const id = existing?.id ?? `s${randomBytes(12).toString('hex')}`
   const secret = sealForCollector({ password: input.password, privPassword: input.privPassword, authProtocol: input.authProtocol }, collector.sourceKey,
     { id, kind: input.kind, address: input.address, username: input.username })
   const data = {
     collectorId: collector.id, kind: input.kind, name: input.name || null, address: input.address, username: input.username, secret,
-    status: 'waiting', detail: null, fingerprint: null,
+    status: 'waiting', detail: null, fingerprint: null, ...(host ? { hostId: host.id, node: host.hostname } : {}),
   }
   if (existing) {
     await prisma.source.update({ where: { id }, data: { ...data, rev: { increment: 1 } } })
     // another address may be another machine: what was read before is not its
-    if (existing.address !== input.address || existing.kind !== input.kind) await forget(id, existing.hostId, siteId)
+    if (existing.address !== input.address || existing.kind !== input.kind || (host && existing.hostId !== host.id)) await forget(id, existing.kind, existing.hostId, siteId)
   } else {
     await prisma.source.create({ data: { id, siteId, createdBy: opts.by.slice(0, 64), ...data } })
   }
@@ -167,7 +191,7 @@ export async function saveSource(siteId: number, input: SourceInput, opts: { id?
 export async function deleteSource(siteId: number, id: string): Promise<boolean> {
   const s = await prisma.source.findFirst({ where: { id, siteId }, select: { id: true, kind: true, hostId: true, collector: { select: { id: true, siteRefId: true } } } })
   if (!s) return false
-  await forget(id, s.hostId, siteId)
+  await forget(id, s.kind, s.hostId, siteId)
   await prisma.source.delete({ where: { id } })
   // a switch that is no longer read is no longer offered either
   if (s.kind === 'snmp') await reportDevices(s.collector)
@@ -176,11 +200,13 @@ export async function deleteSource(siteId: number, id: string): Promise<boolean>
 
 /** Drops what was read, and the server that existed only because of it. Its device in Inventory stays: a person
  *  accepted that one, and the iron did not go anywhere. */
-async function forget(id: string, hostId: string | null, siteId: number): Promise<void> {
+async function forget(id: string, kind: string, hostId: string | null, siteId: number): Promise<void> {
   await dropSource(id)
+  // a controller did not make the server it sits in, and does not take it along
+  if (kind === 'bmc') return
   await prisma.source.update({ where: { id }, data: { hostId: null, node: null, lastOkAt: null } })
   if (!hostId) return
-  const others = await prisma.source.count({ where: { hostId, id: { not: id } } })
+  const others = await prisma.source.count({ where: { hostId, kind: 'proxmox', id: { not: id } } })
   const host = await prisma.agent.findUnique({ where: { id: hostId }, select: { hostname: true, tokenHash: true, collectorId: true, siteRefId: true } })
   if (others || !host || host.tokenHash || !host.collectorId || host.siteRefId !== siteId) return
   await prisma.agent.delete({ where: { id: hostId } })
@@ -206,7 +232,7 @@ export async function noteCollectorKey(agentId: string, publicKey: string): Prom
 
 interface Result {
   id?: unknown; rev?: unknown; status?: unknown; detail?: unknown; fingerprint?: unknown; node?: unknown
-  readings?: unknown; system?: unknown; switch?: unknown
+  readings?: unknown; system?: unknown; enclosures?: unknown; switch?: unknown; bmc?: unknown
 }
 const NODE = /^[A-Za-z0-9][A-Za-z0-9.-]{0,62}$/
 
@@ -257,12 +283,27 @@ async function takeOne(agent: AgentIdentity, r: Result): Promise<boolean> {
     return true
   }
 
+  if (src.kind === 'bmc') {
+    const bmc = normalizeBmc(r.bmc)
+    if (!bmc) throw new Error('not a controller report')
+    // a server read by the collector is made afresh when its Proxmox is entered again: known by its name then
+    const host = await prisma.agent.findFirst({ where: { ...(src.hostId ? { id: src.hostId } : { hostname: src.node ?? '', siteRefId: src.siteId }), revokedAt: null }, select: { id: true, hostname: true } })
+    await writeSource(id, { at: new Date(now).toISOString(), readings: {}, bmc })
+    await prisma.source.update({ where: { id }, data: { ...note, ...(host ? { hostId: host.id, node: host.hostname } : {}) } })
+    if (!host) return false
+    // a server that sends the same sensors itself (ipmi_exporter) is not told them twice
+    const name = safeHost(host.hostname)
+    const own = await query(`count({__name__=~"ipmi_temperature_celsius|ipmi_fan_speed_rpm",cmd_host="${name}",cmd_source=""})`).catch(() => [])
+    if (!(Number(own[0]?.value[1]) > 0)) await store(exposition(bmcMetrics(bmc), { cmd_host: name, cmd_source: id, cmd_agent: agent.id }, now))
+    return false
+  }
+
   const node = str(r.node, 63)
   if (!NODE.test(node)) throw new Error('no node name')
   const fresh = r.readings && typeof r.readings === 'object' && !Array.isArray(r.readings) ? r.readings as Record<string, unknown> : {}
   const readings = mergeReadings(src.node === node ? old?.readings ?? {} : {}, fresh, now)
   await writeSource(id, { at: new Date(now).toISOString(), readings })
-  const host = await hostOf(agent, src.siteId, node, readings, now, r.system as SourceSystem | undefined)
+  const host = await hostOf(agent, src.siteId, node, readings, now, r.system as SourceSystem | undefined, r.enclosures)
   await prisma.source.update({ where: { id }, data: { ...note, node, hostId: host.id } })
   // a server that reports for itself has its own figures, better ones, under the same name
   if (host.mine) await store(exposition(pveMetrics(readings, node, now), { cmd_host: safeHost(node), cmd_agent: agent.id }, now))
@@ -270,8 +311,8 @@ async function takeOne(agent: AgentIdentity, r: Result): Promise<boolean> {
 }
 
 /** The server this Proxmox is in the list of servers: made on the first answer, or the one that is there already. */
-async function hostOf(agent: AgentIdentity, siteId: number, node: string, readings: StoredSource['readings'], now: number, system?: SourceSystem): Promise<{ id: string | null; mine: boolean }> {
-  const snap = normalizeSnapshot(pveSnapshot(readings, node, now, system))
+async function hostOf(agent: AgentIdentity, siteId: number, node: string, readings: StoredSource['readings'], now: number, system?: SourceSystem, enclosures?: unknown): Promise<{ id: string | null; mine: boolean }> {
+  const snap = normalizeSnapshot(pveSnapshot(readings, node, now, system, enclosures))
   if (!snap) throw new Error('no usable snapshot')
   const row = await recordCollectedHost({ collector: { id: agent.id, site: agent.site, siteRefId: agent.siteRefId }, hostname: snap.host.hostname, os: snap.host.os })
   if ('ok' in row) {

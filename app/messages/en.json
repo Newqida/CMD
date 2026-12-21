@@ -416,7 +416,8 @@
       "legend": "A row is highlighted when the disk needs attention: SMART failed, SSD life below 20 %, or there are reallocated, pending or uncorrectable sectors. The highlight clears by itself once the values are back to normal — for example after the disk is replaced. Click a column header to sort.",
       "noLife": "The disk does not report a life counter",
       "hoursV": "{v} h",
-      "hddLife": "Hard drive: {n} head parks of the typical {rated}. Laptop drives in a server park their heads all the time — that is what wears them out."
+      "hddLife": "Hard drive: {n} head parks of the typical {rated}. Laptop drives in a server park their heads all the time — that is what wears them out.",
+      "place": "Bay"
     },
     "availability": {
       "title": "Availability · blackbox",
@@ -871,7 +872,9 @@
       "variantAsk": "{name} in {place} is a {model}, which comes in several versions. Which one is it?",
       "variantHint": "Until then the first version is drawn. The choice is the device's template in Inventory, where it can be changed later.",
       "variantInInventory": "pick it in Inventory",
-      "variantNoDevice": "add it to Inventory first (Discovered), then pick"
+      "variantNoDevice": "add it to Inventory first (Discovered), then pick",
+      "hiddenDisk": "behind the RAID controller, its model is not visible",
+      "guestsSilent": "does not answer now"
     }
   },
   "alerts": {
@@ -2252,7 +2255,8 @@
       "place": "Place it",
       "hide": "Hide {name}",
       "showHidden": "Devices waiting for a place: {n}",
-      "ports": "network ports: {nics}"
+      "ports": "network ports: {nics}",
+      "disks": "disks: {disks}"
     }
   },
   "account": {
@@ -2821,11 +2825,12 @@
     "toAgents": "Settings → Agents",
     "oldCollector": "The agent on the collector {name} cannot read sources yet. Run on it:",
     "needHttps": "Passwords are accepted over HTTPS only. Open this site at its https:// address (Settings → System → HTTPS).",
-    "empty": "Nothing here yet. Give the address of a Proxmox or a switch and a login to it.",
+    "empty": "Nothing added yet. Give the address of a Proxmox, a switch or an iDRAC/iLO and the login to it.",
     "what": "What to add",
     "kind": {
       "proxmox": "Proxmox",
-      "snmp": "Switch (SNMP)"
+      "snmp": "Switch (SNMP)",
+      "bmc": "iDRAC / iLO"
     },
     "v2": "Community (SNMPv2c)",
     "v3": "User (SNMPv3)",
@@ -2878,8 +2883,15 @@
       "collector-old": "Update the agent on the collector first: /usr/local/bin/cmd-agent-update",
       "taken": "This address is already added",
       "not-found": "The source is already gone",
-      "unknown": "That did not work. Try again"
+      "unknown": "That did not work. Try again",
+      "host": "Choose the server this controller sits in"
     },
-    "inventoryLink": "A Proxmox or a switch without an agent is added on the site's page:"
+    "inventoryLink": "A Proxmox, a switch or an iDRAC without an agent is added on the site’s page:",
+    "removeBmc": "Stop reading the controller of “{name}”? The server stays; its fans, power and temperatures are no longer updated.",
+    "bmcRead": "{via} · sensors: {n}",
+    "fingerprintBmc": "To compare: the controller’s own web page → its certificate in the browser.",
+    "bmcHost": "Which server it is in",
+    "bmcHostPick": "choose a server",
+    "hintBmc": "Temperatures, fans and power straight from the management controller: iDRAC, iLO, XCC, Supermicro. A read-only user is enough. An older one (iDRAC6, iLO3) is read over IPMI: “IPMI over LAN” has to be on, and the password is at most 20 characters."
   }
 }

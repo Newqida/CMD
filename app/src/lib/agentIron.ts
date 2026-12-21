@@ -6,7 +6,8 @@
 // Proxmox half a dozen questions, so it is kept for a few seconds — the page, the I/O chart and SMART share it.
 
 import { prisma } from '@/lib/prisma'
-import { TEMPLATES } from '@/lib/devices'
+import { TEMPLATES, templateForModel } from '@/lib/devices'
+import { diskPlaces } from '@/lib/shelves'
 import { loadInventory } from '@/lib/inventory'
 import { query } from '@/lib/collect/prom'
 import { safeHost } from '@/lib/serverMetrics'
@@ -72,6 +73,15 @@ export async function layoutFromMetrics(hostname: string): Promise<StorageLayout
     pools: [], lvm: [], disks,
     storages: mounts.filter((m) => m !== root).map((m) => ({ storage: m.mount, type: m.type, content: [], total: m.total, used: used(m), active: true, on: '' })),
   }
+}
+
+/** Which bay each disk of a server stands in, by serial. */
+export async function diskPlacesOf(agentId: string, hostname: string): Promise<Map<string, string>> {
+  const snap = (await readSnapshots()).find((s) => s.host.hostname === hostname)
+  if (!snap?.enclosures) return new Map()
+  const agent = await prisma.agent.findUnique({ where: { id: agentId }, select: { deviceId: true } })
+  const device = agent?.deviceId ? await prisma.device.findUnique({ where: { id: agent.deviceId }, select: { templateId: true } }) : null
+  return diskPlaces(snap, device?.templateId ?? templateForModel(snap.system?.model))
 }
 
 /** What the machine draws, with the price of electricity and the rating of its power supplies for the card. */

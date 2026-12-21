@@ -9,11 +9,11 @@
 
 import { prisma } from '@/lib/prisma'
 import { readSnapshots, type ChassisKind } from '@/lib/registry/snapshot'
-import { liveOf, type MachineLive } from '@/lib/rackDrawing'
+import { liveDisks, liveOf, type MachineLive } from '@/lib/rackDrawing'
 import { TEMPLATES, templateForModel as templateFor, templatesForModel } from '@/lib/devices'
-import { faceLayout } from '@/lib/face/auto'
-import { sensorsOf, type SensorHost } from '@/lib/infraSensors'
-import type { HwServer } from '@/lib/collect/collectors/hardware'
+import { baysOfTemplate, deviceOfShelf, ownDisks, shelvesOf } from '@/lib/shelves'
+import { sensorsOf, shelfBays, type SensorHost } from '@/lib/infraSensors'
+import type { HwBay, HwServer } from '@/lib/collect/collectors/hardware'
 import { readSource } from '@/lib/sourceStore'
 import type { ReportedDevice } from '@/lib/registry/deviceReport'
 import { facePorts } from '@/lib/sourceReadings'
@@ -42,6 +42,8 @@ export interface InfraMachine {
   /** the iron's sensors (ipmi_exporter, smartctl_exporter, node_exporter on that server): fans, watts, inlet
    *  temperature, supplies, every disk's SMART, port traffic — the same shape the single-site drawing reads */
   hw?: HwServer
+  /** a disk shelf: its bays, each disk with the SMART its server reads */
+  bays?: HwBay[]
   /** iron an agent reports from that is not in the registry yet: what it says about itself, to fill the form with */
   /** agentId — absent for a switch: no agent stands behind it; slug — the id a device read over the network must
    *  get to be known again */
@@ -93,7 +95,7 @@ const variantsOf = (model: string | null | undefined, picked: boolean): { varian
 
 
 export async function infraLocations(visibleSite: (siteId: number | null) => boolean): Promise<InfraLocation[]> {
-  const [locations, devices, agents, snapshots, sites, switches] = await Promise.all([
+  const [locations, devices, agents, snapshots, sites, switches, bmcs] = await Promise.all([
     prisma.location.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, kind: true, siteId: true, racks: { orderBy: { name: 'asc' }, select: { id: true, name: true, heightU: true } } } }),
     prisma.device.findMany({
       where: { status: { not: 'decommissioned' } },
@@ -103,6 +105,7 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     readSnapshots(),
     prisma.site.findMany({ select: { id: true, name: true } }),
     readSwitches(),
+    prisma.source.findMany({ where: { kind: 'bmc', hostId: { not: null } }, select: { hostId: true, address: true, status: true, checkedAt: true } }),
   ])
   const siteName = new Map(sites.map((x) => [x.id, x.name]))
   const siteOf = (id: number | null) => ({ siteId: id, siteName: id === null ? null : siteName.get(id) ?? null })
@@ -178,9 +181,43 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
       href: `/servers/${a.id}`, sub: [sys?.vendor, sys?.model].filter(Boolean).join(' '),
       reporting: Boolean(a.lastSeenAt && Date.now() - a.lastSeenAt.getTime() < 2 * 3600_000),
       live: liveOf(snap),
-      found: { agentId: a.id, vendor: sys?.vendor ?? '', model: sys?.model ?? '', serial: sys?.serial ?? '', disks: snap?.disks.length ?? 0, nics: snap?.interfaces.length ?? 0 },
+      found: { agentId: a.id, vendor: sys?.vendor ?? '', model: sys?.model ?? '', serial: sys?.serial ?? '', disks: snap ? ownDisks(snap).length : 0, nics: snap?.interfaces.length ?? 0 },
       ...variantsOf(sys?.model, false),
     })
+  }
+
+  // the disk shelves the servers see: beside their server, or where Inventory says they stand
+  const shelfAsked: Parameters<typeof shelfBays>[0] = []
+  const shelfMachines = new Map<InfraMachine, string>()
+  const allShelves = snapshots.flatMap((s) => shelvesOf(s))
+  const drawnShelves = new Set<string>()
+  for (const a of agents) {
+    const snap = snapByHost.get(a.hostname)
+    if (!snap || !visibleSite(a.siteRefId)) continue
+    for (const shelf of shelvesOf(snap)) {
+      if (drawnShelves.has(shelf.id)) continue   // on the cables of two servers it is still one shelf
+      drawnShelves.add(shelf.id)
+      const device = deviceOfShelf(shelf, allShelves, devices)
+      const { first, count } = baysOfTemplate(device?.templateId ?? shelf.templateId)
+      const live: MachineLive = { nics: [], disks: liveDisks(shelf.disks), at: snap.capturedAt }
+      const reporting = Boolean(a.lastSeenAt && Date.now() - a.lastSeenAt.getTime() < 2 * 3600_000)
+      let m = device && [...out.values()].flatMap((l) => l.machines).find((x) => x.key === `dev:${device.id}`)
+      if (m) Object.assign(m, { live, reporting })
+      else if (!device) {
+        const own = [`agent:${a.id}`, `dev:${a.deviceId}`]
+        const loc = [...out.values()].find((l) => l.machines.some((x) => own.includes(x.key)))
+        if (!loc) continue
+        m = {
+          key: `shelf:${shelf.id}`, name: [shelf.vendor, shelf.model].join(' '), role: 'storage', templateId: shelf.templateId,
+          rackId: null, positionU: null, face: null, href: `/servers/${a.id}`, sub: [shelf.vendor, shelf.model].join(' '), reporting, live,
+          found: { slug: shelf.slug, vendor: shelf.vendor, model: shelf.model, serial: '', disks: shelf.disks.length, nics: 0 },
+        }
+        loc.machines.push(m)
+      }
+      if (!m) continue
+      shelfMachines.set(m, shelf.id)
+      shelfAsked.push({ key: shelf.id, host: a.hostname, disks: live.disks, firstBay: first, bayCount: count })
+    }
   }
 
   // a switch somebody's collector reads and nobody has recorded yet: announced like a server that reports
@@ -208,18 +245,20 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     const host = hostOfKey.get(m.key)
     const tpl = m.templateId ? TEMPLATES[m.templateId] : undefined
     if (!host || !tpl || tpl.kind !== 'server') continue
-    const bays = (faceLayout(tpl)?.front ?? []).filter((e) => e.type === 'bays')
-    asked.push({
-      host, live: m.live, nicPrefix: tpl.back.nics.prefix,
-      firstBay: bays.length ? Math.min(...bays.map((e) => e.first ?? 0)) : 0,
-      bayCount: bays.reduce((n, e) => n + (e.count ?? 0), 0),
-    })
+    const { first, count } = baysOfTemplate(m.templateId)
+    asked.push({ host, live: m.live, nicPrefix: tpl.back.nics.prefix, firstBay: first, bayCount: count })
     machineOfHost.set(host, m)
   }
-  for (const [host, hw] of await sensorsOf(asked)) {
+  const [sensors, bays] = await Promise.all([sensorsOf(asked), shelfBays(shelfAsked)])
+  for (const [host, hw] of sensors) {
     const m = machineOfHost.get(host)
-    if (m) m.hw = hw
+    if (!m) continue
+    m.hw = hw
+    // its management controller, when the collector reads it
+    const bmc = bmcs.find((b) => b.hostId === agents.find((a) => a.hostname === host)?.id)
+    if (bmc) hw.bmc = { ip: bmc.address, reachable: bmc.status === 'ok' && Date.now() - (bmc.checkedAt?.getTime() ?? 0) < 10 * 60_000, nicMode: '' }
   }
+  for (const [m, key] of shelfMachines) m.bays = bays.get(key)
 
   // places with something in them first, then by name; an empty registry location still shows, it is real
   return [...out.values()].sort((x, y) =>

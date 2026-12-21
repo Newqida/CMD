@@ -736,6 +736,10 @@ cards) and cables between interfaces. Every change is journaled and can be rolle
   changes a manual cable.
 - **Rack view** — `/inventory/rack/<id>`: front and rear by U; heights come from the device templates.
 
+- **Disk shelves.** A shelf joined to a server by SAS (HPE D3710 and alike) is a device of its own: the agent reads which
+  bay each disk stands in (SES), and the disks are drawn and recorded in the shelf, not in the server. A disk behind a RAID
+  controller shows as an occupied bay without a model.
+
 ### Host snapshots: the agent (recommended)
 
 `agent/` is one static binary that reports a server to CMD: the chassis as the firmware describes it
@@ -979,7 +983,7 @@ A collected machine then looks like any other server in CMD: on the map, in the 
 registry's discovery, saying who reports it. It has **no token of its own** — it never calls CMD, so there is
 nothing it could authenticate with. Revoke the collector and its machines simply stop being updated.
 
-### A Proxmox host or a switch with nothing installed on it
+### A Proxmox host, a switch or an iDRAC with nothing installed on it
 
 The same collector reads them over the network, with a login typed in CMD. Any collector on Linux does it — a small
 container on that very Proxmox is enough.
@@ -992,6 +996,7 @@ container on that very Proxmox is enough.
    |---|---|
    | Proxmox | a user with the role **PVEAuditor** on `/` — `cmd@pve` and its password, or an API token as `cmd@pve!name` and its secret. `root@pam` works too, but gives more than is needed |
    | Switch | an SNMP community for reading (SNMPv2c), or an SNMPv3 user with authentication and AES-128 encryption |
+   | iDRAC / iLO | a user of the controller that may only read, made for CMD alone; and which of the site's servers the controller sits in |
 
    A user for Proxmox, made on its own shell:
 
@@ -1004,10 +1009,14 @@ container on that very Proxmox is enough.
 
 A Proxmox host then stands in the list of servers with its node, disks, SMART, storage, containers and virtual
 machines, and is offered in **Inventory**; a switch is offered there too, and its ports, links and traffic are on the
-site's page. CMD only reads them: there are no buttons to start or stop anything on a host connected this way.
+site's page. An iDRAC, iLO, XCC or Supermicro controller adds temperatures, fans and power to the server it sits in: over
+Redfish where it has it, over IPMI 2.0 (UDP 623) where it does not — iDRAC6, iLO3. For IPMI, switch on *IPMI over LAN* in
+the controller and keep the password within 20 characters; IPMI is weak by design (whoever can reach the controller can
+obtain a hash of a user's password to guess at), so give CMD a user and a password used nowhere else and keep
+controllers in a network of their own. CMD only reads them: there are no buttons to start or stop anything on a host connected this way.
 
 The password is encrypted for that one collector the moment it is saved (X25519, AES-256-GCM). The hub cannot open it,
-does not show it again, and a copy of its database does not give it away. The certificate of a Proxmox is remembered at
+does not show it again, and a copy of its database does not give it away. The certificate of a Proxmox or a controller is remembered at
 the first connection; when it changes, the password is not sent until somebody enters it again.
 
 If the page says the agent on the collector is too old, run `/usr/local/bin/cmd-agent-update` there (with the path: `pct enter` leaves

@@ -6,7 +6,6 @@ package main
 
 import (
 	"bytes"
-	"crypto/sha256"
 	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
@@ -41,13 +40,10 @@ const (
 )
 
 type pveReader struct {
-	cfg     *Config
-	src     Source
-	secret  *sourceSecret
-	base    string
-	client  *http.Client
-	seen    string // the certificate this connection showed
-	changed bool   // …and it is not the one it showed the first time
+	certPin
+	secret *sourceSecret
+	base   string
+	client *http.Client
 
 	ticket   string
 	ticketAt time.Time
@@ -60,7 +56,7 @@ type pveReader struct {
 }
 
 func newPveReader(cfg *Config, s Source, secret *sourceSecret) *pveReader {
-	r := &pveReader{cfg: cfg, src: s, secret: secret, asked: map[string]time.Time{}, denied: map[string]bool{}}
+	r := &pveReader{certPin: certPin{cfg: cfg, src: s}, secret: secret, asked: map[string]time.Time{}, denied: map[string]bool{}}
 	host := s.Address
 	if _, _, err := net.SplitHostPort(host); err != nil {
 		host = net.JoinHostPort(strings.Trim(host, "[]"), pvePort)
@@ -85,23 +81,6 @@ func newPveReader(cfg *Config, s Source, secret *sourceSecret) *pveReader {
 		},
 	}
 	return r
-}
-
-func (r *pveReader) verify(state tls.ConnectionState) error {
-	if len(state.PeerCertificates) == 0 {
-		return errors.New("no certificate")
-	}
-	sum := sha256.Sum256(state.PeerCertificates[0].Raw)
-	r.seen = colons(sum[:])
-	pin := readPin(r.cfg, r.src)
-	if pin == "" {
-		r.changed = false
-		return writePin(r.cfg, r.src, r.seen)
-	}
-	if r.changed = pin != r.seen; r.changed {
-		return errors.New("the certificate is not the one seen before")
-	}
-	return nil
 }
 
 // colons writes a fingerprint the way Proxmox shows it, so the two can be compared by eye.
@@ -295,6 +274,7 @@ func (r *pveReader) gather(now time.Time, res *SourceResult) error {
 	// The host under this very container: its firmware is visible from in here, and no API of Proxmox tells the
 	// make and model of the machine it runs on.
 	if r.self != nil && *r.self {
+		res.Enclosures = enclosures()
 		s := systemInfo()
 		if s.Model != "" {
 			res.System = &s
@@ -462,7 +442,7 @@ func (r *pveReader) do(req *http.Request) ([]byte, int, error) {
 	res, err := r.client.Do(req)
 	if err != nil {
 		if r.changed {
-			return nil, 0, &sourceError{"cert-changed", "it now shows the certificate " + r.seen}
+			return nil, 0, r.problem()
 		}
 		// never the error whole: it repeats the address and may repeat more
 		var netErr net.Error

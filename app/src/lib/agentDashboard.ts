@@ -22,7 +22,7 @@ import { collectPoolIo } from '@/lib/collect/collectors/normal'
 import { thermalOf } from '@/lib/collect/collectors/sensors'
 import { hostTempsOf } from '@/lib/collect/collectors/slow'
 import { collectSmart } from '@/lib/collect/collectors/monitoring'
-import { agentPower, agentStorage, hostSel } from '@/lib/agentIron'
+import { agentPower, agentStorage, diskPlacesOf, hostSel } from '@/lib/agentIron'
 
 const NOISY_TASKS = new Set(['vncshell', 'vncproxy', 'termproxy', 'spiceproxy', 'spiceshell'])
 /** what a physical card is called; bridges, veths and tunnels would count every byte twice */
@@ -130,7 +130,10 @@ export async function agentDashboard(agentId: string, hostname: string, os: stri
     entry(async () => { const l = await layout; if (!l) throw new Error('no storage data'); return l }),
     entry(() => collectPoolIo(sel)),
     // the disks have their figures without the roles too, when the layout cannot be read
-    entry(async () => collectSmart({ host, layout: await layout.catch(() => null) })),
+    entry(async () => {
+      const [smart, places] = await Promise.all([collectSmart({ host, layout: await layout.catch(() => null) }), diskPlacesOf(agentId, hostname)])
+      return { ...smart, disks: smart.disks.map((d) => (places.has(d.serial) ? { ...d, place: places.get(d.serial) } : d)) }
+    }),
   ])
 
   const [[cores, net, kpi], [status, guests, tasks], [thermal, hostTemps, power, storage, poolIo, smart]] = await Promise.all([metrics, pve, iron])

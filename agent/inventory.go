@@ -23,6 +23,8 @@ type Snapshot struct {
 	System     SystemInfo  `json:"system"`
 	Interfaces []Interface `json:"interfaces"`
 	Disks      []Disk      `json:"disks"`
+	// which bay of which box each disk stands in, where the hardware says so
+	Enclosures []Enclosure `json:"enclosures,omitempty"`
 }
 
 type AgentInfo struct {
@@ -95,11 +97,11 @@ func collect(cfg *Config) (*Snapshot, error) {
 		host = h
 	}
 	virt := virtKind()
-	system, drives := systemInfo(), disks()
+	system, drives, boxes := systemInfo(), disks(), enclosures()
 	if isContainer(virt) {
 		// A container shares its host's kernel, and /sys there is the host's: its chassis serial, its disks.
 		// Reported as they stand they made a small container a second copy of the server it runs on.
-		system, drives = SystemInfo{}, []Disk{}
+		system, drives, boxes = SystemInfo{}, []Disk{}, nil
 	}
 	return &Snapshot{
 		Version:    5,
@@ -109,6 +111,7 @@ func collect(cfg *Config) (*Snapshot, error) {
 		System:     system,
 		Interfaces: interfaces(),
 		Disks:      drives,
+		Enclosures: boxes,
 	}, nil
 }
 

@@ -22,6 +22,7 @@ import { refreshRegistrySite } from './siteView'
 import { readSnapshots, VIRTUAL_DISK } from './snapshot'
 import { readDeviceReports, type ReportedDevice } from './deviceReport'
 import { readSource } from '@/lib/sourceStore'
+import { baysOfTemplate, deviceOfShelf, ownDisks, shelvesOf } from '@/lib/shelves'
 import { facePorts } from '@/lib/sourceReadings'
 import { loadInventory } from '@/lib/inventory'
 
@@ -107,14 +108,22 @@ async function observe(): Promise<{ disks: DiskSeen[]; fdb: FdbSeen[]; nics: Nic
   // somebody set it: a person's decision outranks a match.
   const bound = await boundDeviceSlugs()
   const seenSerials = new Set(disks.map((d) => d.serial))
-  for (const s of await readSnapshots()) {
+  const snapshots = await readSnapshots()
+  const shelves = snapshots.flatMap((s) => shelvesOf(s))
+  const storage = shelves.length ? await prisma.device.findMany({ where: { role: 'storage' }, select: { slug: true, role: true, model: true, templateId: true } }) : []
+  for (const s of snapshots) {
     const device = s.host.device || bound.get(s.host.hostname)
       || (s.host.hostname === hostName && hostDevice ? hostDevice : s.host.hostname)
     for (const i of s.interfaces) nics.push({ mac: i.mac, name: i.name, device, source: 'snapshot' })
-    for (const d of s.disks) {
-      if (VIRTUAL_DISK.test(d.model) || seenSerials.has(d.serial)) continue
+    // a disk belongs to the box it stands in: the server, or a shelf on its cable
+    const boxes = [{ device, first: null as number | null, disks: ownDisks(s) }, ...shelvesOf(s).map((x) => {
+      const known = deviceOfShelf(x, shelves, storage)
+      return { device: known?.slug ?? x.slug, first: baysOfTemplate(known?.templateId ?? x.templateId).first as number | null, disks: x.disks }
+    })]
+    for (const box of boxes) for (const d of box.disks) {
+      if (!d.serial || VIRTUAL_DISK.test(d.model) || seenSerials.has(d.serial)) continue
       seenSerials.add(d.serial)
-      disks.push({ serial: d.serial, model: d.model, wwn: d.wwn || undefined, sizeBytes: d.sizeBytes || undefined, device, slot: d.name, source: 'snapshot' })
+      disks.push({ serial: d.serial, model: d.model, wwn: d.wwn || undefined, sizeBytes: d.sizeBytes || undefined, device: box.device, slot: box.first !== null && d.at !== undefined ? `bay ${box.first + d.at}` : d.name, source: 'snapshot' })
     }
   }
   return { disks, fdb, nics }
@@ -155,7 +164,7 @@ export async function runDiscovery(opts: { apply: boolean } = { apply: false }):
 async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Promise<Proposal[]> {
   const out: Proposal[] = []
   const [devices, comps, ifaces, cables, ignored] = await Promise.all([
-    prisma.device.findMany({ select: { id: true, slug: true, name: true, serial: true, monitored: true } }),
+    prisma.device.findMany({ select: { id: true, slug: true, name: true, serial: true, monitored: true, role: true, model: true, templateId: true } }),
     prisma.component.findMany({ where: { kind: 'disk' } }),
     prisma.interface.findMany({ select: { id: true, deviceId: true, name: true, mac: true } }),
     prisma.cable.findMany(),
@@ -177,6 +186,7 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
   const collectorHost = new Map(agentRows.map((a) => [a.id, a.hostname]))
   const boundSlugs = await boundDeviceSlugs()
   for (const snap of await readSnapshots()) {
+    if (snap.host.virt) continue   // a container or a VM is no iron
     // a server already bound to a device needs no proposal to create one
     const slug = snap.host.device || boundSlugs.get(snap.host.hostname) || snap.host.hostname
     if (bySlug.has(slug)) continue
@@ -195,6 +205,23 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
         locationId: placeOf.get(snap.host.hostname) ?? null,
         manufacturer: sys?.vendor || null, model: sys?.model || null, serial: sys?.serial || null,
         templateId: tpl?.id ?? null,
+      } },
+    })
+  }
+
+  // A disk shelf on a server's cable. It cannot report itself, so the server that sees it speaks for it.
+  const snapshots = await readSnapshots()
+  const shelves = snapshots.flatMap((s) => shelvesOf(s))
+  const offered = new Set<string>()
+  for (const snap of snapshots) for (const shelf of shelvesOf(snap)) {
+    if (offered.has(shelf.slug) || skip.has(`device|snapshot|${shelf.slug}`) || deviceOfShelf(shelf, shelves, devices)) continue
+    offered.add(shelf.slug)
+    const name = [shelf.vendor, shelf.model].join(' ')
+    out.push({
+      key: `device|snapshot|${shelf.slug}`, type: 'new', source: 'snapshot', summary: `${name} ← ${agentNames.get(snap.host.hostname) || snap.host.hostname}`,
+      apply: { action: 'create', entity: 'device', data: {
+        slug: shelf.slug, name, role: 'storage', status: 'active', monitored: true, manufacturer: shelf.vendor || null, model: shelf.model || null,
+        templateId: shelf.templateId, locationId: placeOf.get(snap.host.hostname) ?? null,
       } },
     })
   }

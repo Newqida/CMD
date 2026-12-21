@@ -632,7 +632,7 @@ model Source {
   site        Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
   collectorId String
   collector   Agent     @relation("SourceCollector", fields: [collectorId], references: [id], onDelete: Cascade)
-  kind        String    // proxmox / snmp
+  kind        String    // proxmox / snmp / bmc
   name        String?
   address     String
   /// proxmox: user@realm or user@realm!token; snmp: empty — a community (v2c), otherwise the SNMPv3 user
@@ -646,7 +646,7 @@ model Source {
   detail      String?
   fingerprint String?
   node        String?
-  /// proxmox: the server this source is, as the list of servers knows it
+  /// proxmox: the server this source is, as the list of servers knows it; bmc: the server it sits in
   hostId      String?
   host        Agent?    @relation("SourceHost", fields: [hostId], references: [id], onDelete: SetNull)
   checkedAt   DateTime?

@@ -29,7 +29,7 @@ export function portCap(text: string | undefined): number {
 const sasHealth = (p: HwSas['ports'][number]): Health => (p.lanesUp === 0 ? (p.lostSince ? 'bad' : 'unknown') : p.lanesUp < p.lanes ? 'warn' : 'ok')
 
 /** bays of a server or shelf: LED, role stripe, activity, rebuild and the full disk tooltip */
-function liveBays(bays: HwBay[], t: T, shared: boolean, tips: Record<string, ReactNode>): FaceState['bays'] {
+export function liveBays(bays: HwBay[], t: T, shared: boolean, tips: Record<string, ReactNode>): FaceState['bays'] {
   const out: NonNullable<FaceState['bays']> = {}
   for (const b of bays) {
     const d = b.disk
@@ -97,7 +97,7 @@ export function liveServer(srv: HwServer, ctx: ServerCtx, side: Side, t: T, hove
   })
   ports.bmc = { up: srv.bmc ? srv.bmc.reachable : null, lost: srv.bmc ? !srv.bmc.reachable : false }
   tips.bmc = (
-    <TipBody title={t('bmc', { name: tpl.back.bmc.name })} sub={srv.bmc ? `${srv.bmc.ip} · ${srv.bmc.nicMode}` : undefined} health={srv.bmc?.reachable ? 'ok' : 'warn'} healthLabel={t(srv.bmc?.reachable ? 'online' : 'offline')}>
+    <TipBody title={t('bmc', { name: tpl.back.bmc.name })} sub={srv.bmc ? [srv.bmc.ip, srv.bmc.nicMode].filter(Boolean).join(' · ') : undefined} health={srv.bmc?.reachable ? 'ok' : 'warn'} healthLabel={t(srv.bmc?.reachable ? 'online' : 'offline')}>
       <div className="text-xs text-text-muted">{t(srv.bmc?.reachable ? 'bmcUp' : 'bmcDown')}</div>
     </TipBody>
   )

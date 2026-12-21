@@ -1,6 +1,6 @@
 'use client'
 
-// What the collector of this site reads over the network: a Proxmox host, a switch. A person gives an address and a
+// What the collector of this site reads over the network: a Proxmox host, a switch, a server's management controller. A person gives an address and a
 // login, and within a quarter of a minute the row says how it went (lib/sources.ts, agent/sources.go).
 //
 // The password is sent once, over HTTPS, and is sealed to the collector before it is stored: there is no field to
@@ -9,15 +9,17 @@
 import Link from 'next/link'
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, KeyRound, Lock, Network, Plus, Server, Trash2 } from 'lucide-react'
+import { ChevronDown, CircuitBoard, KeyRound, Lock, Network, Plus, Server, Trash2 } from 'lucide-react'
 import { useMounted } from '@/lib/useMounted'
 import type { SourceCollectorRow, SourceKind, SourceRow } from '@/lib/sources'
 import type { PortRow } from '@/lib/sourcePorts'
 
-interface Resp { sources: SourceRow[]; collectors: SourceCollectorRow[]; https: boolean }
+interface Resp { sources: SourceRow[]; collectors: SourceCollectorRow[]; hosts: { id: string; name: string }[]; https: boolean }
 
 const STATUSES = ['waiting', 'ok', 'limited', 'wrong-login', 'no-answer', 'no-rights', 'needs-token', 'cert-changed', 'needs-secret', 'error'] as const
-const PROBLEMS = ['address', 'address-local', 'username', 'password', 'password-short', 'https', 'no-collector', 'collector-old', 'taken', 'not-found'] as const
+const PROBLEMS = ['address', 'address-local', 'username', 'password', 'password-short', 'https', 'no-collector', 'collector-old', 'taken', 'not-found', 'host'] as const
+const ICON = { proxmox: Server, snmp: Network, bmc: CircuitBoard } as const
+const REMOVE = { proxmox: 'removeHost', snmp: 'removeSwitch', bmc: 'removeBmc' } as const
 const TONE: Record<string, string> = { ok: 'bg-accent', limited: 'bg-warn', waiting: 'bg-text-muted animate-pulse' }
 const INPUT = 'w-full bg-background border border-border rounded-md px-2.5 py-1.5 text-sm text-text-primary'
 const BTN = 'text-sm px-3 py-1.5 rounded-md border border-accent/40 text-accent hover:bg-accent/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
@@ -62,7 +64,7 @@ export default function SiteSources({ siteId }: { siteId: number }) {
   if (!data) return null
 
   const remove = async (s: SourceRow) => {
-    if (!confirm(t(s.kind === 'proxmox' ? 'removeHost' : 'removeSwitch', { name: s.name }))) return
+    if (!confirm(t(REMOVE[s.kind], { name: s.name }))) return
     const r = await fetch(`/api/sites/${siteId}/sources/${s.id}`, { method: 'DELETE' }).catch(() => null)
     setFailed(!r?.ok)
     await load()
@@ -94,7 +96,7 @@ export default function SiteSources({ siteId }: { siteId: number }) {
       {ready && !data.https && <p className="px-4 py-3 text-xs text-warn flex items-center gap-1.5"><Lock size={13} />{t('needHttps')}</p>}
 
       {form !== null && (
-        <SourceForm key={form} siteId={siteId} editing={editing} collectors={data.collectors.filter((c) => c.ready)}
+        <SourceForm key={form} siteId={siteId} editing={editing} collectors={data.collectors.filter((c) => c.ready)} hosts={data.hosts}
           onDone={() => { setForm(null); void load() }} onCancel={() => setForm(null)} />
       )}
 
@@ -104,8 +106,8 @@ export default function SiteSources({ siteId }: { siteId: number }) {
           <ul className="divide-y divide-border/60">
             {data.sources.map((s) => {
               const status = STATUSES.find((x) => x === s.status) ?? 'error'
-              const Icon = s.kind === 'proxmox' ? Server : Network
-              const about = s.device ? [s.device.vendor, s.device.model, s.device.serial].filter(Boolean).join(' · ') : ''
+              const Icon = ICON[s.kind]
+              const about = s.device ? [s.device.vendor, s.device.model, s.device.serial, s.bmc && t('bmcRead', { via: s.bmc.via === 'ipmi' ? 'IPMI' : 'Redfish', n: s.bmc.sensors })].filter(Boolean).join(' · ') : ''
               return (
                 <li key={s.id} className="px-4 py-3">
                   <div className="flex items-start gap-3 flex-wrap">
@@ -128,7 +130,7 @@ export default function SiteSources({ siteId }: { siteId: number }) {
                         <details className="text-xs text-text-muted mt-1">
                           <summary className="cursor-pointer hover:text-text-primary">{t('fingerprint')}</summary>
                           <div className="font-mono break-all mt-1">{s.fingerprint}</div>
-                          <div className="mt-1">{t('fingerprintWhere')}</div>
+                          <div className="mt-1">{t(s.kind === 'bmc' ? 'fingerprintBmc' : 'fingerprintWhere')}</div>
                         </details>
                       )}
                     </div>
@@ -156,8 +158,8 @@ export default function SiteSources({ siteId }: { siteId: number }) {
   )
 }
 
-function SourceForm({ siteId, editing, collectors, onDone, onCancel }: {
-  siteId: number; editing: SourceRow | null; collectors: SourceCollectorRow[]; onDone: () => void; onCancel: () => void
+function SourceForm({ siteId, editing, collectors, hosts, onDone, onCancel }: {
+  siteId: number; editing: SourceRow | null; collectors: SourceCollectorRow[]; hosts: Resp['hosts']; onDone: () => void; onCancel: () => void
 }) {
   const t = useTranslations('sources')
   const [kind, setKind] = useState<SourceKind>(editing?.kind ?? 'proxmox')
@@ -168,6 +170,7 @@ function SourceForm({ siteId, editing, collectors, onDone, onCancel }: {
   const [privPassword, setPrivPassword] = useState('')
   const [authProtocol, setAuthProtocol] = useState('sha')
   const [collectorId, setCollectorId] = useState(collectors[0]?.id ?? '')
+  const [hostId, setHostId] = useState(editing?.hostId ?? (hosts.length === 1 ? hosts[0].id : ''))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -182,7 +185,7 @@ function SourceForm({ siteId, editing, collectors, onDone, onCancel }: {
     try {
       const r = await fetch(`/api/sites/${siteId}/sources${editing ? `/${editing.id}` : ''}`, {
         method: editing ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind, address, username: community ? '' : username, password, privPassword: v3 ? privPassword : '', authProtocol, collectorId }),
+        body: JSON.stringify({ kind, address, username: community ? '' : username, password, privPassword: v3 ? privPassword : '', authProtocol, collectorId, hostId }),
       })
       if (r.ok) { onDone(); return }
       const j = (await r.json().catch(() => ({}))) as { error?: string }
@@ -206,13 +209,16 @@ function SourceForm({ siteId, editing, collectors, onDone, onCancel }: {
   return (
     <form onSubmit={(e) => void save(e)} autoComplete="off" className="px-4 py-4 space-y-3">
       {!editing && (
-        <div className="flex gap-2" role="radiogroup" aria-label={t('what')}>
-          {(['proxmox', 'snmp'] as const).map((k) => (
+        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('what')}>
+          {(['proxmox', 'snmp', 'bmc'] as const).map((k) => {
+            const Icon = ICON[k]
+            return (
             <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => pick(k)}
               className={`flex items-center gap-1.5 text-sm px-3 py-1.5 rounded-md border transition-colors ${kind === k ? 'border-accent/60 text-accent bg-accent/10' : 'border-border text-text-muted hover:text-text-primary'}`}>
-              {k === 'proxmox' ? <Server size={14} /> : <Network size={14} />}{t(`kind.${k}`)}
+              <Icon size={14} />{t(`kind.${k}`)}
             </button>
-          ))}
+            )
+          })}
         </div>
       )}
       {kind === 'snmp' && (
@@ -225,7 +231,12 @@ function SourceForm({ siteId, editing, collectors, onDone, onCancel }: {
         </div>
       )}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 items-start">
-        {field(t('address'), <input required value={address} onChange={(e) => setAddress(e.target.value)} placeholder={kind === 'proxmox' ? '10.0.0.10' : '10.0.0.2'} spellCheck={false} className={`${INPUT} font-mono`} />)}
+        {kind === 'bmc' && field(t('bmcHost'), (
+          <select required value={hostId} onChange={(e) => setHostId(e.target.value)} className={INPUT}>
+            <option value="" disabled>{t('bmcHostPick')}</option>
+            {hosts.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+          </select>))}
+        {field(t('address'), <input required value={address} onChange={(e) => setAddress(e.target.value)} placeholder={{ proxmox: '10.0.0.10', snmp: '10.0.0.2', bmc: '10.0.0.11' }[kind]} spellCheck={false} className={`${INPUT} font-mono`} />)}
         {!community && field(t('username'), <input required value={username} onChange={(e) => setUsername(e.target.value)} placeholder={kind === 'proxmox' ? 'cmd@pve' : ''} spellCheck={false} autoComplete="off" className={`${INPUT} font-mono`} />)}
         {field(t(community ? 'community' : token ? 'tokenSecret' : v3 ? 'authPassword' : 'password'),
           <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={INPUT} />)}
@@ -241,7 +252,7 @@ function SourceForm({ siteId, editing, collectors, onDone, onCancel }: {
             {collectors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>))}
       </div>
-      <p className="text-xs text-text-muted">{t(kind === 'proxmox' ? 'hintProxmox' : v3 ? 'hintV3' : 'hintV2')}</p>
+      <p className="text-xs text-text-muted">{t(kind === 'proxmox' ? 'hintProxmox' : kind === 'bmc' ? 'hintBmc' : v3 ? 'hintV3' : 'hintV2')}</p>
       <p className="text-xs text-text-muted flex items-start gap-1.5"><Lock size={13} className="text-accent mt-0.5 shrink-0" />{t('sealed')}</p>
       {error && <p role="alert" className="text-xs text-bad">{error}</p>}
       <div className="flex gap-2">

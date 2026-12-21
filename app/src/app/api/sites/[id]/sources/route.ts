@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { adminScope, requireSiteControl } from '@/lib/accessAdmin'
 import { logger } from '@/lib/logger'
-import { collectorsOf, listSources, saveSource, validSource } from '@/lib/sources'
+import { collectorsOf, hostsOf, listSources, saveSource, validSource } from '@/lib/sources'
 import { overHttps, SAVE_STATUS } from '@/lib/sourceRequest'
 
 // GET  /api/sites/<id>/sources — what the collector of this site reads, how that goes, and which collectors there are.
@@ -20,8 +20,8 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ id: string 
   if (id === null) return NextResponse.json({ error: 'bad id' }, { status: 400 })
   const denied = requireSiteControl(await adminScope(session.user?.id ?? ''), id)
   if (denied) return denied
-  const [sources, collectors] = await Promise.all([listSources(id), collectorsOf(id)])
-  return NextResponse.json({ sources, collectors, https: overHttps(req) }, { headers: { 'Cache-Control': 'no-store' } })
+  const [sources, collectors, hosts] = await Promise.all([listSources(id), collectorsOf(id), hostsOf(id)])
+  return NextResponse.json({ sources, collectors, hosts, https: overHttps(req) }, { headers: { 'Cache-Control': 'no-store' } })
 }
 
 export async function POST(req: NextRequest, ctx: { params: Promise<{ id: string }> }) {

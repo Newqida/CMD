@@ -26,9 +26,9 @@ const cellTone = (v: number | null, warn: number, bad: number) =>
 const wearTone = (v: number | null) =>
   v === null ? 'text-text-muted' : v < 20 ? 'text-red-400 font-semibold' : v < 50 ? 'text-yellow-400' : 'text-accent'
 
-type ColKey = 'role' | 'model' | 'protocol' | 'smart' | 'wear' | 'temp' | 'hours' | 'realloc' | 'uncorr' | 'crc'
+type ColKey = 'role' | 'place' | 'model' | 'protocol' | 'smart' | 'wear' | 'temp' | 'hours' | 'realloc' | 'uncorr' | 'crc'
 const COLS: { key: ColKey }[] = [
-  { key: 'role' }, { key: 'model' }, { key: 'protocol' }, { key: 'smart' }, { key: 'wear' }, { key: 'temp' }, { key: 'hours' }, { key: 'realloc' }, { key: 'uncorr' }, { key: 'crc' },
+  { key: 'role' }, { key: 'place' }, { key: 'model' }, { key: 'protocol' }, { key: 'smart' }, { key: 'wear' }, { key: 'temp' }, { key: 'hours' }, { key: 'realloc' }, { key: 'uncorr' }, { key: 'crc' },
 ]
 // "pool: raidz1 HDD" → "pool"; a label without a pool name (system RAID) shows no group
 function roleGroup(role: string): string {
@@ -53,6 +53,7 @@ export default function DisksCard() {
     const val = (d: SmartDisk): string | number => {
       switch (sort.key) {
         case 'role': return d.role
+        case 'place': return (d.place ?? '').replace(/\d+/g, (n) => n.padStart(4, '0'))
         case 'model': return d.model
         case 'protocol': return d.protocol
         case 'smart': return d.smartOk ? 1 : 0
@@ -70,6 +71,9 @@ export default function DisksCard() {
     })
     return sort.desc ? list.reverse() : list
   }, [data, sort])
+
+  // only a machine whose boxes tell their bays has this column
+  const cols = COLS.filter((c) => c.key !== 'place' || data?.disks.some((d) => d.place))
 
   return (
     <div className="bg-surface border border-border rounded-xl p-4">
@@ -90,8 +94,8 @@ export default function DisksCard() {
             <table className="w-full text-xs">
               <thead>
                 <tr className="text-text-muted text-xs border-b border-border/60">
-                  {COLS.map((c, i) => (
-                    <th key={c.key} onClick={() => setSort(p => ({ key: c.key, desc: p.key === c.key ? !p.desc : c.key !== 'role' && c.key !== 'model' && c.key !== 'protocol' }))}
+                  {cols.map((c, i) => (
+                    <th key={c.key} onClick={() => setSort(p => ({ key: c.key, desc: p.key === c.key ? !p.desc : c.key !== 'role' && c.key !== 'place' && c.key !== 'model' && c.key !== 'protocol' }))}
                       className={`font-medium py-1.5 px-2 text-center cursor-pointer select-none hover:text-text-primary whitespace-nowrap ${i === 0 ? 'pl-3' : ''}`}>
                       {c.key === 'protocol' ? tu('dash.protocol') : t(c.key)}{sort.key === c.key ? (sort.desc ? ' ↓' : ' ↑') : ''}
                     </th>
@@ -106,6 +110,7 @@ export default function DisksCard() {
                         ? <span className="text-text-primary">{sysRaid}</span>
                         : <><span className="text-text-primary">{roleGroup(d.role)}</span><span className="text-text-muted text-xs"> {tr(`role.${roleKey(d.role)}`)}</span></>}
                     </td>
+                    {cols.some((c) => c.key === 'place') && <td className="py-1.5 px-2 text-center text-text-primary whitespace-nowrap">{d.place ?? '—'}</td>}
                     <td className="py-1.5 px-2 text-center text-text-primary whitespace-nowrap" title={[d.host, d.device, d.serial].filter(Boolean).join(' · ')}>{d.model}</td>
                     <td className="py-1.5 px-2 text-center text-text-muted whitespace-nowrap text-xs">{d.protocol || '—'}</td>
                     <td className={`py-1.5 px-2 text-center ${d.smartOk ? 'text-accent' : 'text-red-400 font-semibold'}`}>

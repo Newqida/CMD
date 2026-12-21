@@ -50,6 +50,8 @@ export interface SmartDisk {
   /** the machine this disk is in; empty on a site whose disks all come from one host */
   host: string
   role: string
+  /** which bay of what it stands in ("D3710 · 7"), where the hardware says so */
+  place?: string
   model: string
   serial: string
   smartOk: boolean

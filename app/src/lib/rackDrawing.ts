@@ -2,11 +2,13 @@
 // plain data: which ports have a link, which bays hold a disk and how it is, and where each registry cable ends on
 // the drawn face (`nic:2`, `sfp:25`, `bmc` …). Pure — no React, no database — so it is tested on its own.
 import type { HostSnapshot } from '@/lib/registry/snapshot'
+import { ownDisks, type PlacedDisk } from '@/lib/shelves'
 
 export interface MachineLive {
   /** physical network ports, in the order the template numbers them (nic:1, nic:2 …) */
   nics: { name: string; up: boolean }[]
-  disks: { name: string; model: string; serial?: string; sizeBytes: number; health: string | null }[]
+  /** at — the bay, counted from zero, where the box itself says it; hidden — behind a RAID controller, only its presence is known */
+  disks: { name: string; model: string; serial?: string; sizeBytes: number; health: string | null; at?: number; hidden?: boolean }[]
   /** when the snapshot was taken */
   at: string
 }
@@ -25,8 +27,21 @@ export function liveOf(s: HostSnapshot | undefined): MachineLive | undefined {
     .filter((i) => physicalNic(i.name))
     .sort((a, b) => byName(a.name, b.name))
     .map((i) => ({ name: i.name, up: i.state.toLowerCase() === 'up' }))
-  const disks = s.disks.map((d) => ({ name: d.name, model: d.model, serial: d.serial, sizeBytes: d.sizeBytes, health: d.health ?? null }))
-  return { nics, disks, at: s.capturedAt }
+  return { nics, disks: liveDisks(ownDisks(s)), at: s.capturedAt }
+}
+
+export const liveDisks = (disks: PlacedDisk[]): MachineLive['disks'] => disks.map((d) => ({
+  name: d.name, model: d.model, serial: d.serial, sizeBytes: d.sizeBytes, health: d.health ?? null,
+  ...(d.at !== undefined ? { at: d.at } : {}), ...(d.hidden ? { hidden: true } : {}),
+}))
+
+/** Which disk stands in which place, counted from zero: as the box says, or in the order they are listed when none of
+ *  them has a place of its own. */
+export function disksByBay(disks: MachineLive['disks'], bayCount: number): Map<number, MachineLive['disks'][number]> {
+  const told = disks.filter((d) => d.at !== undefined)
+  const list = told.length ? told.map((d) => [d.at as number, d] as const)
+    : disks.filter((d) => !/^(loop|zram|ram|nbd|sr|md|dm-)/.test(d.name)).map((d, i) => [i, d] as const)
+  return new Map(list.filter(([i]) => i < bayCount))
 }
 
 export interface DrawIface { id: number; deviceId: number; name: string; kind: string }
@@ -68,8 +83,8 @@ export type BayHealth = 'ok' | 'warn' | 'bad'
 export interface DrawComponent { deviceId: number; kind: string; slot: string | null; status: string; model: string | null; sizeBytes: number | null }
 
 /**
- * What stands in each bay. Disks the registry knows by bay number win; without them the disks the agent sees fill
- * the bays in order from the first one (the snapshot does not say which bay a disk is in).
+ * What stands in each bay. Disks the registry knows by bay number win; without them the disks the agent sees
+ * stand where disksByBay puts them.
  */
 export function bayStates(firstBay: number, bayCount: number, components: DrawComponent[], live?: MachineLive):
   Record<number, { h: BayHealth; title: string }> {
@@ -79,7 +94,7 @@ export function bayStates(firstBay: number, bayCount: number, components: DrawCo
     for (const c of placed) out[Number(c.slot)] = { h: c.status === 'failed' ? 'bad' : 'ok', title: [c.model, size(c.sizeBytes)].filter(Boolean).join(' ') }
     return out
   }
-  ;(live?.disks ?? []).filter((d) => !/^(loop|zram|ram|nbd|sr|md|dm-)/.test(d.name)).slice(0, bayCount).forEach((d, i) => {
+  disksByBay(live?.disks ?? [], bayCount).forEach((d, i) => {
     out[firstBay + i] = { h: d.health === 'fail' ? 'bad' : d.health === 'warn' ? 'warn' : 'ok', title: [d.name, d.model, size(d.sizeBytes)].filter(Boolean).join(' · ') }
   })
   return out

@@ -1,14 +1,14 @@
 package main
 
 // Sources: what stands at this site and is read over the network with a login an administrator typed into CMD —
-// a Proxmox host, a switch. Only a collector does this, and all it does is read.
+// a Proxmox host, a switch, a server's management controller. Only a collector does this, and all it does is read.
 //
 // The login never travels or rests in the open. This collector makes a key pair of its own and tells the hub the
 // public half; the hub seals the password to it the moment it is typed, keeps only the sealed form, and cannot
 // open it again. The address and the user name are bound into the seal, so nobody who can edit the hub's database
 // can send a stored password somewhere else.
 //
-// What a source may be asked is fixed in this program (sources_proxmox.go, sources_snmp.go). The hub names an
+// What a source may be asked is fixed in this program (sources_proxmox.go, sources_snmp.go, sources_bmc.go). The hub names an
 // address and a kind; it cannot name a question, and there is no code here that changes anything on the other end.
 // CMD_AGENT_SOURCES=off keeps a collector out of this altogether.
 
@@ -19,6 +19,7 @@ import (
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/tls"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -45,7 +46,7 @@ const (
 // Source is one line of the hub's answer.
 type Source struct {
 	ID       string `json:"id"`
-	Kind     string `json:"kind"` // proxmox / snmp
+	Kind     string `json:"kind"` // proxmox / snmp / bmc
 	Address  string `json:"address"`
 	Username string `json:"username"`
 	Secret   string `json:"secret"`
@@ -73,8 +74,11 @@ type SourceResult struct {
 	Node        string                     `json:"node,omitempty"`
 	Readings    map[string]json.RawMessage `json:"readings,omitempty"`
 	// the chassis, when this collector runs in a container of the very host it is reading
-	System *SystemInfo   `json:"system,omitempty"`
-	Switch *SwitchReport `json:"switch,omitempty"`
+	System *SystemInfo `json:"system,omitempty"`
+	// …and the boxes its disks stand in
+	Enclosures []Enclosure   `json:"enclosures,omitempty"`
+	Switch     *SwitchReport `json:"switch,omitempty"`
+	BMC        *BMCReport    `json:"bmc,omitempty"`
 }
 
 // sourceError carries the status a person will read.
@@ -235,6 +239,8 @@ func newSourceReader(cfg *Config, key *ecdh.PrivateKey, s Source) sourceReader {
 		return newPveReader(cfg, s, secret)
 	case "snmp":
 		return newSwitchReader(s, secret)
+	case "bmc":
+		return newBMCReader(cfg, s, secret)
 	}
 	return failedReader{&sourceError{"error", "this agent does not know how to read a source of kind " + s.Kind + " — update it (cmd-agent-update)"}}
 }
@@ -445,4 +451,34 @@ func writePin(cfg *Config, s Source, fingerprint string) error {
 		return err
 	}
 	return os.WriteFile(pinPath(cfg, s.ID), raw, 0o600)
+}
+
+// certPin holds a source to the certificate it showed the first time. Such boxes sign their own, so there is no
+// authority to ask; verify runs on every handshake, before a single byte of the login is sent.
+type certPin struct {
+	cfg     *Config
+	src     Source
+	seen    string // the certificate this connection showed
+	changed bool   // …and it is not the one it showed the first time
+}
+
+func (p *certPin) verify(state tls.ConnectionState) error {
+	if len(state.PeerCertificates) == 0 {
+		return errors.New("no certificate")
+	}
+	sum := sha256.Sum256(state.PeerCertificates[0].Raw)
+	p.seen = colons(sum[:])
+	pin := readPin(p.cfg, p.src)
+	if pin == "" {
+		p.changed = false
+		return writePin(p.cfg, p.src, p.seen)
+	}
+	if p.changed = pin != p.seen; p.changed {
+		return errors.New("the certificate is not the one seen before")
+	}
+	return nil
+}
+
+func (p *certPin) problem() error {
+	return &sourceError{"cert-changed", "it now shows the certificate " + p.seen}
 }

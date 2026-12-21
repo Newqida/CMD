@@ -24,6 +24,8 @@ export interface HostSnapshot {
   agent?: { version: string; revision?: string }
   interfaces: { name: string; mac: string; state: string }[]
   disks: { name: string; model: string; serial: string; wwn: string; sizeBytes: number; health?: string }[]
+  /** the boxes the disks stand in — the server's backplane, a shelf on a cable — bay by bay (agent ≥ 0.4.0) */
+  enclosures?: { id: string; vendor: string; model: string; bays: { at: number; present: boolean; disk?: string }[] }[]
 }
 
 function sanitizeHostname(h: unknown): string | null {
@@ -41,6 +43,15 @@ const sizeOf = (v: unknown) => {
 export const VIRTUAL_DISK = /PERC|RAID|LOGICAL|VIRTUAL|MegaRAID|Smart Array/i
 
 const HEALTH = ['ok', 'warn', 'fail']
+
+function enclosuresOf(v: unknown): NonNullable<HostSnapshot['enclosures']> {
+  return (Array.isArray(v) ? v : []).slice(0, 32).map((x) => (x ?? {}) as Record<string, unknown>).map((e) => ({
+    id: /^[0-9a-f]{4,32}$/.test(str(e.id, 32)) ? str(e.id, 32) : '', vendor: str(e.vendor, 32), model: str(e.model, 32),
+    bays: (Array.isArray(e.bays) ? e.bays : []).slice(0, MAX_ITEMS).map((x) => (x ?? {}) as Record<string, unknown>)
+      .filter((b) => Number.isInteger(b.at) && Number(b.at) >= 0 && Number(b.at) < MAX_ITEMS)
+      .map((b) => ({ at: Number(b.at), present: b.present === true, ...(str(b.disk, 32) ? { disk: str(b.disk, 32) } : {}) })),
+  })).filter((e) => e.bays.length > 0)
+}
 
 // containers see their host's /sys: the chassis and the disks they name are the host's, never their own
 const CONTAINERS = ['lxc', 'lxc-libvirt', 'openvz', 'docker', 'podman', 'systemd-nspawn', 'rkt', 'wsl', 'proot', 'pouch', 'container-other']
@@ -88,6 +99,7 @@ export function normalizeSnapshot(body: unknown): HostSnapshot | null {
   const agentRevision = str(((s.agent ?? {}) as Record<string, unknown>).revision, 64)
   const virt = virtOf(/^[a-z0-9-]{1,24}$/.test(str(host.virt, 24)) ? str(host.virt, 24) : '', system, interfaces.map((i) => i.mac))
   const container = virt !== null && CONTAINERS.includes(virt)
+  const enclosures = container ? [] : enclosuresOf(s.enclosures)
   return {
     capturedAt,
     host: { hostname, device: str(host.device, 64), ...(virt ? { virt } : {}), ...(str(host.os, 64) ? { os: str(host.os, 64) } : {}) },
@@ -95,6 +107,7 @@ export function normalizeSnapshot(body: unknown): HostSnapshot | null {
     ...(agentVersion ? { agent: { version: agentVersion, ...(agentRevision ? { revision: agentRevision } : {}) } } : {}),
     interfaces,
     disks: container ? [] : disks,
+    ...(enclosures.length ? { enclosures } : {}),
   }
 }
 

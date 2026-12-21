@@ -20,11 +20,14 @@ export interface SwitchPort {
   admin: boolean; up: boolean; mbps: number; in: number; out: number
 }
 export interface SwitchData { uptime: number; ports: SwitchPort[]; learned: Record<string, string[]> }
+export interface BmcSensor { id: number; name: string; type: 'temp' | 'fan' | 'volt' | 'amp' | 'watt'; value: number; state: number }
+export interface BmcData { via: 'redfish' | 'ipmi'; vendor: string; model: string; serial: string; firmware: string; power: boolean | null; sensors: BmcSensor[] }
 export interface StoredSource {
   at: string
   /** path → when it was read and what it said */
   readings: Record<string, { at: number; data: unknown }>
   switch?: SwitchData
+  bmc?: BmcData
   /** a switch: what it says it is */
   device?: ReportedDevice
 }

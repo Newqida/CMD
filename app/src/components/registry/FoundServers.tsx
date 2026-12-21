@@ -21,7 +21,7 @@ export function presetOf(m: InfraMachine, l: InfraLocation): Record<string, unkn
     manufacturer: m.found?.vendor ?? '', model: m.found?.model ?? '', serial: m.found?.serial ?? '',
     locationId: l.key.startsWith('loc:') ? Number(l.key.slice(4)) : '',
     // one rack there is no question; the unit is the person's to say
-    rackId: l.racks.length === 1 && (m.role === 'server' || m.role === 'switch') ? l.racks[0].id : '',
+    rackId: l.racks.length === 1 && ['server', 'switch', 'storage'].includes(m.role) ? l.racks[0].id : '',
   }
 }
 
@@ -50,7 +50,7 @@ export default function FoundServers({ places, onPlace }: { places: InfraLocatio
             <div className="min-w-0 flex-1 basis-60">
               <div className="text-sm text-text-primary">{m.name}</div>
               <div className="text-xs text-text-muted">
-                {[m.sub || t('noModel'), m.found?.serial && `S/N ${m.found.serial}`, l.name, t(m.role === 'switch' ? 'ports' : 'parts', { disks: m.found?.disks ?? 0, nics: m.found?.nics ?? 0 })].filter(Boolean).join(' · ')}
+                {[m.sub || t('noModel'), m.found?.serial && `S/N ${m.found.serial}`, l.name, t(m.role === 'switch' ? 'ports' : m.role === 'storage' ? 'disks' : 'parts', { disks: m.found?.disks ?? 0, nics: m.found?.nics ?? 0 })].filter(Boolean).join(' · ')}
               </div>
             </div>
             <button type="button" onClick={() => onPlace(m, l)} className="rounded-md border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs text-accent hover:bg-accent/20">{t('place')}</button>

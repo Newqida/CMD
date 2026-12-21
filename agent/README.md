@@ -233,22 +233,27 @@ being updated.
 
 ## Sources — what the collector reads with a login typed in CMD
 
-`targets.conf` is a file on the collector. A Proxmox host or a switch needs none: an administrator lists it on the
-site's page in CMD, with an address and a login (INSTALL.md, "A Proxmox host or a switch with nothing installed on
-it"), and `cmd-agent sources` reads it — the service `cmd-agent-sources`, enabled by `install.sh` when the hub says
+`targets.conf` is a file on the collector. A Proxmox host, a switch or a management controller needs none: an administrator lists it on the
+site's page in CMD, with an address and a login (INSTALL.md, "A Proxmox host, a switch or an iDRAC with nothing
+installed on it"), and `cmd-agent sources` reads it — the service `cmd-agent-sources`, enabled by `install.sh` when the hub says
 this machine is a collector.
 
 - **The hub hands over an address, a kind and a sealed password; nothing else.** There is no command among it. The
-  agent knows two ways to read — GET on the Proxmox API, and SNMP get/walk — and none to write.
+  agent knows how to read — GET on the Proxmox API and on Redfish, SNMP get/walk, IPMI sensor records at the USER
+  privilege — and has no way to write.
 - **The password is sealed to this collector.** Its key is made here (`/var/lib/cmd-agent/sources.key`, mode 600) and
   never leaves; the hub has only the public half. The address and the user are part of the seal, so an altered row
   does not open. A collector enrolled afresh has another key, and CMD asks for the passwords again.
-- **The certificate of a Proxmox is pinned** at the first connection (`source-<id>.pin`). If it changes, the password
+- **The certificate of a Proxmox or a Redfish controller is pinned** at the first connection (`source-<id>.pin`). If it changes, the password
   is not sent, and the page says so.
 - **Loopback and link-local addresses are refused**, whatever the hub says.
 - What is read, and how often: state, guests and storages every 30 seconds; tasks and the host's traffic every
   minute; the list of disks, ZFS and LVM every 5 minutes; SMART and guests' configuration (without their passwords)
-  every 30 minutes; the ports of a switch every 30 seconds.
+  every 30 minutes; the ports of a switch and the sensors of a controller every 30 seconds.
+
+- **Disk shelves.** When the collector is a container on the very Proxmox it reads, it also sends which bay of which
+  enclosure each disk stands in (`/sys/class/enclosure`, readable from a container). An agent on the host sends the
+  same with its snapshot.
 
 `cmd-agent sources --check` says whether this agent has anything to do there.
 

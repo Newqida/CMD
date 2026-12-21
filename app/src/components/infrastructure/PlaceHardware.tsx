@@ -22,7 +22,7 @@ import { anchorsOf, bayStates, freeRuns, livePorts, type DrawComponent, type Dra
 import LiveFace, { hasFace } from './LiveFace'
 import CableLayer, { type Cable } from './CableLayer'
 import { CHASSIS, Row, Tag, TipBody, type Hover } from './HardwareRackParts'
-import { liveServer } from './liveState'
+import { liveBays, liveServer } from './liveState'
 import { InsideFans } from './RackExtras'
 
 export interface CableRow { id: number; aInterfaceId: number; bInterfaceId: number; kind: string; status: string; label: string | null }
@@ -135,6 +135,11 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
       bayState[Number(k)] = { h: v.h, color: v.h === 'ok' ? 'rgb(var(--accent) / 0.85)' : undefined }
       tips[`bay:${k}`] = <TipBody title={t('bay', { n: k })} sub={v.title} health={v.h} healthLabel={t(`disk.${v.h}`)} />
     }
+    // a disk its RAID controller keeps to itself: there, and nothing more is known
+    const hidden = (m?.live?.disks ?? []).filter((d) => d.hidden && d.at !== undefined && d.at < count).map((d) => first + (d.at as number))
+    for (const n of hidden) if (bayState[n]?.h === 'ok') tips[`bay:${n}`] = <TipBody title={t('bay', { n })} sub={t('hiddenDisk')} health="ok" healthLabel={t('disk.ok')} />
+    // a shelf: the drawing says which bay, SMART says the rest
+    if (m?.bays?.some((b) => b.disk)) Object.assign(bayState, liveBays(m.bays.filter((b) => b.disk), th, false, tips))
     const plain: FaceState = { ports, bays: bayState, tips, hover }
     // the iron's sensors, when the server's exporters report them: the same drawing state the single-site
     // diagram builds — LCD with watts and inlet, supplies, SMART in the bay tooltips, port traffic
@@ -146,6 +151,7 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
       rich.bays = bayState
       for (const k of Object.keys(tips)) if (k.startsWith('bay:')) rich.tips![k] = tips[k]
     }
+    if (side === 'front') for (const n of hidden) { rich.bays = { ...rich.bays, [n]: bayState[n] }; rich.tips![`bay:${n}`] = tips[`bay:${n}`] }
     // what the cables say stands where the sensors know nothing; the BMC is known only from its cable here
     if (!m.hw.bmc) { delete rich.ports!.bmc; delete rich.tips!.bmc }
     for (const [k, v] of Object.entries(ports)) if (!(k in rich.ports!)) rich.ports![k] = v

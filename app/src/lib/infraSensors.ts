@@ -10,7 +10,7 @@ import { query, type PromInstantResult } from '@/lib/collect/prom'
 import { prometheusConfigured } from '@/lib/inventory'
 import { collectSmart, type SmartDisk } from '@/lib/collect/collectors/monitoring'
 import type { HwBay, HwNic, HwServer } from '@/lib/collect/collectors/hardware'
-import type { MachineLive } from '@/lib/rackDrawing'
+import { disksByBay, type MachineLive } from '@/lib/rackDrawing'
 
 export interface SensorHost {
   /** cmd_host the agent's series carry */
@@ -36,9 +36,7 @@ const AMBIENT = /ambient|inlet|intake|system board inlet/i
 const TOTAL_POWER = /system level|total|pwr consumption|power meter/i
 
 /**
- * HwServer of each host that has any of the readings. Bays are filled in the order the snapshot lists the
- * disks (the snapshot does not say which bay a disk is in), each disk joined to its SMART by serial, then by
- * device name.
+ * HwServer of each host that has any of the readings, each disk joined to its SMART by serial, then by device name.
  */
 export async function sensorsOf(hosts: SensorHost[]): Promise<Map<string, HwServer>> {
   const out = new Map<string, HwServer>()
@@ -98,23 +96,9 @@ export async function sensorsOf(hosts: SensorHost[]): Promise<Map<string, HwServ
       }
     })
 
-    const liveDisks = h.live?.disks ?? []
-    const bays: HwBay[] = []
-    if (liveDisks.length || disksSmart.length) {
-      for (let i = 0; i < h.bayCount; i++) {
-        const bay = h.firstBay + i
-        const d = liveDisks[i]
-        if (!d) { bays.push({ bay, disk: null }); continue }
-        const s = (d.serial && disksSmart.find((x) => x.serial === d.serial)) || disksSmart.find((x) => x.device.replace(/^\/dev\//, '') === d.name)
-        const iops = (num(byDev(rio, d.name)) ?? 0) + (num(byDev(wio, d.name)) ?? 0)
-        const base: SmartDisk = s ?? {
-          device: d.name, host: h.host, role: '', model: d.model || '?', serial: d.serial ?? '', smartOk: d.health !== 'failed', tempC: null,
-          powerOnHours: null, wearLeftPct: null, loadCycles: null, loadCyclesRated: null, hddLifePct: null, reallocated: null, pending: null,
-          uncorrectable: null, crc: null, capacityBytes: d.sizeBytes || null, exitStatus: null, protocol: '',
-        }
-        bays.push({ bay, disk: { ...base, bay, blockDevice: d.name, sesOk: true, raidState: null, rebuildPct: null, readBps: 0, writeBps: 0, iops } })
-      }
-    }
+    const bays = h.live?.disks.length || disksSmart.length
+      ? baysWith(h.live?.disks ?? [], h.firstBay, h.bayCount, disksSmart, h.host, (dev) => (num(byDev(rio, dev)) ?? 0) + (num(byDev(wio, dev)) ?? 0))
+      : []
 
     const anything = fans.length || w.length || ambient !== null || disksSmart.length || c !== null || nics.some((n) => n.speedMbps !== null)
     if (!anything) continue
@@ -126,4 +110,26 @@ export async function sensorsOf(hosts: SensorHost[]): Promise<Map<string, HwServ
     })
   }
   return out
+}
+
+function baysWith(disks: MachineLive['disks'], first: number, count: number, smart: SmartDisk[], host: string, iopsOf: (dev: string) => number): HwBay[] {
+  const at = disksByBay(disks, count)
+  return Array.from({ length: count }, (_, i) => {
+    const bay = first + i
+    const d = at.get(i)
+    if (!d || d.hidden) return { bay, disk: null }
+    const base: SmartDisk = (d.serial && smart.find((x) => x.serial === d.serial)) || smart.find((x) => x.device.replace(/^\/dev\//, '') === d.name) || {
+      device: d.name, host, role: '', model: d.model || '?', serial: d.serial ?? '', smartOk: d.health !== 'fail', tempC: null,
+      powerOnHours: null, wearLeftPct: null, loadCycles: null, loadCyclesRated: null, hddLifePct: null, reallocated: null, pending: null,
+      uncorrectable: null, crc: null, capacityBytes: d.sizeBytes || null, exitStatus: null, protocol: '',
+    }
+    return { bay, disk: { ...base, bay, blockDevice: d.name, sesOk: true, raidState: null, rebuildPct: null, readBps: 0, writeBps: 0, iops: iopsOf(d.name) } }
+  })
+}
+
+/** The bays of the shelves, each disk with the SMART its server reads. */
+export async function shelfBays(shelves: { key: string; host: string; disks: MachineLive['disks']; firstBay: number; bayCount: number }[]): Promise<Map<string, HwBay[]>> {
+  if (!shelves.length || !prometheusConfigured()) return new Map()
+  const smart = await collectSmart().then((s) => s.disks).catch(() => [] as SmartDisk[])
+  return new Map(shelves.map((x) => [x.key, baysWith(x.disks, x.firstBay, x.bayCount, smart.filter((d) => d.host === x.host), x.host, () => 0)]))
 }

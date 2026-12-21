@@ -416,7 +416,8 @@
       "legend": "Wiersz jest podświetlony, gdy dysk wymaga uwagi: SMART nie przeszedł, zasób SSD poniżej 20 % albo są sektory realokowane, oczekujące lub niekorygowalne. Podświetlenie znika samo, gdy wartości wrócą do normy — np. po wymianie dysku. Kliknij nagłówek kolumny, aby sortować.",
       "noLife": "Dysk nie podaje licznika żywotności",
       "hoursV": "{v} h",
-      "hddLife": "Dysk twardy: {n} parkowań głowic z typowych {rated}. Dyski laptopowe w serwerze ciągle parkują głowice — to je właśnie zużywa."
+      "hddLife": "Dysk twardy: {n} parkowań głowic z typowych {rated}. Dyski laptopowe w serwerze ciągle parkują głowice — to je właśnie zużywa.",
+      "place": "Zatoka"
     },
     "availability": {
       "title": "Dostępność · blackbox",
@@ -871,7 +872,9 @@
       "variantAsk": "{name} w {place} to {model}, ten model ma kilka wersji. Która to?",
       "variantHint": "Do tego czasu rysowana jest pierwsza wersja. Wybór to szablon urządzenia w Inwentarzu, gdzie można go później zmienić.",
       "variantInInventory": "wybierz w Inwentarzu",
-      "variantNoDevice": "najpierw dodaj go do Inwentarza (Wykryte), potem wybierz"
+      "variantNoDevice": "najpierw dodaj go do Inwentarza (Wykryte), potem wybierz",
+      "hiddenDisk": "za kontrolerem RAID, model niewidoczny",
+      "guestsSilent": "teraz nie odpowiada"
     }
   },
   "alerts": {
@@ -2252,7 +2255,8 @@
       "place": "Umieść",
       "hide": "Ukryj {name}",
       "showHidden": "Czekają na miejsce: {n}",
-      "ports": "porty sieciowe: {nics}"
+      "ports": "porty sieciowe: {nics}",
+      "disks": "dyski: {disks}"
     }
   },
   "account": {
@@ -2821,11 +2825,12 @@
     "toAgents": "Ustawienia → Agenci",
     "oldCollector": "Agent na kolektorze {name} nie potrafi jeszcze czytać źródeł. Uruchom na nim:",
     "needHttps": "Hasła są przyjmowane tylko przez HTTPS. Otwórz tę stronę pod adresem https:// (Ustawienia → System → HTTPS).",
-    "empty": "Jeszcze nic nie dodano. Podaj adres Proxmoxa lub przełącznika i dane logowania.",
+    "empty": "Nic jeszcze nie dodano. Podaj adres Proxmoxa, przełącznika lub iDRAC/iLO i dane logowania.",
     "what": "Co dodać",
     "kind": {
       "proxmox": "Proxmox",
-      "snmp": "Przełącznik (SNMP)"
+      "snmp": "Przełącznik (SNMP)",
+      "bmc": "iDRAC / iLO"
     },
     "v2": "Community (SNMPv2c)",
     "v3": "Użytkownik (SNMPv3)",
@@ -2878,8 +2883,15 @@
       "collector-old": "Najpierw zaktualizuj agenta na kolektorze: /usr/local/bin/cmd-agent-update",
       "taken": "Ten adres jest już dodany",
       "not-found": "Źródło już usunięto",
-      "unknown": "Nie udało się. Spróbuj ponownie"
+      "unknown": "Nie udało się. Spróbuj ponownie",
+      "host": "Wybierz serwer, w którym jest ten kontroler"
     },
-    "inventoryLink": "Proxmox lub przełącznik bez agenta dodaje się na stronie lokalizacji:"
+    "inventoryLink": "Proxmox, przełącznik lub iDRAC bez agenta dodaje się na stronie lokalizacji:",
+    "removeBmc": "Przestać odczytywać kontroler „{name}”? Serwer zostanie, ale jego wentylatory, zasilanie i temperatury nie będą aktualizowane.",
+    "bmcRead": "{via} · czujniki: {n}",
+    "fingerprintBmc": "Porównanie: strona samego kontrolera → jego certyfikat w przeglądarce.",
+    "bmcHost": "W którym jest serwerze",
+    "bmcHostPick": "wybierz serwer",
+    "hintBmc": "Temperatury, wentylatory i zasilanie prosto z kontrolera zarządzania: iDRAC, iLO, XCC, Supermicro. Wystarczy użytkownik tylko do odczytu. Starsze (iDRAC6, iLO3) są czytane przez IPMI: musi być włączone „IPMI over LAN”, a hasło może mieć najwyżej 20 znaków."
   }
 }

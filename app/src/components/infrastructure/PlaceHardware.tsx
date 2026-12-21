@@ -152,11 +152,11 @@ export default function PlaceHardware({ l, devices, wiring, style, side, hover, 
   )
 
   /** one device drawn at full width: its template face, or a plain panel when the template has none for this side */
-  const face = (key: string, name: string, templateId: string | null, role: string, m: InfraMachine | undefined, deviceId: number | null, extra?: ReactNode) => {
+  const face = (key: string, name: string, templateId: string | null, role: string, m: InfraMachine | undefined, deviceId: number | null, extra?: ReactNode, slot?: number | null) => {
     const tpl = templateId ? TEMPLATES[templateId] : undefined
     const chips = chipsOf(m, extra, deviceId ?? undefined)
     if (tpl && hasFace(tpl, side)) {
-      return <LiveFace key={key} devKey={key} tpl={tpl} side={side} name={name} state={stateOf(deviceId, m, templateId)} chips={chips} />
+      return <LiveFace key={key} devKey={key} tpl={tpl} side={side} name={name} state={stateOf(deviceId, m, templateId)} chips={chips} slot={slot ?? 0} />
     }
     return (
       <div key={key} data-dev={key}>
@@ -180,7 +180,7 @@ export default function PlaceHardware({ l, devices, wiring, style, side, hover, 
       ...placed.map((d) => {
         const top = (d.positionU as number) + unitsOf(d.templateId) - 1
         const u = unitsOf(d.templateId) > 1 ? `U${d.positionU}–${top}` : `U${d.positionU}`
-        return { top, node: face(`dev:${d.id}`, d.name, d.templateId, d.role, machineOf.get(`dev:${d.id}`), d.id, <Tag>{u}</Tag>) }
+        return { top, node: face(`dev:${d.id}`, d.name, d.templateId, d.role, machineOf.get(`dev:${d.id}`), d.id, <Tag>{u}</Tag>, d.rackSlot) }
       }),
       ...free.map(([a, b]) => ({
         top: a,

@@ -2875,7 +2875,7 @@
       "password-short": "SNMPv3 passwords have at least 8 characters",
       "https": "Passwords are accepted over HTTPS only",
       "no-collector": "This site has no collector",
-      "collector-old": "Update the agent on the collector first: cmd-agent-update",
+      "collector-old": "Update the agent on the collector first: /usr/local/bin/cmd-agent-update",
       "taken": "This address is already added",
       "not-found": "The source is already gone",
       "unknown": "That did not work. Try again"

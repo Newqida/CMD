@@ -88,7 +88,7 @@ export default function SiteSources({ siteId }: { siteId: number }) {
           {data.collectors.length === 0 ? t('noCollector') : t('oldCollector', { name: data.collectors[0].name })}{' '}
           {data.collectors.length === 0
             ? <Link href="/settings?tab=agents" className="text-accent hover:underline">{t('toAgents')}</Link>
-            : <code className="font-mono text-text-primary">cmd-agent-update</code>}
+            : <code className="font-mono text-text-primary">/usr/local/bin/cmd-agent-update</code>}
         </p>
       )}
       {ready && !data.https && <p className="px-4 py-3 text-xs text-warn flex items-center gap-1.5"><Lock size={13} />{t('needHttps')}</p>}

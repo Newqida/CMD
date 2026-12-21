@@ -2875,7 +2875,7 @@
       "password-short": "Hasło SNMPv3 ma co najmniej 8 znaków",
       "https": "Hasła są przyjmowane tylko przez HTTPS",
       "no-collector": "Ta lokalizacja nie ma kolektora",
-      "collector-old": "Najpierw zaktualizuj agenta na kolektorze: cmd-agent-update",
+      "collector-old": "Najpierw zaktualizuj agenta na kolektorze: /usr/local/bin/cmd-agent-update",
       "taken": "Ten adres jest już dodany",
       "not-found": "Źródło już usunięto",
       "unknown": "Nie udało się. Spróbuj ponownie"

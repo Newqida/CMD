@@ -1010,7 +1010,8 @@ The password is encrypted for that one collector the moment it is saved (X25519,
 does not show it again, and a copy of its database does not give it away. The certificate of a Proxmox is remembered at
 the first connection; when it changes, the password is not sent until somebody enters it again.
 
-If the page says the agent on the collector is too old, run `cmd-agent-update` there. To turn reading off on the
+If the page says the agent on the collector is too old, run `/usr/local/bin/cmd-agent-update` there (with the path: `pct enter` leaves
+`/usr/local/bin` out of it). To turn reading off on the
 collector itself: `CMD_AGENT_SOURCES=off` in `/etc/default/cmd-agent`, then `systemctl restart cmd-agent-sources`.
 
 ### Metrics from a Windows server

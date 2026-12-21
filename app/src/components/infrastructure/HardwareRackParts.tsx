@@ -160,7 +160,8 @@ export function Bay({ b, t, hover, vertical, shared }: { b: HwBay; t: T; hover: 
       className={`${size} relative rounded-[2px] border ${ring} bg-linear-to-b from-hw-edge-mid to-hw-slot-2 cursor-default
         hover:brightness-125 motion-safe:hover:-translate-y-px transition-[transform,filter] duration-150 overflow-hidden`}
     >
-      <span className={vertical ? 'absolute left-0 right-0 bottom-0 h-[5px]' : 'absolute left-0 top-0 bottom-0 w-[5px]'} style={{ background: ROLE_COLOR[roleKey(d.role)] }} />
+      {/* the status stripe, its whole length: the disk's role colour, or amber and pulsing while the array rebuilds onto it */}
+      <span className={`${vertical ? 'absolute left-0 right-0 bottom-0 h-[5px]' : 'absolute left-0 top-0 bottom-0 w-[5px]'} ${d.raidState === 'rebuild' ? 'bg-yellow-400 motion-safe:animate-pulse' : ''}`} style={d.raidState === 'rebuild' ? undefined : { background: ROLE_COLOR[roleKey(d.role)] }} />
       <span className={`absolute ${vertical ? 'top-1 left-1/2 -translate-x-1/2 flex-col' : 'top-1/2 -translate-y-1/2 right-1.5'} flex gap-[3px]`}>
         <span className={`h-[5px] w-[5px] rounded-full ${led}`} />
         <span className={`h-[5px] w-[5px] rounded-full ${active ? 'bg-sky-300 hw-led-activity' : 'bg-sky-300/20'}`} style={active ? blinkStyle(d.iops) : undefined} />
@@ -170,11 +171,6 @@ export function Bay({ b, t, hover, vertical, shared }: { b: HwBay; t: T; hover: 
         style={{ backgroundImage: 'radial-gradient(circle, rgb(var(--text-muted)) 0.7px, transparent 0.9px)', backgroundSize: '4px 4px' }}
       />
       <span className={`absolute font-mono text-[8px] text-text-muted ${vertical ? 'bottom-[7px] left-1/2 -translate-x-1/2' : 'left-[9px] top-1/2 -translate-y-1/2'}`}>{b.bay}</span>
-      {/* RAID rebuild: a yellow progress bar and percentage */}
-      {d.raidState === 'rebuild' && <>
-        <span className="absolute left-0 bottom-0 h-[3px] bg-yellow-400/80" style={{ width: `${d.rebuildPct ?? 0}%` }} />
-        <span className="absolute right-[22px] top-1/2 -translate-y-1/2 font-mono text-xs text-yellow-300">{d.rebuildPct ?? 0}%</span>
-      </>}
     </div>
   )
 }

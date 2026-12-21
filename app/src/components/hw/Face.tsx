@@ -142,15 +142,11 @@ function Caddy({ n, vertical, size }: { n: number; vertical: boolean; size?: CSS
         <span className={`h-[0.42em] w-[0.42em] rounded-full ${st ? LED_H[st.h] : 'bg-emerald-400'}`} />
         <span className={`h-[0.42em] w-[0.42em] rounded-full ${st ? (busy ? 'bg-sky-300 hw-led-activity' : 'bg-sky-300/20') : 'bg-sky-300/50'}`} style={busy ? blink(st?.activity) : undefined} />
       </span>
-      {/* the status stripe: the disk's role colour; while the array rebuilds onto it, amber, filled as far as it got */}
-      {st?.rebuild != null
-        ? <span className="relative shrink-0 self-stretch bg-yellow-400/25 overflow-hidden" style={{ width: U(0.03) }}>
-            <span className="absolute inset-x-0 bottom-0 bg-yellow-400 motion-safe:animate-pulse" style={{ height: `${Math.max(0, Math.min(100, st.rebuild))}%` }} />
-          </span>
-        : <span className="shrink-0 self-stretch" style={{ width: U(0.03), background: st ? st.color ?? 'transparent' : 'rgb(52 211 153 / 0.85)' }} />}
+      {/* the status stripe, the whole height of the caddy: the disk's role colour, or amber and pulsing while the array
+          rebuilds onto it (how far it got is in the tip, not on the drive) */}
+      <span className={`shrink-0 self-stretch ${st?.rebuild != null ? 'bg-yellow-400 motion-safe:animate-pulse' : ''}`} style={{ width: U(0.03), ...(st?.rebuild != null ? {} : { background: st ? st.color ?? 'transparent' : 'rgb(52 211 153 / 0.85)' }) }} />
       <span className={`flex-1 min-w-0 min-h-0 flex ${vertical ? 'items-start justify-center pt-[8%]' : 'items-center pl-[4%]'}`}><Caption k={0.12}>{n}</Caption></span>
       <span className="absolute inset-0 opacity-30 pointer-events-none" style={{ ...DOTS, left: vertical ? 0 : '30%', bottom: vertical ? '30%' : 0 }} />
-      {st?.rebuild != null && <span className="absolute right-[6%] top-1/2 -translate-y-1/2 font-mono text-yellow-300" style={fs(0.12)}>{st.rebuild}%</span>}
     </span>
   )
 }
@@ -608,9 +604,13 @@ function Slot({ e }: { e: FaceElement }) {
     <div {...live} data-slot={low ? 'low' : 'full'} className={`${hc} absolute rounded-[3px] border ${card ? 'border-hw-border bg-hw-panel' : 'border-hw-edge-dim bg-hw-deep'} flex ${standing ? 'flex-col' : ''} items-center gap-[0.12em] px-[0.1em] overflow-hidden`} style={{ ...size, ...fs(1) }}>
       {/* the card's bracket tab, so a filled slot reads as filled at a glance */}
       {card && <span className={`shrink-0 rounded-[1px] bg-accent/70 ${standing ? 'h-[0.35em] w-[70%]' : 'w-[0.35em] h-[70%]'}`} />}
-      <Caption k={0.1} className={`shrink-0 ${card ? 'text-text-primary' : 'text-text-muted'}`}>{card ? `${standing ? short : label} · ${card.name}` : standing ? short : label}</Caption>
+      {/* the number on a clear field of its own, the ribs start below (beside, on a lying slot) it; a standing slot is
+          too narrow for the card's name, which is in the tip */}
+      <span className={`shrink-0 flex items-center justify-center ${standing ? 'w-full py-[0.3em] border-b border-hw-edge-dim' : 'h-full px-[0.25em]'}`}>
+        <Caption k={standing ? 0.12 : 0.1} className={card ? 'text-text-primary' : 'text-text-muted'}>{standing ? short : card ? `${label} · ${card.name}` : label}</Caption>
+      </span>
       {card?.ports.length
-        ? <span className={`${standing ? 'mt-auto flex-col' : 'ml-auto'} flex items-center gap-[0.08em] min-w-0`} style={fs(0.11)}>{card.ports.map((p) => <CardPort key={p.name} name={p.name} h={p.h} kind={p.kind} />)}</span>
+        ? <span className={`${standing ? 'mt-auto flex-col' : 'ml-auto'} flex items-center gap-[0.3em] pr-[0.15em] min-w-0`} style={fs(0.13)}>{card.ports.map((p) => <CardPort key={p.name} name={p.name} h={p.h} kind={p.kind} />)}</span>
         : !card && <span className="flex-1 self-stretch my-[0.05em]" style={{ backgroundImage: ribs }} />}
     </div>
   )
@@ -620,7 +620,7 @@ const CARD_TONE: Record<Health | 'unknown', string> = { ok: 'border-amber-400/70
 const NET_TONE: Record<Health | 'unknown', string> = { ok: 'border-emerald-400/80 text-emerald-200 hw-glow-ok', warn: 'border-yellow-400/80 text-yellow-300', bad: 'border-red-400 text-red-300 hw-led-fault', empty: 'border-hw-edge text-text-muted', unknown: 'border-hw-edge text-text-muted' }
 function CardPort({ name, h, kind = 'sas' }: { name: string; h: Health | 'unknown'; kind?: 'sas' | 'rj45' | 'sfp' }) {
   const { live, hc } = useLive(`${kind === 'sas' ? 'sas' : 'card'}:${name}`)
-  return <span {...live} className={`${hc} px-[0.6em] py-[0.15em] rounded-[2px] border bg-black/50 font-mono leading-none whitespace-nowrap ${kind === 'sas' ? CARD_TONE[h] : NET_TONE[h]}`}>{name}</span>
+  return <span {...live} className={`${hc} px-[0.55em] py-[0.2em] rounded-[2px] border bg-black/50 font-mono leading-none whitespace-nowrap ${kind === 'sas' ? CARD_TONE[h] : NET_TONE[h]}`}>{name}</span>
 }
 
 const Rocker = () => (
@@ -766,11 +766,22 @@ function portPlates(elements: FaceElement[], units: number, PANEL_MM: number): Z
   }
   // room around a zone: a little at the sides and below, more above for the port names
   const PAD = 3.5, TOP = 7
-  return list.map((b) => ({
-    members: b.members,
-    x0: Math.max(0.4, ((b.x0 - PAD) / PANEL_MM) * 100), x1: Math.min(99.6, ((b.x1 + PAD) / PANEL_MM) * 100),
-    y0: Math.max(2, ((b.y0 - TOP) / hMm) * 100), y1: Math.min(98, ((b.y1 + PAD) / hMm) * 100),
-  }))
+  return list.map((b) => {
+    // that room stops 1 mm short of a cage, fan or supply beside the zone (before the measured pass refines it)
+    let x0 = b.x0 - PAD, x1 = b.x1 + PAD, y0 = b.y0 - TOP, y1 = b.y1 + PAD
+    for (const k of blockers) {
+      const overX = k.x0 < b.x1 && k.x1 > b.x0, overY = k.y0 < b.y1 && k.y1 > b.y0
+      if (overX && k.y1 <= b.y0) y0 = Math.max(y0, k.y1 + 1)
+      if (overX && k.y0 >= b.y1) y1 = Math.min(y1, k.y0 - 1)
+      if (overY && k.x1 <= b.x0) x0 = Math.max(x0, k.x1 + 1)
+      if (overY && k.x0 >= b.x1) x1 = Math.min(x1, k.x0 - 1)
+    }
+    return {
+      members: b.members,
+      x0: Math.max(0.4, (x0 / PANEL_MM) * 100), x1: Math.min(99.6, (x1 / PANEL_MM) * 100),
+      y0: Math.max(2, (y0 / hMm) * 100), y1: Math.min(98, (y1 / hMm) * 100),
+    }
+  })
 }
 
 // ── the measured pass ──

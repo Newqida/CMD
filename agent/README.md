@@ -340,6 +340,22 @@ one, otherwise the upstream release pinned and checked against its SHA-256
 This was a line of output asking the admin to go and install something, and that is the kind of step that
 does not get done: the server appeared in CMD with its iron and no graphs.
 
+The iron's own sensors are two more exporters, also not CMD's: `ipmi_exporter` (fans, inlet and CPU
+temperatures, watts, power supplies — from the BMC) and `smartctl_exporter` (every disk's health,
+temperature, power-on hours, wear, reallocated and pending sectors, CRC errors). `install.sh` runs
+`install-hw-exporters.sh` after node_exporter; it fetches both from their upstream releases, pinned and
+checked against their SHA-256, installs freeipmi and smartmontools from the distribution where missing, and
+adds both to `/etc/cmd-vmagent/scrape.yml`. Infrastructure draws what they report on the server's front
+and back.
+
+| | |
+|---|---|
+| where they listen | `127.0.0.1:9290` (IPMI) and `127.0.0.1:9633` (SMART), loopback only |
+| what runs | `cmd-ipmi-exporter.service`, `cmd-smartctl-exporter.service` — CMD's own names, so an exporter the machine already had is never touched |
+| skipped | a virtual machine or a container (its host has the sensors); IPMI on a machine with no BMC (`/dev/ipmi0`); a port that already answers is left alone and only read |
+| to decline it | `--no-hw-exporters`, or `CMD_HW_EXPORTERS=0` |
+| later, on its own | `sudo bash /opt/cmd-agent/install-hw-exporters.sh` (`--uninstall` takes them away) |
+
 ## Re-installing, and taking it off again
 
 Running `install.sh` on a server that already has the agent needs no flags. It looks at what is actually

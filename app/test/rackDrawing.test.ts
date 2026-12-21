@@ -96,3 +96,13 @@ describe('a model that comes in versions', () => {
     expect(templatesForModel('')).toEqual([])
   })
 })
+
+describe('fan names from different BMCs', () => {
+  test('all come to the module number and rotor', async () => {
+    const { fanName } = await import('@/lib/infraSensors')
+    expect(fanName('FAN MOD 1A RPM')).toBe('1A')
+    expect(fanName('Fan1B')).toBe('1B')
+    expect(fanName('Fan 7A')).toBe('7A')
+    expect(fanName('System Fan')).toBe('System Fan')
+  })
+})

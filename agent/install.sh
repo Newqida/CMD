@@ -9,6 +9,7 @@
 #   ./install.sh --hub … --token … --metrics none            # inventory only (same as --no-metrics)
 #   ./install.sh --hub … --token … --power                   # a collector that may also switch iron off
 #   ./install.sh --hub … --token … --no-node-exporter        # do not install node_exporter here
+#   ./install.sh --hub … --token … --no-hw-exporters         # nor ipmi_exporter and smartctl_exporter
 #   ./install.sh --hub … --token … --terminal                # let CMD's web terminal in (SSH server + key)
 #   ./install.sh --hub … --token … --no-vpn                  # stay out of the hub's private link (WireGuard)
 #   ./install.sh --uninstall                                 # remove the agent and everything it wrote
@@ -39,6 +40,10 @@ vpn="${CMD_AGENT_VPN:-}"
 # on the push road, because a server that reports its iron and shows no graphs is the thing people then
 # write in asking about. CMD_NODE_EXPORTER=0 or --no-node-exporter leaves the machine's monitoring alone.
 nodeexp="${CMD_NODE_EXPORTER:-1}"
+# The iron's own sensors — fans, inlet temperature, watts, every disk's SMART — come from ipmi_exporter and
+# smartctl_exporter (install-hw-exporters.sh). On by default on the push road, for the same reason as
+# node_exporter; a virtual machine skips itself. CMD_HW_EXPORTERS=0 or --no-hw-exporters leaves them out.
+hwexp="${CMD_HW_EXPORTERS:-1}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --hub) hub="$2"; shift 2 ;;
@@ -61,6 +66,8 @@ while [ $# -gt 0 ]; do
     --no-vpn) vpn="0"; shift ;;
     --node-exporter) nodeexp="1"; shift ;;
     --no-node-exporter) nodeexp="0"; shift ;;
+    --hw-exporters) hwexp="1"; shift ;;
+    --no-hw-exporters) hwexp="0"; shift ;;
     --uninstall) uninstall="1"; shift ;;
     --no-metrics) metrics="none"; shift ;;
     # How this server's metrics reach anybody (platform plan, stage 4):
@@ -147,7 +154,8 @@ if [ "$PWD" != "$KEEP" ]; then
   install -d -m 755 "$KEEP" "$KEEP/dist"
   install -m 755 "$SELF" "$KEEP/install.sh"
   for f in cmd-agent.service cmd-agent.timer cmd-agent-power.service cmd-agent-power.timer \
-           cmd-vmagent.service vmagent-scrape.yml README.md setup-terminal.sh; do
+           cmd-vmagent.service vmagent-scrape.yml README.md setup-terminal.sh \
+           install-node-exporter.sh install-hw-exporters.sh; do
     [ -e "$f" ] && install -m 644 "$f" "$KEEP/$f"
   done
   install -m 755 "$binary" "$KEEP/dist/$(basename "$binary")"
@@ -440,6 +448,11 @@ CONF
     else
       echo "  note: nothing answers on 127.0.0.1:9100 — install node_exporter (./install-node-exporter.sh) and the metrics start flowing by themselves"
     fi
+  fi
+  # The sensors of the iron. A failure here is a note, never the end of the enrolment: the agent and the
+  # machine's own metrics are already working, and this part can be run again on its own later.
+  if [ "$hwexp" = "1" ] && [ -f ./install-hw-exporters.sh ]; then
+    bash ./install-hw-exporters.sh || echo "  note: the sensor exporters are not all running — see above; ./install-hw-exporters.sh can be run again on its own"
   fi
 fi
 

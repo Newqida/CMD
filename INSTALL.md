@@ -155,7 +155,9 @@ Settings → Agents and on the servers page like every other machine — with it
 installs `node_exporter` as well when nothing answers on `127.0.0.1:9100`
 (`agent/install-node-exporter.sh`: the distribution's package where there is one, otherwise the upstream
 release pinned and checked; `--no-node-exporter` declines it, and a machine that already has an exporter
-is left alone).
+is left alone). On a physical server it also installs `ipmi_exporter` and `smartctl_exporter`
+(`agent/install-hw-exporters.sh`, loopback 9290 and 9633) so that fans, temperatures, watts and the disks'
+SMART reach Infrastructure; `--no-hw-exporters` declines them.
 
 ```bash
 CMD_SELF_AGENT=0 ./install.sh            # do not; the install is otherwise unchanged
@@ -290,7 +292,7 @@ port-forward or a question on the phone can name a range and be right:
 Two things worth knowing. The range sits inside the one Linux uses for outgoing connections
 (32768–60999), so `install.sh` reserves it in `/etc/sysctl.d/90-cmd-ports.conf`; without that, a port can
 be busy when CMD starts, for no reason anyone would guess. And the **standard applies to CMD's own
-ports, not to other people's**: `node_exporter` stays on 9100, `windows_exporter` on 9182, vmagent on
+ports, not to other people's**: `node_exporter` stays on 9100, `ipmi_exporter` on 9290, `smartctl_exporter` on 9633, `windows_exporter` on 9182, vmagent on
 8429, Proxmox on 8006. Renumbering those would break every installation that already follows the
 convention everyone else uses.
 

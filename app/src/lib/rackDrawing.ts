@@ -6,7 +6,7 @@ import type { HostSnapshot } from '@/lib/registry/snapshot'
 export interface MachineLive {
   /** physical network ports, in the order the template numbers them (nic:1, nic:2 …) */
   nics: { name: string; up: boolean }[]
-  disks: { name: string; model: string; sizeBytes: number; health: string | null }[]
+  disks: { name: string; model: string; serial?: string; sizeBytes: number; health: string | null }[]
   /** when the snapshot was taken */
   at: string
 }
@@ -25,7 +25,7 @@ export function liveOf(s: HostSnapshot | undefined): MachineLive | undefined {
     .filter((i) => physicalNic(i.name))
     .sort((a, b) => byName(a.name, b.name))
     .map((i) => ({ name: i.name, up: i.state.toLowerCase() === 'up' }))
-  const disks = s.disks.map((d) => ({ name: d.name, model: d.model, sizeBytes: d.sizeBytes, health: d.health ?? null }))
+  const disks = s.disks.map((d) => ({ name: d.name, model: d.model, serial: d.serial, sizeBytes: d.sizeBytes, health: d.health ?? null }))
   return { nics, disks, at: s.capturedAt }
 }
 

@@ -1,0 +1,129 @@
+// The iron's sensors for servers that report through an agent, in the shape the single-site hardware drawing
+// already reads (HwServer): fans, power, inlet temperature, the power supplies, every disk's SMART, the ports'
+// link and traffic. The agent's vmagent pushes what ipmi_exporter, smartctl_exporter and node_exporter say on
+// that server (agent/install-hw-exporters.sh), stamped with `cmd_host`; this asks for all servers at once.
+//
+// A server with none of these exporters gets nothing here — its drawing keeps what its snapshot says (links,
+// disks present). Never a zero for a reading nobody took.
+
+import { query, type PromInstantResult } from '@/lib/collect/prom'
+import { prometheusConfigured } from '@/lib/inventory'
+import { collectSmart, type SmartDisk } from '@/lib/collect/collectors/monitoring'
+import type { HwBay, HwNic, HwServer } from '@/lib/collect/collectors/hardware'
+import type { MachineLive } from '@/lib/rackDrawing'
+
+export interface SensorHost {
+  /** cmd_host the agent's series carry */
+  host: string
+  live?: MachineLive
+  /** the first bay number of the drawing and how many bays it has — where the disks go, in order */
+  firstBay: number
+  bayCount: number
+  /** the label of the rear ports on the drawing (Gb, eth …) */
+  nicPrefix: string
+}
+
+const num = (r: PromInstantResult | undefined): number | null => {
+  if (!r) return null
+  const v = Number(r.value[1])
+  return Number.isFinite(v) ? v : null
+}
+const esc = (s: string) => s.replace(/[\\.+*?()|[\]{}^$"]/g, '\\$&')
+
+/** "FAN MOD 1A RPM", "Fan1A", "Fan 1A" → "1A": what InsideFans groups by module number */
+export const fanName = (name: string) => name.replace(/^fan\s*(mod(ule)?)?\s*/i, '').replace(/\s*rpm$/i, '').trim() || name
+const AMBIENT = /ambient|inlet|intake|system board inlet/i
+const TOTAL_POWER = /system level|total|pwr consumption|power meter/i
+
+/**
+ * HwServer of each host that has any of the readings. Bays are filled in the order the snapshot lists the
+ * disks (the snapshot does not say which bay a disk is in), each disk joined to its SMART by serial, then by
+ * device name.
+ */
+export async function sensorsOf(hosts: SensorHost[]): Promise<Map<string, HwServer>> {
+  const out = new Map<string, HwServer>()
+  if (!hosts.length || !prometheusConfigured()) return out
+  const sel = `cmd_host=~"${hosts.map((h) => esc(h.host)).join('|')}"`
+  const q = (expr: string) => query(expr).catch(() => [] as PromInstantResult[])
+  const [fan, fanSt, amps, volts, temps, watts, chassis, cpu, mem, nicUp, nicSpeed, rx, tx, nicInfo, rio, wio, smart] = await Promise.all([
+    q(`ipmi_fan_speed_rpm{${sel}}`),
+    q(`ipmi_fan_speed_state{${sel}}`),
+    q(`ipmi_current_amperes{${sel}}`),
+    q(`ipmi_voltage_volts{${sel},name=~"(?i).*(psu|ps[0-9]|voltage [0-9]).*"}`),
+    q(`ipmi_temperature_celsius{${sel}}`),
+    q(`ipmi_power_watts{${sel}}`),
+    q(`ipmi_chassis_power_state{${sel}}`),
+    q(`1 - avg by (cmd_host) (rate(node_cpu_seconds_total{${sel},mode="idle"}[2m]))`),
+    q(`1 - node_memory_MemAvailable_bytes{${sel}} / node_memory_MemTotal_bytes{${sel}}`),
+    q(`node_network_up{${sel}}`),
+    q(`node_network_speed_bytes{${sel}}`),
+    q(`rate(node_network_receive_bytes_total{${sel}}[2m])`),
+    q(`rate(node_network_transmit_bytes_total{${sel}}[2m])`),
+    q(`node_network_info{${sel}}`),
+    q(`rate(node_disk_reads_completed_total{${sel}}[2m])`),
+    q(`rate(node_disk_writes_completed_total{${sel}}[2m])`),
+    collectSmart().then((s) => s.disks).catch(() => [] as SmartDisk[]),
+  ])
+
+  for (const h of hosts) {
+    const mine = (rows: PromInstantResult[]) => rows.filter((r) => r.metric.cmd_host === h.host)
+    const byDev = (rows: PromInstantResult[], dev: string) => mine(rows).find((r) => r.metric.device === dev)
+    const disksSmart = smart.filter((d) => d.host === h.host)
+    const fans = mine(fan)
+      .sort((a, b) => (a.metric.name ?? '').localeCompare(b.metric.name ?? '', undefined, { numeric: true }))
+      .map((r) => ({ name: fanName(r.metric.name ?? r.metric.id ?? '?'), rpm: num(r) ?? 0, ok: (mine(fanSt).find((s) => s.metric.id === r.metric.id)?.value[1] ?? '0') === '0' }))
+    const w = mine(watts)
+    const total = num(w.find((r) => TOTAL_POWER.test(r.metric.name ?? '')) ?? w[0])
+    const ambient = num(mine(temps).find((r) => AMBIENT.test(r.metric.name ?? '')))
+    // the supplies: one current reading each (PS1 Current 1 …), their voltage by the same number when there is one
+    const a = mine(amps).filter((r) => /ps\s*\d|psu|current \d/i.test(r.metric.name ?? '')).sort((x, y) => (x.metric.name ?? '').localeCompare(y.metric.name ?? '', undefined, { numeric: true }))
+    const v = mine(volts).sort((x, y) => (x.metric.name ?? '').localeCompare(y.metric.name ?? '', undefined, { numeric: true }))
+    const psus = a.map((r, i) => {
+      const av = num(r) ?? 0
+      const vv = num(v[i]) ?? 0
+      return { n: i + 1, amps: av, volts: vv, watts: Math.round(av * vv) }
+    })
+    const chassisRow = mine(chassis)[0]
+    const c = num(mine(cpu)[0])
+    const m = num(mine(mem)[0])
+
+    const nics: HwNic[] = (h.live?.nics ?? []).map((x, i) => {
+      const sp = num(byDev(nicSpeed, x.name))
+      const up = byDev(nicUp, x.name)
+      return {
+        dev: x.name, label: `${h.nicPrefix}${i + 1}`, up: up ? up.value[1] === '1' : x.up, lostSince: null,
+        speedMbps: sp !== null && sp > 0 ? Math.round((sp * 8) / 1e6) : null,
+        rxBps: num(byDev(rx, x.name)) ?? 0, txBps: num(byDev(tx, x.name)) ?? 0,
+        mac: byDev(nicInfo, x.name)?.metric.address ?? null,
+      }
+    })
+
+    const liveDisks = h.live?.disks ?? []
+    const bays: HwBay[] = []
+    if (liveDisks.length || disksSmart.length) {
+      for (let i = 0; i < h.bayCount; i++) {
+        const bay = h.firstBay + i
+        const d = liveDisks[i]
+        if (!d) { bays.push({ bay, disk: null }); continue }
+        const s = (d.serial && disksSmart.find((x) => x.serial === d.serial)) || disksSmart.find((x) => x.device.replace(/^\/dev\//, '') === d.name)
+        const iops = (num(byDev(rio, d.name)) ?? 0) + (num(byDev(wio, d.name)) ?? 0)
+        const base: SmartDisk = s ?? {
+          device: d.name, host: h.host, role: '', model: d.model || '?', serial: d.serial ?? '', smartOk: d.health !== 'failed', tempC: null,
+          powerOnHours: null, wearLeftPct: null, loadCycles: null, loadCyclesRated: null, hddLifePct: null, reallocated: null, pending: null,
+          uncorrectable: null, crc: null, capacityBytes: d.sizeBytes || null, exitStatus: null, protocol: '',
+        }
+        bays.push({ bay, disk: { ...base, bay, blockDevice: d.name, sesOk: true, raidState: null, rebuildPct: null, readBps: 0, writeBps: 0, iops } })
+      }
+    }
+
+    const anything = fans.length || w.length || ambient !== null || disksSmart.length || c !== null || nics.some((n) => n.speedMbps !== null)
+    if (!anything) continue
+    out.set(h.host, {
+      key: h.host, bays, fans, psus, ambientC: ambient === null ? null : Math.round(ambient), watts: total === null ? null : Math.round(total),
+      powerOn: chassisRow ? chassisRow.value[1] === '1' : null,
+      cpuPct: c === null ? null : Math.round(c * 1000) / 10, memPct: m === null ? null : Math.round(m * 1000) / 10,
+      sda: { readBps: 0, writeBps: 0, iops: 0 }, nics, bmc: null, sas: { hba: '', ports: [], expanders: 0 }, raid: [],
+    })
+  }
+  return out
+}

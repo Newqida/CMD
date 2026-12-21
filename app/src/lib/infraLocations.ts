@@ -10,7 +10,10 @@
 import { prisma } from '@/lib/prisma'
 import { readSnapshots, type ChassisKind } from '@/lib/registry/snapshot'
 import { liveOf, type MachineLive } from '@/lib/rackDrawing'
-import { templateForModel as templateFor, templatesForModel } from '@/lib/devices'
+import { TEMPLATES, templateForModel as templateFor, templatesForModel } from '@/lib/devices'
+import { faceLayout } from '@/lib/face/auto'
+import { sensorsOf, type SensorHost } from '@/lib/infraSensors'
+import type { HwServer } from '@/lib/collect/collectors/hardware'
 
 export interface InfraMachine {
   key: string
@@ -31,6 +34,9 @@ export interface InfraMachine {
   live?: MachineLive
   /** the model comes in several versions and nobody has said which one this is: the templates to choose from */
   variants?: string[]
+  /** the iron's sensors (ipmi_exporter, smartctl_exporter, node_exporter on that server): fans, watts, inlet
+   *  temperature, supplies, every disk's SMART, port traffic — the same shape the single-site drawing reads */
+  hw?: HwServer
 }
 
 export interface InfraRack { id: number; name: string; heightU: number }
@@ -72,6 +78,8 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
   const siteOf = (id: number | null) => ({ siteId: id, siteName: id === null ? null : siteName.get(id) ?? null })
 
   const out = new Map<string, InfraLocation>()
+  /** machine key → the host its agent reports as (cmd_host on its series) */
+  const hostOfKey = new Map<string, string>()
   for (const l of locations) {
     if (!visibleSite(l.siteId)) continue
     out.set(`loc:${l.id}`, { key: `loc:${l.id}`, name: l.name, kind: l.kind, ...siteOf(l.siteId), racks: l.racks, machines: [] })
@@ -99,6 +107,8 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     const told = placeId === null ? agentOf.get(d.id)?.site?.trim() || '' : ''
     const loc = placeId !== null ? out.get(`loc:${placeId}`) : told ? placeNamed(told, d.siteId) : undefined
     if (!loc) continue
+    const agentHost = agentOf.get(d.id)?.hostname
+    if (agentHost) hostOfKey.set(`dev:${d.id}`, agentHost)
     loc.machines.push({
       key: `dev:${d.id}`, name: d.name, role: kindOf.get(agentOf.get(d.id)?.hostname ?? '') === 'laptop' ? 'laptop' : d.role, templateId: d.templateId,
       rackId: d.rackId, positionU: d.rackId !== null ? d.positionU : null, face: d.face,
@@ -127,6 +137,7 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     const templateId = templateFor(sys?.model)
     // a known rack model is a rack server even when the agent is too old to say so
     const kind: ChassisKind = sys?.kind ?? (templateId ? 'rack' : 'other')
+    hostOfKey.set(`agent:${a.id}`, a.hostname)
     loc.machines.push({
       key: `agent:${a.id}`, name: a.name?.trim() || a.hostname, role: ROLE_OF_KIND[kind], templateId,
       rackId: null, positionU: null, face: null,
@@ -135,6 +146,26 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
       live: liveOf(snapByHost.get(a.hostname)),
       ...variantsOf(sys?.model, false),
     })
+  }
+
+  // the sensors of the servers that report, asked for all of them at once
+  const asked: SensorHost[] = []
+  const machineOfHost = new Map<string, InfraMachine>()
+  for (const l of out.values()) for (const m of l.machines) {
+    const host = hostOfKey.get(m.key)
+    const tpl = m.templateId ? TEMPLATES[m.templateId] : undefined
+    if (!host || !tpl || tpl.kind !== 'server') continue
+    const bays = (faceLayout(tpl)?.front ?? []).filter((e) => e.type === 'bays')
+    asked.push({
+      host, live: m.live, nicPrefix: tpl.back.nics.prefix,
+      firstBay: bays.length ? Math.min(...bays.map((e) => e.first ?? 0)) : 0,
+      bayCount: bays.reduce((n, e) => n + (e.count ?? 0), 0),
+    })
+    machineOfHost.set(host, m)
+  }
+  for (const [host, hw] of await sensorsOf(asked)) {
+    const m = machineOfHost.get(host)
+    if (m) m.hw = hw
   }
 
   // places with something in them first, then by name; an empty registry location still shows, it is real

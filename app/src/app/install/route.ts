@@ -56,7 +56,7 @@ case "$system" in
       *) echo "no agent for Linux on $arch — CMD builds amd64 and arm64" >&2; exit 1 ;;
     esac
     installer=install.sh
-    beside="cmd-agent.service cmd-agent.timer cmd-vmagent.service vmagent-scrape.yml install-node-exporter.sh setup-terminal.sh"
+    beside="cmd-agent.service cmd-agent.timer cmd-vmagent.service vmagent-scrape.yml install-node-exporter.sh install-hw-exporters.sh setup-terminal.sh"
     ;;
   Darwin)
     # A Mac takes the same binary and the same enrolment, with launchd in place of systemd — so the only

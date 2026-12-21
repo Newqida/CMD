@@ -10,7 +10,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, ChevronRight, ExternalLink, MapPin, Server as ServerIcon } from 'lucide-react'
+import { ChevronDown, ChevronRight, ExternalLink, MapPin, Server as ServerIcon, Thermometer, Zap } from 'lucide-react'
 import ScaleToFit from '@/components/ScaleToFit'
 import DeviceFace, { TowerFace, type LivePorts } from '@/components/registry/DeviceFace'
 import type { DeviceRow } from '@/components/registry/api'
@@ -22,6 +22,8 @@ import { anchorsOf, bayStates, freeRuns, livePorts, type DrawComponent, type Dra
 import LiveFace, { hasFace } from './LiveFace'
 import CableLayer, { type Cable } from './CableLayer'
 import { CHASSIS, Row, Tag, TipBody, type Hover } from './HardwareRackParts'
+import { liveServer } from './liveState'
+import { InsideFans } from './RackExtras'
 
 export interface CableRow { id: number; aInterfaceId: number; bInterfaceId: number; kind: string; status: string; label: string | null }
 export interface Wiring { ifaces: DrawIface[]; cables: CableRow[]; components: DrawComponent[] }
@@ -52,6 +54,7 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
   isOpen: (key: string, byDefault?: boolean) => boolean; toggle: (key: string, byDefault?: boolean) => void
 }) {
   const t = useTranslations('infrastructure.places')
+  const th = useTranslations('infrastructure.hw')
   const tr = useTranslations('registry')
   const machineOf = new Map(l.machines.map((m) => [m.key, m]))
   const devById = new Map(devices.map((d) => [d.id, d]))
@@ -132,7 +135,22 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
       bayState[Number(k)] = { h: v.h, color: v.h === 'ok' ? 'rgb(var(--accent) / 0.85)' : undefined }
       tips[`bay:${k}`] = <TipBody title={t('bay', { n: k })} sub={v.title} health={v.h} healthLabel={t(`disk.${v.h}`)} />
     }
-    return { ports, bays: bayState, tips, hover }
+    const plain: FaceState = { ports, bays: bayState, tips, hover }
+    // the iron's sensors, when the server's exporters report them: the same drawing state the single-site
+    // diagram builds — LCD with watts and inlet, supplies, SMART in the bay tooltips, port traffic
+    if (!m?.hw || tpl?.kind !== 'server') return plain
+    const rich = liveServer(m.hw, { entry: { entry: { device: m.key, template: tpl.id }, tpl, title: '' }, usbTarget: (x) => x }, side, th, hover)
+    // the registry's own placement of disks by bay wins over the order the agent lists them in
+    const placed = comps.some((c) => c.kind === 'disk' && c.slot !== null && /^\d+$/.test(c.slot.trim()))
+    if (placed || !m.hw.bays.length) {
+      rich.bays = bayState
+      for (const k of Object.keys(tips)) if (k.startsWith('bay:')) rich.tips![k] = tips[k]
+    }
+    // what the cables say stands where the sensors know nothing; the BMC is known only from its cable here
+    if (!m.hw.bmc) { delete rich.ports!.bmc; delete rich.tips!.bmc }
+    for (const [k, v] of Object.entries(ports)) if (!(k in rich.ports!)) rich.ports![k] = v
+    for (const [k, v] of Object.entries(tips)) if (!k.startsWith('bay:') && !(k in rich.tips!)) rich.tips![k] = v
+    return rich
   }
 
   const chipsOf = (m: InfraMachine | undefined, extra?: ReactNode, deviceId?: number) => (
@@ -140,6 +158,12 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
       {extra}
       {m?.reporting && <span className="text-[0.6875rem] text-accent">● {t('reportingNow')}</span>}
       {m && !m.reporting && m.live && <span className="text-[0.6875rem] text-text-muted">● {t('quiet')}</span>}
+      {m?.hw && (m.hw.watts !== null || m.hw.ambientC !== null) && (
+        <span className="text-[0.6875rem] text-text-muted inline-flex items-center gap-1.5">
+          {m.hw.watts !== null && <span className="inline-flex items-center gap-0.5"><Zap size={10} />{m.hw.watts} W</span>}
+          {m.hw.ambientC !== null && <span className={`inline-flex items-center gap-0.5 ${m.hw.ambientC >= 32 ? 'text-red-400' : m.hw.ambientC >= 27 ? 'text-amber-300' : ''}`}><Thermometer size={10} />{m.hw.ambientC} °C</span>}
+        </span>
+      )}
       {m?.live && m.live.nics.length > 0 && <span className="text-[0.6875rem] text-text-muted">{t('portsUp', { n: m.live.nics.filter((x) => x.up).length, total: m.live.nics.length })}</span>}
       {(deviceId !== undefined ? outside.get(deviceId) ?? [] : []).map((o, i) => (
         <Link key={i} href={o.href} className="hover:opacity-80"><Tag>{o.iface} → {o.far} · {o.farIface}</Tag></Link>
@@ -153,7 +177,12 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     const tpl = templateId ? TEMPLATES[templateId] : undefined
     const chips = chipsOf(m, extra, deviceId ?? undefined)
     if (tpl && hasFace(tpl, side)) {
-      return <LiveFace key={key} devKey={key} tpl={tpl} side={side} name={name} state={stateOf(deviceId, m, templateId)} chips={chips} slot={slot ?? 0} />
+      const drawn = <LiveFace key={key} devKey={key} tpl={tpl} side={side} name={name} state={stateOf(deviceId, m, templateId)} chips={chips} slot={slot ?? 0} />
+      // the fan modules inside, behind the drive cage, when the BMC reports them
+      if (side === 'front' && tpl.kind === 'server' && m?.hw?.fans.length && tpl.front.fanModules > 0) {
+        return <div key={key}>{drawn}<InsideFans srv={m.hw} modules={tpl.front.fanModules} hover={hover} className="mx-[4%]" /></div>
+      }
+      return drawn
     }
     return (
       <div key={key} data-dev={key}>

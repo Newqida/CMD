@@ -55,11 +55,13 @@ HAS_SYSTEMD=""; command -v systemctl >/dev/null && HAS_SYSTEMD=1
 
 # The agent's own units, and the ones CMD's extra collectors install beside it (deploy/install-exporter.sh).
 AGENT_UNITS="cmd-agent.timer cmd-agent.service cmd-agent-power.timer cmd-agent-power.service cmd-vmagent.service"
-EXPORTER_UNITS="hw-textfile.timer hw-textfile.service sw-textfile.timer sw-textfile.service flow-exporter.service"
+EXPORTER_UNITS="hw-textfile.timer hw-textfile.service sw-textfile.timer sw-textfile.service flow-exporter.service
+                cmd-ipmi-exporter.service cmd-smartctl-exporter.service"
 AGENT_FILES="/usr/local/bin/cmd-agent /usr/local/bin/vmagent /etc/default/cmd-agent /etc/default/cmd-vmagent
              /etc/cmd-vmagent /var/lib/cmd-agent /var/lib/cmd-vmagent /opt/cmd-agent"
 EXPORTER_FILES="/usr/local/bin/hw-textfile.py /usr/local/bin/sw-textfile.py /usr/local/bin/flow-exporter.py
-                /etc/default/hw-textfile /etc/default/sw-textfile /etc/default/flow-exporter"
+                /etc/default/hw-textfile /etc/default/sw-textfile /etc/default/flow-exporter
+                /usr/local/bin/cmd-ipmi-exporter /usr/local/bin/cmd-smartctl-exporter /etc/cmd-ipmi-exporter.yml"
 
 # ── What is on this server ─────────────────────────────────────────────────────────────────────────
 say "This would be removed"

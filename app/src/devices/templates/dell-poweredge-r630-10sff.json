@@ -5,7 +5,7 @@
   "model": "PowerEdge R630 (10×2.5\")",
   "units": 1,
   "match": "PowerEdge R630",
-  "source": "port list from the Dell R630 documentation; typical bay layout, not checked against a real server",
+  "source": "port list from the Dell R630 documentation; rear with three low-profile PCIe slots as on a real 10-bay server",
   "front": {
     "usb": 2,
     "vga": true,
@@ -69,19 +69,30 @@
     "rear": [
       {
         "type": "slot",
-        "x": 8,
+        "x": 6,
         "y": 5,
-        "w": 13,
+        "w": 15,
         "h": 24,
-        "label": "PCIe 1"
+        "label": "PCIe 1",
+        "variant": "low"
       },
       {
         "type": "slot",
-        "x": 33,
+        "x": 22,
         "y": 5,
-        "w": 24,
+        "w": 15,
         "h": 24,
-        "label": "PCIe 2"
+        "label": "PCIe 2",
+        "variant": "low"
+      },
+      {
+        "type": "slot",
+        "x": 38,
+        "y": 5,
+        "w": 16,
+        "h": 24,
+        "label": "PCIe 3",
+        "variant": "low"
       },
       {
         "type": "bmc",

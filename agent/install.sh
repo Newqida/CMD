@@ -193,6 +193,17 @@ if [ "$PWD" != "$KEEP" ]; then
   echo "kept a copy in $KEEP (re-install or ./install.sh --uninstall from there)"
 fi
 
+# Said before anything is enrolled: most people who put the agent in a container wanted the server under it.
+if [ -z "$update" ]; then
+  inside="$(systemd-detect-virt 2>/dev/null || true)"
+  case "$inside" in
+    ""|none) ;;
+    *) echo "note: this is a virtual machine or a container ($inside). CMD will see only what was given to it —"
+       echo "      its own CPU, memory and disk. For the fans, drives, supplies and shelves of the server under it,"
+       echo "      install the agent on that server itself (on Proxmox: in the node's shell, not in a CT or VM)." ;;
+  esac
+fi
+
 conf=/etc/default/cmd-agent
 # What this server was told before. A hub that has changed is the whole reason re-installing used to need
 # --force: the file stayed, the agent kept reporting to the old address, and nothing said so.

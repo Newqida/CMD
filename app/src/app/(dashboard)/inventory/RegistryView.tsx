@@ -12,6 +12,7 @@ import EntityForm, { type RefOptions } from '@/components/registry/EntityForm'
 import { call, listUrl, useJson, type DeviceRow, type InterfaceRow, type LocationRow, type RackRow } from '@/components/registry/api'
 import { DEVICE_ROLES, DEVICE_STATUSES, type Entity } from '@/lib/registry/fields'
 import LocationPanel from '@/components/registry/LocationPanel'
+import FoundServers, { presetOf } from '@/components/registry/FoundServers'
 import type { InfraLocation } from '@/lib/infraLocations'
 import RegistryDiscovery from './RegistryDiscovery'
 import RegistryImport from './RegistryImport'
@@ -50,7 +51,7 @@ export default function RegistryView({ role }: { role: Role }) {
   const [statusF, setStatusF] = useState('')
   const [tagF, setTagF] = useState('')
   const [monOnly, setMonOnly] = useState(false)
-  const [form, setForm] = useState<{ entity: Entity; record?: Record<string, unknown> & { id: number } } | null>(null)
+  const [form, setForm] = useState<{ entity: Entity; record?: Record<string, unknown> & { id: number }; preset?: Record<string, unknown>; agentId?: string } | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
 
   const reloadAll = () => { locs.reload(); racks.reload(); devs.reload(); ifaces.reload(); places.reload() }
@@ -179,6 +180,10 @@ export default function RegistryView({ role }: { role: Role }) {
       {msg && <div role="status" className="text-body text-text-muted bg-surface border border-border rounded-sm px-3 py-2">{msg}</div>}
       {error && <div role="alert" className="text-body text-red-400">{t('failed', { e: error })}</div>}
 
+      {canEdit && places.data && !loading && (
+        <FoundServers places={places.data} onPlace={(m, l) => setForm({ entity: 'device', preset: presetOf(m, l), agentId: m.found?.agentId })} />
+      )}
+
       {tab === 'discovered' && <RegistryDiscovery canEdit={canEdit} isAdmin={isAdmin} onChange={reloadAll} />}
 
       {tab === 'devices' && (
@@ -294,8 +299,8 @@ export default function RegistryView({ role }: { role: Role }) {
       )}
 
       {form && (
-        <EntityForm entity={form.entity} record={form.record} options={options} onClose={() => setForm(null)} onSaved={reloadAll}
-          fixed={!form.record && form.entity === 'rack' && pick.kind === 'location' ? { locationId: pick.id } : !form.record && form.entity === 'device' && pick.kind === 'rack' ? { rackId: pick.id } : {}} />
+        <EntityForm entity={form.entity} record={form.record} preset={form.preset} options={options} onClose={() => setForm(null)} onSaved={reloadAll}
+          fixed={form.agentId ? { agentId: form.agentId } : !form.record && form.entity === 'rack' && pick.kind === 'location' ? { locationId: pick.id } : !form.record && form.entity === 'device' && pick.kind === 'rack' ? { rackId: pick.id } : {}} />
       )}
     </div>
   )

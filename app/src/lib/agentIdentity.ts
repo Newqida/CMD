@@ -10,6 +10,7 @@
 // that silently merged on a match would let one machine take over another's history.
 import { prisma } from './prisma'
 import { logger } from './logger'
+import { canSeeSite, type Access } from './access'
 
 export interface ChassisInfo {
   vendor: string
@@ -52,10 +53,15 @@ export const usableUuid = (v: string | null | undefined): string | null => {
  * Records the iron behind a server and, when it recognises it, binds the server to its registry device.
  * Called after every snapshot: a machine whose board was replaced says so by itself next time.
  */
-export async function noteChassis(agentId: string, hostname: string, system?: ChassisInfo): Promise<ChassisNote> {
+export async function noteChassis(agentId: string, hostname: string, system?: ChassisInfo, virtual = false): Promise<ChassisNote> {
   const serial = usableSerial(system?.serial)
   const uuid = usableUuid(system?.uuid)
-  if (!serial && !uuid) return {}
+  if (!serial && !uuid) {
+    // a container that once reported its host's chassis (agents before 0.2.0) lets go of it, or the host
+    // itself would come up as the second machine with the same iron
+    if (virtual) await prisma.agent.updateMany({ where: { id: agentId, OR: [{ chassisSerial: { not: null } }, { chassisUuid: { not: null } }] }, data: { chassisSerial: null, chassisUuid: null } })
+    return {}
+  }
 
   const agent = await prisma.agent.findUnique({
     where: { id: agentId },
@@ -95,6 +101,15 @@ export async function noteChassis(agentId: string, hostname: string, system?: Ch
     logger.warn({ audit: 'agent-device', agent: agentId, hostname, twin }, 'the same iron reports under two names')
   }
   return note
+}
+
+/** Ties a server to the registry device a person just made for it — only a free server of a site they see. */
+export async function bindAgent(agentId: string, deviceId: number, access: Access): Promise<boolean> {
+  const agent = await prisma.agent.findUnique({ where: { id: agentId }, select: { deviceId: true, siteRefId: true, revokedAt: true } })
+  if (!agent || agent.deviceId !== null || agent.revokedAt || !canSeeSite(access, agent.siteRefId)) return false
+  await prisma.agent.update({ where: { id: agentId }, data: { deviceId } })
+  logger.info({ audit: 'agent-device', agent: agentId, device: deviceId }, 'server bound to the registry device made for it')
+  return true
 }
 
 /**

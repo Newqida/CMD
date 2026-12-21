@@ -18,8 +18,6 @@ interface Props {
   rack: { id: number; name: string; heightU: number }; devices: RackDevice[]; canEdit: boolean
   /** called after a device was moved, for a page that holds its own copy of the list (Inventory) */
   onChanged?: () => void
-  /** more to stand on the platform, not draggable — the machines agents report from this place */
-  extra?: React.ReactNode
   /** where a device opens; default its Inventory record (a server's own page, for one an agent answers for) */
   hrefOf?: (id: number) => string
 }
@@ -49,7 +47,7 @@ function clashes(all: RackDevice[], d: RackDevice, bottom: number, slot = slotOf
     && o.positionU <= t && bottom <= top(o) && slotOf(o) < slot + q && slot < slotOf(o) + quarters(o))
 }
 
-export default function RackElevation({ rack, devices, canEdit, onChanged, extra, hrefOf }: Props) {
+export default function RackElevation({ rack, devices, canEdit, onChanged, hrefOf }: Props) {
   const href = (id: number) => hrefOf?.(id) ?? `/inventory/${id}`
   useInventory()   // registers the site's own templates (data/templates), e.g. a provider router
   const t = useTranslations('registry')
@@ -171,7 +169,7 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, extra
         <section ref={platRef} aria-label={t('platform')}
           className={`min-w-0 sm:min-w-[200px] flex-1 max-w-[360px] self-stretch rounded-lg border p-3 transition-colors ${drag?.overPlatform ? 'border-accent bg-accent/5' : 'border-dashed border-border'}`}>
           <h2 className="mb-3 flex items-center gap-1.5 text-sm font-medium text-text-primary">{t('platform')} <InfoHint text={t('platformHint')} /></h2>
-          {platform.length === 0 && !extra ? <p className="text-xs text-text-muted">—</p> : (
+          {platform.length === 0 ? <p className="text-xs text-text-muted">—</p> : (
             <ul className="flex flex-wrap gap-3">
               {platform.map((d) => {
                 const tower = !d.templateId || TEMPLATES[d.templateId] === undefined || TEMPLATES[d.templateId].kind === 'tower'
@@ -187,7 +185,6 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, extra
               })}
             </ul>
           )}
-          {extra && <div className="mt-3 pt-3 border-t border-dashed border-border">{extra}</div>}
         </section>
       </div>
       {drag && (

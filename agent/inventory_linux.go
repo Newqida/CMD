@@ -42,6 +42,32 @@ func systemInfo() SystemInfo {
 	return cleanSystem(s)
 }
 
+// virtKind asks systemd what this runs in; without systemd, the marks the container runtimes leave.
+func virtKind() string {
+	if path, err := exec.LookPath("systemd-detect-virt"); err == nil {
+		// it exits 1 when the answer is "none", so the answer is what counts, not the exit code
+		out, _ := exec.Command(path).Output()
+		if v := strings.TrimSpace(string(out)); v != "" {
+			if v == "none" {
+				return ""
+			}
+			return v
+		}
+	}
+	if v := readFile("/run/systemd/container"); v != "" {
+		return v
+	}
+	for _, kv := range strings.Split(readFile("/proc/1/environ"), "\x00") {
+		if v, ok := strings.CutPrefix(kv, "container="); ok && v != "" {
+			return v
+		}
+	}
+	if _, err := os.Stat("/.dockerenv"); err == nil {
+		return "docker"
+	}
+	return ""
+}
+
 // virtualNIC names what the host builds itself: bridges, bonds, the veth and tap of guests, docker.
 // A VLAN carries a dot in its name. The MAC of such an interface says nothing about the hardware.
 var virtualNIC = []string{"vmbr", "bond", "veth", "tap", "fwbr", "fwpr", "fwln", "docker", "br-", "virbr", "zt", "wg", "tun"}

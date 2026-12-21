@@ -3,6 +3,7 @@ import { requireRole } from '@/lib/auth'
 import { parseFields } from '@/lib/registry/fields'
 import { createRecord, listRecords } from '@/lib/registry/store'
 import { accessOf } from '@/lib/access'
+import { bindAgent } from '@/lib/agentIdentity'
 import { visibleRows, mayChange } from '@/lib/registry/accessFilter'
 import { entityOf, failure } from '../http'
 
@@ -35,13 +36,18 @@ export async function POST(req: Request, props: { params: Promise<{ entity: stri
   if (error) return error
   const e = entityOf((await props.params).entity)
   if (!e) return NextResponse.json({ error: 'unknown entity' }, { status: 404 })
-  const parsed = parseFields(e, (await req.json().catch(() => ({}))) as Record<string, unknown>, false)
+  const { agentId, ...raw } = (await req.json().catch(() => ({}))) as Record<string, unknown>
+  const parsed = parseFields(e, raw, false)
   if (!parsed.data) return NextResponse.json({ error: parsed.error }, { status: 400 })
   if (e === 'device') parsed.data.createdBy = session.user?.name ?? null
   // creating something inside a site nobody gave this person control of is refused
   const access = await accessOf(session.user?.id ?? '')
   if (!(await mayChange(access, e, parsed.data))) return NextResponse.json({ error: 'not allowed here' }, { status: 403 })
   try {
-    return NextResponse.json(await createRecord(e, parsed.data, session.user?.name ?? '?'), { status: 201 })
+    const made = await createRecord(e, parsed.data, session.user?.name ?? '?')
+    // a device made from what an agent reported is that server from the first moment, not from the next
+    // snapshot — and also when its firmware gives no serial to match by (lib/agentIdentity.ts)
+    if (e === 'device' && typeof agentId === 'string') await bindAgent(agentId, (made as { id: number }).id, access)
+    return NextResponse.json(made, { status: 201 })
   } catch (err) { return failure(err) }
 }

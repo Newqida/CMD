@@ -65,7 +65,7 @@ export async function POST(req: NextRequest) {
     // The iron behind this server: its serial binds it to its registry device, so nobody types CMD_DEVICE
     // (lib/agentIdentity.ts). Only for a server speaking for itself — a collector's own chassis is not the
     // chassis of the machine it just read.
-    const note = forSelf ? await noteChassis(agent.id, snap.host.hostname, snap.system) : {}
+    const note = forSelf ? await noteChassis(agent.id, snap.host.hostname, snap.system, Boolean(snap.host.virt)) : {}
     return NextResponse.json({
       ok: true,
       hostname: snap.host.hostname,

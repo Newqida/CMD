@@ -109,6 +109,7 @@ function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: s
           <span className="flex items-center gap-1 text-xs text-text-muted"><MapPin size={12} />{s.location}</span>
         )}
         <Chassis chassis={s.chassis} />
+        {s.virt && <span className="text-xs rounded-sm border border-border px-1.5 py-0.5 text-text-muted" title={t('virtHint')}>{t('virt', { v: s.virt.toUpperCase() })}</span>}
         {isAdmin && (
           <button onClick={() => void openEditor()} className="text-text-muted hover:text-accent" title={t('rename')}>
             <Pencil size={14} />
@@ -279,14 +280,6 @@ export default function ServerDetailView({ initial, initialDash }: { initial: Se
       <ServerIron s={s} />
 
       <Events events={s.events} />
-
-      <div className="bg-surface border border-border rounded-xl p-4 text-xs text-text-muted grid grid-cols-2 gap-2 sm:grid-cols-4">
-        <div><div className="mb-0.5">{t('os')}</div><div className="text-text-primary">{s.os ?? '—'}</div></div>
-        <div><div className="mb-0.5">{t('agentVersion')}</div><div className="text-text-primary font-mono">{s.version ?? '—'}</div></div>
-        <div><div className="mb-0.5">{t('lastSeen')}</div><div className="text-text-primary">{!mounted ? '' : s.lastSeenAt ? new Date(s.lastSeenAt).toLocaleString() : t('never')}</div></div>
-        <div><div className="mb-0.5">{t('enrolled')}</div><div className="text-text-primary">{mounted ? new Date(s.enrolledAt).toLocaleDateString() : ''}</div></div>
-      </div>
-
     </div>
   )
 }

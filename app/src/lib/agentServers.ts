@@ -205,6 +205,8 @@ export interface ServerDetail extends ServerSummary {
   metricsSeen: boolean    // the store has at least one series for this server
   // what the agent's own snapshot says about the iron — present whether or not metrics ever arrived
   chassis: ServerChassis | null
+  /** lxc, kvm …: this is a part of a machine, and the figures are what was given to it; null — real iron */
+  virt: string | null
   disks: ServerDisk[]
   nics: ServerNic[]
   // what the iron did and when, as the agent noticed it (lib/agentEvents.ts). Empty for a server that has
@@ -330,7 +332,7 @@ export async function getServer(id: string): Promise<ServerDetail | null> {
     filesystems,
     history: [...byTs.values()].sort((x, y) => x.ts - y.ts),
     metricsSeen: up !== null || cpu !== null || memTotal !== null,
-    chassis, disks, nics, events,
+    chassis, virt: snap?.host.virt ?? null, disks, nics, events,
     temps, fans, powerW, guests,
   }
 }

@@ -36,6 +36,8 @@ type HostInfo struct {
 	Hostname string `json:"hostname"`
 	Device   string `json:"device"`
 	OS       string `json:"os"`
+	// lxc, docker, kvm, vmware … when this is not a machine but a part of one; empty on real iron
+	Virt string `json:"virt,omitempty"`
 }
 
 // SystemInfo is the chassis as the firmware describes it: what matches this server to a registry device.
@@ -92,14 +94,21 @@ func collect(cfg *Config) (*Snapshot, error) {
 		}
 		host = h
 	}
+	virt := virtKind()
+	system, drives := systemInfo(), disks()
+	if isContainer(virt) {
+		// A container shares its host's kernel, and /sys there is the host's: its chassis serial, its disks.
+		// Reported as they stand they made a small container a second copy of the server it runs on.
+		system, drives = SystemInfo{}, []Disk{}
+	}
 	return &Snapshot{
 		Version:    5,
 		CapturedAt: time.Now().UTC().Format(time.RFC3339),
 		Agent:      AgentInfo{Version: version, Revision: installedRevision(cfg)},
-		Host:       HostInfo{Hostname: host, Device: cfg.Device, OS: osRelease()},
-		System:     systemInfo(),
+		Host:       HostInfo{Hostname: host, Device: cfg.Device, OS: osRelease(), Virt: virt},
+		System:     system,
 		Interfaces: interfaces(),
-		Disks:      disks(),
+		Disks:      drives,
 	}, nil
 }
 
@@ -122,6 +131,15 @@ func printJSON(v any) error {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	return enc.Encode(v)
+}
+
+// isContainer tells a container, which sees its host's hardware, from a virtual machine, which has its own.
+func isContainer(virt string) bool {
+	switch virt {
+	case "lxc", "lxc-libvirt", "openvz", "docker", "podman", "systemd-nspawn", "rkt", "wsl", "proot", "pouch", "container-other":
+		return true
+	}
+	return false
 }
 
 // installedRevision is what install.sh wrote after a complete install or update.

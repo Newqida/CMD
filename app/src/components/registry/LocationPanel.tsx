@@ -17,7 +17,8 @@ import type { InfraLocation, InfraMachine, InfraRack } from '@/lib/infraLocation
 const unitsOf = (m: InfraMachine) => (m.templateId && TEMPLATES[m.templateId]?.units) || 1
 
 /** The picked place. A registry location with racks: every rack as on its own page — front and rear, devices
- *  moved by dragging, what has no U beside it — with the machines agents report from here on that platform.
+ *  moved by dragging, what has no U beside it. A server that reports but is not in the registry yet is not
+ *  drawn beside the rack: Inventory announces it above and asks where it stands (FoundServers).
  *  A place with no rack: everything stands on the floor — towers and PCs as towers, laptops as laptops. */
 export default function LocationPanel({ l, devices, canEdit, onChanged, onClose }: {
   l: InfraLocation; devices: DeviceRow[]; canEdit: boolean; onChanged: () => void; onClose?: () => void
@@ -25,8 +26,8 @@ export default function LocationPanel({ l, devices, canEdit, onChanged, onClose 
   const hrefs = new Map(l.machines.filter((m) => m.key.startsWith('dev:')).map((m) => [Number(m.key.slice(4)), m.href]))
   const t = useTranslations('registry.place')
   const locId = l.key.startsWith('loc:') ? Number(l.key.slice(4)) : null
-  const fromAgents = l.machines.filter((m) => m.key.startsWith('agent:'))
-  const reporting = l.machines.filter((m) => m.reporting).length
+  const shown = l.racks.length > 0 ? l.machines.filter((m) => !m.found) : l.machines
+  const reporting = shown.filter((m) => m.reporting).length
   const forRack = (r: InfraRack): RackDevice[] => devices
     .filter((d) => d.rackId === r.id || (d.rackId === null && d.locationId === locId && d.status !== 'decommissioned'))
     .map(({ id, name, role, templateId, positionU, rackSlot, face, rackId }) => ({ id, name, role, templateId, positionU, rackSlot: rackSlot ?? null, face, rackId }))
@@ -37,7 +38,7 @@ export default function LocationPanel({ l, devices, canEdit, onChanged, onClose 
         <span className="w-8 h-8 rounded-lg bg-accent/15 text-accent flex items-center justify-center shrink-0"><MapPin size={16} /></span>
         <div className="min-w-0">
           <h2 className="text-sm text-text-primary font-medium truncate">{l.name || t('noName')}</h2>
-          <p className="text-xs text-text-muted">{t('summary', { racks: l.racks.length, machines: l.machines.length })}
+          <p className="text-xs text-text-muted">{t('summary', { racks: l.racks.length, machines: shown.length })}
             {reporting > 0 && <> · <span className="text-accent">● {t('reporting', { n: reporting })}</span></>}</p>
         </div>
         {canEdit && l.racks.length > 0 && <span className="ml-auto"><AddRack l={l} onDone={onChanged} compact /></span>}
@@ -45,7 +46,7 @@ export default function LocationPanel({ l, devices, canEdit, onChanged, onClose 
       </header>
 
       <div className="p-4 space-y-6 overflow-x-auto">
-        {l.racks.map((r, i) => (
+        {l.racks.map((r) => (
           <div key={r.id} className="space-y-2">
             <div className="flex items-center gap-2 text-xs">
               <ServerIcon size={13} className="text-text-muted" />
@@ -53,8 +54,7 @@ export default function LocationPanel({ l, devices, canEdit, onChanged, onClose 
               <span className="text-text-muted">{r.heightU}U</span>
               <Link href={`/inventory/rack/${r.id}`} className="ml-auto inline-flex items-center gap-1 text-text-muted hover:text-accent">{t('openRack')}<ExternalLink size={11} /></Link>
             </div>
-            <RackElevation rack={r} devices={forRack(r)} canEdit={canEdit} onChanged={onChanged} hrefOf={(id) => hrefs.get(id) ?? `/inventory/${id}`}
-              extra={i === 0 && fromAgents.length > 0 ? <Floor machines={fromAgents} /> : undefined} />
+            <RackElevation rack={r} devices={forRack(r)} canEdit={canEdit} onChanged={onChanged} hrefOf={(id) => hrefs.get(id) ?? `/inventory/${id}`} />
           </div>
         ))}
         {l.racks.length === 0 && (

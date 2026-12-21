@@ -37,6 +37,8 @@ export interface InfraMachine {
   /** the iron's sensors (ipmi_exporter, smartctl_exporter, node_exporter on that server): fans, watts, inlet
    *  temperature, supplies, every disk's SMART, port traffic — the same shape the single-site drawing reads */
   hw?: HwServer
+  /** iron an agent reports from that is not in the registry yet: what it says about itself, to fill the form with */
+  found?: { agentId: string; vendor: string; model: string; serial: string; disks: number; nics: number }
 }
 
 export interface InfraRack { id: number; name: string; heightU: number }
@@ -121,6 +123,8 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
 
   for (const a of agents) {
     if (a.deviceId !== null || !visibleSite(a.siteRefId)) continue   // already drawn as its registry device
+    const snap = snapByHost.get(a.hostname)
+    if (snap?.host.virt) continue   // a container or a VM is no iron: nothing to put in a rack
     const where = a.site?.trim() || ''
     const key = where ? norm(where) : ''
     let loc = key ? byName.get(key) : undefined
@@ -133,7 +137,7 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
         if (key) byName.set(key, loc)
       }
     }
-    const sys = snapByHost.get(a.hostname)?.system
+    const sys = snap?.system
     const templateId = templateFor(sys?.model)
     // a known rack model is a rack server even when the agent is too old to say so
     const kind: ChassisKind = sys?.kind ?? (templateId ? 'rack' : 'other')
@@ -143,7 +147,8 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
       rackId: null, positionU: null, face: null,
       href: `/servers/${a.id}`, sub: [sys?.vendor, sys?.model].filter(Boolean).join(' '),
       reporting: Boolean(a.lastSeenAt && Date.now() - a.lastSeenAt.getTime() < 2 * 3600_000),
-      live: liveOf(snapByHost.get(a.hostname)),
+      live: liveOf(snap),
+      found: { agentId: a.id, vendor: sys?.vendor ?? '', model: sys?.model ?? '', serial: sys?.serial ?? '', disks: snap?.disks.length ?? 0, nics: snap?.interfaces.length ?? 0 },
       ...variantsOf(sys?.model, false),
     })
   }

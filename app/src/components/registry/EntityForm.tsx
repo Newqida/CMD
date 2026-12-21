@@ -45,9 +45,11 @@ function toBody(f: Field, v: string | boolean): unknown {
   return s
 }
 
-export default function EntityForm({ entity, record, options = {}, fixed = {}, onClose, onSaved }: {
+export default function EntityForm({ entity, record, preset, options = {}, fixed = {}, onClose, onSaved }: {
   entity: Entity
   record?: Record<string, unknown> & { id: number }
+  /** what a new record starts with; everything stays editable */
+  preset?: Record<string, unknown>
   options?: RefOptions
   fixed?: Record<string, unknown>
   onClose: () => void
@@ -55,7 +57,7 @@ export default function EntityForm({ entity, record, options = {}, fixed = {}, o
 }) {
   const t = useTranslations('registry')
   const fields = FIELDS[entity].filter((f) => f.type !== 'json' && !(f.name in fixed))
-  const [form, setForm] = useState<Record<string, string | boolean>>(() => Object.fromEntries(fields.map((f) => [f.name, initialValue(f, record)])))
+  const [form, setForm] = useState<Record<string, string | boolean>>(() => Object.fromEntries(fields.map((f) => [f.name, initialValue(f, record ?? preset)])))
   const [error, setError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [slugTouched, setSlugTouched] = useState(!!record)

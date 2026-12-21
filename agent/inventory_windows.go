@@ -298,3 +298,6 @@ func parseSize(v string) int64 {
 	}
 	return n
 }
+
+// virtKind is answered on Linux only: elsewhere the hub knows a virtual machine by the maker its firmware names.
+func virtKind() string { return "" }

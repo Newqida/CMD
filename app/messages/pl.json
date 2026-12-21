@@ -2181,7 +2181,16 @@
     "rackFromPlace": "Szafa stoi w lokalizacji. W Inwentarzu jeszcze ich nie ma — kliknij „Dodaj szafę” przy pokazanym miejscu: lokalizacja powstanie razem z nią.",
     "placeByAgent": "Miejsce podane przez serwer agenta; w Inwentarzu nie ma jeszcze lokalizacji o tej nazwie",
     "byAgent": "od agenta",
-    "slotQuarter": "Ćwiartka {n} od lewej"
+    "slotQuarter": "Ćwiartka {n} od lewej",
+    "found": {
+      "title": "{n, plural, one {Podłączył się nowy serwer} few {Podłączyły się # nowe serwery} other {Podłączyło się # nowych serwerów}}",
+      "hint": "Agent podał już, co to za maszyna. Wskaż, gdzie stoi — reszta formularza jest wypełniona.",
+      "noModel": "model nieznany",
+      "parts": "dysków: {disks}, portów sieciowych: {nics}",
+      "place": "Umieść",
+      "hide": "Ukryj {name}",
+      "showHidden": "Czekają na miejsce: {n}"
+    }
   },
   "account": {
     "open": "Moje konto",
@@ -2614,7 +2623,9 @@
       "connectHow": "Uruchom raz na {host} jako root:",
       "connectWhat": "Najpierw zapyta o zgodę, potem utworzy w Proxmox rolę i token API dla CMD, otworzy port 8006 tylko dla adresu CMD w tunelu i przekaże token do CMD przez certyfikat agenta. W ciągu minuty ta strona pokaże węzeł, gości i przyciski."
     },
-    "loading": "Ładowanie…"
+    "loading": "Ładowanie…",
+    "virt": "część serwera · {v}",
+    "virtHint": "Kontener lub maszyna wirtualna: widać tylko przydzieloną część. Wentylatory, dyski i zasilanie widzi agent na samym hoście."
   },
   "power": {
     "title": "Zasilanie maszyn tej lokalizacji",

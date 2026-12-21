@@ -2181,7 +2181,16 @@
     "rackFromPlace": "A rack stands in a location. Inventory has none yet — press “Add a rack” on the place shown: its location is made with it.",
     "placeByAgent": "The place the agent server names; Inventory has no location of that name yet",
     "byAgent": "from agent",
-    "slotQuarter": "Quarter {n} from the left"
+    "slotQuarter": "Quarter {n} from the left",
+    "found": {
+      "title": "{n, plural, one {A new server reports to CMD} other {# new servers report to CMD}}",
+      "hint": "The agent has already said what it is. Say where it stands — the rest of the form is filled in.",
+      "noModel": "model unknown",
+      "parts": "disks: {disks}, network ports: {nics}",
+      "place": "Place it",
+      "hide": "Hide {name}",
+      "showHidden": "Servers waiting for a place: {n}"
+    }
   },
   "account": {
     "open": "My account",
@@ -2614,7 +2623,9 @@
       "connectHow": "Run this once on {host} as root:",
       "connectWhat": "It asks before changing anything, then makes a CMD role and API token in Proxmox, lets port 8006 in from the CMD tunnel address only, and hands the token to CMD over the agent’s certificate. Within a minute this page shows the node, the guests and their power buttons."
     },
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "virt": "part of a server · {v}",
+    "virtHint": "A container or a virtual machine: the figures are the share it was given. Fans, drives and supplies are seen by an agent on the host itself."
   },
   "power": {
     "title": "Power at this site",

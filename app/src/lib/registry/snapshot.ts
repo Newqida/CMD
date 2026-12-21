@@ -15,7 +15,8 @@ export type ChassisKind = (typeof CHASSIS_KINDS)[number]
 export interface HostSnapshot {
   capturedAt: string
   /** `os` is what the machine calls its own system; a collected host has no other way to say it */
-  host: { hostname: string; device: string; os?: string }
+  /** virt — lxc, kvm …: not a machine of its own, so it has no place in a rack and no iron to list */
+  host: { hostname: string; device: string; os?: string; virt?: string }
   /** the chassis as the firmware describes it (v5, dmidecode): matches a snapshot to a registry device by serial */
   /** kind (agent ≥ this release): rack / tower / desktop / laptop / other, from the SMBIOS chassis type */
   system?: { vendor: string; model: string; serial: string; uuid: string; kind?: ChassisKind }
@@ -37,6 +38,18 @@ const sizeOf = (v: unknown) => {
 }
 
 const HEALTH = ['ok', 'warn', 'fail']
+
+// containers see their host's /sys: the chassis and the disks they name are the host's, never their own
+const CONTAINERS = ['lxc', 'lxc-libvirt', 'openvz', 'docker', 'podman', 'systemd-nspawn', 'rkt', 'wsl', 'proot', 'pouch', 'container-other']
+const VM_MAKER = /qemu|kvm|bochs|vmware|virtualbox|innotek|xen|parallels|openstack|virtual machine/i
+
+/** What a host runs in, or null for real iron. The agent says it (0.2.0 and later); for an older one the
+ *  firmware's maker gives a VM away, and a guest of Proxmox its MAC — bc:24:11 is given to nothing else. */
+function virtOf(said: string, system: { vendor: string; model: string } | undefined, macs: string[]): string | null {
+  if (said) return said
+  if (system && VM_MAKER.test(`${system.vendor} ${system.model}`)) return 'vm'
+  return macs.length > 0 && macs.every((m) => m.startsWith('bc:24:11:')) ? 'lxc' : null
+}
 
 /** v5 and v4 as sent, v3 reduced to the same facts; null when the body is not a snapshot */
 export function normalizeSnapshot(body: unknown): HostSnapshot | null {
@@ -70,13 +83,15 @@ export function normalizeSnapshot(body: unknown): HostSnapshot | null {
     : undefined
   const agentVersion = str(((s.agent ?? {}) as Record<string, unknown>).version, 32)
   const agentRevision = str(((s.agent ?? {}) as Record<string, unknown>).revision, 64)
+  const virt = virtOf(/^[a-z0-9-]{1,24}$/.test(str(host.virt, 24)) ? str(host.virt, 24) : '', system, interfaces.map((i) => i.mac))
+  const container = virt !== null && CONTAINERS.includes(virt)
   return {
     capturedAt,
-    host: { hostname, device: str(host.device, 64), ...(str(host.os, 64) ? { os: str(host.os, 64) } : {}) },
-    ...(system ? { system } : {}),
+    host: { hostname, device: str(host.device, 64), ...(virt ? { virt } : {}), ...(str(host.os, 64) ? { os: str(host.os, 64) } : {}) },
+    ...(system && !container ? { system } : {}),
     ...(agentVersion ? { agent: { version: agentVersion, ...(agentRevision ? { revision: agentRevision } : {}) } } : {}),
     interfaces,
-    disks,
+    disks: container ? [] : disks,
   }
 }
 

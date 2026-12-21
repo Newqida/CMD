@@ -7,8 +7,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import Modal from '@/components/Modal'
 import { FIELDS, type Entity, type Field } from '@/lib/registry/fields'
-import { TEMPLATES, quartersOf, type DeviceTemplate } from '@/lib/devices'
-import { placeOf } from '@/lib/devicePlace'
+import { TEMPLATES, quartersOf } from '@/lib/devices'
 import DeviceFace, { TowerFace, U_PX } from './DeviceFace'
 import { call } from './api'
 
@@ -62,7 +61,7 @@ export default function EntityForm({ entity, record, preset, options = {}, fixed
   const [saving, setSaving] = useState(false)
   const [slugTouched, setSlugTouched] = useState(!!record)
   const advanced = new Set(ADVANCED[entity] ?? [])
-  const advancedFilled = fields.some((f) => advanced.has(f.name) && form[f.name] !== '' && form[f.name] !== false && form[f.name] !== initialValue(f))
+  const [more, setMore] = useState(false)
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -111,7 +110,7 @@ export default function EntityForm({ entity, record, preset, options = {}, fixed
               if (q >= 4) return null
               return (
                 <div key={f.name}>
-                  <span className="text-xs block mb-1 text-text-muted">{label(f)}{hint(f) && <span className="text-[11px]"> | {hint(f)}</span>}</span>
+                  <span className="text-xs block mb-1 text-text-muted">{label(f)}</span>
                   <SlotPicker quarters={q} value={v === '' ? 0 : Number(v)} onChange={(n) => set(String(n))} label={(n) => t('slotQuarter', { n: n + 1 })} />
                 </div>
               )
@@ -134,7 +133,7 @@ export default function EntityForm({ entity, record, preset, options = {}, fixed
                       <TemplatePicker id={id} value={String(v)} onChange={pickTemplate} none={t('noTemplate')} vendorLabel={t('vendor')} towerLabel={t('tplTower')} desktopLabel={t('tplDesktop')} />
                     ) : f.type === 'enum' ? (
                       <select id={id} value={String(v)} onChange={(e) => set(e.target.value)} className={INPUT}>
-                        {f.values.map((o) => <option key={o} value={o}>{o ? t(`v.${o}` as 'v.other') : '—'}</option>)}
+                        {f.values.map((o) => <option key={o} value={o}>{o ? t(`v.${o}` as 'v.other') : f.name === 'face' ? t('fullDepth') : '—'}</option>)}
                       </select>
                     ) : f.type === 'ref' ? (
                       <select id={id} value={String(v)} onChange={(e) => set(e.target.value)} className={INPUT} required={f.required}>
@@ -160,7 +159,8 @@ export default function EntityForm({ entity, record, preset, options = {}, fixed
         <h2 className="text-text-primary text-base font-medium">{t(record ? 'edit' : 'add')} {t(`e.${entity}` as 'e.device')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{fields.filter((f) => !advanced.has(f.name)).map(renderField)}</div>
         {advanced.size > 0 && (
-          <details open={advancedFilled} className="rounded-md border border-border/60 px-3 py-2">
+          // folded until asked for, but a field the browser refuses has to be on the screen to be put right
+          <details open={more} onToggle={(e) => setMore(e.currentTarget.open)} onInvalidCapture={() => setMore(true)} className="rounded-md border border-border/60 px-3 py-2">
             <summary className="cursor-pointer text-xs text-text-muted select-none">{t('moreFields')}</summary>
             <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-3">{fields.filter((f) => advanced.has(f.name)).map(renderField)}</div>
           </details>
@@ -219,26 +219,12 @@ function TemplatePicker({ id, value, onChange, none, vendorLabel, towerLabel, de
 /** front and rear of the chosen model, so the user sees it is the right one */
 function TemplatePreview({ id }: { id: string }) {
   const tpl = TEMPLATES[id]
-  if (tpl.kind === 'tower') return <div className="col-span-2 flex flex-col items-center gap-1 pt-1"><TowerFace name={tpl.model} sub="" templateId={id} /><WhereShown tpl={tpl} /></div>
+  if (tpl.kind === 'tower') return <div className="col-span-2 flex flex-col items-center gap-1 pt-1"><TowerFace name={tpl.model} sub="" templateId={id} /></div>
   const h = Math.max(1, tpl.units) * U_PX
   return (
     <div className="col-span-2 space-y-1 pt-1">
       <div style={{ height: h }}><DeviceFace templateId={id} side="front" name={tpl.model} sub={tpl.vendor} /></div>
       <div style={{ height: h }}><DeviceFace templateId={id} side="rear" name={tpl.model} sub={tpl.vendor} /></div>
-      <WhereShown tpl={tpl} />
-      <p className="text-[11px] text-text-muted">{tpl.source}</p>
     </div>
-  )
-}
-
-/** where the chosen model will appear: in the rack and on the Infrastructure page */
-function WhereShown({ tpl }: { tpl: DeviceTemplate }) {
-  const t = useTranslations('templates')
-  const p = placeOf(tpl)
-  return (
-    <ul className="text-[11px] text-text-muted space-y-0.5">
-      <li>{t(`where.rack.${p.rack}`)}</li>
-      <li>{t(`where.infra.${p.infra}`)}</li>
-    </ul>
   )
 }

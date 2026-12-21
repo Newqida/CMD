@@ -97,10 +97,18 @@ function afterWrite(): void {
   refreshRegistrySite().catch((e: Error) => logger.warn({ err: e.message }, 'registry site view refresh failed'))
 }
 
-export async function createRecord(e: Entity, data: Record<string, unknown>, actor: string): Promise<Row> {
+/** what a person filled in when making the record is theirs from the start: a template picked in the form
+ *  is a decision, and the question that offered the versions of that model must not come back */
+export function manualOnCreate(e: Entity, data: Record<string, unknown>): string[] {
+  const track = TRACK_MANUAL[e] ?? []
+  return track.filter((k) => data[k] !== undefined && data[k] !== null && data[k] !== '')
+}
+
+export async function createRecord(e: Entity, data: Record<string, unknown>, actor: string, opts: { manual: boolean } = { manual: false }): Promise<Row> {
   try {
     return await prisma.$transaction(async (tx) => {
       await check(tx, e, data, null)
+      if (opts.manual && TRACK_MANUAL[e]) data = { ...data, manualFields: manualOnCreate(e, data) }
       // a device or a location with no site of its own belongs to the site CMD was installed for: nothing in
       // the registry is allowed to end up outside every site, or access by site could not cover it
       const withSite = { ...data }

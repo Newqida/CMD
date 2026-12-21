@@ -44,7 +44,7 @@ export async function POST(req: Request, props: { params: Promise<{ entity: stri
   const access = await accessOf(session.user?.id ?? '')
   if (!(await mayChange(access, e, parsed.data))) return NextResponse.json({ error: 'not allowed here' }, { status: 403 })
   try {
-    const made = await createRecord(e, parsed.data, session.user?.name ?? '?')
+    const made = await createRecord(e, parsed.data, session.user?.name ?? '?', { manual: true })
     // a device made from what an agent reported is that server from the first moment, not from the next
     // snapshot — and also when its firmware gives no serial to match by (lib/agentIdentity.ts)
     if (e === 'device' && typeof agentId === 'string') await bindAgent(agentId, (made as { id: number }).id, access)

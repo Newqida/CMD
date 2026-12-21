@@ -7,7 +7,7 @@ import { useState, type FormEvent } from 'react'
 import { useTranslations } from 'next-intl'
 import Modal from '@/components/Modal'
 import { FIELDS, type Entity, type Field } from '@/lib/registry/fields'
-import { TEMPLATES, type DeviceTemplate } from '@/lib/devices'
+import { TEMPLATES, quartersOf, type DeviceTemplate } from '@/lib/devices'
 import { placeOf } from '@/lib/devicePlace'
 import DeviceFace, { TowerFace, U_PX } from './DeviceFace'
 import { call } from './api'
@@ -103,6 +103,17 @@ export default function EntityForm({ entity, record, options = {}, fixed = {}, o
               ...(f.name === 'name' && !slugTouched && 'slug' in s ? { slug: slugify(String(x)) } : {}),
             }))
             const wide = (f.type === 'text' && f.multiline) || (entity === 'device' && f.name === 'templateId')
+            // the place on a 1U shelf matters only to a box narrower than the rack; for the rest it is not asked
+            if (entity === 'device' && f.name === 'rackSlot') {
+              const q = quartersOf(String(form.templateId ?? ''))
+              if (q >= 4) return null
+              return (
+                <div key={f.name}>
+                  <span className="text-xs block mb-1 text-text-muted">{label(f)}{hint(f) && <span className="text-[11px]"> | {hint(f)}</span>}</span>
+                  <SlotPicker quarters={q} value={v === '' ? 0 : Number(v)} onChange={(n) => set(String(n))} label={(n) => t('slotQuarter', { n: n + 1 })} />
+                </div>
+              )
+            }
             return (
               <div key={f.name} className={wide ? 'sm:col-span-2' : undefined}>
                 {f.type === 'bool' ? (
@@ -159,6 +170,26 @@ export default function EntityForm({ entity, record, options = {}, fixed = {}, o
         </div>
       </form>
     </Modal>
+  )
+}
+
+/** Where a part-width box stands on its 1U shelf, as seen from the front: four quarters, the box covers as many
+ *  of them as it is wide; a click on a quarter moves it there (never past the right edge). */
+function SlotPicker({ quarters, value, onChange, label }: { quarters: number; value: number; onChange: (n: number) => void; label: (n: number) => string }) {
+  const first = Math.max(0, Math.min(4 - quarters, value))
+  return (
+    <div role="radiogroup" className="grid grid-cols-4 gap-1 rounded-sm border border-border bg-background p-1">
+      {[0, 1, 2, 3].map((i) => {
+        const on = i >= first && i < first + quarters
+        return (
+          <button key={i} type="button" role="radio" aria-checked={i === first} aria-label={label(i)} title={label(i)}
+            onClick={() => onChange(Math.min(4 - quarters, i))}
+            className={`h-7 rounded-xs border text-[10px] font-mono transition-colors ${on ? 'border-accent/60 bg-accent/15 text-accent' : 'border-border/60 text-text-muted hover:border-accent/40 hover:text-text-primary'}`}>
+            {i + 1}/4
+          </button>
+        )
+      })}
+    </div>
   )
 }
 

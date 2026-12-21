@@ -805,7 +805,11 @@
       "open": "Open",
       "noSite": "No site",
       "jump": "Places",
-      "placesN": "{n, plural, one {# place} other {# places}}"
+      "placesN": "{n, plural, one {# place} other {# places}}",
+      "variantAsk": "{name} in {place} is a {model}, which comes in several versions. Which one is it?",
+      "variantHint": "Until then the first version is drawn. The choice is the device's template in Inventory, where it can be changed later.",
+      "variantInInventory": "pick it in Inventory",
+      "variantNoDevice": "add it to Inventory first (Discovered), then pick"
     }
   },
   "alerts": {
@@ -1940,6 +1944,7 @@
       "assetTag": "Asset tag",
       "rackId": "Rack",
       "positionU": "Position, U",
+      "rackSlot": "Place on the shelf",
       "face": "Face",
       "monitored": "In monitoring",
       "metrics": "Metrics",
@@ -2041,6 +2046,7 @@
         "locationId": "where it stands; without a rack — on the platform next to it",
         "rackId": "which rack; empty = outside a rack (tower, PC)",
         "positionU": "lowest unit; easier to drag on the rack view",
+        "rackSlot": "which quarter of the 1U shelf, seen from the front",
         "face": "empty = full depth (seen front and rear)",
         "monitored": "show on Dashboard and Infrastructure",
         "tags": "comma separated, for the filter on the left",
@@ -2170,7 +2176,8 @@
     "fromAgents": "from agents: {n}",
     "rackFromPlace": "A rack stands in a location. Inventory has none yet — press “Add a rack” on the place shown: its location is made with it.",
     "placeByAgent": "The place the agent server names; Inventory has no location of that name yet",
-    "byAgent": "from agent"
+    "byAgent": "from agent",
+    "slotQuarter": "Quarter {n} from the left"
   },
   "account": {
     "open": "My account",

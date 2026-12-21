@@ -85,3 +85,14 @@ describe('free units of a rack', () => {
     expect(freeRuns(3, [])).toEqual([[3, 1]])
   })
 })
+
+describe('a model that comes in versions', () => {
+  test('every template that takes the model is offered, the first one drawn meanwhile', async () => {
+    const { templatesForModel, templateForModel } = await import('@/lib/devices')
+    const all = templatesForModel('PowerEdge R630')
+    expect(all).toEqual(expect.arrayContaining(['dell-poweredge-r630-8sff', 'dell-poweredge-r630-10sff']))
+    expect(templateForModel('PowerEdge R630')).toBe(all[0])
+    expect(templatesForModel('PowerEdge R610')).toEqual(['dell-poweredge-r610'])
+    expect(templatesForModel('')).toEqual([])
+  })
+})

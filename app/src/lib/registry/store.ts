@@ -30,7 +30,7 @@ export class RegistryError extends Error {
 
 // fields a person edited are not overwritten by discovery later
 const TRACK_MANUAL: Partial<Record<Entity, string[]>> = {
-  device: ['name', 'role', 'status', 'manufacturer', 'model', 'serial', 'assetTag', 'locationId', 'rackId', 'positionU', 'rackSlot', 'face', 'notes', 'tags'],
+  device: ['name', 'role', 'status', 'templateId', 'manufacturer', 'model', 'serial', 'assetTag', 'locationId', 'rackId', 'positionU', 'rackSlot', 'face', 'notes', 'tags'],
   component: ['slot', 'manufacturer', 'model', 'serial', 'status', 'notes'],
 }
 

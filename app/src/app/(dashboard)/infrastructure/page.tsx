@@ -25,7 +25,6 @@ export default async function InfrastructurePage() {
   const session = await getServerSession(authOptions)
   const sites = await listServerSites().catch(() => [])
   const agents = sites.reduce((n, st) => n + st.locations.reduce((k, l) => k + l.servers.length, 0), 0)
-  const canEdit = Boolean(session?.user?.role && session.user.role !== 'viewer')
 
   const rows = (Array.isArray(guests) ? guests : []).slice().sort((a, b) => a.vmid - b.vmid).map(vm => {
     const n = topo.get(vm.vmid)
@@ -43,7 +42,7 @@ export default async function InfrastructurePage() {
     <>
       <PageHeading english={t('infrastructure')} hint={t('hint.infrastructure')} guide="infrastructure" kanji="設備" />
       <div className="space-y-4">
-        {agents > 0 ? <InfraPlaces canEdit={canEdit} /> : <HardwareRack />}
+        {agents > 0 ? <InfraPlaces canEdit={Boolean(session?.user?.role && session.user.role !== 'viewer')} /> : <HardwareRack />}
         <GuestGrid rows={rows} />
       </div>
     </>

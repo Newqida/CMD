@@ -10,7 +10,7 @@
 import { prisma } from '@/lib/prisma'
 import { readSnapshots, type ChassisKind } from '@/lib/registry/snapshot'
 import { liveOf, type MachineLive } from '@/lib/rackDrawing'
-import { templateForModel as templateFor } from '@/lib/devices'
+import { templateForModel as templateFor, templatesForModel } from '@/lib/devices'
 
 export interface InfraMachine {
   key: string
@@ -29,6 +29,8 @@ export interface InfraMachine {
   reporting: boolean
   /** what the agent's latest snapshot says about the iron: physical ports with their link, disks with health */
   live?: MachineLive
+  /** the model comes in several versions and nobody has said which one this is: the templates to choose from */
+  variants?: string[]
 }
 
 export interface InfraRack { id: number; name: string; heightU: number }
@@ -48,13 +50,19 @@ const ROLE_OF_KIND: Record<ChassisKind, string> = { rack: 'server', tower: 'pc',
 
 const norm = (s: string) => s.trim().toLowerCase()
 
+/** the versions to choose from, while a person has not picked the template by hand */
+const variantsOf = (model: string | null | undefined, picked: boolean): { variants?: string[] } => {
+  const all = picked ? [] : templatesForModel(model)
+  return all.length > 1 ? { variants: all } : {}
+}
+
 
 export async function infraLocations(visibleSite: (siteId: number | null) => boolean): Promise<InfraLocation[]> {
   const [locations, devices, agents, snapshots, sites] = await Promise.all([
     prisma.location.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, kind: true, siteId: true, racks: { orderBy: { name: 'asc' }, select: { id: true, name: true, heightU: true } } } }),
     prisma.device.findMany({
       where: { status: { not: 'decommissioned' } },
-      select: { id: true, name: true, role: true, templateId: true, locationId: true, rackId: true, positionU: true, face: true, siteId: true, manufacturer: true, model: true },
+      select: { id: true, name: true, role: true, templateId: true, locationId: true, rackId: true, positionU: true, face: true, siteId: true, manufacturer: true, model: true, manualFields: true },
     }),
     prisma.agent.findMany({ where: { revokedAt: null }, select: { id: true, hostname: true, name: true, site: true, siteRefId: true, deviceId: true, lastSeenAt: true } }),
     readSnapshots(),
@@ -97,6 +105,7 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
       href: agentOf.has(d.id) ? `/servers/${agentOf.get(d.id)?.id}` : `/inventory/${d.id}`, sub: [d.manufacturer, d.model].filter(Boolean).join(' '),
       reporting: reportingDevices.has(d.id),
       ...(agentOf.has(d.id) ? { live: liveOf(snapByHost.get(agentOf.get(d.id)?.hostname ?? '')) } : {}),
+      ...variantsOf(d.model ?? snapByHost.get(agentOf.get(d.id)?.hostname ?? '')?.system?.model, d.manualFields.includes('templateId')),
     })
   }
 
@@ -124,6 +133,7 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
       href: `/servers/${a.id}`, sub: [sys?.vendor, sys?.model].filter(Boolean).join(' '),
       reporting: Boolean(a.lastSeenAt && Date.now() - a.lastSeenAt.getTime() < 2 * 3600_000),
       live: liveOf(snapByHost.get(a.hostname)),
+      ...variantsOf(sys?.model, false),
     })
   }
 

@@ -5,14 +5,13 @@
 // agent sees a link on, the disks it sees and how they are, the ends of every cable the registry knows — and the
 // cables themselves between the devices of this place. A cable that leaves the place is a tag under its device.
 // What stands in no rack (towers, laptops, servers agents report from with no place set) is drawn beside.
-// "Scheme" is the plain placement by U instead (RackElevation: editors drag devices there).
+// The plain placement by U, where devices are dragged, is Inventory's rack view.
 
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronRight, ExternalLink, MapPin, Server as ServerIcon } from 'lucide-react'
 import ScaleToFit from '@/components/ScaleToFit'
-import RackElevation, { type RackDevice } from '@/components/registry/RackElevation'
 import DeviceFace, { TowerFace, type LivePorts } from '@/components/registry/DeviceFace'
 import type { DeviceRow } from '@/components/registry/api'
 import type { FaceState } from '@/components/hw/Face'
@@ -26,7 +25,6 @@ import { CHASSIS, Row, Tag, TipBody, type Hover } from './HardwareRackParts'
 
 export interface CableRow { id: number; aInterfaceId: number; bInterfaceId: number; kind: string; status: string; label: string | null }
 export interface Wiring { ifaces: DrawIface[]; cables: CableRow[]; components: DrawComponent[] }
-export type HwStyle = 'detail' | 'scheme'
 export type HwSide = 'front' | 'rear'
 
 const CABLE_COLOR: Record<string, string> = { copper: 'rgb(var(--accent))', fiber: 'rgb(56 189 248)', sas: 'rgb(var(--hw-sas))', usb: 'rgb(251 191 36)', power: 'rgb(248 113 113)' }
@@ -49,13 +47,12 @@ export function Fold({ open, onToggle, icon, title, sub, right, level = 0 }: {
   )
 }
 
-export default function PlaceHardware({ l, devices, wiring, style, side, hover, canEdit, onChanged, isOpen, toggle }: {
-  l: InfraLocation; devices: DeviceRow[]; wiring: Wiring; style: HwStyle; side: HwSide; hover: Hover
-  canEdit: boolean; onChanged: () => void; isOpen: (key: string, byDefault?: boolean) => boolean; toggle: (key: string, byDefault?: boolean) => void
+export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen, toggle }: {
+  l: InfraLocation; devices: DeviceRow[]; wiring: Wiring; side: HwSide; hover: Hover
+  isOpen: (key: string, byDefault?: boolean) => boolean; toggle: (key: string, byDefault?: boolean) => void
 }) {
   const t = useTranslations('infrastructure.places')
   const tr = useTranslations('registry')
-  const locId = l.key.startsWith('loc:') ? Number(l.key.slice(4)) : null
   const machineOf = new Map(l.machines.map((m) => [m.key, m]))
   const devById = new Map(devices.map((d) => [d.id, d]))
   const reporting = l.machines.filter((m) => m.reporting).length
@@ -220,11 +217,6 @@ export default function PlaceHardware({ l, devices, wiring, style, side, hover, 
     </div>
   )
 
-  const forScheme = (r: InfraRack): RackDevice[] => devices
-    .filter((d) => d.rackId === r.id || (d.rackId === null && d.locationId === locId && d.status !== 'decommissioned'))
-    .map(({ id, name, role, templateId, positionU, rackSlot, face: f, rackId }) => ({ id, name, role, templateId, positionU, rackSlot: rackSlot ?? null, face: f, rackId }))
-  const hrefs = new Map(l.machines.filter((m) => m.key.startsWith('dev:')).map((m) => [Number(m.key.slice(4)), m.href]))
-
   return (
     <section id={`place-${l.key}`} className="rounded-xl border border-border bg-surface min-w-0 overflow-hidden scroll-mt-4" aria-label={l.name || t('noName')}>
       <div className="border-b border-border bg-linear-to-r from-accent/10 to-transparent">
@@ -233,17 +225,6 @@ export default function PlaceHardware({ l, devices, wiring, style, side, hover, 
       </div>
       {open && (
         <div className="p-4 space-y-4">
-          {style === 'scheme' ? (
-            <>
-              {l.racks.map((r) => (
-                <div key={r.id} className="space-y-2 overflow-x-auto">
-                  <RackHead r={r} count={inRack(r).length} />
-                  <RackElevation rack={r} devices={forScheme(r)} canEdit={canEdit} onChanged={onChanged} hrefOf={(id) => hrefs.get(id) ?? `/inventory/${id}`} />
-                </div>
-              ))}
-              {beside.length > 0 && <div><h3 className="mb-2 text-xs font-medium text-text-primary">{t('beside')}</h3>{besideBody}</div>}
-            </>
-          ) : (
             <ScaleToFit width={1180} minScale={0.45}>
               <CableLayer cables={cables} hover={hover}>
                 <div className="space-y-5">
@@ -269,23 +250,9 @@ export default function PlaceHardware({ l, devices, wiring, style, side, hover, 
                 </div>
               </CableLayer>
             </ScaleToFit>
-          )}
         </div>
       )}
     </section>
-  )
-}
-
-function RackHead({ r, count }: { r: InfraRack; count: number }) {
-  const t = useTranslations('infrastructure.places')
-  const tr = useTranslations('registry')
-  return (
-    <div className="flex items-center gap-2 text-xs">
-      <ServerIcon size={13} className="text-text-muted" />
-      <span className="text-text-primary font-medium">{r.name}</span>
-      <span className="text-text-muted">{r.heightU}U · {tr('devicesN', { n: count })}</span>
-      <Link href={`/inventory/rack/${r.id}`} className="ml-auto inline-flex items-center gap-1 text-text-muted hover:text-accent">{t('openRack')}<ExternalLink size={11} /></Link>
-    </div>
   )
 }
 

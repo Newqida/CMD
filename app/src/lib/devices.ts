@@ -164,12 +164,17 @@ export function rackOfKind<K extends DeviceTemplate['kind']>(rack: RackEntry[] |
 /** The bundled or site template drawing this model, by the template's own `match` (a regular expression for
  *  the model name) — how a server that reports "PowerEdge R630" gets its drawing without anyone picking it. */
 export function templateForModel(model: string | null | undefined): string | null {
-  if (!model) return null
-  for (const [id, t] of Object.entries(TEMPLATES)) {
-    if (!t.match) continue
-    try { if (new RegExp(t.match, 'i').test(model)) return id } catch { /* a bad pattern matches nothing */ }
-  }
-  return null
+  return templatesForModel(model)[0] ?? null
+}
+
+/** Every template whose `match` takes this model. More than one means the model comes in versions (an R630
+ *  with 8 or with 10 bays) that the firmware does not tell apart: a person has to say which one it is. */
+export function templatesForModel(model: string | null | undefined): string[] {
+  if (!model) return []
+  return Object.entries(TEMPLATES).filter(([, t]) => {
+    if (!t.match) return false
+    try { return new RegExp(t.match, 'i').test(model) } catch { return false }   // a bad pattern matches nothing
+  }).map(([id]) => id)
 }
 
 /** how many of the four quarter-width places in a rack unit a template takes (4 — the full width) */

@@ -805,7 +805,11 @@
       "open": "Otwórz",
       "noSite": "Bez lokalizacji",
       "jump": "Miejsca",
-      "placesN": "{n, plural, one {# miejsce} few {# miejsca} other {# miejsc}}"
+      "placesN": "{n, plural, one {# miejsce} few {# miejsca} other {# miejsc}}",
+      "variantAsk": "{name} w {place} to {model}, ten model ma kilka wersji. Która to?",
+      "variantHint": "Do tego czasu rysowana jest pierwsza wersja. Wybór to szablon urządzenia w Inwentarzu, gdzie można go później zmienić.",
+      "variantInInventory": "wybierz w Inwentarzu",
+      "variantNoDevice": "najpierw dodaj go do Inwentarza (Wykryte), potem wybierz"
     }
   },
   "alerts": {
@@ -1940,6 +1944,7 @@
       "assetTag": "Numer inwentarzowy",
       "rackId": "Szafa",
       "positionU": "Pozycja, U",
+      "rackSlot": "Miejsce na półce",
       "face": "Strona",
       "monitored": "W monitoringu",
       "metrics": "Metryki",
@@ -2041,6 +2046,7 @@
         "locationId": "gdzie stoi; bez szafy — na miejscu obok szafy",
         "rackId": "w której szafie; puste = poza szafą (Tower, PC)",
         "positionU": "najniższa jednostka; łatwiej przeciągnąć na schemacie szafy",
+        "rackSlot": "która ćwiartka półki 1U, patrząc od przodu",
         "face": "puste = na całą głębokość (widać z przodu i z tyłu)",
         "monitored": "pokazywać na Dashboard i w Infrastrukturze",
         "tags": "po przecinku, do filtra po lewej",
@@ -2170,7 +2176,8 @@
     "fromAgents": "od agentów: {n}",
     "rackFromPlace": "Szafa stoi w lokalizacji. W Inwentarzu jeszcze ich nie ma — kliknij „Dodaj szafę” przy pokazanym miejscu: lokalizacja powstanie razem z nią.",
     "placeByAgent": "Miejsce podane przez serwer agenta; w Inwentarzu nie ma jeszcze lokalizacji o tej nazwie",
-    "byAgent": "od agenta"
+    "byAgent": "od agenta",
+    "slotQuarter": "Ćwiartka {n} od lewej"
   },
   "account": {
     "open": "Moje konto",

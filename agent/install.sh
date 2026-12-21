@@ -12,6 +12,7 @@
 #   ./install.sh --hub … --token … --no-hw-exporters         # nor ipmi_exporter and smartctl_exporter
 #   ./install.sh --hub … --token … --terminal                # let CMD's web terminal in (SSH server + key)
 #   ./install.sh --hub … --token … --no-vpn                  # stay out of the hub's private link (WireGuard)
+#   ./install.sh --hub … --token … --no-proxmox              # on a Proxmox host: do not connect its CTs and VMs
 #   ./install.sh --hub … --token … --auto-update             # look for a newer agent at the hub once a day
 #   ./install.sh --update                                    # already enrolled: new files, same settings
 #   ./install.sh --uninstall                                 # remove the agent and everything it wrote
@@ -60,9 +61,10 @@ while [ $# -gt 0 ]; do
     # granting the right is only half of it (agent/power.go). It writes CMD_AGENT_POWER=on into the
     # settings and enables a second timer that asks the hub every half minute whether anything is waiting.
     --power) power="1"; shift ;;
-    # On a Proxmox host: let CMD show the node and the guests and start and stop them, through the tunnel
-    # (setup-proxmox.sh). Without it the installer asks, when it is run in a terminal.
+    # On a Proxmox host CMD is let in to show the node and the guests and start and stop them, through the
+    # tunnel (setup-proxmox.sh): a host without its guests on the page is half connected. --no-proxmox skips it.
     --proxmox) proxmox="1"; shift ;;
+    --no-proxmox) proxmox="0"; shift ;;
     # Let the CMD web terminal in: an SSH server, the terminal's key, the machine in the hub's terminal list
     # (setup-terminal.sh). Off unless asked for here or answered yes at the question; --no-terminal skips that.
     --terminal) terminal="1"; shift ;;
@@ -542,19 +544,17 @@ CONF
 fi
 
 # ---------------------------------------------------------------------------------------------------
-# Proxmox. On a Proxmox host the command that connects its guests to CMD is always installed, and it is
-# run now when this was asked for (--proxmox) or the person at the terminal says yes. It explains itself
-# and changes nothing without that yes (setup-proxmox.sh).
+# Proxmox. On a Proxmox host the guests are connected as part of the install: the command is installed and
+# run, unless --no-proxmox says not to. Its way in is the tunnel, so a host enrolled without it is told how.
 # ---------------------------------------------------------------------------------------------------
 if [ -d /etc/pve ] && [ -f ./setup-proxmox.sh ]; then
   install -m 755 ./setup-proxmox.sh /usr/local/bin/cmd-agent-setup-proxmox
-  if [ -n "$proxmox" ]; then
-    /usr/local/bin/cmd-agent-setup-proxmox --yes || echo "  note: Proxmox was not connected — run cmd-agent-setup-proxmox later"
-  elif [ -t 0 ] && [ ! -s /var/lib/cmd-agent/pve-platform.json ]; then
-    echo
-    /usr/local/bin/cmd-agent-setup-proxmox || echo "  note: Proxmox was not connected — run cmd-agent-setup-proxmox later"
-  elif [ ! -s /var/lib/cmd-agent/pve-platform.json ]; then
-    echo "this is a Proxmox host: run cmd-agent-setup-proxmox to let CMD show and start/stop its guests"
+  if [ "$proxmox" = "0" ]; then
+    :
+  elif ! ip link show cmd0 >/dev/null 2>&1; then
+    echo "this is a Proxmox host, but without the private link CMD cannot reach its guests: enrol it with the tunnel, then run cmd-agent-setup-proxmox"
+  elif [ -n "$proxmox" ] || [ ! -s /var/lib/cmd-agent/pve-platform.json ]; then
+    /usr/local/bin/cmd-agent-setup-proxmox --yes ${verbose:+--verbose} || echo "  note: Proxmox was not connected — run cmd-agent-setup-proxmox later"
   fi
 fi
 

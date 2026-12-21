@@ -26,7 +26,10 @@ export interface HostSnapshot {
   disks: { name: string; model: string; serial: string; wwn: string; sizeBytes: number; health?: string }[]
   /** the boxes the disks stand in — the server's backplane, a shelf on a cable — bay by bay (agent ≥ 0.4.0) */
   enclosures?: { id: string; vendor: string; model: string; bays: { at: number; present: boolean; disk?: string }[] }[]
+  /** the expansion slots as the firmware lists them, and the card in each (agents after 0.4.0) */
+  slots?: SnapSlot[]
 }
+export interface SnapSlot { number: number; name: string; inUse: boolean; card?: { name: string; class: string; ports: { name: string; up: boolean }[] } }
 
 function sanitizeHostname(h: unknown): string | null {
   return typeof h === 'string' && h.length <= 64 && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(h) ? h : null
@@ -51,6 +54,20 @@ function enclosuresOf(v: unknown): NonNullable<HostSnapshot['enclosures']> {
       .filter((b) => Number.isInteger(b.at) && Number(b.at) >= 0 && Number(b.at) < MAX_ITEMS)
       .map((b) => ({ at: Number(b.at), present: b.present === true, ...(str(b.disk, 32) ? { disk: str(b.disk, 32) } : {}) })),
   })).filter((e) => e.bays.length > 0)
+}
+
+function slotsOf(v: unknown): SnapSlot[] {
+  return (Array.isArray(v) ? v : []).slice(0, 32).map((x) => (x ?? {}) as Record<string, unknown>)
+    .filter((s) => Number.isInteger(s.number) && Number(s.number) >= 0 && Number(s.number) < 64)
+    .map((s) => {
+      const c = (s.card ?? null) as Record<string, unknown> | null
+      const card = c && str(c.name, 96) ? {
+        name: str(c.name, 96), class: /^[a-z]{2,12}$/.test(str(c.class, 12)) ? str(c.class, 12) : 'other',
+        ports: (Array.isArray(c.ports) ? c.ports : []).slice(0, 8).map((p) => (p ?? {}) as Record<string, unknown>)
+          .filter((p) => str(p.name, 24)).map((p) => ({ name: str(p.name, 24), up: p.up === true })),
+      } : undefined
+      return { number: Number(s.number), name: str(s.name, 48), inUse: s.inUse === true, ...(card ? { card } : {}) }
+    })
 }
 
 // containers see their host's /sys: the chassis and the disks they name are the host's, never their own
@@ -100,6 +117,7 @@ export function normalizeSnapshot(body: unknown): HostSnapshot | null {
   const virt = virtOf(/^[a-z0-9-]{1,24}$/.test(str(host.virt, 24)) ? str(host.virt, 24) : '', system, interfaces.map((i) => i.mac))
   const container = virt !== null && CONTAINERS.includes(virt)
   const enclosures = container ? [] : enclosuresOf(s.enclosures)
+  const slots = container ? [] : slotsOf(s.slots)
   return {
     capturedAt,
     host: { hostname, device: str(host.device, 64), ...(virt ? { virt } : {}), ...(str(host.os, 64) ? { os: str(host.os, 64) } : {}) },
@@ -108,6 +126,7 @@ export function normalizeSnapshot(body: unknown): HostSnapshot | null {
     interfaces,
     disks: container ? [] : disks,
     ...(enclosures.length ? { enclosures } : {}),
+    ...(slots.length ? { slots } : {}),
   }
 }
 

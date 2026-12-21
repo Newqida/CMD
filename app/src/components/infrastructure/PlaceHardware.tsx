@@ -140,7 +140,14 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     for (const n of hidden) if (bayState[n]?.h === 'ok') tips[`bay:${n}`] = <TipBody title={t('bay', { n })} sub={t('hiddenDisk')} health="ok" healthLabel={t('disk.ok')} />
     // a shelf: the drawing says which bay, SMART says the rest
     if (m?.bays?.some((b) => b.disk)) Object.assign(bayState, liveBays(m.bays.filter((b) => b.disk), th, false, tips))
-    const plain: FaceState = { ports, bays: bayState, tips, hover }
+    // the cards the machine itself reports in its slots: name, kind, and the link of a network card's ports
+    const slots: NonNullable<FaceState['slots']> = {}
+    for (const [n, c] of Object.entries(m?.live?.cards ?? {})) {
+      const net = c.class === 'ethernet'
+      slots[`PCIe ${n}`] = { name: c.name, ports: net ? c.ports.map((p) => ({ name: p.name, h: p.up ? 'ok' as const : 'empty' as const, kind: 'rj45' as const })) : [] }
+      tips[`slot:PCIe ${n}`] = <TipBody title={`PCIe ${n} · ${c.name}`} sub={c.ports.map((p) => p.name).join(', ') || undefined} health="ok" healthLabel={t('disk.ok')} />
+    }
+    const plain: FaceState = { ports, bays: bayState, tips, hover, slots }
     // the iron's sensors, when the server's exporters report them: the same drawing state the single-site
     // diagram builds — LCD with watts and inlet, supplies, SMART in the bay tooltips, port traffic
     if (!m?.hw || tpl?.kind !== 'server') return plain
@@ -156,6 +163,8 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     if (!m.hw.bmc) { delete rich.ports!.bmc; delete rich.tips!.bmc }
     for (const [k, v] of Object.entries(ports)) if (!(k in rich.ports!)) rich.ports![k] = v
     for (const [k, v] of Object.entries(tips)) if (!k.startsWith('bay:') && !(k in rich.tips!)) rich.tips![k] = v
+    // a card from the rack's records (with its SAS links) wins; the rest come from the machine
+    rich.slots = { ...slots, ...rich.slots }
     return rich
   }
 

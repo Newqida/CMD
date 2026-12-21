@@ -275,6 +275,7 @@ func (r *pveReader) gather(now time.Time, res *SourceResult) error {
 	// make and model of the machine it runs on.
 	if r.self != nil && *r.self {
 		res.Enclosures = enclosures()
+		res.Slots = slots()
 		s := systemInfo()
 		if s.Model != "" {
 			res.System = &s

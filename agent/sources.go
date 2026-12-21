@@ -76,9 +76,11 @@ type SourceResult struct {
 	// the chassis, when this collector runs in a container of the very host it is reading
 	System *SystemInfo `json:"system,omitempty"`
 	// …and the boxes its disks stand in
-	Enclosures []Enclosure   `json:"enclosures,omitempty"`
-	Switch     *SwitchReport `json:"switch,omitempty"`
-	BMC        *BMCReport    `json:"bmc,omitempty"`
+	Enclosures []Enclosure `json:"enclosures,omitempty"`
+	// …and its expansion slots
+	Slots  []Slot        `json:"slots,omitempty"`
+	Switch *SwitchReport `json:"switch,omitempty"`
+	BMC    *BMCReport    `json:"bmc,omitempty"`
 }
 
 // sourceError carries the status a person will read.

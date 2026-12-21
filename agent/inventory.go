@@ -25,6 +25,8 @@ type Snapshot struct {
 	Disks      []Disk      `json:"disks"`
 	// which bay of which box each disk stands in, where the hardware says so
 	Enclosures []Enclosure `json:"enclosures,omitempty"`
+	// the expansion slots and the card in each, where the firmware lists them
+	Slots []Slot `json:"slots,omitempty"`
 }
 
 type AgentInfo struct {
@@ -112,6 +114,7 @@ func collect(cfg *Config) (*Snapshot, error) {
 		Interfaces: interfaces(),
 		Disks:      drives,
 		Enclosures: boxes,
+		Slots:      slots(),
 	}, nil
 }
 

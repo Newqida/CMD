@@ -11,6 +11,8 @@ export interface MachineLive {
   disks: { name: string; model: string; serial?: string; sizeBytes: number; health: string | null; at?: number; hidden?: boolean }[]
   /** when the snapshot was taken */
   at: string
+  /** the cards in the expansion slots, by slot number, as the machine itself reports them */
+  cards?: Record<number, NonNullable<HostSnapshot['slots']>[number]['card'] & {}>
 }
 
 /** bridges, bonds, tunnels and the like: not a socket on the chassis */
@@ -27,7 +29,9 @@ export function liveOf(s: HostSnapshot | undefined): MachineLive | undefined {
     .filter((i) => physicalNic(i.name))
     .sort((a, b) => byName(a.name, b.name))
     .map((i) => ({ name: i.name, up: i.state.toLowerCase() === 'up' }))
-  return { nics, disks: liveDisks(ownDisks(s)), at: s.capturedAt }
+  const cards: NonNullable<MachineLive['cards']> = {}
+  for (const sl of s.slots ?? []) if (sl.card && sl.number > 0) cards[sl.number] = sl.card
+  return { nics, disks: liveDisks(ownDisks(s)), at: s.capturedAt, ...(Object.keys(cards).length ? { cards } : {}) }
 }
 
 export const liveDisks = (disks: PlacedDisk[]): MachineLive['disks'] => disks.map((d) => ({

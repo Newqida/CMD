@@ -214,9 +214,9 @@
         "type": "power",
         "side": "right",
         "variant": "flat-left",
-        "x": 89.68,
+        "x": 92.16,
         "y": 63,
-        "w": 7.36,
+        "w": 5.34,
         "h": 31
       },
       {
@@ -246,9 +246,9 @@
         "type": "power",
         "side": "right",
         "variant": "flat-left",
-        "x": 73.44,
+        "x": 76.16,
         "y": 63,
-        "w": 7.13,
+        "w": 5.34,
         "h": 31
       }
     ]

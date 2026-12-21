@@ -105,7 +105,8 @@
         "w": 10,
         "h": 9.8,
         "count": 2,
-        "variant": "a90"
+        "variant": "a90",
+        "first": 2
       },
       {
         "type": "label",

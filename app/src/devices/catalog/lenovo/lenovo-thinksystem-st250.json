@@ -189,7 +189,8 @@
         "w": 11.2,
         "h": 3.4,
         "count": 2,
-        "variant": "a90"
+        "variant": "a90",
+        "first": 3
       },
       {
         "type": "slot",

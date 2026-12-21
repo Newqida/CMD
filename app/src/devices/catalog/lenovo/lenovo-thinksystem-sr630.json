@@ -87,7 +87,8 @@
         "y": 37,
         "w": 3.6,
         "h": 20,
-        "count": 1
+        "count": 1,
+        "first": 2
       },
       {
         "type": "vga",
@@ -100,27 +101,27 @@
     "rear": [
       {
         "type": "slot",
-        "x": 8.3,
+        "x": 5.29,
         "y": 10,
-        "w": 13.4,
+        "w": 16.41,
         "h": 35,
         "label": "PCIe 1",
         "variant": "low"
       },
       {
         "type": "slot",
-        "x": 22.5,
+        "x": 21.89,
         "y": 10,
-        "w": 15.2,
+        "w": 16.41,
         "h": 35,
         "label": "PCIe 2",
         "variant": "low"
       },
       {
         "type": "slot",
-        "x": 39.5,
+        "x": 38.59,
         "y": 10,
-        "w": 15.5,
+        "w": 16.41,
         "h": 35,
         "label": "PCIe 3",
         "variant": "low"

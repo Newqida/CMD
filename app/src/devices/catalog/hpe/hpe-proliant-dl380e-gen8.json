@@ -117,9 +117,9 @@
       },
       {
         "type": "usb",
-        "x": 0.5,
-        "y": 76,
-        "w": 3.5,
+        "x": 0.0,
+        "y": 76.0,
+        "w": 4.5,
         "h": 22,
         "count": 2,
         "orientation": "vertical"
@@ -139,7 +139,8 @@
         "w": 4.5,
         "h": 22,
         "count": 2,
-        "orientation": "vertical"
+        "orientation": "vertical",
+        "first": 3
       },
       {
         "type": "vga",

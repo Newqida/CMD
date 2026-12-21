@@ -115,11 +115,12 @@
       },
       {
         "type": "usb",
-        "x": 51.9,
+        "x": 51.75,
         "y": 70.5,
-        "w": 4.1,
+        "w": 4.4,
         "h": 11,
-        "count": 1
+        "count": 1,
+        "first": 2
       },
       {
         "type": "usb",
@@ -128,7 +129,8 @@
         "w": 9.1,
         "h": 9,
         "count": 2,
-        "variant": "c"
+        "variant": "c",
+        "first": 3
       },
       {
         "type": "fan",

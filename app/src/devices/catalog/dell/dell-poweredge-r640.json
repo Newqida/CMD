@@ -97,31 +97,32 @@
         "count": 1,
         "variant": "micro",
         "label": "iDRAC",
-        "cap": "bottom"
+        "cap": "bottom",
+        "first": 2
       }
     ],
     "rear": [
       {
         "type": "slot",
-        "x": 4,
+        "x": 2.59,
         "y": 12,
-        "w": 15,
+        "w": 16.41,
         "h": 28,
         "label": "PCIe 1"
       },
       {
         "type": "slot",
-        "x": 20,
+        "x": 20.0,
         "y": 10,
-        "w": 13,
+        "w": 16.41,
         "h": 30,
         "label": "PCIe 2"
       },
       {
         "type": "slot",
-        "x": 40,
+        "x": 37.79,
         "y": 10,
-        "w": 12,
+        "w": 16.41,
         "h": 30,
         "label": "PCIe 3"
       },

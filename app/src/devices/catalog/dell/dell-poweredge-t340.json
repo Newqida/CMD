@@ -60,7 +60,8 @@
         "w": 4.5,
         "h": 1.5,
         "count": 1,
-        "variant": "micro"
+        "variant": "micro",
+        "first": 2
       },
       {
         "type": "optical",
@@ -216,7 +217,8 @@
         "h": 9,
         "count": 2,
         "variant": "a90",
-        "orientation": "vertical"
+        "orientation": "vertical",
+        "first": 5
       },
       {
         "type": "bmc",

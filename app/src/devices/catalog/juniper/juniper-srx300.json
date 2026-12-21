@@ -91,7 +91,8 @@
         "h": 16,
         "count": 1,
         "variant": "mini",
-        "label": "CON"
+        "label": "CON",
+        "first": 2
       },
       {
         "type": "nic",

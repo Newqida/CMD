@@ -65,7 +65,8 @@
         "y": 6,
         "w": 3.2,
         "h": 20,
-        "count": 1
+        "count": 1,
+        "first": 2
       },
       {
         "type": "button",
@@ -139,9 +140,9 @@
       },
       {
         "type": "slot",
-        "x": 35,
+        "x": 33.59,
         "y": 8,
-        "w": 15,
+        "w": 16.41,
         "h": 38,
         "label": "PCIe 1",
         "variant": "low"

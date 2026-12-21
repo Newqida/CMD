@@ -251,7 +251,8 @@
         "w": 5,
         "h": 22,
         "count": 2,
-        "orientation": "vertical"
+        "orientation": "vertical",
+        "first": 3
       }
     ]
   }

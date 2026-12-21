@@ -90,7 +90,8 @@
         "h": 18,
         "count": 1,
         "title": "Console",
-        "variant": "mini"
+        "variant": "mini",
+        "first": 2
       },
       {
         "type": "usb",

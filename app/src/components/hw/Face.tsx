@@ -27,8 +27,8 @@ export interface FaceState {
   parts?: Record<string, { h: Health; title?: string; rpm?: number | null; value?: string }>
   /** the front LCD: two values, amber when warn */
   lcd?: { left: string; right: string; warn?: boolean }
-  /** cards in slots by slot label (PCIe 2): name and their external SAS ports */
-  slots?: Record<string, { name: string; ports: { name: string; h: Health | 'unknown' }[] }>
+  /** cards in slots by slot label (PCIe 2): name and their outside ports — SAS of an HBA, RJ-45/SFP of a network card */
+  slots?: Record<string, { name: string; ports: { name: string; h: Health | 'unknown'; kind?: 'sas' | 'rj45' | 'sfp' }[] }>
   /** 7-segment displays by I/O module label: an error code, or null — fine (two green bars) */
   codes?: Record<string, string | null | undefined>
   tips?: Record<string, ReactNode>
@@ -142,13 +142,15 @@ function Caddy({ n, vertical, size }: { n: number; vertical: boolean; size?: CSS
         <span className={`h-[0.42em] w-[0.42em] rounded-full ${st ? LED_H[st.h] : 'bg-emerald-400'}`} />
         <span className={`h-[0.42em] w-[0.42em] rounded-full ${st ? (busy ? 'bg-sky-300 hw-led-activity' : 'bg-sky-300/20') : 'bg-sky-300/50'}`} style={busy ? blink(st?.activity) : undefined} />
       </span>
-      <span className="shrink-0 self-stretch" style={{ width: U(0.03), background: st ? st.color ?? 'transparent' : 'rgb(52 211 153 / 0.85)' }} />
+      {/* the status stripe: the disk's role colour; while the array rebuilds onto it, amber, filled as far as it got */}
+      {st?.rebuild != null
+        ? <span className="relative shrink-0 self-stretch bg-yellow-400/25 overflow-hidden" style={{ width: U(0.03) }}>
+            <span className="absolute inset-x-0 bottom-0 bg-yellow-400 motion-safe:animate-pulse" style={{ height: `${Math.max(0, Math.min(100, st.rebuild))}%` }} />
+          </span>
+        : <span className="shrink-0 self-stretch" style={{ width: U(0.03), background: st ? st.color ?? 'transparent' : 'rgb(52 211 153 / 0.85)' }} />}
       <span className={`flex-1 min-w-0 min-h-0 flex ${vertical ? 'items-start justify-center pt-[8%]' : 'items-center pl-[4%]'}`}><Caption k={0.12}>{n}</Caption></span>
       <span className="absolute inset-0 opacity-30 pointer-events-none" style={{ ...DOTS, left: vertical ? 0 : '30%', bottom: vertical ? '30%' : 0 }} />
-      {st?.rebuild != null && <>
-        <span className="absolute left-0 top-0 h-[10%] bg-yellow-400/80" style={{ width: `${st.rebuild}%` }} />
-        <span className="absolute right-[6%] top-1/2 -translate-y-1/2 font-mono text-yellow-300" style={fs(0.12)}>{st.rebuild}%</span>
-      </>}
+      {st?.rebuild != null && <span className="absolute right-[6%] top-1/2 -translate-y-1/2 font-mono text-yellow-300" style={fs(0.12)}>{st.rebuild}%</span>}
     </span>
   )
 }
@@ -278,7 +280,13 @@ const mmBox = (w: number, h: number, turned?: boolean): CSSProperties =>
   ({ width: MM(turned ? h : w), height: MM(turned ? w : h), maxWidth: '100%', maxHeight: '100%' })
 /** USB socket: A (tongue; `turned` stands it upright), B (square with chamfers), mini / micro (small trapezoid), C (pill);
  *  amber when cabled */
-function UsbSocket({ n, kind = 'a', turned }: { n: number | string; kind?: string; turned?: boolean }) {
+/** a socket at its real size, made smaller (never deformed) when its share of the group's box is smaller than that */
+const fitBox = (w: number, h: number, turned: boolean | undefined, room?: { w: string; h: string }): CSSProperties => {
+  if (!room) return mmBox(w, h, turned)
+  const [W, H] = turned ? [h, w] : [w, h]
+  return { width: `min(${MM(W)}, ${room.w}, calc(${room.h} * ${(W / H).toFixed(4)}))`, aspectRatio: `${W} / ${H}` }
+}
+function UsbSocket({ n, kind = 'a', turned, room }: { n: number | string; kind?: string; turned?: boolean; room?: { w: string; h: string } }) {
   const anchor = typeof n === 'number' ? `usb:${n}` : n
   const p = portOf(useContext(State), anchor)
   const { live, hc } = useLive(anchor)
@@ -286,16 +294,16 @@ function UsbSocket({ n, kind = 'a', turned }: { n: number | string; kind?: strin
   const edge = on ? 'border-amber-400/90 bg-amber-400/15' : 'border-sky-300/50 bg-black'
   const fill = on ? 'bg-amber-300/80' : 'bg-hw-edge-dim'
   if (kind === 'b') return (
-    <span {...live} className={`${hc} relative block shrink-0 border-2 rounded-[2px] ${edge}`} style={{ ...mmBox(12, 11, turned), clipPath: 'polygon(20% 0, 80% 0, 100% 20%, 100% 100%, 0 100%, 0 20%)' }}>
+    <span {...live} className={`${hc} relative block shrink-0 border-2 rounded-[2px] ${edge}`} style={{ ...fitBox(12, 11, turned, room), clipPath: 'polygon(20% 0, 80% 0, 100% 20%, 100% 100%, 0 100%, 0 20%)' }}>
       <span className={`absolute inset-[28%] rounded-[1px] ${fill}`} />
     </span>
   )
   if (kind === 'mini' || kind === 'micro') return (
-    <span {...live} className={`${hc} block shrink-0 border ${edge}`} style={{ ...(kind === 'micro' ? mmBox(7, 2.4, turned) : mmBox(7, 3.2, turned)), clipPath: 'polygon(0 0, 100% 0, 86% 100%, 14% 100%)' }} />
+    <span {...live} className={`${hc} block shrink-0 border ${edge}`} style={{ ...(kind === 'micro' ? fitBox(7, 2.4, turned, room) : fitBox(7, 3.2, turned, room)), clipPath: 'polygon(0 0, 100% 0, 86% 100%, 14% 100%)' }} />
   )
-  if (kind === 'c') return <span {...live} className={`${hc} block rounded-full border ${edge}`} style={{ ...mmBox(8.4, 2.8, turned) }} />
+  if (kind === 'c') return <span {...live} className={`${hc} block rounded-full border ${edge}`} style={{ ...fitBox(8.4, 2.8, turned, room) }} />
   // type A is the one size everywhere: 13 × 6 mm (upright: 6 × 13), never stretched to fill its group's box
-  const usbA = mmBox(13, 5.8, turned)
+  const usbA = fitBox(13, 5.8, turned, room)
   return (
     <span {...live} className={`${hc} block shrink-0 rounded-[2px] border ${CENTER} ${edge}`} style={usbA}>
       <span className={`${turned ? 'w-[34%] h-[66%]' : 'h-[34%] w-[66%]'} rounded-[1px] ${fill}`} />
@@ -311,12 +319,17 @@ function Usb({ e }: { e: FaceElement }) {
   const turned = e.variant === 'a90'
   const kind = turned ? 'a' : e.variant
   const first = e.first ?? 1
-  // every kind keeps its real size (UsbSocket); a group too small for them shrinks them, never stretches
+  // every kind keeps its real size (UsbSocket); a group too small for them shrinks them all alike, never stretches.
+  // Each socket gets an equal share of the box, so a pair never spills out of a box sized for one and a half
+  const gap = U(0.05)
+  const room = stacked
+    ? { w: '100cqw', h: `calc((100cqh - ${gap} * ${n - 1}) / ${n})` }
+    : { w: `calc((100cqw - ${gap} * ${n - 1}) / ${n})`, h: '100cqh' }
   return (
-    <div className="absolute" style={{ ...at(e), ...fs(1) }}>
-      <span className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 max-w-full max-h-full flex ${stacked ? 'flex-col' : 'flex-row'} items-center justify-center`} style={{ gap: U(0.05) }}>
+    <div className="absolute" style={{ ...at(e), ...fs(1), ...SIZED }}>
+      <span className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 max-w-full max-h-full flex ${stacked ? 'flex-col' : 'flex-row'} items-center justify-center`} style={{ gap }}>
         {e.label && <Tag below={capBelow(e)}>{e.label}</Tag>}
-        {Array.from({ length: n }, (_, i) => <UsbSocket key={i} n={first + i} kind={kind} turned={turned} />)}
+        {Array.from({ length: n }, (_, i) => <UsbSocket key={i} n={first + i} kind={kind} turned={turned} room={room} />)}
       </span>
     </div>
   )
@@ -574,7 +587,9 @@ function Optical({ e }: { e: FaceElement }) {
  *  vertical vent ribs; an installed card shows its name and its external ports instead */
 // An expansion slot opening comes in two lengths only — full height or slim (low profile) — and one thickness.
 // Which one follows from the place the layout gives it: under 90 mm long can only be the slim one.
-const SLOT = { full: 100, slim: 64, thick: 14 } as const
+/** a slot's bracket opening: as long as its box (the layout is measured on the real machine — a full-height slot
+ *  is about 100 mm, a low-profile one about 64), 14 mm thick whichever kind it is */
+const SLOT_THICK = 14
 function Slot({ e }: { e: FaceElement }) {
   const label = e.label ?? 'PCIe'
   const card = useContext(State)?.slots?.[label]
@@ -582,25 +597,30 @@ function Slot({ e }: { e: FaceElement }) {
   const units = useContext(Units), panelMm = useContext(PanelW)
   const wMm = (e.w / 100) * panelMm, hMm = (e.h / 100) * units * 44.45
   const standing = hMm > wMm
-  const len = /low|slim|half/i.test(e.variant ?? '') || (standing ? hMm : wMm) < 85 ? SLOT.slim : SLOT.full
+  const low = /low|slim|half|lp/i.test(e.variant ?? '')
   const ribs = `repeating-linear-gradient(${standing ? 0 : 90}deg, rgb(var(--hw-border) / 0.55) 0 1px, transparent 1px 6px)`
   const size: CSSProperties = standing
-    ? { left: `${e.x + e.w / 2}%`, top: `${e.y}%`, width: MM(SLOT.thick), height: `min(${MM(len)}, ${e.h}%)`, transform: 'translateX(-50%)' }
-    : { left: `${e.x}%`, top: `${e.y + e.h / 2}%`, width: `min(${MM(len)}, ${e.w}%)`, height: MM(SLOT.thick), transform: 'translateY(-50%)' }
+    ? { left: `${e.x + e.w / 2}%`, top: `${e.y}%`, width: `min(${MM(SLOT_THICK)}, ${e.w}%)`, height: `${e.h}%`, transform: 'translateX(-50%)' }
+    : { left: `${e.x}%`, top: `${e.y + e.h / 2}%`, width: `${e.w}%`, height: `min(${MM(SLOT_THICK)}, ${e.h}%)`, transform: 'translateY(-50%)' }
+  // a standing slot is 14 mm wide: its number alone fits, "PCIe 3" would be cut to "PCI…"
+  const short = label.replace(/^PCI-?e?\s*/i, '') || label
   return (
-    <div {...live} className={`${hc} absolute rounded-[3px] border ${card ? 'border-hw-border bg-hw-panel' : 'border-hw-edge-dim bg-hw-deep'} flex ${standing ? 'flex-col' : ''} items-center gap-[0.12em] px-[0.1em] overflow-hidden`} style={{ ...size, ...fs(1) }}>
-      {/* a standing slot is 14 mm wide: its number alone fits, "PCIe 3" would be cut to "PCI…" */}
-      <Caption k={0.1} className="shrink-0 text-text-muted">{card ? `${label} · ${card.name}` : standing ? label.replace(/^PCI-?e?\s*/i, '') || label : label}</Caption>
+    <div {...live} data-slot={low ? 'low' : 'full'} className={`${hc} absolute rounded-[3px] border ${card ? 'border-hw-border bg-hw-panel' : 'border-hw-edge-dim bg-hw-deep'} flex ${standing ? 'flex-col' : ''} items-center gap-[0.12em] px-[0.1em] overflow-hidden`} style={{ ...size, ...fs(1) }}>
+      {/* the card's bracket tab, so a filled slot reads as filled at a glance */}
+      {card && <span className={`shrink-0 rounded-[1px] bg-accent/70 ${standing ? 'h-[0.35em] w-[70%]' : 'w-[0.35em] h-[70%]'}`} />}
+      <Caption k={0.1} className={`shrink-0 ${card ? 'text-text-primary' : 'text-text-muted'}`}>{card ? `${standing ? short : label} · ${card.name}` : standing ? short : label}</Caption>
       {card?.ports.length
-        ? <span className="ml-auto flex items-center gap-[0.08em]" style={fs(0.11)}>{card.ports.map((p) => <CardPort key={p.name} name={p.name} h={p.h} />)}</span>
-        : <span className="flex-1 self-stretch my-[0.05em]" style={{ backgroundImage: ribs }} />}
+        ? <span className={`${standing ? 'mt-auto flex-col' : 'ml-auto'} flex items-center gap-[0.08em] min-w-0`} style={fs(0.11)}>{card.ports.map((p) => <CardPort key={p.name} name={p.name} h={p.h} kind={p.kind} />)}</span>
+        : !card && <span className="flex-1 self-stretch my-[0.05em]" style={{ backgroundImage: ribs }} />}
     </div>
   )
 }
 const CARD_TONE: Record<Health | 'unknown', string> = { ok: 'border-amber-400/70 text-amber-200', warn: 'border-yellow-400/80 text-yellow-300', bad: 'border-red-400 text-red-300 hw-led-fault', empty: 'border-hw-edge text-text-muted', unknown: 'border-hw-edge text-text-muted' }
-function CardPort({ name, h }: { name: string; h: Health | 'unknown' }) {
-  const { live, hc } = useLive(`sas:${name}`)
-  return <span {...live} className={`${hc} px-[0.6em] py-[0.15em] rounded-[2px] border bg-black/50 font-mono leading-none ${CARD_TONE[h]}`}>{name}</span>
+/** a network port of a card: green when linked, as the ports on the board itself */
+const NET_TONE: Record<Health | 'unknown', string> = { ok: 'border-emerald-400/80 text-emerald-200 hw-glow-ok', warn: 'border-yellow-400/80 text-yellow-300', bad: 'border-red-400 text-red-300 hw-led-fault', empty: 'border-hw-edge text-text-muted', unknown: 'border-hw-edge text-text-muted' }
+function CardPort({ name, h, kind = 'sas' }: { name: string; h: Health | 'unknown'; kind?: 'sas' | 'rj45' | 'sfp' }) {
+  const { live, hc } = useLive(`${kind === 'sas' ? 'sas' : 'card'}:${name}`)
+  return <span {...live} className={`${hc} px-[0.6em] py-[0.15em] rounded-[2px] border bg-black/50 font-mono leading-none whitespace-nowrap ${kind === 'sas' ? CARD_TONE[h] : NET_TONE[h]}`}>{name}</span>
 }
 
 const Rocker = () => (

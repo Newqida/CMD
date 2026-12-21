@@ -94,7 +94,8 @@
         "w": 3,
         "h": 26,
         "count": 1,
-        "variant": "micro"
+        "variant": "micro",
+        "first": 2
       }
     ],
     "rear": [

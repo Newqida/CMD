@@ -113,7 +113,8 @@
         "w": 2.4,
         "h": 28,
         "count": 1,
-        "variant": "a"
+        "variant": "a",
+        "first": 2
       },
       {
         "type": "nic",

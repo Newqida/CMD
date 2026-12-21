@@ -74,7 +74,8 @@
         "y": 34.5,
         "w": 6.5,
         "h": 4,
-        "count": 1
+        "count": 1,
+        "first": 2
       },
       {
         "type": "vent",
@@ -169,7 +170,8 @@
         "w": 21,
         "h": 4.5,
         "count": 4,
-        "variant": "a90"
+        "variant": "a90",
+        "first": 3
       },
       {
         "type": "fan",

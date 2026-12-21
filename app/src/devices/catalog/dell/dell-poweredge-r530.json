@@ -180,36 +180,36 @@
       {
         "type": "slot",
         "x": 57.5,
-        "y": 8,
+        "y": 4.91,
         "w": 3,
-        "h": 86,
+        "h": 89.09,
         "label": "PCIe 3",
         "variant": "low"
       },
       {
         "type": "slot",
         "x": 61,
-        "y": 8,
+        "y": 4.91,
         "w": 3,
-        "h": 86,
+        "h": 89.09,
         "label": "PCIe 4",
         "variant": "low"
       },
       {
         "type": "slot",
         "x": 64.5,
-        "y": 8,
+        "y": 4.91,
         "w": 3,
-        "h": 86,
+        "h": 89.09,
         "label": "PCIe 5",
         "variant": "low"
       },
       {
         "type": "slot",
         "x": 68,
-        "y": 8,
+        "y": 4.91,
         "w": 3,
-        "h": 86,
+        "h": 89.09,
         "label": "PCIe 6",
         "variant": "low"
       },

@@ -171,7 +171,8 @@
         "w": 15,
         "h": 3.5,
         "count": 4,
-        "variant": "a90"
+        "variant": "a90",
+        "first": 3
       },
       {
         "type": "vga",

@@ -84,7 +84,8 @@
         "h": 10,
         "count": 2,
         "variant": "a90",
-        "orientation": "vertical"
+        "orientation": "vertical",
+        "first": 2
       }
     ],
     "rear": [
@@ -170,12 +171,13 @@
       },
       {
         "type": "usb",
-        "x": 12,
-        "y": 60,
+        "x": 12.0,
+        "y": 59.5,
         "w": 8,
-        "h": 4,
+        "h": 5,
         "count": 2,
-        "variant": "a90"
+        "variant": "a90",
+        "first": 3
       },
       {
         "type": "fan",

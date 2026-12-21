@@ -60,7 +60,8 @@
         "w": 4,
         "h": 1,
         "count": 1,
-        "variant": "micro"
+        "variant": "micro",
+        "first": 3
       },
       {
         "type": "optical",
@@ -186,7 +187,8 @@
         "w": 7,
         "h": 9,
         "count": 4,
-        "variant": "a90"
+        "variant": "a90",
+        "first": 3
       },
       {
         "type": "serial",

@@ -44,7 +44,8 @@
         "y": 3.5,
         "w": 11,
         "h": 2.5,
-        "count": 2
+        "count": 2,
+        "first": 2
       },
       {
         "type": "button",

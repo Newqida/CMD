@@ -106,17 +106,17 @@
     "rear": [
       {
         "type": "slot",
-        "x": 4,
+        "x": 1.57,
         "y": 5,
-        "w": 20,
+        "w": 24.87,
         "h": 35,
         "label": "PCIe 1"
       },
       {
         "type": "slot",
-        "x": 35,
+        "x": 31.59,
         "y": 5,
-        "w": 13,
+        "w": 16.41,
         "h": 35,
         "label": "PCIe 2"
       },
@@ -149,12 +149,13 @@
       },
       {
         "type": "usb",
-        "x": 20,
-        "y": 55,
-        "w": 3,
+        "x": 19.75,
+        "y": 55.0,
+        "w": 3.5,
         "h": 40,
         "count": 2,
-        "orientation": "vertical"
+        "orientation": "vertical",
+        "first": 3
       },
       {
         "type": "vga",

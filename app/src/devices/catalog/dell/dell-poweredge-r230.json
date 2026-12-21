@@ -140,18 +140,18 @@
       },
       {
         "type": "slot",
-        "x": 31,
+        "x": 30.09,
         "y": 6,
-        "w": 15.5,
+        "w": 16.41,
         "h": 50,
         "label": "PCIe 1",
         "variant": "low"
       },
       {
         "type": "slot",
-        "x": 48,
+        "x": 47.13,
         "y": 6,
-        "w": 24,
+        "w": 24.87,
         "h": 50,
         "label": "PCIe 2",
         "variant": "full"

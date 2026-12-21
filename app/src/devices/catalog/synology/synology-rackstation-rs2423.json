@@ -152,9 +152,9 @@
       {
         "type": "slot",
         "x": 88.6,
-        "y": 7,
+        "y": 1.91,
         "w": 3.6,
-        "h": 84,
+        "h": 89.09,
         "label": "PCIe 1",
         "variant": "low",
         "orientation": "vertical"

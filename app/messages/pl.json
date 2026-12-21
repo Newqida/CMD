@@ -780,7 +780,32 @@
       "title": "Miejsca i szafy",
       "hint": "Serwer agenta otwiera własną stronę — z jego Proxmoxem, CT i VM.",
       "loading": "Ładowanie…",
-      "none": "Żadne miejsce nie jest jeszcze opisane. Serwery agentów same wpisują się do Inwentarza; szafę można dodać tam."
+      "none": "Żadne miejsce nie jest jeszcze opisane. Serwery agentów same wpisują się do Inwentarza; szafę można dodać tam.",
+      "noName": "Nie podano miejsca",
+      "summary": "{racks, plural, =0 {bez szaf} one {# szafa} few {# szafy} other {# szaf}} · {machines, plural, =0 {pusto} one {# maszyna} few {# maszyny} other {# maszyn}}",
+      "reporting": "raportuje: {n}",
+      "openRack": "Otwórz szafę",
+      "beside": "Obok szaf",
+      "noRack": "Brak tu szafy",
+      "machinesN": "{n, plural, one {# maszyna} few {# maszyny} other {# maszyn}}",
+      "emptyPlace": "Nic tu jeszcze nie stoi.",
+      "free": "wolne {n} U",
+      "noU": "W szafie bez podanej jednostki: {names}",
+      "linkUp": "link",
+      "linkDown": "brak linku",
+      "bay": "Kieszeń {n}",
+      "disk": {
+        "ok": "sprawny",
+        "warn": "ostrzeżenie",
+        "bad": "awaria"
+      },
+      "reportingNow": "raportuje",
+      "quiet": "milczy",
+      "portsUp": "porty z linkiem: {n} / {total}",
+      "open": "Otwórz",
+      "noSite": "Bez lokalizacji",
+      "jump": "Miejsca",
+      "placesN": "{n, plural, one {# miejsce} few {# miejsca} other {# miejsc}}"
     }
   },
   "alerts": {

@@ -36,16 +36,24 @@ const Fan = () => <span className="w-[14px] h-[14px] rounded-full border border-
 const Console = () => <span className="w-[9px] h-[7px] rounded-[1px] bg-sky-900/70 border border-sky-300/40" title="console" />
 
 type Panel = Extract<DeviceTemplate, { kind: 'switch' | 'router' }>
+/** link state by port anchor (nic:25, sfp:26): lit when up, outlined when a cable is planned (null) */
+export type LivePorts = Record<string, { up: boolean | null } | undefined>
 
 const PORT = 'rounded-[1px] bg-black/60 border border-white/15 min-w-0 min-h-0'
 const PORT_TONE: Record<string, string> = { poe: 'border-amber-400! bg-amber-950/60!', wan: 'border-sky-400! bg-sky-950/70!', sfp: 'border-white/35! bg-black/80! rounded-[2px]!' }
 
 /** one block of ports that fills its share of the panel (rows × columns of equal cells) */
-function PortBlock({ n, rows, from, tone }: { n: number; rows: number; from: number; tone: (port: number) => Tone }) {
+function PortBlock({ n, rows, from, tone, live }: { n: number; rows: number; from: number; tone: (port: number) => Tone; live?: LivePorts }) {
   const cols = Math.max(1, Math.ceil(n / rows))
   return (
     <div className="grid gap-[8%_6%] h-full rounded-[2px] bg-hw-deep border border-hw-edge-dim p-[1.5%]" style={{ flex: cols, gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0,1fr))`, gridAutoFlow: rows > 1 ? 'column' : 'row' }}>
-      {Array.from({ length: n }, (_, i) => { const t = tone(from + i); return <span key={i} className={`${PORT} ${t ? PORT_TONE[t] : ''}`} /> })}
+      {Array.from({ length: n }, (_, i) => {
+        const t = tone(from + i)
+        const anchor = `${t === 'sfp' ? 'sfp' : 'nic'}:${from + i}`
+        const up = live?.[anchor]?.up
+        return <span key={i} data-anchor={live ? anchor : undefined} title={live ? String(from + i) : undefined}
+          className={`${PORT} ${t ? PORT_TONE[t] : ''} ${up ? 'border-accent! bg-accent/45! shadow-[0_0_4px_rgb(var(--accent))]' : up === null ? 'border-accent/50!' : ''}`} />
+      })}
     </div>
   )
 }
@@ -60,7 +68,7 @@ function portShare(cols: number, rows: number, units: number, blocks: number): n
 }
 
 /** the front port panel of a switch or router: copper blocks, SFP cages, console; PoE amber, WAN blue */
-function PortPanel({ tpl }: { tpl: Panel }) {
+function PortPanel({ tpl, live }: { tpl: Panel; live?: LivePorts }) {
   const rows = Math.max(1, tpl.ports.rows ?? 2)
   const block = Math.max(1, tpl.ports.block)
   const blocks = Math.ceil(tpl.ports.count / block)
@@ -77,9 +85,9 @@ function PortPanel({ tpl }: { tpl: Panel }) {
       {tpl.kind === 'router' && tpl.wanLabel && !tpl.wan.some((p) => p <= tpl.ports.count + tpl.sfp.length) && <span className="w-[10px] h-[10px] rounded-full border-2 border-sky-400/70 shrink-0" title={tpl.wanLabel} />}
       <div className="flex items-stretch gap-[1.2%] shrink-0" style={{ width: `${(share * 100).toFixed(1)}%`, height: `${panelH(rows) * 100}%` }}>
         {Array.from({ length: blocks }, (_, b) => (
-          <PortBlock key={b} n={Math.min(block, tpl.ports.count - b * block)} rows={rows} from={1 + b * block} tone={tone} />
+          <PortBlock key={b} n={Math.min(block, tpl.ports.count - b * block)} rows={rows} from={1 + b * block} tone={tone} live={live} />
         ))}
-        {tpl.sfp.length > 0 && <PortBlock n={tpl.sfp.length} rows={sfpRows} from={tpl.sfp[0]} tone={() => 'sfp'} />}
+        {tpl.sfp.length > 0 && <PortBlock n={tpl.sfp.length} rows={sfpRows} from={tpl.sfp[0]} tone={() => 'sfp'} live={live} />}
       </div>
     </div>
   )
@@ -228,8 +236,10 @@ function RoleFace({ role, units }: { role: string; units: number }) {
   return null
 }
 
-export default function DeviceFace({ templateId, side, name, sub, tone, role }: {
+export default function DeviceFace({ templateId, side, name, sub, tone, role, ports }: {
   templateId: string | null; side: 'front' | 'rear'; name: string; sub: string; tone?: 'clash' | 'ghost' | 'drag'; role?: string
+  /** link state of the front ports of a switch or router (the hardware drawing on /infrastructure) */
+  ports?: LivePorts
 }) {
   const tpl = templateId ? TEMPLATES[templateId] : undefined
   const ring = tone === 'clash' ? 'ring-2 ring-red-400' : tone === 'drag' ? 'ring-2 ring-accent' : ''
@@ -272,7 +282,7 @@ export default function DeviceFace({ templateId, side, name, sub, tone, role }: 
     <div className={`relative h-full flex items-stretch gap-1.5 px-1 py-[2px] ${CHASSIS} ${ring}`} title={`${name} · ${tpl.vendor} ${tpl.model}`}>
       <span className={EARS} />
       <Nameplate vendor={tpl.vendor} model={tpl.model} />
-      <PortPanel tpl={tpl} />
+      <PortPanel tpl={tpl} live={ports} />
       <span className={EARS} />
       {name !== tpl.model && <span className="absolute left-3 top-0 max-w-[30%] truncate rounded-b-[2px] bg-black/60 px-1 text-[8px] leading-[11px] text-text-primary pointer-events-none">{name}</span>}
     </div>

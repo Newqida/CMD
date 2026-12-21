@@ -1,0 +1,102 @@
+// The facts the hardware drawing on /infrastructure needs about registry devices and agent servers, reduced to
+// plain data: which ports have a link, which bays hold a disk and how it is, and where each registry cable ends on
+// the drawn face (`nic:2`, `sfp:25`, `bmc` …). Pure — no React, no database — so it is tested on its own.
+import type { HostSnapshot } from '@/lib/registry/snapshot'
+
+export interface MachineLive {
+  /** physical network ports, in the order the template numbers them (nic:1, nic:2 …) */
+  nics: { name: string; up: boolean }[]
+  disks: { name: string; model: string; sizeBytes: number; health: string | null }[]
+  /** when the snapshot was taken */
+  at: string
+}
+
+/** bridges, bonds, tunnels and the like: not a socket on the chassis */
+const VIRTUAL_NIC = /^(lo|vmbr|br|virbr|docker|veth|tap|fwbr|fwpr|fwln|bond|vlan|wg|tun|tailscale|zt|cali|flannel|cni|kube)/i
+const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true })
+
+/** is this interface name a socket on the chassis (not a bridge, a VLAN, a tunnel or Wi-Fi) */
+export const physicalNic = (name: string) => !!name && !name.includes('.') && !name.includes('@') && !VIRTUAL_NIC.test(name) && !/^(wl|ww)/.test(name)
+
+/** the ports and disks of a snapshot, as the drawing wants them */
+export function liveOf(s: HostSnapshot | undefined): MachineLive | undefined {
+  if (!s) return undefined
+  const nics = s.interfaces
+    .filter((i) => physicalNic(i.name))
+    .sort((a, b) => byName(a.name, b.name))
+    .map((i) => ({ name: i.name, up: i.state.toLowerCase() === 'up' }))
+  const disks = s.disks.map((d) => ({ name: d.name, model: d.model, sizeBytes: d.sizeBytes, health: d.health ?? null }))
+  return { nics, disks, at: s.capturedAt }
+}
+
+export interface DrawIface { id: number; deviceId: number; name: string; kind: string }
+
+const MGMT = /^(bmc|idrac|ilo|ipmi|imm|mgmt|oob)/i
+
+/**
+ * Where an interface of a device sits on its drawn face, best guess first. A switch or router numbers its ports
+ * (`25`, `Port 25`, `1/0/25`, `ge-0/0/25` → port 25); a server's ports are counted in name order
+ * (eno1, eno2 … or nic0, nic1 … → nic:1, nic:2), the order the agent reports them in when it does.
+ */
+export function anchorsOf(iface: DrawIface, siblings: DrawIface[], role: string, live?: MachineLive): string[] {
+  const n = iface.name.trim()
+  const explicit = /^(nic|sfp|usb|sas):\S+$/i.exec(n)
+  if (explicit) return [n.toLowerCase()]
+  if (iface.kind === 'bmc' || MGMT.test(n)) return ['bmc', 'mgmt']
+  const num = /(\d+)\s*$/.exec(n)
+  if (role === 'switch' || role === 'router' || role === 'ap' || role === 'patch') {
+    if (num) return iface.kind === 'sfp' ? [`sfp:${num[1]}`, `nic:${num[1]}`] : [`nic:${num[1]}`, `sfp:${num[1]}`]
+    return []
+  }
+  if (iface.kind === 'sfp' && num) return [`sfp:${Number(num[1]) + 1}`, `sfp:${num[1]}`]
+  // a server: the place of this port among the device's own sockets
+  const order = live?.nics.length ? live.nics.map((x) => x.name) : siblings.filter((s) => s.kind === 'ethernet' && physicalNic(s.name)).map((s) => s.name).sort(byName)
+  const i = order.indexOf(n)
+  return i >= 0 ? [`nic:${i + 1}`] : []
+}
+
+export type PortHealth = { up: boolean | null; lost?: boolean }
+
+/** link state of a server's ports from its snapshot: nic:1 … */
+export function livePorts(live: MachineLive | undefined): Record<string, PortHealth> {
+  const out: Record<string, PortHealth> = {}
+  live?.nics.forEach((x, i) => { out[`nic:${i + 1}`] = { up: x.up } })
+  return out
+}
+
+export type BayHealth = 'ok' | 'warn' | 'bad'
+export interface DrawComponent { deviceId: number; kind: string; slot: string | null; status: string; model: string | null; sizeBytes: number | null }
+
+/**
+ * What stands in each bay. Disks the registry knows by bay number win; without them the disks the agent sees fill
+ * the bays in order from the first one (the snapshot does not say which bay a disk is in).
+ */
+export function bayStates(firstBay: number, bayCount: number, components: DrawComponent[], live?: MachineLive):
+  Record<number, { h: BayHealth; title: string }> {
+  const out: Record<number, { h: BayHealth; title: string }> = {}
+  const placed = components.filter((c) => c.kind === 'disk' && c.status !== 'removed' && c.slot !== null && /^\d+$/.test(c.slot.trim()))
+  if (placed.length) {
+    for (const c of placed) out[Number(c.slot)] = { h: c.status === 'failed' ? 'bad' : 'ok', title: [c.model, size(c.sizeBytes)].filter(Boolean).join(' ') }
+    return out
+  }
+  ;(live?.disks ?? []).filter((d) => !/^(loop|zram|ram|nbd|sr|md|dm-)/.test(d.name)).slice(0, bayCount).forEach((d, i) => {
+    out[firstBay + i] = { h: d.health === 'fail' ? 'bad' : d.health === 'warn' ? 'warn' : 'ok', title: [d.name, d.model, size(d.sizeBytes)].filter(Boolean).join(' · ') }
+  })
+  return out
+}
+
+export const size = (b: number | null) => !b ? '' : b >= 1e12 ? `${(b / 1e12).toFixed(1)} TB` : b >= 1e9 ? `${Math.round(b / 1e9)} GB` : `${Math.round(b / 1e6)} MB`
+
+/** The free stretches of a rack between what stands in it, top to bottom: [from U, to U] */
+export function freeRuns(heightU: number, taken: { bottom: number; units: number }[]): [number, number][] {
+  const used = new Set<number>()
+  for (const t of taken) for (let u = t.bottom; u < t.bottom + t.units; u++) used.add(u)
+  const out: [number, number][] = []
+  let top: number | null = null
+  for (let u = heightU; u >= 1; u--) {
+    if (!used.has(u)) { if (top === null) top = u }
+    else if (top !== null) { out.push([top, u + 1]); top = null }
+  }
+  if (top !== null) out.push([top, 1])
+  return out
+}

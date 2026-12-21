@@ -780,7 +780,32 @@
       "title": "Places and racks",
       "hint": "A server an agent reports opens its own page — its Proxmox, CTs and VMs.",
       "loading": "Loading…",
-      "none": "No place described yet. Agent servers enter themselves into Inventory; a rack can be added there."
+      "none": "No place described yet. Agent servers enter themselves into Inventory; a rack can be added there.",
+      "noName": "No location set",
+      "summary": "{racks, plural, =0 {no racks} one {# rack} other {# racks}} · {machines, plural, =0 {empty} one {# machine} other {# machines}}",
+      "reporting": "reporting: {n}",
+      "openRack": "Open the rack",
+      "beside": "Beside the racks",
+      "noRack": "No rack here",
+      "machinesN": "{n, plural, one {# machine} other {# machines}}",
+      "emptyPlace": "Nothing stands here yet.",
+      "free": "{n, plural, one {# U free} other {# U free}}",
+      "noU": "In the rack with no unit set: {names}",
+      "linkUp": "link",
+      "linkDown": "no link",
+      "bay": "Bay {n}",
+      "disk": {
+        "ok": "healthy",
+        "warn": "warning",
+        "bad": "failing"
+      },
+      "reportingNow": "reporting",
+      "quiet": "silent",
+      "portsUp": "ports with link: {n} / {total}",
+      "open": "Open",
+      "noSite": "No site",
+      "jump": "Places",
+      "placesN": "{n, plural, one {# place} other {# places}}"
     }
   },
   "alerts": {

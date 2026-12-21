@@ -5,8 +5,9 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { Hover } from './HardwareRackParts'
 
-/** a cable end: the device, the port (first of the candidates the template has) and which edge of it */
-export interface CableEnd { dev: string; anchor?: string | string[]; edge?: 'top' | 'bottom' | 'center' }
+/** a cable end: the device, the port (first of the candidates the template has) and which edge of it;
+ *  `fallback` — when the face has none of those ports (the other side is shown), end at the chassis instead */
+export interface CableEnd { dev: string; anchor?: string | string[]; edge?: 'top' | 'bottom' | 'center'; fallback?: boolean }
 export interface Cable { id: string; from: CableEnd; to: CableEnd; color: string; dashed?: boolean; opacity?: number; tip?: ReactNode; vertical?: boolean }
 
 interface Drawn { id: string; d: string; c: Cable }
@@ -26,7 +27,7 @@ export default function CableLayer({ cables, hover, children }: { cables: Cable[
         const dev = root.querySelector<HTMLElement>(`[data-dev="${CSS.escape(e.dev)}"]`)
         const names = e.anchor === undefined ? [] : Array.isArray(e.anchor) ? e.anchor : [e.anchor]
         const found = names.map(a => dev?.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(a)}"]`)).find(Boolean)
-        const el = names.length ? found : dev?.querySelector<HTMLElement>('[data-chassis]') ?? dev
+        const el = names.length && !(e.fallback && !found) ? found : dev?.querySelector<HTMLElement>('[data-chassis]') ?? dev
         if (!el) return null
         const b = el.getBoundingClientRect()
         const x = fallbackX ?? (b.left + b.width / 2 - r.left) / k

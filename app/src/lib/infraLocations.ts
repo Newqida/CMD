@@ -9,6 +9,7 @@
 
 import { prisma } from '@/lib/prisma'
 import { readSnapshots, type ChassisKind } from '@/lib/registry/snapshot'
+import { liveOf, type MachineLive } from '@/lib/rackDrawing'
 import { templateForModel as templateFor } from '@/lib/devices'
 
 export interface InfraMachine {
@@ -26,6 +27,8 @@ export interface InfraMachine {
   sub: string
   /** an agent reports for it */
   reporting: boolean
+  /** what the agent's latest snapshot says about the iron: physical ports with their link, disks with health */
+  live?: MachineLive
 }
 
 export interface InfraRack { id: number; name: string; heightU: number }
@@ -34,6 +37,9 @@ export interface InfraLocation {
   key: string
   name: string
   kind: string
+  /** the site (one CMD may look after several) this place belongs to; null — none set */
+  siteId: number | null
+  siteName: string | null
   racks: InfraRack[]
   machines: InfraMachine[]
 }
@@ -42,8 +48,9 @@ const ROLE_OF_KIND: Record<ChassisKind, string> = { rack: 'server', tower: 'pc',
 
 const norm = (s: string) => s.trim().toLowerCase()
 
+
 export async function infraLocations(visibleSite: (siteId: number | null) => boolean): Promise<InfraLocation[]> {
-  const [locations, devices, agents, snapshots] = await Promise.all([
+  const [locations, devices, agents, snapshots, sites] = await Promise.all([
     prisma.location.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, kind: true, siteId: true, racks: { orderBy: { name: 'asc' }, select: { id: true, name: true, heightU: true } } } }),
     prisma.device.findMany({
       where: { status: { not: 'decommissioned' } },
@@ -51,19 +58,22 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     }),
     prisma.agent.findMany({ where: { revokedAt: null }, select: { id: true, hostname: true, name: true, site: true, siteRefId: true, deviceId: true, lastSeenAt: true } }),
     readSnapshots(),
+    prisma.site.findMany({ select: { id: true, name: true } }),
   ])
+  const siteName = new Map(sites.map((x) => [x.id, x.name]))
+  const siteOf = (id: number | null) => ({ siteId: id, siteName: id === null ? null : siteName.get(id) ?? null })
 
   const out = new Map<string, InfraLocation>()
   for (const l of locations) {
     if (!visibleSite(l.siteId)) continue
-    out.set(`loc:${l.id}`, { key: `loc:${l.id}`, name: l.name, kind: l.kind, racks: l.racks, machines: [] })
+    out.set(`loc:${l.id}`, { key: `loc:${l.id}`, name: l.name, kind: l.kind, ...siteOf(l.siteId), racks: l.racks, machines: [] })
   }
   const byName = new Map([...out.values()].map((l) => [norm(l.name), l]))
   /** the location of that name, or a place known only from what servers say */
-  const placeNamed = (where: string): InfraLocation => {
+  const placeNamed = (where: string, site: number | null): InfraLocation => {
     const key = norm(where)
     let loc = byName.get(key) ?? out.get(`agent:${key}`)
-    if (!loc) { loc = { key: `agent:${key}`, name: where, kind: 'city', racks: [], machines: [] }; out.set(loc.key, loc); byName.set(key, loc) }
+    if (!loc) { loc = { key: `agent:${key}`, name: where, kind: 'city', ...siteOf(site), racks: [], machines: [] }; out.set(loc.key, loc); byName.set(key, loc) }
     return loc
   }
 
@@ -71,6 +81,7 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
   // a device a server answers for opens that server's page — its Proxmox, its CTs and VMs — not the record
   const agentOf = new Map(agents.filter((a) => a.deviceId !== null).map((a) => [a.deviceId as number, a]))
   const kindOf = new Map(snapshots.map((s) => [s.host.hostname, s.system?.kind]))
+  const snapByHost = new Map(snapshots.map((s) => [s.host.hostname, s]))
   // a device set into a rack but not to a place stands where its rack stands
   const rackPlace = new Map(locations.flatMap((l) => l.racks.map((r) => [r.id, l.id] as const)))
   for (const d of devices) {
@@ -78,17 +89,17 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     if (!visibleSite(d.siteId)) continue
     // a device with no place of its own, that a server answers for, stands where that server says it is
     const told = placeId === null ? agentOf.get(d.id)?.site?.trim() || '' : ''
-    const loc = placeId !== null ? out.get(`loc:${placeId}`) : told ? placeNamed(told) : undefined
+    const loc = placeId !== null ? out.get(`loc:${placeId}`) : told ? placeNamed(told, d.siteId) : undefined
     if (!loc) continue
     loc.machines.push({
       key: `dev:${d.id}`, name: d.name, role: kindOf.get(agentOf.get(d.id)?.hostname ?? '') === 'laptop' ? 'laptop' : d.role, templateId: d.templateId,
       rackId: d.rackId, positionU: d.rackId !== null ? d.positionU : null, face: d.face,
       href: agentOf.has(d.id) ? `/servers/${agentOf.get(d.id)?.id}` : `/inventory/${d.id}`, sub: [d.manufacturer, d.model].filter(Boolean).join(' '),
       reporting: reportingDevices.has(d.id),
+      ...(agentOf.has(d.id) ? { live: liveOf(snapByHost.get(agentOf.get(d.id)?.hostname ?? '')) } : {}),
     })
   }
 
-  const snapByHost = new Map(snapshots.map((s) => [s.host.hostname, s]))
   for (const a of agents) {
     if (a.deviceId !== null || !visibleSite(a.siteRefId)) continue   // already drawn as its registry device
     const where = a.site?.trim() || ''
@@ -98,7 +109,7 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
       const k = `agent:${key}`
       loc = out.get(k)
       if (!loc) {
-        loc = { key: k, name: where, kind: 'city', racks: [], machines: [] }
+        loc = { key: k, name: where, kind: 'city', ...siteOf(a.siteRefId), racks: [], machines: [] }
         out.set(k, loc)
         if (key) byName.set(key, loc)
       }
@@ -112,6 +123,7 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
       rackId: null, positionU: null, face: null,
       href: `/servers/${a.id}`, sub: [sys?.vendor, sys?.model].filter(Boolean).join(' '),
       reporting: Boolean(a.lastSeenAt && Date.now() - a.lastSeenAt.getTime() < 2 * 3600_000),
+      live: liveOf(snapByHost.get(a.hostname)),
     })
   }
 

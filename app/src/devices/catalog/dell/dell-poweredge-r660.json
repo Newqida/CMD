@@ -76,23 +76,24 @@
         "type": "button",
         "x": 95.5,
         "y": 4,
-        "w": 3,
+        "w": 1.4,
         "h": 12,
         "label": "power"
       },
       {
         "type": "usb",
-        "x": 95.5,
+        "x": 95.1,
         "y": 24,
-        "w": 3,
+        "w": 1.6,
         "h": 28,
-        "count": 1
+        "count": 1,
+        "variant": "a90"
       },
       {
         "type": "usb",
         "x": 95.5,
         "y": 56,
-        "w": 3,
+        "w": 1.4,
         "h": 20,
         "count": 1,
         "variant": "micro",

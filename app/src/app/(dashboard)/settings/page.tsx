@@ -5,6 +5,9 @@ import { accessOf, canSeeSite } from '@/lib/access'
 import { listSites } from '@/lib/sites'
 import { listConnections } from '@/lib/connections'
 import BackupSection from './BackupSection'
+import HttpsSection from './HttpsSection'
+import { webTlsStatus } from '@/lib/webTls'
+import { agentHubUrl, httpsPort, siteHost } from '@/lib/hubUrl'
 import HostShutdownSection from './HostShutdownSection'
 import UsersSection from './UsersSection'
 import AgentsSection from './AgentsSection'
@@ -99,8 +102,8 @@ async function AgentsTab() {
   return (
     <div className="space-y-4">
       <p className="text-text-muted text-xs px-1">{ta('intro')}</p>
-      <AgentsSection />
-      <EnrolTokensSection />
+      <AgentsSection hubUrl={agentHubUrl()} />
+      <EnrolTokensSection hubUrl={agentHubUrl()} />
     </div>
   )
 }
@@ -142,6 +145,7 @@ function SystemTab({ t }: { t: T }) {
       <Card title="CMD">
         <Row title={t('system.version')} hint={t('system.versionHint')}><Mono>{CMD_VERSION}</Mono></Row>
       </Card>
+      <HttpsTab />
       <Card title="Proxmox">
         <Row title={t('system.host')}><Mono>{process.env.PROXMOX_HOST ?? '—'}:{process.env.PROXMOX_PORT ?? '8006'}</Mono></Row>
         <Row title={t('system.node')}><Mono>{process.env.PROXMOX_NODE ?? '—'}</Mono></Row>
@@ -152,6 +156,13 @@ function SystemTab({ t }: { t: T }) {
       {hostShutdownEnabled() && <HostShutdownSection />}
     </div>
   )
+}
+
+// The hub's HTTPS belongs to the whole installation: an admin limited to some sites sees it and changes nothing
+async function HttpsTab() {
+  const session = await getServerSession(authOptions)
+  const access = await accessOf(session?.user?.id ?? '')
+  return <HttpsSection initial={await webTlsStatus()} host={siteHost()} port={httpsPort()} canEdit={access.unrestricted} />
 }
 
 // A settings card. It does not fold: a setting you cannot see is a setting you do not know you have, and

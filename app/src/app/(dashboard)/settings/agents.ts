@@ -93,3 +93,10 @@ export function certState(a: AgentRow): CertState {
 
 /** A moment as the reader's own locale writes it; null means it never happened. */
 export const when = (iso: string | null): string | null => (iso ? new Date(iso).toLocaleString() : null)
+
+/**
+ * The hub as a server dials it. That is where this browser is — except on the hub's own HTTPS, whose certificate a
+ * server joining for the first time does not know: then it is the plain address the hub keeps for agents.
+ */
+export const dialledHub = (hubUrl: string, origin: string): string =>
+  (origin.startsWith('https:') && hubUrl.startsWith('http:') ? hubUrl : origin)

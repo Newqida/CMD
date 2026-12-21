@@ -1,8 +1,9 @@
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
+import { useMounted } from '@/lib/useMounted'
 import { useTranslations } from 'next-intl'
-import { tokenState, when, type EnrolTokenRow, type TokenState } from './agents'
+import { dialledHub, tokenState, when, type EnrolTokenRow, type TokenState } from './agents'
 
 // Settings → Agents, the second card: invitations for servers that have not joined yet.
 // A token is shown exactly once, right after it is created — the database keeps only its hash.
@@ -27,7 +28,8 @@ const STATE_KEY: Record<TokenState, 'tokenLive' | 'tokenExpired' | 'tokenUsedUp'
   revoked: 'tokenRevoked',
 }
 
-export default function EnrolTokensSection() {
+export default function EnrolTokensSection({ hubUrl }: { hubUrl: string }) {
+  const mounted = useMounted()
   const t = useTranslations('agents')
   const tu = useTranslations('ui')
   const [tokens, setTokens] = useState<EnrolTokenRow[]>([])
@@ -127,7 +129,7 @@ export default function EnrolTokensSection() {
     await refresh()
   }
 
-  const origin = typeof window === 'undefined' ? '' : window.location.origin
+  const origin = dialledHub(hubUrl, mounted ? window.location.origin : '')
   // what the commands below are addressed to: what was typed or chosen, and the browser's address until then
   const hub = (endpoint.trim() || origin).replace(/\/+$/, '')
   // One command on the server, which is what stage 4 of the platform plan asks for: the hub serves the

@@ -18,7 +18,7 @@ git clone https://github.com/Newqida/CMD.git command-center && cd command-center
 The installer knows Homebrew, so a missing `python3` or `openssl` is offered the same way as on Linux — with
 one exception it says out loud, because Homebrew cannot install it for you: the Docker engine itself.
 
-It also answers the browser-address question by itself with `http://localhost:48000`. Docker publishes the
+It also answers the browser-address question by itself with `https://localhost:48443`. Docker publishes the
 port there, and a Mac's own address changes every time it joins another network, so it is not the address to
 write down.
 

@@ -47,7 +47,7 @@ it. These four checks take a minute and have caught every serious fault we have 
 curl -s -o /dev/null -w '%{http_code}\n' http://<hub>:48000/api/health   # 200
 ```
 
-1. **Sign in** at `http://<hub>:48000` with the login the installer printed, and delete `ADMIN_PASSWORD`
+1. **Sign in** at `https://<hub>:48443` (the browser warns once — [HTTPS](../../INSTALL.md#https)) with the login the installer printed, and delete `ADMIN_PASSWORD`
    from `.env` afterwards — it is only used to create the first admin.
 2. **Settings → Agents** lists the hub's own machine, because a fresh install enrols it into its own CMD.
    Its state should be `reporting`.

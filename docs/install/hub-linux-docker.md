@@ -116,6 +116,6 @@ use, copy `/opt/command-center` somewhere first.
 - A server to watch: [agent-linux.md](agent-linux.md).
 - Agents that should not reach the hub over the open internet: [private-link.md](private-link.md).
 
-CMD publishes three ports and no more: `48000` for people, `48100` for agents holding a client certificate,
+CMD publishes four ports and no more: `48443` for people, `48000` for servers that join (it sends people on to `48443`), `48100` for agents holding a client certificate,
 and `48400/udp` for the private link when it is switched on. Everything else — the database, the metric
 store, the terminal, the runner — stays inside the compose network.

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
+import { agentHubUrl } from '@/lib/hubUrl'
 import { hubAddress, vpnReady } from '@/lib/vpn'
 
 // GET /api/agents/endpoints — the addresses a server could dial to reach this hub, so that the command an
@@ -29,7 +30,7 @@ export async function GET() {
     endpoints.push({ url, kind })
   }
 
-  add(process.env.NEXTAUTH_URL, 'site')
+  add(agentHubUrl(), 'site')
   add(process.env.CMD_AGENT_URL, 'agents')
   // Only when a peer would actually be issued: an address inside a tunnel that is not up is an invitation
   // to a server that will never hand-shake.

@@ -564,6 +564,63 @@ if [[ "$(sed -n 's/^TERMINAL_TOKEN=//p' .env | tail -1)" != "$terminal_token" ]]
 fi
 TERMINAL_TOKEN="$terminal_token"; unset terminal_token env_rest auth_secret
 
+# ── HTTPS of the hub itself ───────────────────────────────────────────────────────────────────────
+# The application makes the certificate (app/src/lib/webTls.ts); what it cannot know from inside is what this
+# machine is called and which addresses it has, so that is written down here on every run — an address that
+# changed is picked up by running the installer again. The site's address moves from http to https only when it is
+# exactly the plain port of this hub: behind a reverse proxy the address is the proxy's, and stays. The old
+# address is kept as CMD_HTTP_URL, because that is where servers join and where the agents already report.
+# CMD_HTTPS=off in .env (or in the environment) leaves the site on plain http.
+env_get() { sed -n "s/^$1=//p" .env | tail -1 | tr -d '"'; }
+env_set() {   # rewritten in place, so .env keeps its owner and its mode 600
+  local rest; rest="$(grep -v "^$1=" .env || true)"
+  printf '%s\n%s=%s\n' "$rest" "$1" "$2" > .env
+}
+machine_names() {
+  { hostname 2>/dev/null; printf '%s.local\n' "$(hostname -s 2>/dev/null || hostname)"
+    if [[ "$(uname -s)" == Darwin ]]; then ifconfig 2>/dev/null | awk '/inet /{print $2}'
+    else ip -o -4 addr show scope global 2>/dev/null | awk '$2 !~ /^(docker|br-|veth|lo)/ {split($4,a,"/"); print a[1]}'; fi
+  } | tr '[:upper:]' '[:lower:]' | grep -vE '^(127\.|localhost)' | awk 'NF && !seen[$0]++' | paste -sd, - || true
+}
+HTTPS_FROM=""
+setup_https() {
+  [[ -n "$(env_get CMD_HTTPS_PORT)" ]] || env_set CMD_HTTPS_PORT "${CMD_HTTPS_PORT:-48443}"
+  local names; names="$(machine_names)"
+  [[ "$(env_get CMD_WEB_NAMES)" == "$names" ]] || env_set CMD_WEB_NAMES "$names"
+  mkdir -p data
+  $SUDO mkdir -p data/web-tls/ca data/web-tls/live
+  $SUDO chown -R "${OWNER:-1001:1001}" data/web-tls
+  $SUDO chmod 700 data/web-tls data/web-tls/ca data/web-tls/live
+  local off; off="$(env_get CMD_HTTPS)"; off="${off:-${CMD_HTTPS:-}}"
+  case "$off" in off|no|0) [[ -n "$(env_get CMD_HTTPS)" ]] || env_set CMD_HTTPS off; note "HTTPS: off (CMD_HTTPS in .env)"; return 0 ;; esac
+  local at host; at="$(env_get NEXTAUTH_URL)"; at="${at%/}"
+  host="${at#http://}"; host="${host%:*}"
+  [[ "$at" == "http://$host:$(env_get CMD_PORT)" && "$host" != *[:/]* && -n "$host" ]] || return 0
+  HTTPS_FROM="$at"
+  env_set CMD_HTTP_URL "$at"
+  env_set NEXTAUTH_URL "https://$host:$(env_get CMD_HTTPS_PORT)"
+  note "the site moves to https://$host:$(env_get CMD_HTTPS_PORT) — agents keep using $at"
+}
+# After the start: a site whose address is https and does not answer there is a site nobody can sign in to.
+check_https() {
+  [[ "$(env_get NEXTAUTH_URL)" == https://*:"$(env_get CMD_HTTPS_PORT)" ]] || return 0
+  command -v curl >/dev/null || return 0
+  for _ in $(seq 1 30); do
+    curl -ks -o /dev/null --max-time 3 "https://127.0.0.1:$(env_get CMD_HTTPS_PORT)/api/health" && return 0
+    sleep 1
+  done
+  [[ -n "$HTTPS_FROM" ]] || { note "HTTPS does not answer on port $(env_get CMD_HTTPS_PORT) — look at: docker compose logs nginx app"; return 0; }
+  note "HTTPS does not answer — the site goes back to $HTTPS_FROM. Why: the logs of nginx and of the application; try again: ./install.sh --update"
+  env_set NEXTAUTH_URL "$HTTPS_FROM"
+  if [[ -n "$NATIVE" ]]; then
+    SUDO="$SUDO" bash scripts/native/environment.sh "$ROOT" "$CMD_SERVICE_USER" >/dev/null
+    $SUDO systemctl restart cmd-app
+    SUDO="$SUDO" bash scripts/native/web.sh "$ROOT" >/dev/null
+  else
+    docker compose up -d app nginx
+  fi
+}
+
 say "3. Folders and SSH keys"
 mkdir -p data/backups/snapshots data/docs/notes data/pve data/ssh data/templates
 # Everything the containers write belongs to uid 1001, the unprivileged user inside them: known_hosts, the
@@ -572,6 +629,7 @@ mkdir -p data/backups/snapshots data/docs/notes data/pve data/ssh data/templates
 $SUDO chmod 700 data/ssh
 OWNER="${OWNER:-1001:1001}"
 $SUDO chown "$OWNER" data/ssh data/templates data/docs/notes
+setup_https
 # data/backups goes recursively, and snapshots/ is created here rather than left to whoever writes first.
 # A server's inventory lands in data/backups/snapshots/<hostname>.json, written by the site inside the
 # container. Where that folder was made by something else — an installation from before this line, a first
@@ -741,8 +799,14 @@ else
     sleep 1
   done
 fi
+check_https
 set -a; . ./.env; set +a
 say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}   login: ${ADMIN_USERNAME}   (password — in .env)"
+if [[ "${NEXTAUTH_URL:-}" == https://*:"${CMD_HTTPS_PORT:-48443}" ]]; then
+  note "the browser warns once: this certificate was made here, and it does not know the hub yet."
+  note "to end that, add the trust file on your computer: Settings → System → HTTPS. Its SHA-256, to compare:"
+  note "$($SUDO openssl x509 -in data/web-tls/ca/ca.crt -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2)"
+fi
 # The binaries servers are given are build output: the copy above leaves them alone, so after an update they
 # would still be the ones this hub was first installed with — and every server "updated" from it would get them.
 if ls agent/dist/cmd-agent-* >/dev/null 2>&1; then
@@ -761,7 +825,7 @@ if [[ "${CMD_SELF_AGENT:-1}" != "0" ]]; then
   # this check has to work with.
   if [[ -e /var/lib/cmd-agent/token && "$(systemctl is-enabled cmd-agent.timer 2>/dev/null)" == "enabled" ]]; then
     note "this machine is already enrolled and reporting — left as it is"
-    note "its agent is updated like on any server: sudo cmd-agent-update (the first time: curl -fsSL ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}/install | sudo sh -s -- --update)"
+    note "its agent is updated like on any server: sudo cmd-agent-update (the first time: curl -fsSL ${CMD_HTTP_URL:-${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}}/install | sudo sh -s -- --update)"
     note "to enrol it again (a hub that moved, a server that was revoked): scripts/enrol-self.sh"
   elif scripts/enrol-self.sh --metrics "${CMD_SELF_METRICS:-push}"; then :; else
     note "could not enrol this machine — CMD itself is fine; try later: scripts/enrol-self.sh"

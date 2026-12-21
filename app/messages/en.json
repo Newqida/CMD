@@ -250,6 +250,68 @@
     "mapAlways": {
       "toggleLabel": "Show the map even with CMD alone",
       "hint": "Once an agent reports, the map is the first screen by itself. On — it is drawn with CMD alone too, CMD in the centre."
+    },
+    "https": {
+      "on": "This site is opened over HTTPS: passwords and pages cannot be read on the way.",
+      "proxy": "HTTPS is done by the reverse proxy in front of CMD.",
+      "off": "This site is opened over plain http: a password typed here can be read on the network. Run ./install.sh --update on the hub to turn HTTPS on.",
+      "open": "Open {url}",
+      "hubCert": "The hub's own certificate",
+      "hubCertHint": "Made and renewed by CMD itself, valid until {date}. It covers:",
+      "download": "Download the trust file",
+      "downloadHint": "Add it once on every computer CMD is opened from, and the browser stops warning. It can vouch only for private addresses and this hub's names, for no other site.",
+      "howTo": "How to add it",
+      "trust": {
+        "windows": {
+          "name": "Windows (Chrome, Edge)",
+          "steps": "Open the file → Install Certificate → Current User → Place all certificates in the following store → Trusted Root Certification Authorities → Finish. Restart the browser."
+        },
+        "macos": {
+          "name": "macOS (Safari, Chrome)",
+          "steps": "Open the file: Keychain Access adds it. Find it there, open it, Trust → When using this certificate: Always Trust. Restart the browser."
+        },
+        "linux": {
+          "name": "Linux (Chrome, Chromium)",
+          "steps": "In the browser: chrome://certificate-manager → Local certificates → Custom → Trusted certificates → Import, and choose the file."
+        },
+        "firefox": {
+          "name": "Firefox, any system",
+          "steps": "Settings → Privacy & Security → Certificates → View Certificates → Authorities → Import, tick \"Trust this CA to identify websites\"."
+        },
+        "phone": {
+          "name": "iPhone and Android",
+          "steps": "iPhone: open the file, install the profile in Settings, then General → About → Certificate Trust Settings and turn it on. Android: Settings → Security → Install a certificate → CA certificate."
+        }
+      },
+      "own": "A certificate of your own",
+      "ownHint": "For a site with a domain: a certificate from a registrar or from your company. The name has to point at this hub in DNS. It is served beside the hub's own, which keeps working.",
+      "until": "until {date}, {days, plural, one {# day} other {# days}} left",
+      "ended": "ended on {date}",
+      "remove": "Remove",
+      "removeConfirm": "Remove this certificate? The site stays open at its other address with the hub's own certificate.",
+      "name": "Name CMD is opened at",
+      "certFile": "Certificate (.pem, .crt)",
+      "keyFile": "Private key (.key)",
+      "upload": "Check and turn on",
+      "replace": "Check and replace",
+      "saved": "Checked and stored. It is in use within a few seconds.",
+      "savedIncomplete": "Stored and in use within a few seconds, but the file has no intermediate certificate: some phones will refuse it. Upload the full chain.",
+      "failed": "Could not be done ({code})",
+      "problem": {
+        "bad-name": "Enter the full name, like cmd.example.com.",
+        "name-is-address": "A name is needed here, not an IP address: the hub's own certificate already covers the address.",
+        "no-certificate": "No certificate was found in the file. It has to be in PEM form, starting with BEGIN CERTIFICATE.",
+        "no-key": "No private key was found. It has to be in PEM form, starting with BEGIN PRIVATE KEY.",
+        "key-encrypted": "The key is protected by a password. Save it without one: openssl pkey -in key.pem -out open.key",
+        "key-mismatch": "The key does not belong to this certificate.",
+        "weak-key": "The key is too short: RSA has to be 2048 bits or more.",
+        "expired": "This certificate has already ended.",
+        "not-yet-valid": "This certificate is not valid yet: check the hub's clock.",
+        "wrong-name": "The certificate was not issued for this name.",
+        "broken-chain": "The file holds certificates that do not belong together. Leave the site's certificate and its intermediates.",
+        "needs-https": "A private key is accepted only over HTTPS: open this page at the https address.",
+        "not-stored": "The certificate is fine but could not be stored on the hub. Look at the log of cc-app."
+      }
     }
   },
   "dashboard": {

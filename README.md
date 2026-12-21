@@ -86,7 +86,7 @@ Running it again is safe: `.env`, `site.json` and the SSH keys are never overwri
 
 ### 3. First sign-in
 
-CMD listens on `http://<host>:48000` (`CMD_PORT`). Sign in with the admin login from the wizard, then **delete
+CMD is opened at `https://<host>:48443`; the browser warns once, until you add the hub's trust file (Settings → System → HTTPS). Sign in with the admin login from the wizard, then **delete
 `ADMIN_PASSWORD` from `.env`** — it only exists to create the first user. Expose CMD to the outside only
 through your own HTTPS reverse proxy.
 

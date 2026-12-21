@@ -21,6 +21,8 @@ CONF="$DIR/wg0.conf"
 UPSTREAM="${CMD_VPN_UPSTREAM:-nginx}"
 WEB_IN="${CMD_PORT:-48000}"            # what a peer dials for the site
 WEB_OUT="${CMD_VPN_UPSTREAM_WEB:-80}"  # where nginx actually listens for it
+HTTPS_IN="${CMD_HTTPS_PORT:-48443}"     # the site over HTTPS, where the plain port sends people
+HTTPS_OUT="${CMD_VPN_UPSTREAM_HTTPS:-443}"
 AGENT_IN="${CMD_AGENT_PORT:-48100}"    # what an agent dials; client certificates are checked there
 AGENT_OUT="${CMD_VPN_UPSTREAM_AGENTS:-8443}"
 # The one way back into the tunnel: CMD's own application, to the Proxmox API of a peer that runs one.
@@ -94,6 +96,7 @@ firewall() {
   iptables -t nat -F CMD-VPN
   iptables -t nat -C PREROUTING -i wg0 -j CMD-VPN 2>/dev/null || iptables -t nat -A PREROUTING -i wg0 -j CMD-VPN
   iptables -t nat -A CMD-VPN -p tcp -d "${addr%/*}" --dport "$WEB_IN"   -j DNAT --to-destination "$ip:$WEB_OUT"
+  iptables -t nat -A CMD-VPN -p tcp -d "${addr%/*}" --dport "$HTTPS_IN" -j DNAT --to-destination "$ip:$HTTPS_OUT"
   iptables -t nat -A CMD-VPN -p tcp -d "${addr%/*}" --dport "$AGENT_IN" -j DNAT --to-destination "$ip:$AGENT_OUT"
   # The reply has to come back the way it went: without this, nginx would answer 10.77.0.x directly and
   # the packet would leave by the compose network's gateway, which knows nothing of the tunnel.
@@ -105,10 +108,11 @@ firewall() {
   iptables -C FORWARD -j CMD-VPN-FWD 2>/dev/null || iptables -I FORWARD 1 -j CMD-VPN-FWD
   iptables -A CMD-VPN-FWD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
   iptables -A CMD-VPN-FWD -i wg0 -p tcp -d "$ip" --dport "$WEB_OUT"   -j ACCEPT
+  iptables -A CMD-VPN-FWD -i wg0 -p tcp -d "$ip" --dport "$HTTPS_OUT" -j ACCEPT
   iptables -A CMD-VPN-FWD -i wg0 -p tcp -d "$ip" --dport "$AGENT_OUT" -j ACCEPT
   iptables -P FORWARD DROP
 
-  echo "wg0: a peer may reach ${addr%/*}:$WEB_IN and ${addr%/*}:$AGENT_IN ($UPSTREAM at $ip), and nothing else"
+  echo "wg0: a peer may reach ${addr%/*} on $WEB_IN, $HTTPS_IN and $AGENT_IN ($UPSTREAM at $ip), and nothing else"
 }
 
 # The application to a peer's Proxmox API, and only that (see PVE_BASE above). One DNAT rule per address

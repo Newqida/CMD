@@ -250,6 +250,68 @@
     "mapAlways": {
       "toggleLabel": "Pokazuj mapę także bez agentów",
       "hint": "Gdy raportuje choć jeden agent, mapa sama staje się pierwszym ekranem. Włączone — rysowana jest też z samym CMD, CMD pośrodku."
+    },
+    "https": {
+      "on": "Strona działa przez HTTPS: haseł i stron nie da się odczytać po drodze.",
+      "proxy": "HTTPS zapewnia reverse proxy przed CMD.",
+      "off": "Strona działa przez zwykłe http: wpisane tu hasło można odczytać w sieci. Aby włączyć HTTPS, uruchom na hubie ./install.sh --update.",
+      "open": "Otwórz {url}",
+      "hubCert": "Certyfikat samego huba",
+      "hubCertHint": "CMD sam go wystawia i odnawia, ważny do {date}. Obejmuje:",
+      "download": "Pobierz plik zaufania",
+      "downloadHint": "Dodaj go raz na każdym komputerze, z którego otwierasz CMD, a ostrzeżenie przeglądarki zniknie. Działa tylko dla adresów prywatnych i nazw tego huba, dla żadnej innej strony.",
+      "howTo": "Jak go dodać",
+      "trust": {
+        "windows": {
+          "name": "Windows (Chrome, Edge)",
+          "steps": "Otwórz plik → Zainstaluj certyfikat → Bieżący użytkownik → Umieść wszystkie certyfikaty w następującym magazynie → Zaufane główne urzędy certyfikacji → Zakończ. Uruchom przeglądarkę ponownie."
+        },
+        "macos": {
+          "name": "macOS (Safari, Chrome)",
+          "steps": "Otwórz plik, trafi do Pęku kluczy. Znajdź go tam i otwórz: Zaufanie → Podczas używania tego certyfikatu: Zawsze ufaj. Uruchom przeglądarkę ponownie."
+        },
+        "linux": {
+          "name": "Linux (Chrome, Chromium)",
+          "steps": "W przeglądarce: chrome://certificate-manager → Certyfikaty lokalne → Niestandardowe → Zaufane certyfikaty → Importuj i wybierz plik."
+        },
+        "firefox": {
+          "name": "Firefox w każdym systemie",
+          "steps": "Ustawienia → Prywatność i bezpieczeństwo → Certyfikaty → Wyświetl certyfikaty → Organy certyfikacji → Importuj, zaznacz zaufanie przy identyfikacji witryn."
+        },
+        "phone": {
+          "name": "iPhone i Android",
+          "steps": "iPhone: otwórz plik, zainstaluj profil w Ustawieniach, potem Ogólne → To urządzenie → Ustawienia zaufania certyfikatów i włącz go. Android: Ustawienia → Zabezpieczenia → Zainstaluj certyfikat → Certyfikat CA."
+        }
+      },
+      "own": "Własny certyfikat",
+      "ownHint": "Jeśli masz domenę: certyfikat od rejestratora lub z firmy. Nazwa musi wskazywać w DNS na ten hub. Działa obok certyfikatu huba, dotychczasowy adres zostaje.",
+      "until": "do {date}, {days, plural, one {został # dzień} few {zostały # dni} other {zostało # dni}}",
+      "ended": "wygasł {date}",
+      "remove": "Usuń",
+      "removeConfirm": "Usunąć ten certyfikat? Strona pozostanie dostępna pod drugim adresem z certyfikatem huba.",
+      "name": "Nazwa, pod którą otwierasz CMD",
+      "certFile": "Certyfikat (.pem, .crt)",
+      "keyFile": "Klucz prywatny (.key)",
+      "upload": "Sprawdź i włącz",
+      "replace": "Sprawdź i zastąp",
+      "saved": "Sprawdzony i zapisany. Zacznie działać w ciągu kilku sekund.",
+      "savedIncomplete": "Zapisany i zacznie działać w ciągu kilku sekund, ale w pliku brakuje certyfikatu pośredniego: część telefonów go odrzuci. Wgraj pełny łańcuch.",
+      "failed": "Nie udało się ({code})",
+      "problem": {
+        "bad-name": "Podaj pełną nazwę, np. cmd.example.com.",
+        "name-is-address": "Tu potrzebna jest nazwa, nie adres IP: adres obejmuje już certyfikat huba.",
+        "no-certificate": "W pliku nie ma certyfikatu. Potrzebny jest format PEM, zaczyna się od BEGIN CERTIFICATE.",
+        "no-key": "Nie znaleziono klucza prywatnego. Potrzebny jest format PEM, zaczyna się od BEGIN PRIVATE KEY.",
+        "key-encrypted": "Klucz jest chroniony hasłem. Zapisz go bez hasła: openssl pkey -in key.pem -out open.key",
+        "key-mismatch": "Klucz nie pasuje do tego certyfikatu.",
+        "weak-key": "Klucz jest za krótki: RSA musi mieć co najmniej 2048 bitów.",
+        "expired": "Ten certyfikat już wygasł.",
+        "not-yet-valid": "Certyfikat jeszcze nie obowiązuje: sprawdź zegar huba.",
+        "wrong-name": "Certyfikat nie został wystawiony dla tej nazwy.",
+        "broken-chain": "W pliku są certyfikaty, które do siebie nie pasują. Zostaw certyfikat strony i pośrednie do niego.",
+        "needs-https": "Klucz prywatny jest przyjmowany tylko przez HTTPS: otwórz tę stronę pod adresem https.",
+        "not-stored": "Certyfikat jest poprawny, ale nie udało się go zapisać na hubie. Zajrzyj do logu cc-app."
+      }
     }
   },
   "dashboard": {

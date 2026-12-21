@@ -133,6 +133,11 @@ $SUDO chown "$USER_NAME:$USER_NAME" "$HOME_DIR/data/victoria" "$HOME_DIR/data/vp
 # install that was made for containers first, those files belong to uid 1001 — this takes them over.
 [[ -d "$HOME_DIR/data/agent-ca" ]] && $SUDO chown -R "$USER_NAME:$USER_NAME" "$HOME_DIR/data/agent-ca"
 
+# the site's own certificate: the application makes it, nginx reads it as root
+$SUDO mkdir -p "$HOME_DIR/data/web-tls/ca" "$HOME_DIR/data/web-tls/live"
+$SUDO chown -R "$USER_NAME:$USER_NAME" "$HOME_DIR/data/web-tls"
+$SUDO chmod 700 "$HOME_DIR/data/web-tls"
+
 # ── 3. Node and VictoriaMetrics ───────────────────────────────────────────────────────────────────────
 say "7c. Runtime"
 SUDO="$SUDO" bash scripts/native/runtime.sh "$HOME_DIR/runtime"

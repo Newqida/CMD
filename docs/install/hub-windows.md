@@ -25,7 +25,7 @@ exceptions.
 - **Everything lives inside WSL, in the Linux filesystem.** On `/mnt/c` Docker cannot give the folders to
   uid 1001 — Windows has no such owner — and a repository cloned by Git for Windows arrives with CRLF line
   endings, which `bash` will not run. The installer keeps clear of `/mnt/c` for both reasons.
-- **The address is `http://localhost:48000`.** WSL2 forwards it from Windows. The Linux address inside
+- **The address is `https://localhost:48443`.** WSL2 forwards it from Windows. The Linux address inside
   changes at every boot, so it is not the one to write down.
 - **Reaching it from the rest of the network** needs a portproxy rule on the Windows side, because that
   Linux address is private to this machine. `-OpenToNetwork` adds it and the firewall rule, prints both, and

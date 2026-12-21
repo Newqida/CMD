@@ -1,3 +1,4 @@
+import { agentHubUrl } from '@/lib/hubUrl'
 import { bundleState, LINUX_FILES, type Platform } from '@/lib/agentBundle'
 
 // GET /install — the one command stage 4 asks for:
@@ -9,12 +10,12 @@ import { bundleState, LINUX_FILES, type Platform } from '@/lib/agentBundle'
 // means — a second copy of that knowledge inside a template string here would drift within a month.
 //
 // Public on purpose: there is no secret in it. The enrolment token is the secret, it is typed by whoever
-// runs the command, and without it nothing is enrolled. The hub address is taken from NEXTAUTH_URL and
+// runs the command, and without it nothing is enrolled. The hub address is taken from the settings (lib/hubUrl.ts) and
 // never from the Host header, which the caller controls.
 export const dynamic = 'force-dynamic'
 
 export async function GET() {
-  const hub = (process.env.NEXTAUTH_URL ?? '').replace(/\/+$/, '')
+  const hub = agentHubUrl()
   const state = await bundleState()
   return new Response(script(hub, state.agents, state.vmagents), {
     headers: {

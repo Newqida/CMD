@@ -31,7 +31,10 @@ set -a; . ./.env; set +a
 [[ -n "${ADMIN_PASSWORD:-}" ]] || die "ADMIN_PASSWORD is not in .env (deleted after the first sign-in, as it should be) — make an invitation in Settings → Agents and run agent/install.sh with it"
 
 BASE="http://127.0.0.1:${CMD_PORT:-48000}"
-HUB="${NEXTAUTH_URL:-$BASE}"
+HUB="${CMD_HTTP_URL:-${NEXTAUTH_URL:-$BASE}}"
+# Signing in goes where the site is: on the hub's own HTTPS the plain port only sends people on. The certificate
+# is not checked — this is the loopback, and the hub on the other end is the one this script belongs to.
+WEB="$BASE"; case "${NEXTAUTH_URL:-}" in https://*:"${CMD_HTTPS_PORT:-48443}") WEB="https://127.0.0.1:${CMD_HTTPS_PORT:-48443}" ;; esac
 JAR="$(mktemp)"; trap 'rm -f "$JAR"' EXIT
 
 printf '  waiting for CMD to answer'
@@ -41,18 +44,18 @@ for _ in $(seq 1 60); do
 done
 [[ "$(curl -s -o /dev/null -w '%{http_code}' "$BASE/api/health" || true)" == "200" ]] || die "CMD does not answer on $BASE"
 
-csrf="$(curl -s -c "$JAR" "$BASE/api/auth/csrf" | python3 -c 'import json,sys; print(json.load(sys.stdin)["csrfToken"])')"
-curl -s -o /dev/null -b "$JAR" -c "$JAR" -X POST \
+csrf="$(curl -ks -c "$JAR" "$WEB/api/auth/csrf" | python3 -c 'import json,sys; print(json.load(sys.stdin)["csrfToken"])')"
+curl -ks -o /dev/null -b "$JAR" -c "$JAR" -X POST \
   --data-urlencode "csrfToken=$csrf" \
   --data-urlencode "username=${ADMIN_USERNAME:-admin}" \
   --data-urlencode "password=${ADMIN_PASSWORD}" \
-  "$BASE/api/auth/callback/credentials"
+  "$WEB/api/auth/callback/credentials"
 grep -q 'session-token' "$JAR" || die "could not sign in as ${ADMIN_USERNAME:-admin} — check ADMIN_PASSWORD in .env"
 
 # One use, one hour: the invitation is handed to the agent in the next line and is of no use to anyone after.
-token="$(curl -s -b "$JAR" -X POST -H 'Content-Type: application/json' \
+token="$(curl -ks -b "$JAR" -X POST -H 'Content-Type: application/json' \
   -d "{\"label\":\"the machine CMD runs on\",\"maxUses\":1,\"hours\":1}" \
-  "$BASE/api/agents/tokens" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))')"
+  "$WEB/api/agents/tokens" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))')"
 [[ -n "$token" ]] || die "CMD did not give out an invitation — is this account an admin?"
 note "invitation made: one use, valid an hour"
 

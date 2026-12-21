@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { agentState, certState, when, QUIET_HOURS, type AgentRow, type AgentState } from './agents'
+import { agentState, certState, dialledHub, when, QUIET_HOURS, type AgentRow, type AgentState } from './agents'
 import Link from 'next/link'
 
 // Settings → Agents, the first card: the servers that report to the hub by themselves.
@@ -86,7 +86,7 @@ const OWN_ADDRESS = '(cd /var/lib/cmd-agent && curl -fsSL --cacert hub-ca.crt "$
  * Servers running an older agent than this hub has. CMD cannot push it — an agent takes no commands — so
  * what is offered is the one line that does it there, the same for an agent of any age.
  */
-function Behind({ agents, t }: { agents: AgentRow[]; t: (k: string, v?: Record<string, string | number>) => string }) {
+function Behind({ agents, hubUrl, t }: { agents: AgentRow[]; hubUrl: string; t: (k: string, v?: Record<string, string | number>) => string }) {
   const behind = agents.filter((a) => a.behind)
   if (behind.length === 0) return null
   const names = (list: AgentRow[]) => list.map((a) => a.name?.trim() || a.hostname).join(', ')
@@ -94,7 +94,7 @@ function Behind({ agents, t }: { agents: AgentRow[]; t: (k: string, v?: Record<s
   const linux = behind.filter((a) => !other.includes(a))
   const groups = [
     { list: linux.filter((a) => a.mtls), cmd: OWN_ADDRESS },
-    { list: linux.filter((a) => !a.mtls), cmd: `curl -fsSL ${window.location.origin}/install | sh -s -- --update` },
+    { list: linux.filter((a) => !a.mtls), cmd: `curl -fsSL ${dialledHub(hubUrl, window.location.origin)}/install | sh -s -- --update` },
   ].filter((g) => g.list.length > 0)
   return (
     <div role="status" className="px-4 py-3 space-y-2 text-xs bg-amber-400/5">
@@ -110,7 +110,7 @@ function Behind({ agents, t }: { agents: AgentRow[]; t: (k: string, v?: Record<s
   )
 }
 
-export default function AgentsSection() {
+export default function AgentsSection({ hubUrl }: { hubUrl: string }) {
   const t = useTranslations('agents')
   const tu = useTranslations('ui')
   const [agents, setAgents] = useState<AgentRow[]>([])
@@ -163,7 +163,7 @@ export default function AgentsSection() {
         <div className="px-4 py-3 text-text-muted text-xs">{t('noAgents')}</div>
       )}
 
-      {!loading && !error && <Behind agents={agents} t={t} />}
+      {!loading && !error && <Behind hubUrl={hubUrl} agents={agents} t={t} />}
 
       {!loading && !error && agents.length > 0 && (
         <div className="px-4 py-3 overflow-x-auto">

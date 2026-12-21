@@ -282,12 +282,14 @@ port-forward or a question on the phone can name a range and be right:
 
 | Range | What lives there | Today |
 |---|---|---|
-| 48000–48099 | what a person opens | `48000` the web interface (`CMD_PORT`) |
+| 48000–48099 | what a person opens | `48443`* the web interface over HTTPS (`CMD_HTTPS_PORT`); `48000` the plain port: servers join there, people are sent on to HTTPS (`CMD_PORT`) |
 | 48100–48199 | agents | `48100` the agents' own listener, client certificates only (`CMD_AGENT_PORT`) |
 | 48200–48299 | metrics | reserved; VictoriaMetrics is not published outside the compose network today |
 | 48300–48399 | the inner services | reserved; the terminal and the runner are not published today |
 | 48400–48499 | the private link to agents | `48400/udp` reserved for WireGuard |
 | 48500–48999 | free | — |
+
+\* 48443 is the one exception to the grouping: a port ending in 443 is read as HTTPS by everybody.
 
 Two things worth knowing. The range sits inside the one Linux uses for outgoing connections
 (32768–60999), so `install.sh` reserves it in `/etc/sysctl.d/90-cmd-ports.conf`; without that, a port can
@@ -1113,13 +1115,42 @@ A run missed while the host was off happens at the next boot; the script waits u
 
 ## Access
 
-- By default CMD listens on `http://<host>:48000` (`CMD_PORT`). Expose it only through your own HTTPS reverse proxy.
+- CMD is opened at `https://<host>:48443` (`CMD_HTTPS_PORT`); `http://<host>:48000` sends a browser there. See "HTTPS" below. To the internet, expose it only through your own reverse proxy.
 - Login is protected against brute force: five failures from one address block that address for 15 minutes (`LOGIN_MAX_FAILS`, `LOGIN_LOCK_MINUTES` in `.env`). Behind Cloudflare the visitor's address is taken correctly (`nginx/conf.d/00-realip-cloudflare.conf`; refresh the Cloudflare ranges now and then).
 - After the first sign-in delete `ADMIN_PASSWORD` from `.env`: it is only used to create the first admin.
 - ZeroTier: for live members on the VPN tab set `ZEROTIER_API_TOKEN` (my.zerotier.com → Account → API Access Tokens).
 - If Prometheus requires a password (basic auth), set `PROMETHEUS_USER` and `PROMETHEUS_PASSWORD` in `.env`.
 - Without login only the login page, invitations and `/api/health` are reachable; Prometheus scrapes `/api/metrics` from the internal address. nginx answers `/api/metrics` only to private networks and loopback (behind a proxy that sets `X-Forwarded-For`, the visitor's address is what counts). If your proxy does not pass the address on, set `CMD_METRICS_TOKEN` in `.env` and give Prometheus the same value (`authorization: { credentials: … }` in the `cmd` job).
 - Roles: `admin` — power, terminal, scripts, site editor; `editor` — docs, wiki, alert silences, the equipment registry (deleting there is admin); `viewer` — read-only. The role is checked against the database on every request: a deleted or demoted user loses access at once, a password change ends the other sessions.
+
+## HTTPS
+
+**On by default, with nothing to buy or configure.** At start the application makes a small certificate authority of
+its own and a certificate for this machine's names and addresses, and renews that certificate by itself
+(`data/web-tls`, `app/src/lib/webTls.ts`). No domain, no internet, no outside service.
+
+**The browser warns until it is told once.** Settings → System → HTTPS → "Download the trust file", then add it on each
+computer CMD is opened from; the steps for every system are on that page. The installer prints the SHA-256 of the
+file, to compare. The authority is limited to private addresses, local names and this hub's own names, so even its stolen
+key could not be used to imitate any other site.
+
+**A certificate of your own**, when there is a domain. It does not matter where the domain was bought:
+
+1. in the domain's DNS add an A record, for example `cmd.example.com` → the hub's address (a private one is fine);
+2. get a certificate for that name — from the registrar, or from your company's PKI — as PEM files;
+3. Settings → System → HTTPS → "A certificate of your own": the name, the certificate, the key.
+
+CMD checks it before use (the key, the name, the dates, the chain) and serves it for that name beside its own, so the old
+address keeps working and a mistake cannot lock anybody out. Purchased certificates have to be replaced by hand when
+they end; the page and the log say so 30 days ahead. A Cloudflare *Origin CA* certificate will not do: only Cloudflare trusts it.
+
+**What stays on the plain port:** joining servers (`/install`, `/api/agent/…`), the host's snapshot, `/api/metrics` and
+`/api/health`. Agents bring their own certificates or the private link. Everything else is redirected.
+
+**When it does not switch by itself.** `install.sh` moves the site to HTTPS only when `NEXTAUTH_URL` is exactly
+`http://<host>:<CMD_PORT>`. Behind a reverse proxy the address is the proxy's and stays. `CMD_HTTPS=off` in `.env` keeps
+plain http. If the machine's address changes, run `./install.sh --update`: the certificate then covers the new one.
+After the switch everybody signs in once more.
 
 ## Several sites in one CMD
 

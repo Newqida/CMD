@@ -67,6 +67,11 @@ services:
       # seals the connection secrets sites keep in the database; empty = derived from NEXTAUTH_SECRET
       CMD_SECRET_KEY: ${CMD_SECRET_KEY:-}
       NEXTAUTH_URL: ${NEXTAUTH_URL}
+      # The hub's own HTTPS (src/lib/webTls.ts): the port it is published on, the names and addresses this
+      # machine has (install.sh fills them in), and the plain address servers join at.
+      CMD_HTTPS_PORT: ${CMD_HTTPS_PORT:-48443}
+      CMD_WEB_NAMES: ${CMD_WEB_NAMES:-}
+      CMD_HTTP_URL: ${CMD_HTTP_URL:-}
       PROXMOX_HOST: ${PROXMOX_HOST}
       PROXMOX_PORT: ${PROXMOX_PORT}
       PROXMOX_TOKEN_ID: ${PROXMOX_TOKEN_ID}
@@ -150,6 +155,8 @@ services:
       # The hub's own CA for agents: cc-app signs a client certificate at enrolment and at renewal
       # (src/lib/agentCa.ts). Read-only — the files are made on the host by scripts/agent-ca-init.sh.
       - ./data/agent-ca:/agent-ca:ro
+      # The site's own certificate and the small authority behind it: the application makes and renews them.
+      - ./data/web-tls:/web-tls
       # The private link (src/lib/vpn.ts). Two mounts on purpose: the hub's keys are read-only here and
       # its private key is not in this folder at all, while the peer list — public keys and addresses —
       # is the one thing the application writes.
@@ -316,6 +323,7 @@ services:
       # The ports a peer dials inside the tunnel are the ports CMD is published on outside, so that one
       # address works from both sides of it.
       CMD_PORT: ${CMD_PORT:-48000}
+      CMD_HTTPS_PORT: ${CMD_HTTPS_PORT:-48443}
       CMD_AGENT_PORT: ${CMD_AGENT_PORT:-48100}
     devices:
       - /dev/net/tun:/dev/net/tun
@@ -343,8 +351,13 @@ services:
     environment:
       # reverse proxies allowed to set X-Forwarded-For (nginx/realip.sh); empty — every private network
       CMD_TRUSTED_PROXY: ${CMD_TRUSTED_PROXY:-}
+      # whether people are sent from the plain port to HTTPS, and where (nginx/web.sh)
+      NEXTAUTH_URL: ${NEXTAUTH_URL}
+      CMD_HTTPS_PORT: ${CMD_HTTPS_PORT:-48443}
     ports:
       - "${CMD_PORT:-48000}:80"
+      # The site over HTTPS. Nothing listens on it until the application has made the certificate.
+      - "${CMD_HTTPS_PORT:-48443}:443"
       # Agents only, client certificate checked here. Nothing listens on it until the CA exists.
       - "${CMD_AGENT_PORT:-48100}:8443"
     depends_on:
@@ -356,5 +369,8 @@ services:
       - ./nginx/realip.sh:/docker-entrypoint.d/40-realip.sh:ro
       # The agents' own TLS listener is written at start, and only when the CA exists (nginx/agents.sh).
       - ./nginx/agents.sh:/docker-entrypoint.d/45-agents.sh:ro
+      # HTTPS of the site: the certificates in use, without the key of the authority that signed them.
+      - ./nginx/web.sh:/docker-entrypoint.d/50-web.sh:ro
+      - ./data/web-tls/live:/web-tls:ro
       # CA and the listener's certificate (scripts/agent-ca-init.sh). Read-only: nginx never writes here.
       - ./data/agent-ca:/agent-ca:ro

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { signIn } from 'next-auth/react'
+import { getSession, signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 
@@ -18,11 +18,11 @@ export default function LoginPage() {
     setLoading(true)
     setError('')
 
-    const result = await signIn('credentials', {
-      username,
-      password,
-      redirect: false,
-    })
+    const enter = () => signIn('credentials', { username, password, redirect: false })
+    let result = await enter()
+    // Every /api/auth answer to a browser without the CSRF cookie sets a new one, so an answer still on its way can
+    // replace the one this form was sent with. NextAuth then says 200 without having looked at the password.
+    if (result?.ok && !(await getSession())?.user) result = await enter()
 
     if (result?.ok) {
       router.push('/')

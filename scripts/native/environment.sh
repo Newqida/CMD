@@ -40,6 +40,7 @@ WIKI_FS_ROOT=${CMD_DOCS_DIR:-$HOME_DIR/data/docs}
 DEVICE_TEMPLATES_DIR=$HOME_DIR/data/templates
 AGENT_CA_DIR=$HOME_DIR/data/agent-ca
 AGENT_DIR=$HOME_DIR/agent
+CMD_WEB_TLS_DIR=$HOME_DIR/data/web-tls
 ANSIBLE_DIR=$HOME_DIR/runtime/app/ansible
 SSH_KNOWN_HOSTS=$HOME_DIR/data/ssh/known_hosts
 SSH_KEY_PATH=$HOME_DIR/terminal-keys/id_ed25519

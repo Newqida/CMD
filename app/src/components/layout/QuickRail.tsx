@@ -5,7 +5,7 @@
 import Link from 'next/link'
 import { useMounted } from '@/lib/useMounted'
 import { useTheme } from 'next-themes'
-import { signOut } from 'next-auth/react'
+import { leave } from '@/lib/leave'
 import { useTranslations } from 'next-intl'
 import { Sun, Moon, BookOpen, Settings, LogOut } from 'lucide-react'
 
@@ -26,7 +26,7 @@ export default function QuickRail() {
       <div className="quick-rail-group">
         <Link href="/wiki/guide" className={BTN} title={t('guide')} aria-label={t('guide')}><BookOpen size={16} /></Link>
         <Link href="/settings" className={BTN} title={t('settings')} aria-label={t('settings')}><Settings size={16} /></Link>
-        <button type="button" className={`${BTN} hover:text-red-400`} onClick={() => signOut({ callbackUrl: '/login' })} title={tc('signOut')} aria-label={tc('signOut')}><LogOut size={16} /></button>
+        <button type="button" className={`${BTN} hover:text-red-400`} onClick={() => void leave()} title={tc('signOut')} aria-label={tc('signOut')}><LogOut size={16} /></button>
       </div>
     </aside>
   )

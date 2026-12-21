@@ -3,7 +3,8 @@
 // The signed-in account at the bottom of the sidebar (full) or at the right of the top menu (compact):
 // initials, name and role; a click opens the account settings, the button next to it signs out.
 import Link from 'next/link'
-import { signOut, useSession } from 'next-auth/react'
+import { useSession } from 'next-auth/react'
+import { leave } from '@/lib/leave'
 import { useTranslations } from 'next-intl'
 import { LogOut } from 'lucide-react'
 
@@ -21,7 +22,7 @@ export default function AccountMenu({ compact = false }: { compact?: boolean }) 
     </span>
   )
   const out = (
-    <button type="button" onClick={() => signOut({ callbackUrl: '/login' })} title={tc('signOut')} aria-label={tc('signOut')}
+    <button type="button" onClick={() => void leave()} title={tc('signOut')} aria-label={tc('signOut')}
       className="p-2 rounded-full text-text-muted hover:text-red-400 hover:bg-red-400/10 transition-colors shrink-0">
       <LogOut size={14} />
     </button>

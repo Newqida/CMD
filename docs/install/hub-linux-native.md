@@ -75,5 +75,5 @@ Without those two lines the tunnel says exactly that and stops, rather than fail
 
 - [agent-linux.md](agent-linux.md) — the servers this CMD is for.
 
-The four services are bound to the loopback; the machine's own nginx is what faces outwards, on `48000`
+The four services are bound to the loopback; the machine's own nginx is what faces outwards, on `48443`, `48000`
 and, when agents use certificates, `48100`.

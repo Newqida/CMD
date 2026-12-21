@@ -21,6 +21,9 @@ export async function register() {
     const site = await import('./lib/site/store')
     await site.loadSiteOverrides()
     site.startSiteSync()
+    // before the first request: nginx waits for this container and starts with the certificate it finds
+    const { startWebTls } = await import('./lib/webTls')
+    await startWebTls()
     const { startCollectors } = await import('./lib/collect')
     startCollectors()
   }

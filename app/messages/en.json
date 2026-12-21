@@ -1807,7 +1807,11 @@
           "enclosure": "md1200",
           "switch": "core"
         }
-      }
+      },
+      "advanced": "Metric labels and extras — for those who know (optional)",
+      "advancedHint": "Leave empty: CMD finds the server's metrics by itself. Fill in only when several servers share one Prometheus and the drawing shows another server's figures; the values the store has are offered in each field.",
+      "autoValue": "auto: {v}",
+      "autoEmpty": "auto"
     }
   },
   "metricsPage": {
@@ -2695,7 +2699,7 @@
       },
       "instance": {
         "title": "Server name in the metrics",
-        "how": "Fill in the instance field of the device below — that is the server's name in Prometheus."
+        "how": "Usually nothing to do: with one server in Prometheus CMD finds it by itself. With several, open “Metric labels” of the device below and pick its instance from the list."
       },
       "cards": {
         "title": "Cards in the server's slots",

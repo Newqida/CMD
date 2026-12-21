@@ -67,7 +67,7 @@ export default function SiteEditor({ only }: { only?: readonly Section[] } = {})
     if (json === null) return setJson(pretty(draft))
     try { setDraft(JSON.parse(json)); setJson(null) } catch (e) { setErr(`${t('jsonError')}: ${e instanceof Error ? e.message : ''}`) }
   }
-  const meta: EditorMeta = { modules: cfg.modules, templates: cfg.templates, guests: cfg.guests }
+  const meta: EditorMeta = { modules: cfg.modules, templates: cfg.templates, guests: cfg.guests, labels: cfg.labels, prometheusInstance: cfg.prometheusInstance }
   const form = { value: draft as never, onChange: (v: unknown) => { setDraft(v); setSaved(false) }, meta }
 
   return (

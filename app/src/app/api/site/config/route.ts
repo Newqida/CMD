@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { loadInventory, MODULES } from '@/lib/inventory'
 import { TEMPLATES } from '@/lib/devices'
+import { query } from '@/lib/collect/prom'
+import { prometheusConfigured } from '@/lib/inventory'
 import { SECTIONS, isSection, validateSection } from '@/lib/site/schema'
 import { loadSiteOverrides, overriddenSections, resetSection, saveSection } from '@/lib/site/store'
 
@@ -13,6 +15,26 @@ export const dynamic = 'force-dynamic'
 
 const ctx = () => ({ modules: MODULES, templates: Object.keys(TEMPLATES) })
 
+/** label values each `group by` finds in the store, so the rack form can offer them instead of asking */
+async function values(expr: string, label: string): Promise<string[]> {
+  try {
+    return Array.from(new Set((await query(expr)).map((r) => r.metric[label]).filter((x): x is string => !!x))).sort()
+  } catch { return [] }
+}
+
+/** What the metric labels of the rack can be, as the store has them: offered in the form, never required */
+async function metricLabels() {
+  if (!prometheusConfigured()) return {}
+  const [instance, ipmiJob, ipmiInstance, enclosure, sw] = await Promise.all([
+    values('group by (instance) (node_uname_info)', 'instance'),
+    values('group by (job) (ipmi_up)', 'job'),
+    values('group by (instance) (ipmi_up)', 'instance'),
+    values('group by (enclosure) (cmd_hw_enclosure_bay)', 'enclosure'),
+    values('group by (switch) (cmd_switch_up)', 'switch'),
+  ])
+  return { instance, ipmiJob, ipmiInstance, enclosure, switch: sw }
+}
+
 async function snapshot() {
   await loadSiteOverrides()
   const inv = loadInventory() as unknown as Record<string, unknown>
@@ -22,6 +44,8 @@ async function snapshot() {
     modules: MODULES,
     templates: Object.values(TEMPLATES).map((t) => ({ id: t.id, kind: t.kind, name: `${t.vendor} ${t.model}` })),
     guests: loadInventory().nodes.map((n) => ({ vmid: n.vmid, name: n.name })),
+    labels: await metricLabels(),
+    prometheusInstance: loadInventory().host.prometheusInstance,
   }
 }
 

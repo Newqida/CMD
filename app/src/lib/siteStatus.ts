@@ -4,7 +4,7 @@ import { moduleDef } from '@/modules/defs'
 import { prisma } from '@/lib/prisma'
 import { loadInventory, moduleOn, prometheusConfigured, prometheusAuth, MODULES, type ModuleName } from '@/lib/inventory'
 import { TEMPLATES } from '@/lib/devices'
-import { query } from '@/lib/collect/prom'
+import { query, soleNodeInstance } from '@/lib/collect/prom'
 import { get } from '@/lib/collect/store'
 import { hasCredentials } from '@/lib/proxmox'
 import type { HardwareSnapshot } from '@/lib/collect/collectors/hardware'
@@ -102,9 +102,11 @@ export async function collectSiteStatus(): Promise<SiteStatus> {
   // a server in the registry by its own report counts as hardware on the diagram: nobody has to describe it
   const selfInRegistry = selfReported.some((r) => r.deviceId !== null)
 
+  // with one server in the store an empty instance finds it by itself (collectors/hardware.ts)
+  const sole = servers.some((r) => !r.metrics?.instance) && !inv.host.prometheusInstance ? await soleNodeInstance() : ''
   const todo: SiteStatus['todo'] = [
     { id: 'rack', done: rack.length > 0 || selfInRegistry },
-    { id: 'instance', done: selfInRegistry || (servers.length > 0 && servers.every((r) => r.metrics?.instance || inv.host.prometheusInstance)) },
+    { id: 'instance', done: selfInRegistry || (servers.length > 0 && servers.every((r) => r.metrics?.instance || inv.host.prometheusInstance || sole)) },
     { id: 'devices', done: inv.devices.length > 0 },
     { id: 'gateway', done: inv.gateway.vmid > 0 || inv.gateway.ips.length > 0 },
     { id: 'services', done: inv.services.length > 0 },

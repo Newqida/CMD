@@ -15,7 +15,7 @@
 import { openLinkMemory } from '../linkMemory'
 import { loadInventory, moduleOn } from '@/lib/inventory'
 import { TEMPLATES, type RackEntry } from '@/lib/devices'
-import { query, type PromInstantResult } from '../prom'
+import { query, soleNodeInstance, type PromInstantResult } from '../prom'
 import { get } from '../store'
 import { metrics } from '@/lib/metrics'
 import { collectSmart, hostOf, type SmartDisk, type SmartSnapshot } from './monitoring'
@@ -128,8 +128,10 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
   ]) : null
   const shelfE = rack.filter((x) => x.tpl.kind === 'shelf')
   const swE = rack.filter((x) => x.tpl.kind === 'switch')
-  const instOf = (e: RackEntry) => e.metrics?.instance ?? site.host.prometheusInstance
-  const jobOf = (e: RackEntry) => e.metrics?.ipmiJob ?? 'ipmi'
+  // an empty field means "find it": the host's own instance, else the one server the store has
+  const fallbackInst = site.host.prometheusInstance || (srvE.some((x) => !x.entry.metrics?.instance) ? await soleNodeInstance() : '')
+  const instOf = (e: RackEntry) => e.metrics?.instance || fallbackInst
+  const jobOf = (e: RackEntry) => e.metrics?.ipmiJob || 'ipmi'
   const instRe = Array.from(new Set(srvE.map((x) => esc(instOf(x.entry))))).join('|') || 'none'
   const jobRe = Array.from(new Set(srvE.map((x) => esc(jobOf(x.entry))))).join('|') || 'none'
   const nicRe = Array.from(new Set(srvE.flatMap((x) => x.entry.metrics?.nics ?? []).map(esc))).join('|') || 'none'
@@ -295,7 +297,7 @@ export async function collectHardware(): Promise<HardwareSnapshot> {
   const defaultSrv = srvE.find((x) => (x.entry.cards ?? []).some((c) => (c.sasPorts ?? 0) > 0)) ?? srvE[0]
   const shelves: HwShelf[] = shelfE.map(({ entry, tpl }) => {
     const parent = srvE.find((x) => x.entry.device === entry.attachedTo) ?? defaultSrv
-    const inst = entry.metrics?.instance ?? (parent ? instOf(parent.entry) : site.host.prometheusInstance)
+    const inst = entry.metrics?.instance || (parent ? instOf(parent.entry) : fallbackInst)
     const enc = entry.metrics?.enclosure ?? ''
     const mine = (rows: PromInstantResult[]) => ofInst(rows, inst).filter((r) => !r.metric.enclosure || r.metric.enclosure === enc)
     for (const r of mine(seedRows?.[1] ?? [])) links.seed(`iom:${entry.device}`, r.metric.module, Number(r.value[1]) * 1000)

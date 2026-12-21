@@ -19,8 +19,8 @@ export function useFieldHelp() {
   }
 }
 
-export function Text({ value, onChange, placeholder, mono }: { value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean }) {
-  return <input className={`input-field ${mono ? 'font-mono' : ''}`} value={value} placeholder={placeholder} onChange={e => onChange(e.target.value)} />
+export function Text({ value, onChange, placeholder, mono, list }: { value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean; list?: string }) {
+  return <input className={`input-field ${mono ? 'font-mono' : ''}`} value={value} placeholder={placeholder} list={list} onChange={e => onChange(e.target.value)} />
 }
 
 export function Num({ value, onChange }: { value: number | ''; onChange: (v: number | '') => void }) {

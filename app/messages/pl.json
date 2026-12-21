@@ -1807,7 +1807,11 @@
           "enclosure": "md1200",
           "switch": "core"
         }
-      }
+      },
+      "advanced": "Etykiety metryk i inne — dla wtajemniczonych (opcjonalne)",
+      "advancedHint": "Zostaw puste: CMD sam znajduje metryki serwera. Wypełnij tylko, gdy kilka serwerów dzieli jeden Prometheus i schemat pokazuje dane innego serwera; w każdym polu podpowiadane są wartości, które są w magazynie.",
+      "autoValue": "auto: {v}",
+      "autoEmpty": "auto"
     }
   },
   "metricsPage": {
@@ -2695,7 +2699,7 @@
       },
       "instance": {
         "title": "Nazwa serwera w metrykach",
-        "how": "Wypełnij pole instance urządzenia poniżej — tak serwer nazywa się w Prometheus."
+        "how": "Zwykle nic nie trzeba robić: przy jednym serwerze w Prometheusie CMD znajduje go sam. Przy kilku otwórz „Etykiety metryk” urządzenia poniżej i wybierz jego instance z listy."
       },
       "cards": {
         "title": "Karty w slotach serwera",

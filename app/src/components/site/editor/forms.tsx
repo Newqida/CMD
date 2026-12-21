@@ -12,6 +12,10 @@ export interface EditorMeta {
   modules: string[]
   templates: { id: string; kind: string; name: string }[]
   guests: { vmid: number; name: string }[]
+  /** label values the metric store has (instance, ipmiJob, ipmiInstance, enclosure, switch): offered in the rack form */
+  labels?: Record<string, string[]>
+  /** the host's own instance — what an empty server instance falls back to */
+  prometheusInstance?: string
 }
 interface FormProps<T> { value: T; onChange: (v: T) => void; meta: EditorMeta }
 type Rec = Record<string, unknown>
@@ -95,21 +99,44 @@ export function RackForm({ value, onChange, meta }: FormProps<RackRow[]>) {
     <Rows<RackRow> rows={value} onChange={onChange} make={() => ({ device: '', template: meta.templates[0]?.id ?? '' })} addLabel={t('add')} removeLabel={t('remove')} emptyLabel={t('none')}>
       {(r, set) => {
         const kind = kindOf(r.template)
-        const metric = (k: string) => (
-          <Field key={k} label={t(`m.${k}`)} hint={h(`m.${k}`)}><Text mono value={s(r.metrics?.[k])} onChange={v => set({ metrics: { ...(r.metrics ?? {}), [k]: v } })} /></Field>
-        )
+        // what an empty field means: the collector's own default, shown so nobody has to guess
+        const auto: Record<string, string> = {
+          instance: meta.prometheusInstance || '', ipmiJob: 'ipmi',
+          ipmiInstance: (meta.labels?.ipmiInstance ?? []).length > 1 ? '' : (meta.labels?.ipmiInstance?.[0] ?? ''),
+        }
+        const metric = (k: string) => {
+          const found = meta.labels?.[k] ?? []
+          return (
+            <Field key={k} label={t(`m.${k}`)} hint={h(`m.${k}`)}>
+              <Text mono value={s(r.metrics?.[k])} onChange={v => set({ metrics: { ...(r.metrics ?? {}), [k]: v } })}
+                placeholder={auto[k] ? t('autoValue', { v: auto[k] }) : t('autoEmpty')} list={found.length ? `labels-${k}` : undefined} />
+              {found.length > 0 && <datalist id={`labels-${k}`}>{found.map(v => <option key={v} value={v} />)}</datalist>}
+            </Field>
+          )
+        }
+        const keys = METRIC_KEYS[kind] ?? []
+        const advanced = keys.length > 0 || kind === 'server'
+        const anySet = keys.some(k => s(r.metrics?.[k])) || !!r.raid || r.fanControl === true
         return (
           <>
             <Field label={t('f.device')} hint={h('device')}><Text mono value={r.device} onChange={device => set({ device })} placeholder={ph('device')} /></Field>
             <Field label={t('f.template')} hint={h('template')}><Pick value={r.template} onChange={template => set({ template })} options={meta.templates.map(x => ({ value: x.id, label: `${x.name} · ${t(`tkind.${x.kind}`)}` }))} /></Field>
             <Field label={t('f.caption')} hint={h('caption')} className="sm:col-span-2"><Text value={r.title ?? ''} onChange={title => set({ title })} placeholder={ph('caption')} /></Field>
-            {(METRIC_KEYS[kind] ?? []).map(metric)}
-            {kind === 'server' && <Field label={t('f.raid')} hint={h('raid')}><Text value={r.raid ?? ''} onChange={raid => set({ raid })} placeholder={ph('raid')} /></Field>}
-            {kind === 'server' && (
-              <label className="flex items-start gap-2 text-body text-text-primary sm:col-span-2 cursor-pointer">
-                <input type="checkbox" className="mt-0.5 accent-[rgb(var(--accent))]" checked={r.fanControl === true} onChange={e => set({ fanControl: e.target.checked })} />
-                <span className="flex items-center gap-1.5">{t('f.fanControl')} <InfoHint text={t('f.fanControlHint')} /></span>
-              </label>
+            {advanced && (
+              <details open={anySet} className="sm:col-span-2 lg:col-span-4 group">
+                <summary className="cursor-pointer select-none text-xs text-text-muted hover:text-accent">{t('advanced')}</summary>
+                <p className="mt-1 text-xs text-text-muted">{t('advancedHint')}</p>
+                <div className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  {keys.map(metric)}
+                  {kind === 'server' && <Field label={t('f.raid')} hint={h('raid')}><Text value={r.raid ?? ''} onChange={raid => set({ raid })} placeholder={ph('raid')} /></Field>}
+                  {kind === 'server' && (
+                    <label className="flex items-start gap-2 text-body text-text-primary sm:col-span-2 cursor-pointer">
+                      <input type="checkbox" className="mt-0.5 accent-[rgb(var(--accent))]" checked={r.fanControl === true} onChange={e => set({ fanControl: e.target.checked })} />
+                      <span className="flex items-center gap-1.5">{t('f.fanControl')} <InfoHint text={t('f.fanControlHint')} /></span>
+                    </label>
+                  )}
+                </div>
+              </details>
             )}
             {kind === 'shelf' && (
               <>

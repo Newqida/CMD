@@ -145,3 +145,20 @@ export async function lokiLogs(logql: string, limit = 20, sinceSec = 7 * 86400):
   }
   return out.sort((a, b) => b.ts - a.ts).slice(0, limit)
 }
+
+let soleCache: { at: number; value: string } | null = null
+/**
+ * The one node_exporter instance the store has, when it has exactly one: what a server on the diagram with no
+ * instance of its own is read as, so a single-server site needs no label typed in. '' — none or several.
+ */
+export async function soleNodeInstance(): Promise<string> {
+  if (soleCache && Date.now() - soleCache.at < 5 * 60_000) return soleCache.value
+  let value = ''
+  try {
+    const rows = await query('group by (instance) (node_uname_info)')
+    const all = Array.from(new Set(rows.map((r) => r.metric.instance).filter(Boolean)))
+    value = all.length === 1 ? all[0] : ''
+  } catch { /* the store is unreachable: no guess */ }
+  soleCache = { at: Date.now(), value }
+  return value
+}

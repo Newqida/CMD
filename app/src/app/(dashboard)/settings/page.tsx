@@ -1,5 +1,7 @@
 import AccessGrantsSection from './AccessGrantsSection'
-import { accessOf } from '@/lib/access'
+import { accessOf, canControlSite } from '@/lib/access'
+import { listSites } from '@/lib/sites'
+import SiteSources from '../sites/[id]/SiteSources'
 import BackupSection from './BackupSection'
 import HttpsSection from './HttpsSection'
 import { webTlsStatus } from '@/lib/webTls'
@@ -28,7 +30,7 @@ import { redirect } from 'next/navigation'
 import { MODULES, moduleOn, loadInventory } from '@/lib/inventory'
 import { CMD_VERSION } from '@/lib/version'
 
-// Settings: Account (everyone) · Appearance (everyone) · Access, Agents, Modules, System (admin).
+// Settings: Account (everyone) · Appearance (everyone) · Access, Agents, Sources, Modules, System (admin).
 export const dynamic = 'force-dynamic'
 
 function normalizeTab(raw: string | undefined, isAdmin: boolean): SettingsTab {
@@ -53,6 +55,7 @@ export default async function SettingsPage(props: { searchParams: Promise<{ tab?
       {tab === 'appearance' && <AppearanceTab t={t} />}
       {tab === 'access' && <AccessTab t={t} />}
       {tab === 'agents' && <AgentsTab />}
+      {tab === 'sources' && <SourcesTab userId={session.user.id} />}
       {tab === 'modules' && <ModulesTab t={t} />}
       {tab === 'system' && <SystemTab t={t} />}
     </div>
@@ -97,6 +100,23 @@ function AgentsTab() {
     <div className="space-y-4">
       <AgentsSection hubUrl={agentHubUrl()} />
       <EnrolTokensSection hubUrl={agentHubUrl()} />
+    </div>
+  )
+}
+
+// Sources: what is read over the network with nothing installed on it. The same list stands on each site's own page;
+// here it can be found without knowing that a site has a page.
+async function SourcesTab({ userId }: { userId: string }) {
+  const [access, sites] = await Promise.all([accessOf(userId), listSites()])
+  const mine = sites.filter((s) => canControlSite(access, s.id))
+  return (
+    <div className="space-y-4">
+      {mine.map((s) => (
+        <div key={s.id} className="space-y-2">
+          {mine.length > 1 && <h2 className="text-sm text-text-muted">{s.name}</h2>}
+          <SiteSources siteId={s.id} />
+        </div>
+      ))}
     </div>
   )
 }

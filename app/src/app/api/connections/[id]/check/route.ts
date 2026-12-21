@@ -11,9 +11,11 @@ import { connectionById } from '@/lib/connections'
 export const dynamic = 'force-dynamic'
 
 const PROBE: Record<string, string> = {
-  prometheus: '/api/v1/query?query=up',
+  // answers that stay small however large the site is: `up` lists every target, and past a kilobyte (below) a
+  // Prometheus that works was called one that does not answer
+  prometheus: '/api/v1/query?query=vector(1)',
   loki: '/ready',
-  alertmanager: '/api/v2/status',
+  alertmanager: '/-/ready',
   proxmox: '/api2/json/version',
 }
 

@@ -98,11 +98,32 @@ function RootCard({ layout }: { layout: StorageLayout }) {
   )
 }
 
+// What lives on a pool, as a share of the space it really has: the pool itself first, then its folders
+function PoolStorages({ items, whole, usable }: { items: StorageLayout['storages']; whole?: string; usable: number }) {
+  const t = useTranslations('dashboard.storage')
+  if (items.length === 0) return null
+  const sorted = items.slice().sort((a, b) => Number(b.storage === whole) - Number(a.storage === whole) || a.storage.localeCompare(b.storage))
+  return (
+    <div className="border-t border-border/50 pt-3 space-y-2">
+      {sorted.map(s => (
+        <div key={s.storage} className={`flex items-center gap-2 text-xs ${s.active ? '' : 'opacity-50'}`}>
+          <span className="text-text-primary font-medium">{s.storage}</span>
+          {s.storage === whole && <span className="text-text-muted">{t('wholePool')}</span>}
+          <span className="ml-auto font-mono text-text-muted">{bytes(s.used)} · {usable ? Math.round((s.used / usable) * 100) : 0}%</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 const HEALTH_TONE: Record<string, string> = { ONLINE: 'text-accent border-accent/30 bg-accent/5', DEGRADED: 'text-yellow-400 border-yellow-400/40 bg-yellow-400/5' }
 
 function PoolCard({ pool, io, storages }: { pool: LayoutPool; io?: PoolIo; storages: StorageLayout['storages'] }) {
   const t = useTranslations('dashboard.storage')
   const nowMs = useNow()
+  // the pool counts its raw disks, parity and all; the storage Proxmox keeps on it knows what is left to use
+  const whole = storages.filter(s => s.type === 'zfspool' && s.active && s.total > 0).sort((a, b) => b.total - a.total)[0]
+  const room = whole ? { used: whole.used, total: whole.total } : { used: pool.alloc, total: pool.size }
   const bad = pool.health !== 'ONLINE' || pool.groups.some(g => g.vdevs.some(v => v.state !== 'ONLINE' || v.disks.some(d => d.errors > 0 || (d.state && d.state !== 'ONLINE'))))
   const dataErrors = pool.errors && !/^No known data errors/i.test(pool.errors)
   const scan = pool.scan
@@ -120,15 +141,17 @@ function PoolCard({ pool, io, storages }: { pool: LayoutPool; io?: PoolIo; stora
       </div>
       <div>
         <div className="flex items-baseline justify-between mb-1">
-          <span className="text-xl font-mono font-semibold text-text-primary">{pool.size ? Math.round((pool.alloc / pool.size) * 100) : 0}%</span>
-          <span className="text-xs font-mono text-text-muted">{bytes(pool.alloc)} / {bytes(pool.size)}</span>
+          <span className="text-xl font-mono font-semibold text-text-primary">{room.total ? Math.round((room.used / room.total) * 100) : 0}%</span>
+          <span className="text-xs font-mono text-text-muted">{bytes(room.used)} / {bytes(room.total)}</span>
         </div>
-        <Bar used={pool.alloc} total={pool.size} />
+        <Bar used={room.used} total={room.total} />
       </div>
       <div className="space-y-1 text-xs">
         {[
+          { k: 'free', label: t('free'), value: bytes(Math.max(0, room.total - room.used)), tone: 'text-text-primary' },
+          ...(whole ? [{ k: 'raw', label: t('raw'), value: bytes(pool.size), tone: 'text-text-muted' }] : []),
           { k: 'frag', label: t('frag'), value: `${pool.frag}%`, tone: pool.frag >= 50 ? 'text-yellow-400' : 'text-text-primary' },
-          { k: 'dedup', label: t('dedup'), value: `${pool.dedup.toFixed(2)}×`, tone: 'text-text-primary' },
+          ...(pool.dedup > 1 ? [{ k: 'dedup', label: t('dedup'), value: `${pool.dedup.toFixed(2)}×`, tone: 'text-text-primary' }] : []),
           { k: 'check', label: t('check'), value: scanText, tone: scan.errors ? 'text-red-400' : scanOld ? 'text-yellow-400' : 'text-text-primary', title: scan.text },
           ...(io ? [
             { k: 'read', label: t('read'), value: rate(io.readBps, 'bytes'), tone: 'text-text-primary' },
@@ -148,7 +171,7 @@ function PoolCard({ pool, io, storages }: { pool: LayoutPool; io?: PoolIo; stora
       {(bad || dataErrors) && (
         <div className="text-body text-yellow-400 flex items-start gap-1.5"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{dataErrors ? pool.errors : t('vdevProblem')}</div>
       )}
-      <StorageList items={storages} />
+      <PoolStorages items={storages} whole={whole?.storage} usable={room.total} />
     </div>
   )
 }

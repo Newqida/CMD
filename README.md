@@ -128,8 +128,8 @@ See [agent/README.md](agent/README.md).
 ### 5. Updating
 
 ```bash
-git pull && docker compose up -d --build
-./install.sh --check
+git pull                  # in the clone, not in /opt/command-center
+./install.sh --update     # settings, keys and data stay
 ```
 
 Details — [INSTALL.md](INSTALL.md) and [docs/install/](docs/install/). The rest of the project documentation — the plan, the protocol

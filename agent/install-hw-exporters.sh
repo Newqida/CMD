@@ -45,6 +45,8 @@ UNITS="/etc/systemd/system"
 SCRAPE="/etc/cmd-vmagent/scrape.yml"
 
 note() { echo "  $*"; }
+# said when the script is run by hand; the agent's installer has its own last lines
+detail() { [ "${CMD_QUIET:-}" = quiet ] || note "$*"; }
 answers() { curl -fsS -m 5 -o /dev/null "http://${1}/metrics" 2>/dev/null; }
 
 [ "$(id -u)" -eq 0 ] || { echo "root is required" >&2; exit 1; }
@@ -67,7 +69,7 @@ fi
 # A virtual machine or a container has no fans and no disks of its own to ask: nothing to install.
 virt="$(systemd-detect-virt 2>/dev/null || true)"
 if [ -n "$virt" ] && [ "$virt" != "none" ]; then
-  note "this is a virtual machine or a container ($virt) — its host has the sensors, nothing installed here"
+  detail "this is a virtual machine or a container ($virt) — its host has the sensors, nothing installed here"
   exit 0
 fi
 
@@ -85,7 +87,7 @@ fetch() {
   [ "$(sha256sum "$tmp/$tar" | cut -d' ' -f1)" = "$want" ] || { note "checksum mismatch for $tar — refusing to install it"; return 1; }
   tar -xzf "$tmp/$tar" -C "$tmp"
   install -m 755 "$tmp/$name-$version.linux-$arch/$name" "$bin"
-  note "$bin installed ($version, checksum verified)"
+  detail "$bin installed ($version, checksum verified)"
 }
 
 # pkg NAME... — the distribution's packages a tool needs (freeipmi for ipmi_exporter, smartmontools)
@@ -136,9 +138,9 @@ failed=""
 modprobe ipmi_devintf >/dev/null 2>&1 || true
 modprobe ipmi_si >/dev/null 2>&1 || true
 if [ ! -e /dev/ipmi0 ] && [ ! -e /dev/ipmi/0 ] && [ ! -e /dev/ipmidev/0 ]; then
-  note "IPMI: no BMC on this machine (/dev/ipmi0) — fans and power are not readable here, skipped"
+  detail "IPMI: no BMC on this machine (/dev/ipmi0) — fans and power are not readable here, skipped"
 elif answers "$IPMI_LISTEN"; then
-  note "IPMI: something already answers on $IPMI_LISTEN — left alone"
+  detail "IPMI: something already answers on $IPMI_LISTEN — left alone"
   scrape_job ipmi "$IPMI_LISTEN"
 else
   command -v ipmimonitoring >/dev/null || pkg freeipmi-tools || pkg freeipmi || true
@@ -164,7 +166,7 @@ fi
 
 # ── SMART ─────────────────────────────────────────────────────────────────────────────────────────
 if answers "$SMART_LISTEN"; then
-  note "SMART: something already answers on $SMART_LISTEN — left alone"
+  detail "SMART: something already answers on $SMART_LISTEN — left alone"
   scrape_job smartctl "$SMART_LISTEN"
 else
   command -v smartctl >/dev/null || pkg smartmontools || true
@@ -184,7 +186,7 @@ fi
 
 if [ -n "$added" ]; then
   systemctl restart cmd-vmagent >/dev/null 2>&1 || true
-  note "added to $SCRAPE — CMD's vmagent reads them from now on"
+  detail "added to $SCRAPE — CMD's vmagent reads them from now on"
 fi
 
 # ── Did it work ───────────────────────────────────────────────────────────────────────────────────
@@ -192,7 +194,7 @@ sleep 2
 for pair in "cmd-ipmi-exporter:$IPMI_LISTEN" "cmd-smartctl-exporter:$SMART_LISTEN"; do
   u="${pair%%:*}"; at="${pair#*:}"
   [ -e "$UNITS/$u.service" ] || continue
-  if answers "$at"; then note "$u answers on $at"
+  if answers "$at"; then detail "$u answers on $at"
   else note "$u is $(systemctl is-active "$u" 2>/dev/null || true) and nothing answers on $at — journalctl -u $u -n 20"; failed=1; fi
 done
 [ -z "$failed" ]

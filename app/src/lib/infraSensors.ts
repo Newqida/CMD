@@ -28,7 +28,8 @@ const num = (r: PromInstantResult | undefined): number | null => {
   const v = Number(r.value[1])
   return Number.isFinite(v) ? v : null
 }
-const esc = (s: string) => s.replace(/[\\.+*?()|[\]{}^$"]/g, '\\$&')
+// escaped for the pattern, then for the PromQL string it stands in: one backslash before a dot is refused by the store
+const esc = (s: string) => s.replace(/[\\.+*?()|[\]{}^$]/g, '\\$&').replace(/[\\"]/g, '\\$&')
 
 /** "FAN MOD 1A RPM", "Fan1A", "Fan 1A" → "1A": what InsideFans groups by module number */
 export const fanName = (name: string) => name.replace(/^fan\s*(mod(ule)?)?\s*/i, '').replace(/\s*rpm$/i, '').trim() || name

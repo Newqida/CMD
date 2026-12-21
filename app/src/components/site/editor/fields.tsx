@@ -19,8 +19,8 @@ export function useFieldHelp() {
   }
 }
 
-export function Text({ value, onChange, placeholder, mono, list }: { value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean; list?: string }) {
-  return <input className={`input-field ${mono ? 'font-mono' : ''}`} value={value} placeholder={placeholder} list={list} onChange={e => onChange(e.target.value)} />
+export function Text({ value, onChange, placeholder, mono, list, disabled }: { value: string; onChange: (v: string) => void; placeholder?: string; mono?: boolean; list?: string; disabled?: boolean }) {
+  return <input className={`input-field ${mono ? 'font-mono' : ''} disabled:opacity-60 disabled:cursor-not-allowed`} disabled={disabled} value={value} placeholder={placeholder} list={list} onChange={e => onChange(e.target.value)} />
 }
 
 export function Num({ value, onChange }: { value: number | ''; onChange: (v: number | '') => void }) {
@@ -32,8 +32,10 @@ export function Pick({ value, onChange, options }: { value: string; onChange: (v
 }
 
 /** A list of records: each in a frame with its fields and a delete button, "Add" below. */
-export function Rows<T>({ rows, onChange, make, addLabel, removeLabel, emptyLabel, children }: {
+export function Rows<T>({ rows, onChange, make, addLabel, removeLabel, emptyLabel, fixed, children }: {
   rows: T[]; onChange: (rows: T[]) => void; make: () => T
+  /** the list itself is kept elsewhere: rows can be edited, not added or removed */
+  fixed?: boolean
   addLabel: string; removeLabel: string; emptyLabel: string
   children: (row: T, set: (patch: Partial<T>) => void, index: number) => ReactNode
 }) {
@@ -45,12 +47,12 @@ export function Rows<T>({ rows, onChange, make, addLabel, removeLabel, emptyLabe
           <div className="grid flex-1 min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {children(row, patch => onChange(rows.map((r, j) => (j === i ? { ...r, ...patch } : r))), i)}
           </div>
-          <button aria-label={removeLabel} type="button" title={removeLabel} onClick={() => onChange(rows.filter((_, j) => j !== i))} className="mt-6 p-1.5 text-text-muted hover:text-red-400 shrink-0"><Trash2 size={14} /></button>
+          {!fixed && <button aria-label={removeLabel} type="button" title={removeLabel} onClick={() => onChange(rows.filter((_, j) => j !== i))} className="mt-6 p-1.5 text-text-muted hover:text-red-400 shrink-0"><Trash2 size={14} /></button>}
         </div>
       ))}
-      <button type="button" onClick={() => onChange([...rows, make()])} className="flex items-center gap-1 rounded-sm border border-border px-2.5 py-1.5 text-body text-text-muted hover:text-accent hover:border-accent/40 transition-colors">
+      {!fixed && <button type="button" onClick={() => onChange([...rows, make()])} className="flex items-center gap-1 rounded-sm border border-border px-2.5 py-1.5 text-body text-text-muted hover:text-accent hover:border-accent/40 transition-colors">
         <Plus size={12} /> {addLabel}
-      </button>
+      </button>}
     </div>
   )
 }

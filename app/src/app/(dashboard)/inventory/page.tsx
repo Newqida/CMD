@@ -25,7 +25,7 @@ export default async function InventoryPage() {
       {sites.length > 0 && (
         <p className="text-xs text-text-muted -mt-2 mb-4">
           {tSrc('inventoryLink')}{' '}
-          {sites.map((s, i) => <span key={s.id}>{i > 0 && ', '}<Link href={`/sites/${s.id}#sources`} className="text-accent hover:underline">{s.name}</Link></span>)}
+          <Link href="/settings?tab=sources" className="text-accent hover:underline">{tSrc('settingsLink')}</Link>
         </p>
       )}
       <RegistryView role={role} />

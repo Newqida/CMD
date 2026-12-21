@@ -124,7 +124,7 @@ curl -fsSL {hub}/install | sh -s -- --token cmd-enrol-…
 A bare Debian has no curl: \`apt install curl\`.
 
 **What happens inside.** The server fetches the agent from the hub, trades the invitation for its own token and certificate, brings up the private link (WireGuard) and sends the first snapshot. After that a snapshot goes out every hour, and figures every 30 seconds.` },
-      { id: 'agents-collector', title: 'Proxmox, a switch and iDRAC over the network', md: `One collector a site is enough. Once it is installed, open the site's page (the link at the top of Inventory) → **Sources → Add** and enter an address, a user and a password.
+      { id: 'agents-collector', title: 'Proxmox, a switch and iDRAC over the network', md: `One collector a site is enough. Once it is installed, open **Settings → Sources → Add a source** and enter an address, a user and a password.
 
 - **Proxmox** — a user with the PVEAuditor role.
 - **Switch** — an SNMP community for reading, or SNMPv3.

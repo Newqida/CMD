@@ -6,6 +6,7 @@
 
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { SlidersHorizontal, Braces, LayoutList, RotateCcw, Save } from 'lucide-react'
 import InfoHint from '@/components/InfoHint'
@@ -67,7 +68,7 @@ export default function SiteEditor({ only }: { only?: readonly Section[] } = {})
     if (json === null) return setJson(pretty(draft))
     try { setDraft(JSON.parse(json)); setJson(null) } catch (e) { setErr(`${t('jsonError')}: ${e instanceof Error ? e.message : ''}`) }
   }
-  const meta: EditorMeta = { modules: cfg.modules, templates: cfg.templates, guests: cfg.guests, labels: cfg.labels, prometheusInstance: cfg.prometheusInstance }
+  const meta: EditorMeta = { modules: cfg.modules, templates: cfg.templates, guests: cfg.guests, labels: cfg.labels, prometheusInstance: cfg.prometheusInstance, registry: cfg.registry }
   const form = { value: draft as never, onChange: (v: unknown) => { setDraft(v); setSaved(false) }, meta }
 
   return (
@@ -90,6 +91,10 @@ export default function SiteEditor({ only }: { only?: readonly Section[] } = {})
 
       <h2 className="mb-3 flex items-center gap-1.5 text-sm font-medium text-text-primary">{t(`sec.${section}`)} <InfoHint text={t(`about.${section}`)} /></h2>
 
+      {((section === 'rack' && cfg.registry?.rack) || (section === 'devices' && cfg.registry?.devices)) && (
+        <p className="mb-3 text-xs text-text-muted">{t(section === 'rack' ? 'fromInventory' : 'besidesInventory')} <Link href="/inventory" className="text-accent hover:underline">{t('toInventory')}</Link></p>
+      )}
+
       {json !== null ? <JsonForm text={json} onChange={v => { setJson(v); setSaved(false) }} error={null} />
         : section === 'modules' ? <ModulesForm {...form} />
         : section === 'services' ? <ServicesForm {...form} />
@@ -107,7 +112,7 @@ export default function SiteEditor({ only }: { only?: readonly Section[] } = {})
             {json === null ? <><Braces size={12} /> {t('asJson')}</> : <><LayoutList size={12} /> {t('asForm')}</>}
           </button>
         )}
-        {cfg.overridden.includes(section) && (
+        {cfg.overridden.includes(section) && !(section === 'rack' && cfg.registry?.rack) && (
           <button type="button" disabled={busy} onClick={() => { if (confirm(t('resetConfirm'))) void call('DELETE') }} className="flex items-center gap-1.5 rounded-sm border border-border px-3 py-1.5 text-body text-text-muted hover:text-yellow-400">
             <RotateCcw size={12} /> {t('reset')}
           </button>

@@ -36,6 +36,11 @@ function layoutOf(raw: unknown): Partial<RackEntry> {
   return out as Partial<RackEntry>
 }
 
+// which devices make the rack
+const RACKED = { status: { not: 'decommissioned' }, monitored: true, templateId: { not: null }, rackId: { not: null } }
+/** The devices behind the rack of loadInventory(), as they are stored — what the site editor's rack form changes */
+export const registryRackRows = () => prisma.device.findMany({ where: RACKED, select: { id: true, slug: true, name: true, templateId: true, layout: true, metrics: true, siteId: true } })
+
 export async function refreshRegistrySite(): Promise<{ rack: number; devices: number }> {
   const rows = await prisma.device.findMany({
     where: { status: { not: 'decommissioned' } },

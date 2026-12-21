@@ -22,6 +22,9 @@ const ICON = { proxmox: Server, snmp: Network, bmc: CircuitBoard } as const
 const REMOVE = { proxmox: 'removeHost', snmp: 'removeSwitch', bmc: 'removeBmc' } as const
 const TONE: Record<string, string> = { ok: 'bg-accent', limited: 'bg-warn', waiting: 'bg-text-muted animate-pulse' }
 const INPUT = 'w-full bg-background border border-border rounded-md px-2.5 py-1.5 text-sm text-text-primary'
+// The login of a device, not of this site: a password manager offered to fill and save it, and left its menu hanging over
+// the page once the form had closed
+const NO_VAULT = { 'data-bwignore': 'true', 'data-1p-ignore': 'true', 'data-lpignore': 'true', 'data-form-type': 'other' }
 const BTN = 'text-sm px-3 py-1.5 rounded-md border border-accent/40 text-accent hover:bg-accent/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
 const QUIET = 'text-sm px-3 py-1.5 rounded-md border border-border text-text-muted hover:text-text-primary transition-colors'
 
@@ -31,6 +34,14 @@ function rate(b: number | null): string {
   return bits >= 1e9 ? `${(bits / 1e9).toFixed(1)} Gb/s` : bits >= 1e6 ? `${(bits / 1e6).toFixed(1)} Mb/s` : bits >= 1e3 ? `${(bits / 1e3).toFixed(0)} kb/s` : `${bits.toFixed(0)} b/s`
 }
 const speed = (mbps: number) => (mbps >= 1000 ? `${mbps / 1000}G` : mbps > 0 ? `${mbps}M` : '')
+
+// The two answers people meet most are said in their own language with what to do; anything else is the agent's words.
+function Why({ kind, detail }: { kind: SourceKind; detail: string }) {
+  const t = useTranslations('sources')
+  if (/does not know how to read/.test(detail)) return <p className="text-xs text-text-muted mt-0.5">{t('whyOld')} <code className="font-mono text-text-primary">/usr/local/bin/cmd-agent-update</code></p>
+  if (kind === 'snmp' && /^no answer/.test(detail)) return <p className="text-xs text-text-muted mt-0.5">{t('whySnmp')}</p>
+  return <div className="text-xs text-text-muted font-mono break-words mt-0.5">{detail}</div>
+}
 
 export default function SiteSources({ siteId }: { siteId: number }) {
   const t = useTranslations('sources')
@@ -125,7 +136,7 @@ export default function SiteSources({ siteId }: { siteId: number }) {
                           {s.checkedAt && mounted && <span className="text-text-muted"> · {new Date(s.checkedAt).toLocaleTimeString()}</span>}
                         </span>
                       </div>
-                      {s.detail && status !== 'ok' && <div className="text-xs text-text-muted font-mono break-words mt-0.5">{s.detail}</div>}
+                      {s.detail && status !== 'ok' && <Why kind={s.kind} detail={s.detail} />}
                       {s.fingerprint && (
                         <details className="text-xs text-text-muted mt-1">
                           <summary className="cursor-pointer hover:text-text-primary">{t('fingerprint')}</summary>
@@ -225,7 +236,7 @@ function SourceForm({ siteId, editing, collectors, hosts, onDone, onCancel }: {
         <div className="flex gap-4 text-xs text-text-muted">
           {[false, true].map((x) => (
             <label key={String(x)} className="flex items-center gap-1.5 cursor-pointer">
-              <input type="radio" checked={v3 === x} onChange={() => { setV3(x); setPassword('') }} className="accent-[rgb(var(--accent))]" />{t(x ? 'v3' : 'v2')}
+              <input {...NO_VAULT} type="radio" checked={v3 === x} onChange={() => { setV3(x); setPassword('') }} className="accent-[rgb(var(--accent))]" />{t(x ? 'v3' : 'v2')}
             </label>
           ))}
         </div>
@@ -236,16 +247,16 @@ function SourceForm({ siteId, editing, collectors, hosts, onDone, onCancel }: {
             <option value="" disabled>{t('bmcHostPick')}</option>
             {hosts.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
           </select>))}
-        {field(t('address'), <input required value={address} onChange={(e) => setAddress(e.target.value)} placeholder={{ proxmox: '10.0.0.10', snmp: '10.0.0.2', bmc: '10.0.0.11' }[kind]} spellCheck={false} className={`${INPUT} font-mono`} />)}
-        {!community && field(t('username'), <input required value={username} onChange={(e) => setUsername(e.target.value)} placeholder={kind === 'proxmox' ? 'cmd@pve' : ''} spellCheck={false} autoComplete="off" className={`${INPUT} font-mono`} />)}
+        {field(t('address'), <input {...NO_VAULT} required value={address} onChange={(e) => setAddress(e.target.value)} placeholder={{ proxmox: '10.0.0.10', snmp: '10.0.0.2', bmc: '10.0.0.11' }[kind]} spellCheck={false} className={`${INPUT} font-mono`} />)}
+        {!community && field(t('username'), <input {...NO_VAULT} required value={username} onChange={(e) => setUsername(e.target.value)} placeholder={kind === 'proxmox' ? 'cmd@pve' : ''} spellCheck={false} autoComplete="off" className={`${INPUT} font-mono`} />)}
         {field(t(community ? 'community' : token ? 'tokenSecret' : v3 ? 'authPassword' : 'password'),
-          <input required type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={INPUT} />)}
+          <input {...NO_VAULT} required type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={INPUT} />)}
         {kind === 'snmp' && v3 && <>
           {field(t('authProtocol'), (
             <select value={authProtocol} onChange={(e) => setAuthProtocol(e.target.value)} className={INPUT}>
               <option value="sha">SHA-1</option><option value="sha256">SHA-256</option><option value="md5">MD5</option>
             </select>))}
-          {field(t('privPassword'), <input type="password" value={privPassword} onChange={(e) => setPrivPassword(e.target.value)} autoComplete="new-password" className={INPUT} />, t('privHint'))}
+          {field(t('privPassword'), <input {...NO_VAULT} type="password" value={privPassword} onChange={(e) => setPrivPassword(e.target.value)} autoComplete="new-password" className={INPUT} />, t('privHint'))}
         </>}
         {collectors.length > 1 && field(t('collector'), (
           <select value={collectorId} onChange={(e) => setCollectorId(e.target.value)} className={INPUT}>

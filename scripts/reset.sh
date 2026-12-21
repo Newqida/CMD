@@ -124,7 +124,7 @@ done
 # A native install's own units — cmd-app, cmd-runner, cmd-terminal, cmd-victoria. The agent's units start
 # with the same three letters and are not this installation: they belong to cleanup.sh above.
 NATIVE_UNITS="$(cd /etc/systemd/system 2>/dev/null && ls cmd-*.service 2>/dev/null \
-  | grep -vE '^cmd-agent(-power)?\.service$|^cmd-vmagent\.service$' | tr '\n' ' ' || true)"
+  | grep -vE '^cmd-(agent.*|vmagent|ipmi-exporter|smartctl-exporter)\.service$' | tr '\n' ' ' || true)"
 [[ -n "${NATIVE_UNITS// /}" ]] && { note "native services: $NATIVE_UNITS"; FOUND=1; }
 if [[ -n "$WITH_DOCKER" ]]; then
   note "Docker itself: its packages, /var/lib/docker, /var/lib/containerd, /etc/docker, ~/.docker"
@@ -182,6 +182,9 @@ if [[ -n "${NATIVE_UNITS// /}" ]]; then
   note "the PostgreSQL database 'cmd' and the account 'cmd' are still there — to drop them:"
   note "  sudo -u postgres dropdb cmd && sudo -u postgres dropuser cmd && sudo userdel cmd"
 fi
+
+# the ports install.sh kept out of the range for outgoing connections
+[[ -e /etc/sysctl.d/90-cmd-ports.conf ]] && run $SUDO rm -f /etc/sysctl.d/90-cmd-ports.conf
 
 if [[ -e "$CMD_HOME" ]]; then
   [[ "$CMD_HOME" == "/" || "$CMD_HOME" != /* ]] && die "refusing to remove \"$CMD_HOME\""

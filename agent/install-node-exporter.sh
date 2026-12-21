@@ -35,6 +35,8 @@ BIN="/usr/local/bin/node_exporter"
 DEFAULTS="/etc/default/prometheus-node-exporter"
 
 note() { echo "  $*"; }
+# said when the script is run by hand; the agent's installer has its own last lines
+detail() { [ "${CMD_QUIET:-}" = quiet ] || note "$*"; }
 
 answers() { curl -fsS -m 3 -o /dev/null "http://${1}/metrics" 2>/dev/null; }
 
@@ -59,7 +61,7 @@ command -v systemctl >/dev/null || { echo "no systemd here — install node_expo
 # 1. Somebody is already there. This is the common case on a machine that is monitored already, and
 #    touching it would be the one thing this script must not do.
 if answers "127.0.0.1:9100"; then
-  note "something already answers on 127.0.0.1:9100 — left alone"
+  detail "something already answers on 127.0.0.1:9100 — left alone"
   exit 0
 fi
 
@@ -87,7 +89,7 @@ mark_owned() {
   esac
   install -d -m 755 /var/lib/cmd-agent
   printf '%s\n' "$1" > "$OWNED"
-  note "written down as CMD's own ($OWNED): the teardown removes it, and leaves alone one it did not add"
+  detail "written down as CMD's own ($OWNED): the teardown removes it, and leaves alone one it did not add"
 }
 
 install -d -m 755 "$TEXTFILE"
@@ -100,7 +102,7 @@ args="--web.listen-address=$LISTEN --collector.textfile.directory=$TEXTFILE --co
 #    already there — somebody may have put their own flags in it.
 if command -v apt-get >/dev/null; then
   # without the recommended collectors: a dozen timers, of which the ipmitool one fails every minute in a container
-  note "installing the prometheus-node-exporter package"
+  detail "installing the prometheus-node-exporter package"
   DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends prometheus-node-exporter >/dev/null 2>&1 || {
     note "the package would not install — falling back to the upstream release"
   }
@@ -112,7 +114,7 @@ if command -v prometheus-node-exporter >/dev/null || [ -x /usr/bin/prometheus-no
   # and are left alone; an empty ARGS line is filled in rather than joined by a second one, because two
   # ARGS lines work by the accident of the last one winning.
   if [ -e "$DEFAULTS" ] && grep -qE '^ARGS="[^"]+"' "$DEFAULTS"; then
-    note "$DEFAULTS already carries its own arguments — left alone"
+    detail "$DEFAULTS already carries its own arguments — left alone"
   elif [ -e "$DEFAULTS" ] && grep -q '^ARGS=' "$DEFAULTS"; then
     # The comment goes on a line of its own, and that is not a matter of taste: systemd reads this file
     # as an EnvironmentFile and does not strip a trailing comment after the value, so `ARGS="…"  # why`
@@ -120,10 +122,10 @@ if command -v prometheus-node-exporter >/dev/null || [ -x /usr/bin/prometheus-no
     # then fails, nothing answers on 9100, and the install looks like it worked. CI found it on a real
     # machine; a container that only sources the file with sh never will.
     sed -i "s|^ARGS=.*|# CMD reads this exporter from the machine itself and pushes, so the loopback is enough.\nARGS=\"$args\"|" "$DEFAULTS"
-    note "$DEFAULTS: the empty ARGS filled in — $LISTEN, textfiles from $TEXTFILE"
+    detail "$DEFAULTS: the empty ARGS filled in — $LISTEN, textfiles from $TEXTFILE"
   else
     printf '# Written by CMD (agent/install-node-exporter.sh). CMD reads this exporter from the machine\n# itself and pushes what it finds, so the loopback is enough; widen it if somebody else scrapes too.\nARGS="%s"\n' "$args" >> "$DEFAULTS"
-    note "$DEFAULTS: listening on $LISTEN, textfiles from $TEXTFILE"
+    detail "$DEFAULTS: listening on $LISTEN, textfiles from $TEXTFILE"
   fi
   systemctl enable --now prometheus-node-exporter >/dev/null 2>&1 || true
   systemctl restart prometheus-node-exporter >/dev/null 2>&1 || true
@@ -144,13 +146,13 @@ else
   [ "$got" = "$want" ] || { echo "checksum mismatch for $tar — refusing to install it" >&2; exit 1; }
   tar -xzf "$tmp/$tar" -C "$tmp"
   install -m 755 "$tmp/node_exporter-$VERSION.linux-$arch/node_exporter" "$BIN"
-  note "$BIN installed ($VERSION, checksum verified)"
+  detail "$BIN installed ($VERSION, checksum verified)"
 
   getent passwd node_exporter >/dev/null || useradd --system --no-create-home --home-dir /var/lib/node_exporter --shell /usr/sbin/nologin node_exporter
   chown -R node_exporter:node_exporter /var/lib/node_exporter
 
   if [ -e "$UNIT" ]; then
-    note "$UNIT is already there — left alone"
+    detail "$UNIT is already there — left alone"
   else
     cat > "$UNIT" <<UNITFILE
 [Unit]
@@ -173,7 +175,7 @@ PrivateTmp=yes
 [Install]
 WantedBy=multi-user.target
 UNITFILE
-    note "$UNIT written"
+    detail "$UNIT written"
   fi
   systemctl daemon-reload
   systemctl enable --now node_exporter >/dev/null 2>&1 || true
@@ -184,7 +186,7 @@ fi
 # 4. Did it work. A service that is running but answers nothing is the failure worth naming.
 sleep 1
 if answers "${LISTEN/0.0.0.0/127.0.0.1}"; then
-  note "metrics: $service answers on $LISTEN — CMD's vmagent will pick them up within the minute"
+  detail "metrics: $service answers on $LISTEN — CMD's vmagent will pick them up within the minute"
 else
   state="$(systemctl is-active "$service" 2>/dev/null || true)"
   note "metrics: $service is ${state:-unknown} and nothing answers on $LISTEN"

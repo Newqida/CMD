@@ -26,6 +26,9 @@ type enrolRequest struct {
 	Version  string `json:"version"`
 	// the request for a client certificate; left out when this server runs token-only
 	CSR string `json:"csr,omitempty"`
+	// this machine stays out of the tunnel (CMD_AGENT_VPN=0): the hub then gives no place in it, and names an
+	// address of the listener that can be reached from outside it
+	NoVPN bool `json:"noVpn,omitempty"`
 }
 
 type enrolReply struct {
@@ -80,7 +83,7 @@ func enrol(cfg *Config, enrolToken string) error {
 	}
 	body, err := json.Marshal(enrolRequest{
 		Token: enrolToken, Hostname: snap.Host.Hostname, OS: snap.Host.OS, Version: version,
-		CSR: string(csrPEM),
+		CSR: string(csrPEM), NoVPN: !cfg.VPN,
 	})
 	if err != nil {
 		return err

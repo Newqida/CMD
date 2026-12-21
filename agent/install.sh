@@ -35,7 +35,9 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""; power=""; proxmox=""; terminal=""
-update=""; autoupdate=""; unsent=""
+update=""; autoupdate=""; unsent=""; verbose=""
+# what was written and started, for whoever is looking for a fault; the last lines say what matters
+detail() { [ -z "$verbose" ] || echo "$@"; }
 # The private link: taken when the hub offers this server a place in it (vpn.go), and then wireguard-tools
 # is installed here to bring it up. --no-vpn (CMD_AGENT_VPN=0) turns the offer down.
 vpn="${CMD_AGENT_VPN:-}"
@@ -74,6 +76,7 @@ while [ $# -gt 0 ]; do
     --uninstall) uninstall="1"; shift ;;
     # An enrolled server gets the new files and keeps everything it was told (update.sh runs this)
     --update) update="1"; shift ;;
+    --verbose) verbose="1"; shift ;;       # every file and service, one line each
     --auto-update) autoupdate="1"; shift ;;
     --no-auto-update) autoupdate="0"; shift ;;
     --no-metrics) metrics="none"; shift ;;
@@ -134,7 +137,7 @@ binary="$(ls -1 dist/cmd-agent-*-linux-"$(uname -m | sed 's/x86_64/amd64/;s/aarc
 
 install -m 755 "$binary" /usr/local/bin/cmd-agent
 install -d -m 700 /var/lib/cmd-agent
-echo "installed /usr/local/bin/cmd-agent ($(/usr/local/bin/cmd-agent version))"
+detail "installed /usr/local/bin/cmd-agent ($(/usr/local/bin/cmd-agent version))"
 
 # A copy of what this install was made from, in one known place. The one-command install runs from a
 # temporary folder that is gone a second later, and a folder copied by hand lands wherever that person
@@ -154,18 +157,7 @@ if [ "$PWD" != "$KEEP" ]; then
   for v in dist/vmagent-*-linux-"$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"; do
     [ -e "$v" ] && install -m 755 "$v" "$KEEP/dist/$(basename "$v")"
   done
-  echo "kept a copy in $KEEP (re-install or ./install.sh --uninstall from there)"
-fi
-
-# Said before anything is enrolled: most people who put the agent in a container wanted the server under it.
-if [ -z "$update" ]; then
-  inside="$(systemd-detect-virt 2>/dev/null || true)"
-  case "$inside" in
-    ""|none) ;;
-    *) echo "note: this is a virtual machine or a container ($inside): the agent sees its own CPU, memory and disk only."
-       echo "      To see the server under it, either install the agent on that server, or make this one the site's collector"
-       echo "      (the box in Settings → Agents) and add the Proxmox and its iDRAC on the site's page in CMD." ;;
-  esac
+  detail "kept a copy in $KEEP (re-install or ./install.sh --uninstall from there)"
 fi
 
 conf=/etc/default/cmd-agent
@@ -194,9 +186,9 @@ CMD_AGENT_TOKEN_FILE=/var/lib/cmd-agent/token
 # 1 — accept a hub certificate that cannot be verified (a self-signed one on an internal address)
 CMD_AGENT_INSECURE=${insecure:-0}
 CONF
-  echo "wrote $conf"
+  detail "wrote $conf"
 elif [ -z "$hub_changed" ]; then
-  echo "$conf already exists — left alone (--force overwrites it)"
+  detail "$conf already exists — left alone (--force overwrites it)"
 fi
 
 # The private link setting is kept in the settings file, so the binary reads the same answer at a
@@ -254,7 +246,7 @@ elif [ -n "$force" ] || [ -n "$hub_changed" ]; then
   echo "enrolling again: ${hub_changed:+the hub is a different one}${force:+--force was given}"
   enrol_now
 elif /usr/local/bin/cmd-agent once >/dev/null 2>&1; then
-  echo "this server is already enrolled and the hub knows it — token left alone"
+  detail "this server is already enrolled and the hub knows it — token left alone"
 elif [ -n "$token" ]; then
   echo "the hub does not accept this server's token any more — enrolling again"
   enrol_now
@@ -266,19 +258,19 @@ fi
 if [ -s /var/lib/cmd-agent/token ]; then
   # The hub's address may be one that exists only inside the tunnel, which is brought up further down: a
   # first try that fails is said once more there, not left for the timer an hour later.
-  if /usr/local/bin/cmd-agent once; then echo "first snapshot sent"; else unsent="1"; fi
+  if /usr/local/bin/cmd-agent once; then detail "first snapshot sent"; else unsent="1"; fi
 fi
 
 # a re-enrol gives the server a NEW token; vmagent reads the file once at start, so it has to be told
 if command -v systemctl >/dev/null && systemctl is-enabled cmd-vmagent >/dev/null 2>&1; then
-  systemctl try-restart cmd-vmagent && echo "cmd-vmagent restarted with the current token"
+  systemctl try-restart cmd-vmagent && detail "cmd-vmagent restarted with the current token"
 fi
 
 if command -v systemctl >/dev/null; then
   install -m 644 cmd-agent.service cmd-agent.timer /etc/systemd/system/
   systemctl daemon-reload
-  systemctl enable --now cmd-agent.timer
-  echo "timer enabled: $(systemctl is-active cmd-agent.timer)"
+  systemctl -q enable --now cmd-agent.timer
+  detail "timer enabled: $(systemctl is-active cmd-agent.timer)"
   # Updating is a command here from now on; doing it by itself is a separate yes (update.sh says why)
   if [ -f update.sh ]; then
     install -m 755 update.sh /usr/local/bin/cmd-agent-update
@@ -321,15 +313,15 @@ if [ "$vpn" = "1" ] && [ -s "$wg_conf" ]; then
     echo "        install it by hand, then: wg-quick up cmd0 && systemctl enable wg-quick@cmd0" >&2
   else
     if ip link show cmd0 >/dev/null 2>&1; then
-      echo "private link: cmd0 is up"
+      detail "private link: cmd0 is up"
     elif out="$(wg-quick up cmd0 2>&1)"; then
-      echo "private link: cmd0 is up"
+      detail "private link: cmd0 is up"
     else
       echo "  note: cmd0 could not be brought up — the agent reports over its usual address:" >&2
       printf '%s\n' "$out" | tail -3 | sed 's/^/        /' >&2
     fi
     if command -v systemctl >/dev/null; then
-      systemctl enable wg-quick@cmd0 >/dev/null 2>&1 && echo "private link: on at boot (wg-quick@cmd0)" \
+      systemctl enable wg-quick@cmd0 >/dev/null 2>&1 && detail "private link: on at boot (wg-quick@cmd0)" \
         || echo "  note: cmd0 will not come back by itself after a reboot (systemctl enable wg-quick@cmd0)" >&2
     fi
   fi
@@ -374,7 +366,7 @@ if [ -s /var/lib/cmd-agent/token ] && [ -f cmd-agent-sources.service ]; then
         systemctl enable cmd-agent-sources >/dev/null 2>&1 || true
         # a running one is the old program: it has to be told
         systemctl restart cmd-agent-sources || true
-        echo "sources: this collector reads what the site's page in CMD lists — cmd-agent-sources is $(systemctl is-active cmd-agent-sources)"
+        echo "sources: this collector reads what Settings → Sources lists — cmd-agent-sources is $(systemctl is-active cmd-agent-sources)"
       else
         unasked="1"
         echo "  note: the hub could not be asked whether this is a collector: $(printf '%s' "$why" | tail -1)" >&2
@@ -446,7 +438,7 @@ else
 
   vmnew=""; cmp -s "$vmbin" /usr/local/bin/vmagent || vmnew="1"
   install -m 755 "$vmbin" /usr/local/bin/vmagent
-  echo "installed /usr/local/bin/vmagent ($(/usr/local/bin/vmagent -version 2>&1 | head -1))"
+  detail "installed /usr/local/bin/vmagent ($(/usr/local/bin/vmagent -version 2>&1 | head -1))"
 
   install -d -m 700 -o cmd-vmagent -g cmd-vmagent /var/lib/cmd-vmagent /var/lib/cmd-vmagent/queue
   install -d -m 755 /etc/cmd-vmagent
@@ -456,9 +448,9 @@ else
       printf '\n  - job_name: %s\n    static_configs:\n      - targets: [%s]\n' \
         "extra-${t%%:*}-${t##*:}" "'$t'" >> /etc/cmd-vmagent/scrape.yml
     done
-    echo "wrote /etc/cmd-vmagent/scrape.yml"
+    detail "wrote /etc/cmd-vmagent/scrape.yml"
   else
-    echo "/etc/cmd-vmagent/scrape.yml already exists — left alone (--force overwrites it)"
+    detail "/etc/cmd-vmagent/scrape.yml already exists — left alone (--force overwrites it)"
   fi
 
   mconf=/etc/default/cmd-vmagent
@@ -488,7 +480,7 @@ CMD_METRICS_QUEUE=${queue}
 # extra vmagent flags, split on spaces (e.g. -remoteWrite.tlsInsecureSkipVerify=true)
 CMD_METRICS_EXTRA=${extra}
 CONF
-    echo "wrote $mconf"
+    detail "wrote $mconf"
   else
     # These two lines are the hub's business, not the admin's, and getting them wrong means no metrics at
     # all — so they are brought up to date even in a file that is otherwise left alone, and it is said out
@@ -499,7 +491,7 @@ CONF
     printf 'CMD_METRICS_URL=%s\nCMD_METRICS_EXTRA=%s\n' "$murl" "$extra" >> "$tmp"
     if cmp -s "$tmp" "$mconf"; then
       rm -f "$tmp"
-      echo "$mconf already matches — left alone"
+      detail "$mconf already matches — left alone"
     else
       cat "$tmp" > "$mconf"
       rm -f "$tmp"
@@ -511,11 +503,11 @@ CONF
   cmp -s cmd-vmagent.service /etc/systemd/system/cmd-vmagent.service || vmnew="1"
   install -m 644 cmd-vmagent.service /etc/systemd/system/
   systemctl daemon-reload
-  systemctl enable --now cmd-vmagent
+  systemctl -q enable --now cmd-vmagent
   # enable --now leaves a running one alone, and it would go on being the old program with the old flags
   [ -n "$vmnew" ] && systemctl restart cmd-vmagent
   sleep 2
-  echo "metrics: cmd-vmagent is $(systemctl is-active cmd-vmagent)"
+  detail "metrics: cmd-vmagent is $(systemctl is-active cmd-vmagent)"
   # And the exporter vmagent reads, without which all of the above carries nothing. It was a sentence of
   # output asking the admin to go and install something — the kind of step that never gets done, and the
   # reason a server would sit in CMD with its iron and no graphs.
@@ -523,7 +515,7 @@ CONF
     # run through bash rather than as a program: the file arrives here by tar, by pct push and by the
     # hub's own bootstrap, and not all of those keep the executable bit
     if [ "$nodeexp" = "1" ] && [ -f ./install-node-exporter.sh ]; then
-      bash ./install-node-exporter.sh || echo "  note: node_exporter was not installed — the graphs stay empty until something answers on 127.0.0.1:9100"
+      CMD_QUIET="${verbose:-quiet}" bash ./install-node-exporter.sh || echo "  note: node_exporter was not installed — the graphs stay empty until something answers on 127.0.0.1:9100"
     else
       echo "  note: nothing answers on 127.0.0.1:9100 — install node_exporter (./install-node-exporter.sh) and the metrics start flowing by themselves"
     fi
@@ -531,7 +523,7 @@ CONF
   # The sensors of the iron. A failure here is a note, never the end of the enrolment: the agent and the
   # machine's own metrics are already working, and this part can be run again on its own later.
   if [ "$hwexp" = "1" ] && [ -f ./install-hw-exporters.sh ]; then
-    bash ./install-hw-exporters.sh || echo "  note: the sensor exporters are not all running — see above; ./install-hw-exporters.sh can be run again on its own"
+    CMD_QUIET="${verbose:-quiet}" bash ./install-hw-exporters.sh || echo "  note: the sensor exporters are not all running — see above; ./install-hw-exporters.sh can be run again on its own"
   fi
 fi
 
@@ -595,7 +587,11 @@ if [ -z "$update" ]; then
     echo "  /opt/cmd-agent/install.sh --update"
   elif [ -s /var/lib/cmd-agent/last-snapshot.json ]; then
     echo "DONE — $(uname -n) is in CMD: $hub"
-    case " $running " in *" cmd-agent-sources "*) echo "  next     : open the site's page in CMD and add the Proxmox hosts, switches and iDRACs it should read" ;; esac
+    case " $running " in *" cmd-agent-sources "*) echo "  next     : in CMD, Settings → Sources: add the Proxmox hosts, switches and iDRACs it should read" ;;
+      # most people who put the agent in a container wanted the server under it
+      *) case "$(systemd-detect-virt 2>/dev/null || true)" in ""|none) ;; *)
+           echo "  note     : a virtual machine or container shows only itself. To read the Proxmox under it, make it a collector (Settings → Agents)" ;; esac ;;
+    esac
   else
     echo "NOT FINISHED — the hub has not received anything from this server yet; the reason is above"
   fi

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { enrolAgent, callerIp, setAgentCert, clearAgentCert, type EnrolFailure } from '@/lib/agents'
 import { caCertPem, caReady, signAgentCsr, CLIENT_CERT_DAYS, RENEW_AFTER_DAYS } from '@/lib/agentCa'
 import { issuePeer } from '@/lib/vpn'
+import { agentListenerUrl } from '@/lib/hubUrl'
 import { logger } from '@/lib/logger'
 
 // POST /api/agent/enrol {token, hostname, os?, version?, csr?} — a server exchanges a one-time enrolment
@@ -39,12 +40,13 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: result.reason }, { status: STATUS[result.reason] })
   }
 
-  const cert = csr ? await issueCert({ csr, agentId: result.agent.id, hostname, ip }) : null
-  if (!cert) await clearAgentCert(result.agent.id)
-
   // A place in the private link, when the hub has one (lib/vpn.ts). Like the certificate, it is handed
   // out once and is not a condition of enrolling: a hub without a tunnel enrols servers exactly as before.
-  const vpn = await issuePeer(result.agent.id)
+  // A server that stays out of the tunnel says so — the hub's own machine does.
+  const vpn = body?.noVpn === true ? null : await issuePeer(result.agent.id)
+
+  const cert = csr ? await issueCert({ csr, agentId: result.agent.id, hostname, ip, agentUrl: agentListenerUrl(vpn !== null) }) : null
+  if (!cert) await clearAgentCert(result.agent.id)
 
   logger.info({ audit: 'agent-enrol', hostname, ip, agent: result.agent.id, mtls: cert !== null, vpn: vpn !== null }, 'agent enrolled')
   return NextResponse.json({
@@ -62,7 +64,7 @@ export async function POST(req: Request) {
  * enrolment: the server is already in, and it degrades to token-only with a line in the log, instead of
  * being left outside over something only this hub can fix.
  */
-async function issueCert(input: { csr: string; agentId: string; hostname: string; ip?: string }) {
+async function issueCert(input: { csr: string; agentId: string; hostname: string; ip?: string; agentUrl: string }) {
   if (!caReady()) {
     logger.warn({ audit: 'agent-cert', agent: input.agentId, ip: input.ip }, 'no agent CA: enrolled token-only (run scripts/agent-ca-init.sh)')
     return null
@@ -70,7 +72,7 @@ async function issueCert(input: { csr: string; agentId: string; hostname: string
   // A certificate with nowhere to show it is worse than none: the hub would then expect both factors from
   // this agent while its only address — the browser port — is the one place the certificate is not checked,
   // and every call it makes would be refused. So the agents' listener has to be named first.
-  const agentUrl = (process.env.CMD_AGENT_URL ?? '').replace(/\/+$/, '')
+  const { agentUrl } = input
   if (!agentUrl) {
     logger.warn({ audit: 'agent-cert', agent: input.agentId, ip: input.ip }, 'CMD_AGENT_URL is not set: enrolled token-only, nowhere to present a certificate')
     return null

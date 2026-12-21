@@ -3,6 +3,7 @@
 import { useInventory } from '@/hooks/useInventory'
 import { useAggOverride } from '@/lib/aggOverride'
 import CoreBars from './CoreBars'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useAggEntry } from '@/lib/useAggEntry'
 import InfoHint from '@/components/InfoHint'
@@ -85,6 +86,8 @@ export default function NodeCard() {
   const netStatus  = useAggEntry<NetResp>('normal.netIo')
   const host = hostStatus.data
   const net  = netStatus.data
+  const cores = useAggEntry<unknown[]>('fast.cpuCores').data
+  const perThread = Array.isArray(cores) && cores.length > 0
   const loading = hostStatus.loading && netStatus.loading
 
   if (loading) {
@@ -155,7 +158,12 @@ export default function NodeCard() {
         </div>
 
         {/* per-thread load — bars, like in btop */}
-        <CoreBars className="min-w-0" />
+        {override && !perThread ? (
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 mb-1.5 text-text-muted text-xs"><Cpu size={12} />{t('cores')}</div>
+            <p className="text-xs text-text-muted">{t('perThreadAgent')} <Link href="/settings?tab=agents" className="text-accent hover:underline whitespace-nowrap">{t('addAgent')}</Link></p>
+          </div>
+        ) : <CoreBars className="min-w-0" />}
 
         {/* network: receive and transmit on the main interface */}
         <div className="min-w-0">

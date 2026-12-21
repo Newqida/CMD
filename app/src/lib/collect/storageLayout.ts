@@ -126,12 +126,13 @@ export async function collectStorageLayout(remote?: { target: PveTarget; sel: st
     if (c.pool) return `zfs:${c.pool.split('/')[0]}`
     if (c.vgname) return `lvm:${c.vgname}`
     if (!c.path) return ''
+    const byPath = pools.find((p) => c.path === `/${p.name}` || c.path!.startsWith(`/${p.name}/`))
     const m = mountList.find((x) => c.path === x.mp || c.path!.startsWith(x.mp === '/' ? '/' : `${x.mp}/`))
     if (m && m.fs === 'zfs') return m.mp === '/' ? 'root' : `zfs:${m.dev.split('/')[0]}`
-    if (m && m.mp === '/') return 'root'
+    // a host read over its API tells of the root alone: a path under a pool's name is that pool's, not the root's
+    if (m && m.mp === '/') return byPath ? `zfs:${byPath.name}` : 'root'
     const vg = m?.dev.match(/^\/dev\/mapper\/([^-]+(?:--[^-]+)*)-/)?.[1]?.replace(/--/g, '-')
     if (vg) return `lvm:${vg}`
-    const byPath = pools.find((p) => c.path === `/${p.name}` || c.path!.startsWith(`/${p.name}/`))
     return byPath ? `zfs:${byPath.name}` : c.path.startsWith('/var/lib/vz') ? 'root' : ''
   }
   const storages = storagesRaw.map((s) => ({

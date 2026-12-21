@@ -105,7 +105,9 @@ const n = (r: PromInstantResult | undefined): number | null => {
   const v = Number(r?.value[1])
   return Number.isFinite(v) ? v : null
 }
-const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+// a pattern inside a PromQL string: escaped for the pattern, and that backslash once more for the string — an address
+// such as 10.0.0.1:9100 with one backslash is refused by the store together with the whole question
+const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\\\$&')
 
 // network ports change more often than SAS cables (a laptop left, a PC was switched off) — a loss is shown for a day
 const LINK_TTL_MS = 86_400_000

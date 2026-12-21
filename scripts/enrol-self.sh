@@ -28,7 +28,7 @@ die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 [[ -f .env ]] || die "no .env here — run this from the installation folder (/opt/command-center)"
 set -a; . ./.env; set +a
-[[ -n "${ADMIN_PASSWORD:-}" ]] || die "ADMIN_PASSWORD is not in .env (deleted after the first sign-in, as it should be) — make an invitation in Settings → Agents and run agent/install.sh with it"
+[[ -n "${ADMIN_PASSWORD:-}" ]] || die "there is no ADMIN_PASSWORD in .env to sign in with — get a command in Settings → Agents and run it on this machine"
 
 BASE="http://127.0.0.1:${CMD_PORT:-48000}"
 HUB="${CMD_HTTP_URL:-${NEXTAUTH_URL:-$BASE}}"
@@ -57,7 +57,6 @@ token="$(curl -ks -b "$JAR" -X POST -H 'Content-Type: application/json' \
   -d "{\"label\":\"the machine CMD runs on\",\"maxUses\":1,\"hours\":1}" \
   "$WEB/api/agents/tokens" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("token",""))')"
 [[ -n "$token" ]] || die "CMD did not give out an invitation — is this account an admin?"
-note "invitation made: one use, valid an hour"
 
 # The same agent, by the installer this machine understands: launchd on a Mac, systemd on Linux. The
 # enrolment itself — the invitation, the token, the certificate — is the binary's work and the same here.
@@ -99,9 +98,10 @@ if [[ "$(id -u)" -ne 0 ]]; then
   AS_ROOT="sudo"
   sudo -n true 2>/dev/null || note "sudo will ask for your password: the agent is a system service"
 fi
-note "installing the agent on this machine, hub $HUB"
+note "connecting this machine to $HUB"
 # CMD_AGENT_VPN=0: this machine IS the end of the private link, and a tunnel from it to itself would only
 # route its own reports out through the public endpoint and back. It is said in the agent's settings, so
 # a later re-enrolment keeps to it as well.
-$AS_ROOT env CMD_AGENT_VPN=0 "$INSTALLER" --hub "$HUB" --token "$token" --metrics "$METRICS"
-note "done — this machine now appears in CMD like any other server (Settings → Agents)"
+# No question about the web terminal in the middle of installing the hub: it is a command of its own for later.
+quiet=(); [[ "$OS" == linux ]] && quiet=(--no-terminal)
+$AS_ROOT env CMD_AGENT_VPN=0 "$INSTALLER" --hub "$HUB" --token "$token" --metrics "$METRICS" ${quiet[@]+"${quiet[@]}"}

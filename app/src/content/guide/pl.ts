@@ -124,7 +124,7 @@ curl -fsSL {hub}/install | sh -s -- --token cmd-enrol-…
 W czystym Debianie nie ma curl: \`apt install curl\`.
 
 **Co dzieje się w środku.** Serwer pobiera agenta z huba, wymienia zaproszenie na własny token i certyfikat, uruchamia prywatny kanał (WireGuard) i wysyła pierwszy zrzut. Potem zrzut idzie co godzinę, a wskaźniki co 30 sekund.` },
-      { id: 'agents-collector', title: 'Proxmox, przełącznik i iDRAC przez sieć', md: `Wystarczy jeden kolektor na lokalizację. Po instalacji otwórz stronę lokalizacji (link u góry Inwentarza) → **Źródła → Dodaj** i podaj adres, login i hasło.
+      { id: 'agents-collector', title: 'Proxmox, przełącznik i iDRAC przez sieć', md: `Wystarczy jeden kolektor na lokalizację. Po instalacji otwórz **Ustawienia → Źródła → Dodaj źródło** i podaj adres, login i hasło.
 
 - **Proxmox** — użytkownik z rolą PVEAuditor.
 - **Przełącznik** — SNMP community do odczytu albo SNMPv3.

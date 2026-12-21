@@ -117,6 +117,7 @@
     "tabs": {
       "access": "Dostęp",
       "agents": "Agenci",
+      "sources": "Źródła",
       "account": "Konto",
       "appearance": "Wygląd",
       "modules": "Moduły",
@@ -319,6 +320,8 @@
       "stopped": "Zatrzymane"
     },
     "node": {
+      "perThreadAgent": "Proxmox nie podaje przez sieć obciążenia wątków, temperatur rdzeni ani szybkości dysków. Pokaże je agent na samym serwerze.",
+      "addAgent": "Dodaj agenta",
       "title": "Węzeł",
       "unavailable": "Status hosta Proxmox niedostępny.",
       "loading": "Ładowanie hosta…",
@@ -530,6 +533,8 @@
       }
     },
     "storage": {
+      "free": "Wolne",
+      "raw": "Pojemność surowa",
       "loading": "Wczytuję układ pamięci…",
       "root": "Katalog główny",
       "otherStorages": "Inne magazyny",
@@ -1722,6 +1727,9 @@
       "portsUp": "Z linkiem"
     },
     "edit": {
+      "fromInventory": "Te urządzenia pochodzą z Inwentarza i tam zapisują się zmiany. Dodać, usunąć lub przenieść urządzenie można tutaj:",
+      "besidesInventory": "Tu jest tylko to, czego nie ma w Inwentarzu. Pozostałe urządzenia zmienia się tutaj:",
+      "toInventory": "Inwentarz",
       "title": "Edytor instalacji",
       "hint": "Zmiany nakładają się na site.json i działają od razu. „Przywróć z pliku” cofa sekcję.",
       "sec": {
@@ -2817,7 +2825,9 @@
     "privHint": "Puste — to samo hasło. Szyfrowanie AES-128.",
     "collector": "Kto czyta",
     "hintProxmox": "Wystarczy prawo podglądu: użytkownik z rolą PVEAuditor na „/”. Może być też token API — wtedy użytkownik ma postać user@pve!nazwa.",
-    "hintV2": "Community tylko do odczytu. SNMPv2c wysyła ją przez sieć otwartym tekstem; jeśli przełącznik obsługuje SNMPv3, lepiej wybrać tę wersję.",
+    "whyOld": "Kolektor jest na to za stary. Uruchom na nim:",
+    "whySnmp": "Przełącznik milczy: zły adres lub community, wyłączone SNMP albo przełącznik odpowiada tylko dozwolonym adresom.",
+    "hintV2": "Community to słowo-hasło, po którym przełącznik udostępnia swoje dane. Sprawdź w ustawieniach przełącznika, sekcja SNMP; często to public. Wystarczy do odczytu. SNMPv2c wysyła ją przez sieć otwartym tekstem; jeśli przełącznik obsługuje SNMPv3, lepiej wybrać tę wersję.",
     "hintV3": "Potrzebny jest użytkownik z uwierzytelnianiem i szyfrowaniem (authPriv, AES-128).",
     "sealed": "Hasło jest szyfrowane tak, że otworzyć je może tylko kolektor tej lokalizacji. CMD nie przechowuje go otwartym tekstem i nigdy więcej nie pokazuje.",
     "save": "Sprawdź i zapisz",
@@ -2858,7 +2868,8 @@
       "unknown": "Nie udało się. Spróbuj ponownie",
       "host": "Wybierz serwer, w którym jest ten kontroler"
     },
-    "inventoryLink": "Proxmox, przełącznik lub iDRAC bez agenta dodaje się na stronie lokalizacji:",
+    "settingsLink": "Ustawienia → Źródła",
+    "inventoryLink": "Proxmox, przełącznik lub iDRAC bez agenta dodaje się tutaj:",
     "removeBmc": "Przestać odczytywać kontroler „{name}”? Serwer zostanie, ale jego wentylatory, zasilanie i temperatury nie będą aktualizowane.",
     "bmcRead": "{via} · czujniki: {n}",
     "fingerprintBmc": "Porównanie: strona samego kontrolera → jego certyfikat w przeglądarce.",

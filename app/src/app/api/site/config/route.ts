@@ -5,6 +5,12 @@ import { TEMPLATES } from '@/lib/devices'
 import { query } from '@/lib/collect/prom'
 import { prometheusConfigured } from '@/lib/inventory'
 import { SECTIONS, isSection, validateSection } from '@/lib/site/schema'
+import { prisma } from '@/lib/prisma'
+import { accessOf, canControlSite } from '@/lib/access'
+import { rackPatches } from '@/lib/registry/rackEdit'
+import { updateRecord, RegistryError } from '@/lib/registry/store'
+import { refreshRegistrySite, registryRackRows } from '@/lib/registry/siteView'
+import type { RackEntry } from '@/lib/devices'
 import { loadSiteOverrides, overriddenSections, resetSection, saveSection } from '@/lib/site/store'
 
 // Site editor (admin only):
@@ -37,9 +43,13 @@ async function metricLabels() {
 
 async function snapshot() {
   await loadSiteOverrides()
-  const inv = loadInventory() as unknown as Record<string, unknown>
+  const [reg, site] = [await refreshRegistrySite(), loadInventory()]
+  const inv = site as unknown as Record<string, unknown>
   return {
-    sections: Object.fromEntries(SECTIONS.map((s) => [s, inv[s]])),
+    // devices: only the ones this section holds. Those of Inventory win over it, so shown here they could be
+    // changed and saved without anything happening
+    sections: { ...Object.fromEntries(SECTIONS.map((s) => [s, inv[s]])), devices: site.devices.filter((d) => site.siteDevices?.includes(d)) },
+    registry: { rack: reg.rack > 0, devices: reg.devices > 0 },
     overridden: overriddenSections(),
     modules: MODULES,
     templates: Object.values(TEMPLATES).map((t) => ({ id: t.id, kind: t.kind, name: `${t.vendor} ${t.model}` })),
@@ -62,6 +72,22 @@ export async function PUT(req: NextRequest) {
   if (!isSection(body.section)) return NextResponse.json({ error: 'unknown section' }, { status: 400 })
   const res = validateSection(body.section, body.value, ctx())
   if ('error' in res) return NextResponse.json({ error: res.error }, { status: 400 })
+  // Inventory supplies the rack — then its devices are what this form edits
+  if (body.section === 'rack' && (await refreshRegistrySite()).rack > 0) {
+    const rows = await registryRackRows()
+    const plan = rackPatches(res.value as RackEntry[], rows)
+    if ('error' in plan) return NextResponse.json({ error: plan.error }, { status: 400 })
+    const access = await accessOf(session.user?.id ?? '')
+    const barred = plan.patches.find((p) => !canControlSite(access, rows.find((r) => r.id === p.id)?.siteId ?? null))
+    if (barred) return NextResponse.json({ error: `rack.${barred.slug}: not a device of your sites` }, { status: 403 })
+    try {
+      for (const p of plan.patches) await updateRecord('device', p.id, p.data, session.user?.name ?? '?')
+    } catch (e) {
+      if (e instanceof RegistryError) return NextResponse.json({ error: e.message }, { status: e.status })
+      throw e
+    }
+    return NextResponse.json(await snapshot())
+  }
   try {
     await saveSection(body.section, res.value, session.user?.name ?? '?')
   } catch {

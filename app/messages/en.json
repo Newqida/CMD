@@ -117,6 +117,7 @@
     "tabs": {
       "access": "Access",
       "agents": "Agents",
+      "sources": "Sources",
       "account": "Account",
       "appearance": "Appearance",
       "modules": "Modules",
@@ -319,6 +320,8 @@
       "stopped": "Stopped"
     },
     "node": {
+      "perThreadAgent": "Proxmox does not give out per-thread load, core temperatures or disk speed over the network. An agent on the server itself shows them.",
+      "addAgent": "Add an agent",
       "title": "Node",
       "unavailable": "Proxmox host status unavailable.",
       "loading": "Loading host…",
@@ -530,6 +533,8 @@
       }
     },
     "storage": {
+      "free": "Free",
+      "raw": "Raw capacity",
       "loading": "Loading the storage layout…",
       "root": "System root",
       "otherStorages": "Other storages",
@@ -1722,6 +1727,9 @@
       "portsUp": "With link"
     },
     "edit": {
+      "fromInventory": "These devices come from Inventory, and changes are saved to it. To add, remove or move a device, go to",
+      "besidesInventory": "Only what Inventory does not have is listed here. The other devices are edited in",
+      "toInventory": "Inventory",
       "title": "Site editor",
       "hint": "Edits overlay site.json and apply at once. \"Restore from file\" undoes a section.",
       "sec": {
@@ -2817,7 +2825,9 @@
     "privHint": "Empty — the same password. Encryption is AES-128.",
     "collector": "Read by",
     "hintProxmox": "The right to look is enough: a user with the role PVEAuditor on “/”. An API token works too — the user is then user@pve!name.",
-    "hintV2": "A read-only community. SNMPv2c sends it over the network in the open; if the switch speaks SNMPv3, prefer that.",
+    "whyOld": "The collector is too old for this. Run on it:",
+    "whySnmp": "The switch is silent: a wrong address or community, SNMP switched off, or a switch that answers only the addresses it was told to.",
+    "hintV2": "A community is the word a switch asks for before it gives out its data. Look in the switch's settings under SNMP; it is often public. A read-only one is enough. SNMPv2c sends it over the network in the open; if the switch speaks SNMPv3, prefer that.",
     "hintV3": "A user with authentication and encryption is needed (authPriv, AES-128).",
     "sealed": "The password is encrypted so that only this site's collector can open it. CMD never stores it in the open and never shows it again.",
     "save": "Check and save",
@@ -2858,7 +2868,8 @@
       "unknown": "That did not work. Try again",
       "host": "Choose the server this controller sits in"
     },
-    "inventoryLink": "A Proxmox, a switch or an iDRAC without an agent is added on the site’s page:",
+    "settingsLink": "Settings → Sources",
+    "inventoryLink": "A Proxmox, a switch or an iDRAC without an agent is added here:",
     "removeBmc": "Stop reading the controller of “{name}”? The server stays; its fans, power and temperatures are no longer updated.",
     "bmcRead": "{via} · sensors: {n}",
     "fingerprintBmc": "To compare: the controller’s own web page → its certificate in the browser.",

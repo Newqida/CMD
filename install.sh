@@ -6,6 +6,8 @@
 #                           docker-compose.override.yml, SSH keys and starts the containers
 #   ./install.sh --check    only check an existing site (scripts/check-site.py)
 #   ./install.sh --no-start prepare the files, do not start the containers
+#   ./install.sh --update   bring an installation to the code in this folder; its settings and data stay
+#   --verbose               show every step and the image build
 #   ./install.sh --here     install in this folder instead of /opt/command-center (development,
 #                           or a second CMD beside the first — give it its own CMD_PORT)
 #
@@ -34,6 +36,7 @@ for arg in "$@"; do
   case "$arg" in
     --here) STAY_HERE=1 ;;
     --update) UPDATE=1 ;;
+    --verbose) export CMD_VERBOSE=1 ;;
     --native) NATIVE=1; PASSTHROUGH+=("$arg") ;;
     *) [[ -z "$MODE" ]] && MODE="$arg"; PASSTHROUGH+=("$arg") ;;
   esac
@@ -41,6 +44,29 @@ done
 
 say()  { printf '\n\033[1m%s\033[0m\n' "$*"; }
 note() { printf '  %s\n' "$*"; }
+# What is already as it should be is news on a first install and noise on every update after it: an update says
+# only what it changed and what went wrong. --verbose shows all of it, the image build included.
+[[ -n "${CMD_UPDATING:-}" ]] && UPDATE=1
+VERBOSE="${CMD_VERBOSE:-}"
+step() { [[ -n "$UPDATE" && -z "$VERBOSE" ]] || say "$@"; }
+# written and made along the way — only with --verbose
+detail() { [[ -z "$VERBOSE" ]] || note "$@"; }
+same() { [[ -n "$UPDATE" && -z "$VERBOSE" ]] || note "$@"; }
+# quietly "what is being done" command… — its output goes to a file, and is shown when it fails
+quietly() {
+  local what="$1" log code=0; shift
+  if [[ -n "$VERBOSE" ]]; then "$@"; return; fi
+  log="$(mktemp)"; printf '  %s' "$what"
+  "$@" >"$log" 2>&1 </dev/null & local pid=$!
+  # a background command does not hear Ctrl-C by itself
+  trap 'kill "$pid" 2>/dev/null; exit 130' INT TERM
+  while kill -0 "$pid" 2>/dev/null; do printf '.'; sleep 2; done
+  trap - INT TERM
+  wait "$pid" || code=$?
+  if [[ $code -eq 0 ]]; then echo " done"; rm -f "$log"
+  else echo " FAILED"; tail -40 "$log" >&2; printf '  the whole output: %s\n' "$log" >&2; fi
+  return $code
+}
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 if [[ "$MODE" == "--check" ]]; then exec python3 scripts/check-site.py; fi
@@ -102,7 +128,7 @@ if [[ -z "$STAY_HERE" && -z "${CMD_RELOCATED:-}" && "$ROOT" != "$CMD_HOME" ]]; t
     fi
     UPDATE=1
   fi
-  if [[ -n "$UPDATE" ]]; then say "0. Updating $CMD_HOME from this folder"; else say "0. Moving into $CMD_HOME"; fi
+  if [[ -n "$UPDATE" ]]; then say "Updating $CMD_HOME"; export CMD_UPDATING=1; else say "0. Moving into $CMD_HOME"; fi
   $RELOC_SUDO mkdir -p "$CMD_HOME" || die "cannot create $CMD_HOME"
   # tar, not cp -r: it copies permissions and symlinks as they are, and takes the exclusions in one place
   # What travels is CMD itself. What stays behind is the build output, and anything that makes a folder a
@@ -124,7 +150,7 @@ if [[ -z "$STAY_HERE" && -z "${CMD_RELOCATED:-}" && "$ROOT" != "$CMD_HOME" ]]; t
       -o -path "$CMD_HOME/firewall-key" -o -path "$CMD_HOME/host-shutdown-key" \) -prune \
       -o -exec chown -h "$(id -u):$(id -g)" {} +
   if [[ -n "$UPDATE" ]]; then
-    note "code copied; the site's own files were left as they were. Rebuilding and restarting it now"
+    note "code copied; settings, keys and data left as they were"
   else
     note "copied; from here on the installation is $CMD_HOME, and this folder is only its source"
   fi
@@ -134,7 +160,7 @@ if [[ -z "$STAY_HERE" && -z "${CMD_RELOCATED:-}" && "$ROOT" != "$CMD_HOME" ]]; t
   exec bash "$CMD_HOME/install.sh" ${PASSTHROUGH[@]+"${PASSTHROUGH[@]}"}
 fi
 
-say "1. Checking the environment"
+step "1. Checking the environment"
 
 # A Proxmox node is the one machine where the default road is the wrong one. Proxmox does not support
 # Docker on the host — it shares the kernel with the guests, and a broken docker there is a broken
@@ -357,7 +383,7 @@ if [[ -z "$NATIVE" ]] && ! docker info >/dev/null 2>&1; then
     die "the docker daemon does not answer. Start it ($SUDO systemctl start docker), and if you are not root add yourself to the docker group: sudo usermod -aG docker \"$(id -un)\" — then log in again (or 'newgrp docker' in this shell)"
   fi
 fi
-[[ -n "$NATIVE" ]] || note "docker, docker compose, python3, openssl — present"
+[[ -n "$NATIVE" ]] || same "docker, docker compose, python3, openssl — present"
 
 # ask VAR "question" "default value" [secret]
 NOBODY="nobody is there to answer: the input ended. Run ./install.sh in a terminal, or set CMD_NONINTERACTIVE=1 and give the answers as environment variables — see INSTALL.md, \"Install without questions\""
@@ -373,9 +399,9 @@ ask() {
   printf -v "$var" '%s' "${val:-$def}"
 }
 
-say "2. Secrets and connections (.env)"
+step "2. Secrets and connections (.env)"
 if [[ -e .env ]]; then
-  note ".env already exists — leaving it alone"
+  same ".env already exists — leaving it alone"
   set -a; . ./.env; set +a
 else
   # A platform to read is optional. "none" is a complete installation: the servers themselves report
@@ -454,6 +480,7 @@ else
   # that is the address this machine is known at; the certificate of the listener carries it already
   # (agent-ca-init.sh derives its names from the same answer).
   AGENT_HOST="$(printf '%s' "$NEXTAUTH_URL" | sed -n 's|^https\{0,1\}://\([^:/]*\).*|\1|p')"
+  agent_url_given="${CMD_AGENT_URL:-}"
   CMD_AGENT_URL="${CMD_AGENT_URL:-https://${AGENT_HOST:-127.0.0.1}:${CMD_AGENT_PORT:-48100}}"
   # The private link (docs/install/private-link.md): a WireGuard endpoint here, and every server that enrols
   # gets its place in it with its certificate — the agent installer puts wireguard-tools on that server
@@ -472,6 +499,12 @@ else
       ask CMD_VPN_ENDPOINT "Address agents dial for the tunnel: this machine's public IP or DNS name (forward ${CMD_VPN_PORT:-48400}/udp to it)" "${AGENT_HOST:-}"
       [[ -n "$CMD_VPN_ENDPOINT" ]] || die "CMD_VPN_ENDPOINT: the address agents dial for the tunnel (or CMD_VPN=no)"
       [[ "$CMD_VPN_ENDPOINT" == *:* ]] || CMD_VPN_ENDPOINT="${CMD_VPN_ENDPOINT}:${CMD_VPN_PORT:-48400}"
+      # With a tunnel, agents talk to the hub inside it: a server in another network reaches no other address of
+      # this machine, and one in this network reaches that one just as well. The certificate has to name it.
+      if [[ -z "$agent_url_given" ]]; then
+        CMD_AGENT_URL="https://${CMD_VPN_NET:-10.77.0}.1:${CMD_AGENT_PORT:-48100}"
+        CMD_AGENT_SANS="${CMD_AGENT_SANS:-${CMD_VPN_NET:-10.77.0}.1${AGENT_HOST:+,$AGENT_HOST}}"
+      fi
     else
       CMD_VPN_ENDPOINT=""
     fi
@@ -523,6 +556,7 @@ CMD_PORT=${CMD_PORT}
 # becomes the address inside the tunnel — https://10.77.0.1:48100 — and the port can then be closed on
 # the firewall, which is what takes CMD off the internet entirely (docs/install/private-link.md).
 CMD_AGENT_URL=${CMD_AGENT_URL}
+CMD_AGENT_SANS=${CMD_AGENT_SANS:-}
 # The private link: what an agent dials to reach the tunnel, host:port. Empty means no tunnel, and no
 # server is offered a place in one (scripts/vpn.sh init makes the hub's keys; docs/install/private-link.md).
 CMD_VPN_ENDPOINT=${CMD_VPN_ENDPOINT}
@@ -543,7 +577,6 @@ EOF
   CREATED+=(.env)
   note ".env created (mode 600)"
   [[ -n "$GEN_ADMIN" ]] && note "the admin password was generated — it is in .env, line ADMIN_PASSWORD"
-  note "after the first sign-in delete the ADMIN_PASSWORD line from .env (it is only needed to create the first admin)"
 fi
 
 # The terminal's key for its exchange with the app, derived from NEXTAUTH_SECRET the way the app derives it
@@ -560,7 +593,7 @@ if [[ "$(sed -n 's/^TERMINAL_TOKEN=//p' .env | tail -1)" != "$terminal_token" ]]
   # rewritten in place (truncate, not replace), so .env keeps its owner and its mode 600
   env_rest="$(grep -v '^TERMINAL_TOKEN=' .env || true)"
   printf '%s\nTERMINAL_TOKEN=%s\n' "$env_rest" "$terminal_token" > .env
-  note "TERMINAL_TOKEN written to .env — the terminal's key, derived from NEXTAUTH_SECRET"
+  detail "TERMINAL_TOKEN written to .env — the terminal's key, derived from NEXTAUTH_SECRET"
 fi
 TERMINAL_TOKEN="$terminal_token"; unset terminal_token env_rest auth_secret
 
@@ -623,7 +656,7 @@ check_https() {
   fi
 }
 
-say "3. Folders and SSH keys"
+step "3. Folders and SSH keys"
 mkdir -p data/backups/snapshots data/docs/notes data/pve data/ssh data/templates
 # Everything the containers write belongs to uid 1001, the unprivileged user inside them: known_hosts, the
 # template editor's files, the database backups and the writable wiki folder. chmod goes through sudo as well —
@@ -646,12 +679,12 @@ for k in terminal-keys host-shutdown-key firewall-key; do
   chmod 700 "$k"
   if [[ ! -e "$k/id_ed25519" ]]; then
     ssh-keygen -q -t ed25519 -N '' -C "cmd-$k" -f "$k/id_ed25519"
-    note "created key $k/id_ed25519"
+    detail "created key $k/id_ed25519"
   fi
   # cc-app and cc-terminal run as uid 1001 and read the keys (mode 600)
   $SUDO chown -R "$OWNER" "$k"
 done
-note "where to put the public keys — see INSTALL.md, section \"SSH keys\""
+detail "where to put the public keys — see INSTALL.md, section \"SSH keys\""
 # The terminal's public key, in .env, for cc-app to hand to a server that lets the terminal in
 # (agent/setup-terminal.sh → /api/agent/terminal). Public, so it is no secret in .env; read through sudo
 # because the folder is 1001's and mode 700 by now. Rewritten only when it changed.
@@ -659,7 +692,7 @@ terminal_pub="$($SUDO cat terminal-keys/id_ed25519.pub 2>/dev/null | head -1 || 
 if [[ -n "$terminal_pub" && "$(sed -n 's/^TERMINAL_PUBLIC_KEY=//p' .env | tail -1)" != "\"$terminal_pub\"" ]]; then
   env_rest="$(grep -v '^TERMINAL_PUBLIC_KEY=' .env || true)"
   printf '%s\nTERMINAL_PUBLIC_KEY="%s"\n' "$env_rest" "$terminal_pub" > .env
-  note "TERMINAL_PUBLIC_KEY written to .env — what a server adds to authorized_keys to let the terminal in"
+  detail "TERMINAL_PUBLIC_KEY written to .env — what a server adds to authorized_keys to let the terminal in"
 fi
 unset terminal_pub env_rest
 
@@ -668,19 +701,23 @@ unset terminal_pub env_rest
 # on a second run — overwriting it would lock out every agent at once.
 # as root where sudo is used: the folder belongs to the application's uid, and a check that cannot see
 # ca.key would take an existing CA for a missing one
-$SUDO env CMD_CA_OWNER="$OWNER" bash scripts/agent-ca-init.sh 2>&1 | sed 's/^/  /'
-note "agents' certificate authority: data/agent-ca (CMD_AGENT_SANS in .env adds the names agents dial)"
+$SUDO env CMD_CA_OWNER="$OWNER" bash scripts/agent-ca-init.sh 2>&1 | { grep -vE 'left alone|^done: |self-signature ok|^subject=' || true; } | sed 's/^/  /'
+detail "agents' certificate authority: data/agent-ca (CMD_AGENT_SANS in .env adds the names agents dial)"
 
-say "4. Site description (site.json)"
+step "4. Site description (site.json)"
 if [[ -e site.json ]]; then
-  note "site.json already exists — leaving it alone"
+  same "site.json already exists — leaving it alone"
 else
   ask PROMETHEUS_URL "Prometheus address (empty — CMD reads its own store, where the agents push)" ""
   ask LOKI_URL "Loki address (empty — none)" ""
   ask ALERTMANAGER_URL "Alertmanager address (empty — none)" ""
   # auto-discovery: the server and its template, ports, shelf, switches, modules — from Proxmox and Prometheus
   CREATED+=(site.json)
-  python3 scripts/discover.py --prometheus "$PROMETHEUS_URL" --loki "$LOKI_URL" --alertmanager "$ALERTMANAGER_URL" --write 2>&1 | sed 's/^/  /'
+  python3 scripts/discover.py --prometheus "$PROMETHEUS_URL" --loki "$LOKI_URL" --alertmanager "$ALERTMANAGER_URL" --write >"$ROOT/.discover.log" 2>&1 \
+    || { cat "$ROOT/.discover.log" >&2; rm -f "$ROOT/.discover.log"; die "site.json could not be made"; }
+  # with nothing to look at there is nothing found either: the list of what is missing helps only a site that has a source
+  if [[ -n "$VERBOSE$PROMETHEUS_URL" || "${CMD_SOURCE:-none}" == proxmox ]]; then sed 's/^/  /' "$ROOT/.discover.log"; else note "site.json created"; fi
+  rm -f "$ROOT/.discover.log"
   if [[ -z "$PROMETHEUS_URL" ]]; then
     # No Prometheus of your own: the source of metrics is CMD's own store (cc-victoria), the one the
     # agents' vmagent pushes into. It answers the same query API, so the charts read it with no change.
@@ -690,17 +727,17 @@ site = json.load(open('site.json'))
 site.setdefault('prometheus', {})['url'] = 'http://victoria:8428'
 json.dump(site, open('site.json', 'w'), indent=2, ensure_ascii=False)
 SETPROM
-    note "metrics source: CMD's own store http://victoria:8428 — what the agents send is read from there"
+    detail "metrics source: CMD's own store http://victoria:8428 — what the agents send is read from there"
   fi
-  note "what was found and what is missing — above; the same is on the Site page in CMD"
+  detail "what was found and what is missing — above; the same is on the Site page in CMD"
 fi
 
-say "5. Containers and VMs (inventory.json)"
+step "5. Containers and VMs (inventory.json)"
 [[ -e inventory.json ]] || CREATED+=(inventory.json)
-if [[ -e inventory.json ]]; then note "inventory.json already exists — refresh it with scripts/audit.sh"
+if [[ -e inventory.json ]]; then same "inventory.json already exists — refresh it with scripts/audit.sh"
 elif [[ "${CMD_SOURCE:-none}" != "proxmox" ]]; then
   echo '{}' > inventory.json
-  note "no platform to read yet — empty inventory.json; servers appear as their agents report (Settings → Agents)"
+  detail "no platform to read yet — empty inventory.json; servers appear as their agents report (Settings → Agents)"
 elif scripts/audit.sh >/dev/null 2>&1; then note "inventory.json created: $(python3 -c "import json;print(len(json.load(open('inventory.json')).get('nodes',[])))") containers and VMs"
 else echo '{}' > inventory.json; note "Proxmox did not answer — an empty inventory.json was created; run scripts/audit.sh later"; fi
 
@@ -715,11 +752,12 @@ services:
       - ${ROOT}/inventory.json:/inventory.json:ro
       - ${ROOT}/site.json:/site.json:ro
 EOF
-  note "docker-compose.override.yml created"
+  detail "docker-compose.override.yml created"
 fi
 
-say "6. Checking the site"
-python3 scripts/check-site.py || note "there are errors — CMD will start, but some blocks stay empty until they are fixed"
+step "6. Checking the site"
+if python3 scripts/check-site.py --brief; then same "nothing wrong (the whole list: ./install.sh --check)"
+else note "CMD will start, but some blocks stay empty until these are fixed"; fi
 
 if [[ "$MODE" == "--no-start" ]]; then say "Files are ready. Start: docker compose up -d --build"; exit 0; fi
 
@@ -740,7 +778,7 @@ reserve_ports() {
     note "could not write $conf — ports $want stay in the ephemeral range, a busy port can delay a start"
     return 0
   fi
-  if $SUDO sysctl -p "$conf" >/dev/null 2>&1; then note "ports $want reserved from the ephemeral range ($conf)"
+  if $SUDO sysctl -p "$conf" >/dev/null 2>&1; then detail "ports $want reserved from the ephemeral range ($conf)"
   else $SUDO rm -f "$conf"; note "could not reserve ports $want on this kernel — harmless, but a busy port can delay a start"; fi
 }
 reserve_ports
@@ -761,14 +799,14 @@ if [[ -z "$NATIVE" && "${CMD_VPN:-}" == "yes" ]] && ! $SUDO test -e data/vpn/wg0
   fi
   if ! command -v wg >/dev/null; then
     note "wireguard-tools is not installed — CMD starts without the tunnel; install it, then: sudo scripts/vpn.sh init && docker compose --profile vpn up -d"
-  elif $SUDO bash scripts/vpn.sh init; then
+  elif $SUDO bash scripts/vpn.sh init | { grep -v "start it: docker compose" || true; }; then
     VPN_STARTS=1
   else
     note "the tunnel was not set up — CMD starts without it; try again: sudo scripts/vpn.sh init"
   fi
 fi
 
-say "7. Build and start"
+step "7. Build and start"
 # From here the files stay: the database is about to be created with the secrets that are in .env, so
 # throwing it away would leave a database nobody can open. A failure here is fixed and the install re-run.
 trap - EXIT INT TERM
@@ -784,9 +822,10 @@ else
   # nginx is a stock image with our files mounted in: new files are no reason for compose to recreate it, and
   # it went on with the old configuration until something else restarted it
   proxy_was="$(docker inspect -f '{{.State.StartedAt}}' cc-nginx 2>/dev/null || true)"
-  docker compose "${profiles[@]}" up -d --build
+  quietly "building the images (the first time takes a few minutes)" docker compose ${profiles[@]+"${profiles[@]}"} build || die "the images were not built"
+  quietly "starting the containers" docker compose ${profiles[@]+"${profiles[@]}"} up -d || die "the containers did not start"
   if [[ -n "$proxy_was" && "$proxy_was" == "$(docker inspect -f '{{.State.StartedAt}}' cc-nginx 2>/dev/null)" ]]; then
-    docker compose restart nginx || note "nginx did not restart — later: docker compose restart nginx"
+    docker compose restart nginx >/dev/null 2>&1 || note "nginx did not restart — later: docker compose restart nginx"
   fi
   printf '  waiting for readiness'
   for _ in $(seq 1 60); do
@@ -803,8 +842,8 @@ else
 fi
 check_https
 set -a; . ./.env; set +a
-say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}   login: ${ADMIN_USERNAME}   (password — in .env)"
-if [[ "${NEXTAUTH_URL:-}" == https://*:"${CMD_HTTPS_PORT:-48443}" ]]; then
+say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}   login: ${ADMIN_USERNAME}${ADMIN_PASSWORD:+   (password — in $PWD/.env)}"
+if [[ -z "$UPDATE" && "${NEXTAUTH_URL:-}" == https://*:"${CMD_HTTPS_PORT:-48443}" ]]; then
   note "the browser warns once: this certificate was made here, and it does not know the hub yet."
   note "to end that, add the trust file on your computer: Settings → System → HTTPS. Its SHA-256, to compare:"
   note "$($SUDO openssl x509 -in data/web-tls/ca/ca.crt -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2)"
@@ -820,23 +859,25 @@ fi
 # CMD_SELF_AGENT=0 turns it off; it is skipped, with a line saying so, when anything goes wrong, because a
 # CMD that is up must not be reported as a failed install over an extra agent.
 if [[ "${CMD_SELF_AGENT:-1}" != "0" ]]; then
-  say "8. This machine as a server of its own"
-  # Already enrolled: leave it be. Enrolling again would make a second invitation and hand the agent a
-  # new token for nothing — and on an update, which ends up here like any other run, it would do that
-  # every single time. The token file and an enabled timer are both readable without root, which is what
-  # this check has to work with.
-  if [[ -e /var/lib/cmd-agent/token && "$(systemctl is-enabled cmd-agent.timer 2>/dev/null)" == "enabled" ]]; then
-    note "this machine is already enrolled and reporting — left as it is"
-    note "its agent is updated like on any server: sudo cmd-agent-update (the first time: curl -fsSL ${CMD_HTTP_URL:-${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}}/install | sudo sh -s -- --update)"
-    note "to enrol it again (a hub that moved, a server that was revoked): scripts/enrol-self.sh"
+  step "8. This machine as a server of its own"
+  # Already enrolled: a second invitation and a new token would be for nothing. Its agent is brought up to date
+  # with the rest. Asked through sudo: the folder with the token is root's, and a check that cannot see into it
+  # took every update for a machine that was never enrolled.
+  if $SUDO test -s /var/lib/cmd-agent/token 2>/dev/null; then
+    if $SUDO test -x /usr/local/bin/cmd-agent-update; then
+      [[ -z "$SUDO" ]] || $SUDO true   # asked here: a command in the background cannot ask (`sudo -v` asks even where NOPASSWD is set)
+      quietly "this machine's own agent" $SUDO /usr/local/bin/cmd-agent-update || note "the agent was not updated; later: sudo /usr/local/bin/cmd-agent-update"
+    else
+      note "this machine already reports to CMD; its agent was not touched"
+    fi
   elif scripts/enrol-self.sh --metrics "${CMD_SELF_METRICS:-push}"; then :; else
     note "could not enrol this machine — CMD itself is fine; try later: scripts/enrol-self.sh"
   fi
 fi
 
-if [[ "${CMD_SOURCE:-none}" == "proxmox" ]]; then
-  note "Next: INSTALL.md — metric collectors (deploy/), SSH keys, Prometheus."
+if [[ -n "$UPDATE" ]]; then
+  note "updated. Servers with an older agent are named in Settings → Agents, with the command for them"
 else
-  note "Next: add your first server — Settings → Agents creates the invitation, then run agent/install.sh there."
-  note "A platform to read (Proxmox now, others through the agent) can be added at any time: INSTALL.md."
+  [[ -z "${ADMIN_PASSWORD:-}" ]] || note "after the first sign-in delete the ADMIN_PASSWORD line from $PWD/.env"
+  note "next: Settings → Agents → Add a server gives the command to run on it"
 fi

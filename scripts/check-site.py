@@ -2,6 +2,7 @@
 """CMD site check: configs are readable, templates exist, data sources answer.
 
     scripts/check-site.py            # from the project root; reads .env, site.json, inventory.json
+    scripts/check-site.py --brief    # only what is wrong (install.sh uses this)
 Exit code 0 — no errors (warnings are allowed), 1 — there are errors. Secrets are never printed.
 """
 import json, os, ssl, subprocess, sys, urllib.parse, urllib.request
@@ -9,10 +10,15 @@ import json, os, ssl, subprocess, sys, urllib.parse, urllib.request
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CTX = ssl.create_default_context(); CTX.check_hostname = False; CTX.verify_mode = ssl.CERT_NONE
 errors = warnings = 0
+BRIEF = '--brief' in sys.argv
 
-def ok(m): print(f"  ok    {m}")
+def head(m):
+    if not BRIEF: print(m)
+def ok(m):
+    if not BRIEF: print(f"  ok    {m}")
 def warn(m):
-    global warnings; warnings += 1; print(f"  WARN  {m}")
+    global warnings; warnings += 1
+    if not BRIEF: print(f"  WARN  {m}")
 def err(m):
     global errors; errors += 1; print(f"  ERROR {m}")
 
@@ -30,7 +36,7 @@ def get(url, headers=None, timeout=6):
     with urllib.request.urlopen(req, timeout=timeout, context=CTX) as r:
         return json.loads(r.read().decode())
 
-print("1. Files")
+head("1. Files")
 env = load_env(os.path.join(ROOT, '.env'))
 if not env: err(".env not found or empty — run ./install.sh")
 # Required everywhere. A platform to read is NOT required: CMD runs on agents alone, and Proxmox
@@ -59,7 +65,7 @@ except FileNotFoundError: inv = {}; warn("inventory.json not found — run scrip
 except json.JSONDecodeError as e: inv = {}; err(f"inventory.json: JSON error — {e}")
 cfg = {**inv, **site}
 
-print("2. Device templates")
+head("2. Device templates")
 tdir = os.path.join(ROOT, 'app', 'src', 'devices', 'templates')
 templates = {}
 for f in sorted(os.listdir(tdir)):
@@ -88,7 +94,7 @@ if kinds.get('switch', 0) > 1:
         if templates.get(r.get('template')) == 'switch' and not (r.get('metrics') or {}).get('switch'): err(f"rack {r.get('device')}: there are several switches — set metrics.switch (this switch's SNMP_NAME)")
 if not site.get('rack'): warn("rack is empty — the hardware diagram will be empty")
 
-print("3. Proxmox")
+head("3. Proxmox")
 if env.get('PROXMOX_HOST') and env.get('PROXMOX_TOKEN_SECRET'):
     try:
         base = f"https://{env['PROXMOX_HOST']}:{env.get('PROXMOX_PORT', '8006')}/api2/json"
@@ -99,7 +105,7 @@ if env.get('PROXMOX_HOST') and env.get('PROXMOX_TOKEN_SECRET'):
 elif env.get('CMD_SOURCE', 'none') == 'none': ok("not configured on purpose (CMD_SOURCE=none) — servers report through the agent")
 else: warn("skipped — no PROXMOX_HOST / token")
 
-print("4. Prometheus and modules")
+head("4. Prometheus and modules")
 prom = (cfg.get('prometheus') or {}).get('url', '')
 # Prometheus login, if it requires a password (PROMETHEUS_USER / PROMETHEUS_PASSWORD in .env)
 def prom_auth():
@@ -150,12 +156,12 @@ else:
         else: err(f"Prometheus unavailable ({prom}): {str(e)[:120]}")
 for name, key in (('Loki', 'loki'), ('Alertmanager', 'alertmanager')):
     url = (cfg.get(key) or {}).get('url', '')
-    if not url: warn(f"{name}: address not set"); continue
+    if not url: ok(f"{name}: not used (no address)"); continue
     try:
         urllib.request.urlopen(url + ('/loki/api/v1/labels' if key == 'loki' else '/-/healthy'), timeout=5); ok(f"{name} answers")
     except Exception as e: warn(f"{name} unavailable ({url}): {str(e)[:80]}")
 
-print("5. Consistency of the description")
+head("5. Consistency of the description")
 vmids = {n.get('vmid') for n in cfg.get('nodes', [])}
 for s in site.get('services', []):
     b = s.get('backend', {})
@@ -165,5 +171,5 @@ if gw.get('vmid') and vmids and gw['vmid'] not in vmids: err(f"gateway.vmid={gw[
 if mods.get('flows', True) is not False and not gw.get('ips'): warn("flows is enabled but gateway.ips is empty — gateway addresses will not be recognised")
 if not errors: ok("no contradictions found")
 
-print(f"\nTotal: {errors} errors, {warnings} warnings")
+head(f"\nTotal: {errors} errors, {warnings} warnings")
 sys.exit(1 if errors else 0)

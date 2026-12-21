@@ -16,6 +16,8 @@ export interface EditorMeta {
   labels?: Record<string, string[]>
   /** the host's own instance — what an empty server instance falls back to */
   prometheusInstance?: string
+  /** Inventory supplies the rack / names the devices: the rack form edits those, and cannot add or remove */
+  registry?: { rack: boolean; devices: boolean }
 }
 interface FormProps<T> { value: T; onChange: (v: T) => void; meta: EditorMeta }
 type Rec = Record<string, unknown>
@@ -96,7 +98,7 @@ export function RackForm({ value, onChange, meta }: FormProps<RackRow[]>) {
   const { h, ph } = useFieldHelp()
   const kindOf = (tpl: string) => meta.templates.find(x => x.id === tpl)?.kind ?? ''
   return (
-    <Rows<RackRow> rows={value} onChange={onChange} make={() => ({ device: '', template: meta.templates[0]?.id ?? '' })} addLabel={t('add')} removeLabel={t('remove')} emptyLabel={t('none')}>
+    <Rows<RackRow> rows={value} onChange={onChange} make={() => ({ device: '', template: meta.templates[0]?.id ?? '' })} fixed={meta.registry?.rack} addLabel={t('add')} removeLabel={t('remove')} emptyLabel={t('none')}>
       {(r, set) => {
         const kind = kindOf(r.template)
         // what an empty field means: the collector's own default, shown so nobody has to guess
@@ -119,7 +121,7 @@ export function RackForm({ value, onChange, meta }: FormProps<RackRow[]>) {
         const anySet = keys.some(k => s(r.metrics?.[k])) || !!r.raid || r.fanControl === true
         return (
           <>
-            <Field label={t('f.device')} hint={h('device')}><Text mono value={r.device} onChange={device => set({ device })} placeholder={ph('device')} /></Field>
+            <Field label={t('f.device')} hint={h('device')}><Text mono value={r.device} onChange={device => set({ device })} placeholder={ph('device')} disabled={meta.registry?.rack} /></Field>
             <Field label={t('f.template')} hint={h('template')}><Pick value={r.template} onChange={template => set({ template })} options={meta.templates.map(x => ({ value: x.id, label: `${x.name} · ${t(`tkind.${x.kind}`)}` }))} /></Field>
             <Field label={t('f.caption')} hint={h('caption')} className="sm:col-span-2"><Text value={r.title ?? ''} onChange={title => set({ title })} placeholder={ph('caption')} /></Field>
             {advanced && (

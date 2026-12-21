@@ -57,13 +57,14 @@ function Command({ cmd, t }: { cmd: string; t: (k: string) => string }) {
   )
 }
 
-// A server with a certificate knows the agents' own address (inside the tunnel, when it has one) and the CA to
-// check it with — so it can be anywhere. One without asks at the address this page is open at.
-const OWN_ADDRESS = '(cd /var/lib/cmd-agent && curl -fsSL --cacert hub-ca.crt "$(cat hub-mtls-url)/install") | sh -s -- --update'
+// The same on every server: it knows its hub by itself, through the tunnel or not. An agent from before 0.2.0 has
+// no such command yet and gets the installer from the hub once.
+const UPDATE = '/usr/local/bin/cmd-agent-update'
+const hasUpdater = (a: AgentRow) => !/^0\.[01]\./.test(a.version ?? '')
 
 /**
  * Servers running an older agent than this hub has. CMD cannot push it — an agent takes no commands — so
- * what is offered is the one line that does it there, the same for an agent of any age.
+ * what is offered is the one line that does it there, run there.
  */
 function Behind({ agents, hubUrl, t }: { agents: AgentRow[]; hubUrl: string; t: (k: string, v?: Record<string, string | number>) => string }) {
   const behind = agents.filter((a) => a.behind)
@@ -72,8 +73,8 @@ function Behind({ agents, hubUrl, t }: { agents: AgentRow[]; hubUrl: string; t: 
   const other = behind.filter((a) => /windows|macos|darwin/i.test(a.os ?? ''))
   const linux = behind.filter((a) => !other.includes(a))
   const groups = [
-    { list: linux.filter((a) => a.mtls), cmd: OWN_ADDRESS },
-    { list: linux.filter((a) => !a.mtls), cmd: `curl -fsSL ${dialledHub(hubUrl, window.location.origin)}/install | sh -s -- --update` },
+    { list: linux.filter(hasUpdater), cmd: UPDATE },
+    { list: linux.filter((a) => !hasUpdater(a)), cmd: `curl -fsSL ${dialledHub(hubUrl, window.location.origin)}/install | sh -s -- --update` },
   ].filter((g) => g.list.length > 0)
   return (
     <div role="status" className="px-4 py-3 space-y-2 text-xs bg-amber-400/5">

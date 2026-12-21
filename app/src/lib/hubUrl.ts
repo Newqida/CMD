@@ -29,3 +29,20 @@ export function siteHost(): string {
     return ''
   }
 }
+
+/**
+ * The agents' own listener, as a server that enrols is told it. With the private link CMD_AGENT_URL is an address
+ * inside the tunnel, and a server outside it — the machine CMD runs on, for one — gets the hub's ordinary address
+ * and the same port instead. Empty — there is no listener.
+ */
+export function agentListenerUrl(inTunnel: boolean): string {
+  const url = trimmed(process.env.CMD_AGENT_URL)
+  const net = trimmed(process.env.CMD_VPN_NET) || '10.77.0'
+  if (inTunnel || !url || !siteHost()) return url
+  try {
+    const u = new URL(url)
+    return u.hostname === `${net}.1` ? `${u.protocol}//${siteHost()}${u.port ? `:${u.port}` : ''}` : url
+  } catch {
+    return url
+  }
+}

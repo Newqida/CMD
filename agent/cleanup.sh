@@ -150,7 +150,7 @@ if [[ -n "$HAS_SYSTEMD" ]]; then
     # A service a timer starts has no [Install] section, and `disable` on it prints ten lines about
     # units "not meant to be enabled" — true, harmless, and indistinguishable from a fault in a log
     # somebody reads later. Disable what is actually enabled; stopping is what matters for the rest.
-    [[ "$(systemctl is-enabled "$u" 2>/dev/null || true)" == "enabled" ]] && run $SUDO systemctl disable "$u"
+    [[ "$(systemctl is-enabled "$u" 2>/dev/null || true)" == "enabled" ]] && run $SUDO systemctl -q disable "$u"
   done
   for u in $AGENT_UNITS $EXPORTER_UNITS; do
     [[ -e "/etc/systemd/system/$u" ]] && run $SUDO rm -f "/etc/systemd/system/$u"
@@ -169,7 +169,7 @@ fi
 
 if [[ -n "$VPN_FOUND" ]]; then
   say "Removing the private link"
-  [[ -n "$HAS_SYSTEMD" ]] && run $SUDO systemctl disable --now wg-quick@cmd0
+  [[ -n "$HAS_SYSTEMD" ]] && run $SUDO systemctl -q disable --now wg-quick@cmd0
   run $SUDO rm -f "$VPN_CONF"
   ip link show cmd0 >/dev/null 2>&1 && run $SUDO ip link delete cmd0
 fi
@@ -208,13 +208,13 @@ if [[ -n "$REMOVE_EXPORTER" ]]; then
     for u in prometheus-node-exporter node_exporter; do
       systemctl cat "$u" >/dev/null 2>&1 || continue
       run $SUDO systemctl stop "$u"
-      [[ "$(systemctl is-enabled "$u" 2>/dev/null || true)" == "enabled" ]] && run $SUDO systemctl disable "$u"
+      [[ "$(systemctl is-enabled "$u" 2>/dev/null || true)" == "enabled" ]] && run $SUDO systemctl -q disable "$u"
     done
   fi
   if command -v dpkg >/dev/null && dpkg -s prometheus-node-exporter >/dev/null 2>&1; then
     # its companion package of extra collectors comes as a recommendation and is of no use without it
     extra=""; dpkg -s prometheus-node-exporter-collectors >/dev/null 2>&1 && extra="prometheus-node-exporter-collectors"
-    run $SUDO env DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq prometheus-node-exporter $extra
+    run $SUDO sh -c 'DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq "$@" >/dev/null 2>&1' sh prometheus-node-exporter $extra
   elif command -v rpm >/dev/null && rpm -q node_exporter >/dev/null 2>&1; then
     command -v dnf >/dev/null && run $SUDO dnf remove -y node_exporter || run $SUDO rpm -e node_exporter
   fi

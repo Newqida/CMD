@@ -987,9 +987,8 @@ nothing it could authenticate with. Revoke the collector and its machines simply
 The same collector reads them over the network, with a login typed in CMD. Any collector on Linux does it — a small
 container on that very Proxmox is enough.
 
-1. Open CMD over **https://** — passwords are not accepted otherwise — and the site's page: click the site on the
-   map, or follow the link at the top of **Inventory**.
-2. **Sources → Add a source**, choose what it is, give the address and the login:
+1. Open CMD over **https://** — passwords are not accepted otherwise — and go to **Settings → Sources**.
+2. **Add a source**, choose what it is, give the address and the login:
 
    | What | Login |
    |---|---|
@@ -1273,7 +1272,7 @@ For a private repository run `docker login ghcr.io` first with a token that has 
 
 ```bash
 ./install.sh --check                # configs, templates, Proxmox, Prometheus, metrics of every module
-git pull && docker compose up -d --build
+./install.sh --update               # after git pull in the clone; --verbose shows every step
 ```
 
 ## Several devices of the same kind

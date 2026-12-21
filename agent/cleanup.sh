@@ -109,6 +109,15 @@ fi
 OWNED_MARK="/var/lib/cmd-agent/exporter-installed-by-cmd"
 EXPORTER_OWNED=""
 [[ -e "$OWNED_MARK" ]] && EXPORTER_OWNED="$(cat "$OWNED_MARK" 2>/dev/null || echo yes)"
+# What CMD put there is what goes: beside a package of CMD's there may be the machine's own exporter in
+# /usr/local/bin, and that one goes only when --node-exporter says so
+TAKE_PACKAGE=1; TAKE_UPSTREAM=1
+if [[ -z "$WITH_NODE_EXPORTER" ]]; then
+  [[ "$EXPORTER_OWNED" == package ]] && TAKE_UPSTREAM=""
+  [[ "$EXPORTER_OWNED" == upstream ]] && TAKE_PACKAGE=""
+fi
+FOREIGN_EXPORTER=""
+[[ -z "$TAKE_UPSTREAM" && ( -e /usr/local/bin/node_exporter || -e /etc/systemd/system/node_exporter.service ) ]] && FOREIGN_EXPORTER=1
 REMOVE_EXPORTER=""
 [[ -n "$EXPORTER_OWNED" || -n "$WITH_NODE_EXPORTER" ]] && REMOVE_EXPORTER=1
 # A packaged agent owns /usr/bin/cmd-agent: that one goes through the package manager, because deleting
@@ -122,7 +131,8 @@ if [[ -e /usr/bin/cmd-agent ]]; then
 fi
 if [[ -n "$REMOVE_EXPORTER" ]]; then
   if [[ -n "$EXPORTER_OWNED" ]]; then
-    note "the metrics exporter, which CMD installed here itself ($EXPORTER_OWNED), and /var/lib/node_exporter"
+    note "the metrics exporter, which CMD installed here itself ($EXPORTER_OWNED)$([[ -z "$FOREIGN_EXPORTER" ]] && echo ", and /var/lib/node_exporter")"
+    [[ -n "$FOREIGN_EXPORTER" ]] && note "kept: this machine's own exporter, /usr/local/bin/node_exporter, and the folder it reads"
   else
     note "the metrics exporter — CMD did not install it, and --node-exporter says to take it anyway"
   fi
@@ -205,13 +215,14 @@ getent group cmd-agent >/dev/null && run $SUDO groupdel cmd-agent
 if [[ -n "$REMOVE_EXPORTER" ]]; then
   say "Removing the metrics exporter"
   if [[ -n "$HAS_SYSTEMD" ]]; then
-    for u in prometheus-node-exporter node_exporter; do
+    for u in ${TAKE_PACKAGE:+prometheus-node-exporter} ${TAKE_UPSTREAM:+node_exporter}; do
       systemctl cat "$u" >/dev/null 2>&1 || continue
       run $SUDO systemctl stop "$u"
       [[ "$(systemctl is-enabled "$u" 2>/dev/null || true)" == "enabled" ]] && run $SUDO systemctl -q disable "$u"
     done
   fi
-  if command -v dpkg >/dev/null && dpkg -s prometheus-node-exporter >/dev/null 2>&1; then
+  if [[ -z "$TAKE_PACKAGE" ]]; then :
+  elif command -v dpkg >/dev/null && dpkg -s prometheus-node-exporter >/dev/null 2>&1; then
     # its companion package of extra collectors comes as a recommendation and is of no use without it
     extra=""; dpkg -s prometheus-node-exporter-collectors >/dev/null 2>&1 && extra="prometheus-node-exporter-collectors"
     # another apt (an update check on a desktop) is waited for; what apt says is shown only when it refuses
@@ -226,14 +237,14 @@ if [[ -n "$REMOVE_EXPORTER" ]]; then
     command -v dnf >/dev/null && run $SUDO dnf remove -y node_exporter || run $SUDO rpm -e node_exporter
   fi
   # the upstream install (agent/install-node-exporter.sh) when there was no package for it
-  for f in /usr/local/bin/node_exporter /etc/systemd/system/node_exporter.service /etc/default/node_exporter; do
+  [[ -n "$TAKE_UPSTREAM" ]] && for f in /usr/local/bin/node_exporter /etc/systemd/system/node_exporter.service /etc/default/node_exporter; do
     [[ -e "$f" ]] && run $SUDO rm -f "$f"
   done
-  getent passwd node_exporter >/dev/null && run $SUDO userdel node_exporter
+  [[ -n "$TAKE_UPSTREAM" ]] && getent passwd node_exporter >/dev/null && run $SUDO userdel node_exporter
   # The textfiles are what CMD's collectors wrote — they go with the collectors, not before them. The
   # folder itself goes only on this path: an exporter that is not CMD's may be configured to read it,
   # and a textfile folder that is suddenly missing makes that exporter fault on every scrape.
-  [[ -e /var/lib/node_exporter ]] && run $SUDO rm -rf /var/lib/node_exporter
+  [[ -z "$FOREIGN_EXPORTER" && -e /var/lib/node_exporter ]] && run $SUDO rm -rf /var/lib/node_exporter
   [[ -e "$OWNED_MARK" ]] && run $SUDO rm -f "$OWNED_MARK"
   [[ -n "$HAS_SYSTEMD" ]] && run $SUDO systemctl daemon-reload
 fi

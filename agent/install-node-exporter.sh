@@ -79,13 +79,15 @@ had_package=""
 if command -v prometheus-node-exporter >/dev/null 2>&1 || [ -x /usr/bin/prometheus-node-exporter ]; then
   had_package=1
 fi
-had_binary=""
-[ -x "$BIN" ] && had_binary=1
+# A binary or a unit of that name which CMD did not write down is somebody's own exporter, on a port of its own
+foreign=""
+if [ -e "$BIN" ] || [ -e "$UNIT" ]; then
+  [ "$(cat "$OWNED" 2>/dev/null || true)" = upstream ] || foreign=1
+fi
 mark_owned() {
   # What this road installed is what it may claim — never the exporter the machine already had.
   case "$1" in
     package) [ -n "$had_package" ] && return 0 ;;
-    binary)  [ -n "$had_binary" ]  && return 0 ;;
   esac
   install -d -m 755 /var/lib/cmd-agent
   printf '%s\n' "$1" > "$OWNED"
@@ -133,6 +135,11 @@ if command -v prometheus-node-exporter >/dev/null || [ -x /usr/bin/prometheus-no
   mark_owned package
 else
   # 3. The upstream release, pinned. Same road the native install takes for Node and VictoriaMetrics.
+  if [ -n "$foreign" ]; then
+    note "this machine has a node_exporter of its own ($BIN) — left alone, and CMD's own could not be installed beside it"
+    note "  install the distribution's package and run this again, or let yours answer on 127.0.0.1:9100 too"
+    exit 1
+  fi
   arch="$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/')"
   eval "want=\${SHA256_$arch:-}"
   [ -n "$want" ] || { echo "no pinned checksum for $arch — install node_exporter by hand" >&2; exit 1; }

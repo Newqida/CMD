@@ -14,6 +14,11 @@ import { TEMPLATES, templateForModel as templateFor, templatesForModel } from '@
 import { faceLayout } from '@/lib/face/auto'
 import { sensorsOf, type SensorHost } from '@/lib/infraSensors'
 import type { HwServer } from '@/lib/collect/collectors/hardware'
+import { readSource } from '@/lib/sourceStore'
+import type { ReportedDevice } from '@/lib/registry/deviceReport'
+import { facePorts } from '@/lib/sourceReadings'
+import { deviceSlug } from '@/lib/registry/discovery'
+import { matchTemplate } from '@/lib/registry/matchTemplate'
 
 export interface InfraMachine {
   key: string
@@ -38,7 +43,9 @@ export interface InfraMachine {
    *  temperature, supplies, every disk's SMART, port traffic — the same shape the single-site drawing reads */
   hw?: HwServer
   /** iron an agent reports from that is not in the registry yet: what it says about itself, to fill the form with */
-  found?: { agentId: string; vendor: string; model: string; serial: string; disks: number; nics: number }
+  /** agentId — absent for a switch: no agent stands behind it; slug — the id a device read over the network must
+   *  get to be known again */
+  found?: { agentId?: string; slug?: string; vendor: string; model: string; serial: string; disks: number; nics: number }
 }
 
 export interface InfraRack { id: number; name: string; heightU: number }
@@ -58,6 +65,26 @@ const ROLE_OF_KIND: Record<ChassisKind, string> = { rack: 'server', tower: 'pc',
 
 const norm = (s: string) => s.trim().toLowerCase()
 
+interface ReadSwitch { id: string; siteId: number; device: ReportedDevice; live: MachineLive; fresh: boolean }
+
+/** The switches the sites' collectors read, by the slug and by the serial their device is recorded under: which ports
+ *  have a link, in the order they are numbered on the front. */
+async function readSwitches(): Promise<Map<string, ReadSwitch>> {
+  const out = new Map<string, ReadSwitch>()
+  for (const s of await prisma.source.findMany({ where: { kind: 'snmp', lastOkAt: { not: null } }, select: { id: true, siteId: true, lastOkAt: true } })) {
+    const d = await readSource(s.id)
+    if (!d?.switch || !d.device) continue
+    const one = {
+      id: s.id, siteId: s.siteId, device: d.device,
+      live: { nics: facePorts(d.switch.ports).map((p) => ({ name: [p.name, p.alias].filter(Boolean).join(' · '), up: p.up })), disks: [], at: d.at },
+      fresh: Date.now() - (s.lastOkAt?.getTime() ?? 0) < 10 * 60_000,
+    }
+    out.set(`slug:${deviceSlug(d.device)}`, one)
+    if (d.device.serial) out.set(`serial:${d.device.serial}`, one)
+  }
+  return out
+}
+
 /** the versions to choose from, while a person has not picked the template by hand */
 const variantsOf = (model: string | null | undefined, picked: boolean): { variants?: string[] } => {
   const all = picked ? [] : templatesForModel(model)
@@ -66,15 +93,16 @@ const variantsOf = (model: string | null | undefined, picked: boolean): { varian
 
 
 export async function infraLocations(visibleSite: (siteId: number | null) => boolean): Promise<InfraLocation[]> {
-  const [locations, devices, agents, snapshots, sites] = await Promise.all([
+  const [locations, devices, agents, snapshots, sites, switches] = await Promise.all([
     prisma.location.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, kind: true, siteId: true, racks: { orderBy: { name: 'asc' }, select: { id: true, name: true, heightU: true } } } }),
     prisma.device.findMany({
       where: { status: { not: 'decommissioned' } },
-      select: { id: true, name: true, role: true, templateId: true, locationId: true, rackId: true, positionU: true, face: true, siteId: true, manufacturer: true, model: true, manualFields: true },
+      select: { id: true, slug: true, serial: true, name: true, role: true, templateId: true, locationId: true, rackId: true, positionU: true, face: true, siteId: true, manufacturer: true, model: true, manualFields: true },
     }),
     prisma.agent.findMany({ where: { revokedAt: null }, select: { id: true, hostname: true, name: true, site: true, siteRefId: true, deviceId: true, lastSeenAt: true } }),
     readSnapshots(),
     prisma.site.findMany({ select: { id: true, name: true } }),
+    readSwitches(),
   ])
   const siteName = new Map(sites.map((x) => [x.id, x.name]))
   const siteOf = (id: number | null) => ({ siteId: id, siteName: id === null ? null : siteName.get(id) ?? null })
@@ -111,11 +139,13 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     if (!loc) continue
     const agentHost = agentOf.get(d.id)?.hostname
     if (agentHost) hostOfKey.set(`dev:${d.id}`, agentHost)
+    const sw = agentOf.has(d.id) ? undefined : switches.get(`serial:${d.serial ?? ''}`) ?? switches.get(`slug:${d.slug}`)
     loc.machines.push({
       key: `dev:${d.id}`, name: d.name, role: kindOf.get(agentOf.get(d.id)?.hostname ?? '') === 'laptop' ? 'laptop' : d.role, templateId: d.templateId,
       rackId: d.rackId, positionU: d.rackId !== null ? d.positionU : null, face: d.face,
       href: agentOf.has(d.id) ? `/servers/${agentOf.get(d.id)?.id}` : `/inventory/${d.id}`, sub: [d.manufacturer, d.model].filter(Boolean).join(' '),
-      reporting: reportingDevices.has(d.id),
+      reporting: reportingDevices.has(d.id) || Boolean(sw?.fresh),
+      ...(sw ? { live: sw.live } : {}),
       ...(agentOf.has(d.id) ? { live: liveOf(snapByHost.get(agentOf.get(d.id)?.hostname ?? '')) } : {}),
       ...variantsOf(d.model ?? snapByHost.get(agentOf.get(d.id)?.hostname ?? '')?.system?.model, d.manualFields.includes('templateId')),
     })
@@ -150,6 +180,24 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
       live: liveOf(snap),
       found: { agentId: a.id, vendor: sys?.vendor ?? '', model: sys?.model ?? '', serial: sys?.serial ?? '', disks: snap?.disks.length ?? 0, nics: snap?.interfaces.length ?? 0 },
       ...variantsOf(sys?.model, false),
+    })
+  }
+
+  // a switch somebody's collector reads and nobody has recorded yet: announced like a server that reports
+  const known = new Set(devices.flatMap((d) => [`slug:${d.slug}`, ...(d.serial ? [`serial:${d.serial}`] : [])]))
+  for (const sw of new Set(switches.values())) {
+    const slug = deviceSlug(sw.device)
+    if (known.has(`slug:${slug}`) || (sw.device.serial && known.has(`serial:${sw.device.serial}`)) || !visibleSite(sw.siteId)) continue
+    known.add(`slug:${slug}`)   // one box entered under two addresses is still one box
+    let loc = out.get('agent:')
+    if (!loc) { loc = { key: 'agent:', name: '', kind: 'city', ...siteOf(sw.siteId), racks: [], machines: [] }; out.set('agent:', loc) }
+    loc.machines.push({
+      key: `source:${sw.id}`, name: sw.device.name || sw.device.address, role: 'switch',
+      templateId: matchTemplate(sw.device.vendor, sw.device.model)?.id ?? null,
+      rackId: null, positionU: null, face: null,
+      href: `/sites/${sw.siteId}#sources`, sub: [sw.device.vendor, sw.device.model].filter(Boolean).join(' '),
+      reporting: sw.fresh, live: sw.live,
+      found: { slug, vendor: sw.device.vendor, model: sw.device.model, serial: sw.device.serial, disks: 0, nics: sw.live.nics.length },
     })
   }
 

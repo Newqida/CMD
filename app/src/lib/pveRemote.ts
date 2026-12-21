@@ -14,6 +14,7 @@ import axios from 'axios'
 import { prisma } from '@/lib/prisma'
 import { seal, open } from '@/lib/secretBox'
 import { instrument, type PveTarget } from '@/lib/proxmox'
+import { readSource, storedTarget } from '@/lib/sourceStore'
 
 const VPN_HOST = process.env.CMD_VPN_HOST || 'vpn'
 const PVE_BASE = Number(process.env.CMD_VPN_PVE_BASE || 28000)
@@ -51,15 +52,25 @@ export function tunnelPort(address: string, base = PVE_BASE): number | null {
 }
 
 export type RemoteState =
-  | { ok: true; target: PveTarget; address: string }
+  /** collector — read by the site's collector (lib/sources.ts): what it last said, and nothing can be started or stopped */
+  | { ok: true; target: PveTarget; address: string; collector?: string }
   | { ok: false; reason: 'no-platform' | 'no-tunnel' | 'disabled' | 'broken' }
 
 /** How to reach an agent's Proxmox, or why it cannot be reached. */
 export async function remoteTarget(agentId: string): Promise<RemoteState> {
   const row = await prisma.agent.findUnique({
     where: { id: agentId },
-    select: { platform: true, vpnPeer: { select: { address: true } } },
+    select: {
+      platform: true, vpnPeer: { select: { address: true } },
+      readFrom: { where: { kind: 'proxmox', node: { not: null } }, orderBy: { lastOkAt: { sort: 'desc', nulls: 'last' } }, take: 1,
+        select: { id: true, node: true, address: true, collector: { select: { hostname: true, name: true } } } },
+    },
   })
+  const src = row?.readFrom[0]
+  if (!row?.platform && src?.node) {
+    const stored = await readSource(src.id)
+    if (stored) return { ok: true, target: storedTarget(src.node, stored), address: src.address, collector: src.collector.name?.trim() || src.collector.hostname }
+  }
   if (!row?.platform) return { ok: false, reason: 'no-platform' }
   if (!row.platform.enabled) return { ok: false, reason: 'disabled' }
   const port = row.vpnPeer ? tunnelPort(row.vpnPeer.address) : null

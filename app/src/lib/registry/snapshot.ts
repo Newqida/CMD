@@ -37,6 +37,9 @@ const sizeOf = (v: unknown) => {
   return m ? Number(m[1]) * 1024 ** ' KMGTP'.indexOf((m[2] || ' ').toUpperCase()) : 0
 }
 
+/** a RAID controller's virtual disk is not a physical disk */
+export const VIRTUAL_DISK = /PERC|RAID|LOGICAL|VIRTUAL|MegaRAID|Smart Array/i
+
 const HEALTH = ['ok', 'warn', 'fail']
 
 // containers see their host's /sys: the chassis and the disks they name are the host's, never their own

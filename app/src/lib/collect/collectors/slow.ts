@@ -73,8 +73,8 @@ export async function collectSnapshotAge(): Promise<SnapshotAge> {
 //
 // PromQL join with node_hwmon_sensor_label to get a human-readable label
 // (e.g. "Package id 0", "Core 0"). Without a label — fallback to the sensor name.
-const hostTempsQuery = (inst: string) =>
-  `node_hwmon_temp_celsius{instance="${inst}"} * on(chip,sensor,instance) group_left(label) node_hwmon_sensor_label or on(chip,sensor,instance) node_hwmon_temp_celsius{instance="${inst}"}`;
+const hostTempsQuery = (sel: string, by: string) =>
+  `node_hwmon_temp_celsius{${sel}} * on(chip,sensor,${by}) group_left(label) node_hwmon_sensor_label{${sel}} or on(chip,sensor,${by}) node_hwmon_temp_celsius{${sel}}`;
 
 export interface HostTemp {
   chip: string;
@@ -90,29 +90,35 @@ export interface HostTemps {
   error: string | null;
 }
 
+/** Every hwmon sensor of one machine; `by` is the label that names it: instance here, cmd_host for an agent. */
+export async function hostTempsOf(by: 'instance' | 'cmd_host', name: string): Promise<HostTemp[]> {
+  const sel = `${by}="${name}"`;
+  const [series, names] = await Promise.all([
+    promQuery(hostTempsQuery(sel, by)),
+    promQuery(`node_hwmon_chip_names{${sel}}`).catch(() => []),
+  ]);
+  const chipName = new Map(names.map((n) => [n.metric.chip, n.metric.chip_name ?? '']));
+  const temps: HostTemp[] = [];
+  for (const s of series) {
+    const raw = Number(s.value?.[1]);
+    if (!Number.isFinite(raw)) continue;
+    temps.push({
+      chip: s.metric.chip ?? 'unknown',
+      chipName: chipName.get(s.metric.chip) ?? '',
+      sensor: s.metric.sensor ?? 'unknown',
+      label: s.metric.label || s.metric.sensor || '',
+      value: Math.round(raw * 10) / 10,
+    });
+  }
+  return temps;
+}
+
 // hwmon of every server of the site (its node_exporter instance from rack[].metrics.instance).
 export async function collectHostTemps(): Promise<{ servers: Record<string, HostTemps> }> {
   const servers: Record<string, HostTemps> = {};
   await Promise.all(serverTargets().map(async (srv) => {
     try {
-      const [series, names] = await Promise.all([
-        promQuery(hostTempsQuery(srv.instance)),
-        promQuery(`node_hwmon_chip_names{instance="${srv.instance}"}`).catch(() => []),
-      ]);
-      const chipName = new Map(names.map((n) => [n.metric.chip, n.metric.chip_name ?? '']));
-      const temps: HostTemp[] = [];
-      for (const s of series) {
-        const raw = Number(s.value?.[1]);
-        if (!Number.isFinite(raw)) continue;
-        temps.push({
-          chip: s.metric.chip ?? 'unknown',
-          chipName: chipName.get(s.metric.chip) ?? '',
-          sensor: s.metric.sensor ?? 'unknown',
-          label: s.metric.label || s.metric.sensor || '',
-          value: Math.round(raw * 10) / 10,
-        });
-      }
-      servers[srv.device] = { temps, error: null };
+      servers[srv.device] = { temps: await hostTempsOf('instance', srv.instance), error: null };
     } catch (err) {
       servers[srv.device] = { temps: [], error: err instanceof Error ? err.message : String(err) };
     }

@@ -31,6 +31,8 @@ const PLAIN_FILES: Record<string, { file: string; type: string }> = {
   'install.ps1': { file: 'install.ps1', type: 'text/plain; charset=utf-8' },
   'cmd-agent.service': { file: 'cmd-agent.service', type: 'text/plain; charset=utf-8' },
   'cmd-agent.timer': { file: 'cmd-agent.timer', type: 'text/plain; charset=utf-8' },
+  // a collector's reader of the site's sources (agent/sources.go)
+  'cmd-agent-sources.service': { file: 'cmd-agent-sources.service', type: 'text/plain; charset=utf-8' },
   'cmd-vmagent.service': { file: 'cmd-vmagent.service', type: 'text/plain; charset=utf-8' },
   'vmagent-scrape.yml': { file: 'vmagent-scrape.yml', type: 'text/plain; charset=utf-8' },
   // the exporter vmagent reads: install.sh runs this itself when nothing answers on 9100
@@ -65,7 +67,7 @@ const PLAIN_FILES: Record<string, { file: string; type: string }> = {
 export const LINUX_FILES = [
   'cmd-agent.service', 'cmd-agent.timer', 'cmd-vmagent.service', 'vmagent-scrape.yml',
   'install-node-exporter.sh', 'install-hw-exporters.sh', 'setup-terminal.sh',
-  'update.sh', 'cmd-agent-update.service', 'cmd-agent-update.timer',
+  'update.sh', 'cmd-agent-update.service', 'cmd-agent-update.timer', 'cmd-agent-sources.service',
 ] as const
 
 /** A binary is asked for by what it is and which platform, never by its file name with its version in it. */

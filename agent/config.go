@@ -81,6 +81,10 @@ type Config struct {
 	// seconds, not the snapshot hour, because a power action nobody picks up for an hour is useless.
 	Power         bool
 	PowerInterval time.Duration
+
+	// Sources (sources.go): a collector reads what an administrator typed on the site's page in CMD. On unless turned
+	// off here; an agent that is not a collector has nothing to read either way.
+	Sources bool
 }
 
 func loadConfig(path string) (*Config, error) {
@@ -99,6 +103,7 @@ func loadConfig(path string) (*Config, error) {
 		HubFile:             defaultHubFile,
 		LastSnapshotFile:    defaultLastSnapshotFile,
 		PowerInterval:       defaultPowerInterval,
+		Sources:             true,
 	}
 	fromFile, err := readKeyValues(path)
 	if err != nil {
@@ -175,6 +180,9 @@ func loadConfig(path string) (*Config, error) {
 	cfg.CollectCommunity = get("CMD_COLLECT_COMMUNITY")
 	if v := get("CMD_COLLECT_PASSWORD_FILE"); v != "" {
 		cfg.CollectPasswordFile = v
+	}
+	if v := get("CMD_AGENT_SOURCES"); v != "" {
+		cfg.Sources = truthy(v)
 	}
 	// off unless this machine says otherwise; nothing the hub sends can turn it on
 	cfg.Power = truthy(get("CMD_AGENT_POWER"))

@@ -53,8 +53,8 @@ export async function collectServers() {
 
 // Live I/O of every ZFS pool of the host (node_exporter zpool kstats): bytes and operations per second.
 export interface PoolIo { readBps: number; writeBps: number; readIops: number; writeIops: number }
-export async function collectPoolIo(): Promise<Record<string, PoolIo>> {
-  const sel = `instance="${hostInstance()}"`;
+export async function collectPoolIo(other?: string): Promise<Record<string, PoolIo>> {
+  const sel = other ?? `instance="${hostInstance()}"`;
   const [r, w, ri, wi] = await Promise.all([
     query(`sum by (zpool) (rate(node_zfs_zpool_dataset_nread{${sel}}[2m]))`),
     query(`sum by (zpool) (rate(node_zfs_zpool_dataset_nwritten{${sel}}[2m]))`),
@@ -296,13 +296,14 @@ export interface NetIoSnapshot {
 }
 
 /** sel — which machine and which cards: by default this installation's host and its uplink from site.json */
-export async function collectNetIo(sel?: string): Promise<NetIoSnapshot> {
+/** ready — the matcher of a host whose network comes as rates and not counters, tried when there are no counters */
+export async function collectNetIo(sel?: string, ready?: string): Promise<NetIoSnapshot> {
   if (!sel) {
     const uplinkNic = loadInventory().rack.find((r) => r.metrics?.nics?.length)?.metrics?.nics?.[0] ?? 'eth0';
     sel = `instance="${hostInstance()}",device="${uplinkNic}"`;
   }
-  const rxQ = `sum(rate(node_network_receive_bytes_total{${sel}}[5m]))`;
-  const txQ = `sum(rate(node_network_transmit_bytes_total{${sel}}[5m]))`;
+  const rxQ = `sum(rate(node_network_receive_bytes_total{${sel}}[5m]))${ready ? ` or avg(cmd_node_network_receive_bytes_per_second{${ready}})` : ''}`;
+  const txQ = `sum(rate(node_network_transmit_bytes_total{${sel}}[5m]))${ready ? ` or avg(cmd_node_network_transmit_bytes_per_second{${ready}})` : ''}`;
   const end = Math.floor(Date.now() / 1000);
   const start = end - 3600;
   const [rxRange, txRange, rxNowRows, txNowRows] = await Promise.all([
@@ -332,7 +333,8 @@ export interface KpiData {
 }
 
 const hostSel = () => `instance="${hostInstance()}"`;
-export const KPI_CPU = (win = '5m', sel = hostSel()) => `100 - avg(rate(node_cpu_seconds_total{mode="idle",${sel}}[${win}])) * 100`;
+// a host the site's collector reads gives a ready percentage instead of counters (lib/sourceReadings.ts)
+export const KPI_CPU = (win = '5m', sel = hostSel()) => `100 - avg(rate(node_cpu_seconds_total{mode="idle",${sel}}[${win}])) * 100 or avg(cmd_node_cpu_percent{${sel}})`;
 export const KPI_MEM_USED = (sel = hostSel()) => `node_memory_MemTotal_bytes{${sel}} - node_memory_MemAvailable_bytes{${sel}}`;
 const KPI_MEM_TOTAL = (sel = hostSel()) => `node_memory_MemTotal_bytes{${sel}}`;
 

@@ -162,3 +162,10 @@ export async function soleNodeInstance(): Promise<string> {
   soleCache = { at: Date.now(), value }
   return value
 }
+
+/** Puts figures into the hub's own store (VictoriaMetrics takes Prometheus text). A site that reads somebody's
+ *  Prometheus instead has nowhere to put them: that answers 404, and the caller carries on without history. */
+export async function writeMetrics(lines: string): Promise<void> {
+  if (!lines) return
+  await prom().post('/api/v1/import/prometheus', lines, { headers: { 'Content-Type': 'text/plain' } })
+}

@@ -2245,13 +2245,14 @@
     "byAgent": "from agent",
     "slotQuarter": "Quarter {n} from the left",
     "found": {
-      "title": "{n, plural, one {A new server reports to CMD} other {# new servers report to CMD}}",
-      "hint": "The agent has already said what it is. Say where it stands — the rest of the form is filled in.",
+      "title": "{n, plural, one {A new device was found} other {# new devices were found}}",
+      "hint": "It has already said what it is. Say where it stands — the rest of the form is filled in.",
       "noModel": "model unknown",
       "parts": "disks: {disks}, network ports: {nics}",
       "place": "Place it",
       "hide": "Hide {name}",
-      "showHidden": "Servers waiting for a place: {n}"
+      "showHidden": "Devices waiting for a place: {n}",
+      "ports": "network ports: {nics}"
     }
   },
   "account": {
@@ -2675,6 +2676,7 @@
     "openSite": "open the site",
     "platform": {
       "through": "Proxmox of this server, through the tunnel ({address})",
+      "readBy": "This server's Proxmox is read over the network by the collector {collector} ({address})",
       "connectTitle": "Connect this server’s Proxmox",
       "why": {
         "no-platform": "This is a Proxmox host, but CMD has no access to its Proxmox yet, so the node, the guests and their buttons are not shown.",
@@ -2806,5 +2808,78 @@
       "inRegistry": "in Inventory",
       "notYet": "enters Inventory with its next report"
     }
+  },
+  "sources": {
+    "title": "Sources",
+    "intro": "Equipment nothing gets installed on: this site's collector reads it over the network. It only reads — it has no way to change anything.",
+    "add": "Add a source",
+    "edit": "Enter the login again",
+    "remove": "Remove the source",
+    "removeHost": "Stop reading “{name}”? The server leaves the list. Its device in Inventory stays, and nothing changes on that Proxmox.",
+    "removeSwitch": "Stop reading “{name}”? Its device in Inventory stays, and nothing changes on the switch.",
+    "noCollector": "This site has no collector. Create an invitation marked “collector” and install an agent with it, for example in a container.",
+    "toAgents": "Settings → Agents",
+    "oldCollector": "The agent on the collector {name} cannot read sources yet. Run on it:",
+    "needHttps": "Passwords are accepted over HTTPS only. Open this site at its https:// address (Settings → System → HTTPS).",
+    "empty": "Nothing here yet. Give the address of a Proxmox or a switch and a login to it.",
+    "what": "What to add",
+    "kind": {
+      "proxmox": "Proxmox",
+      "snmp": "Switch (SNMP)"
+    },
+    "v2": "Community (SNMPv2c)",
+    "v3": "User (SNMPv3)",
+    "address": "IP or name",
+    "username": "User",
+    "password": "Password",
+    "tokenSecret": "Token secret",
+    "community": "Community",
+    "authPassword": "Authentication password",
+    "authProtocol": "Authentication",
+    "privPassword": "Encryption password",
+    "privHint": "Empty — the same password. Encryption is AES-128.",
+    "collector": "Read by",
+    "hintProxmox": "The right to look is enough: a user with the role PVEAuditor on “/”. An API token works too — the user is then user@pve!name.",
+    "hintV2": "A read-only community. SNMPv2c sends it over the network in the open; if the switch speaks SNMPv3, prefer that.",
+    "hintV3": "A user with authentication and encryption is needed (authPriv, AES-128).",
+    "sealed": "The password is encrypted so that only this site's collector can open it. CMD never stores it in the open and never shows it again.",
+    "save": "Check and save",
+    "cancel": "Cancel",
+    "fingerprint": "Certificate",
+    "fingerprintWhere": "Compare with Proxmox → node → System → Certificates → the fingerprint of pveproxy-ssl.pem or pve-ssl.pem.",
+    "collectorQuiet": "The collector {name} is silent, nothing is being updated",
+    "portsUp": "Ports: {up} of {total}",
+    "port": "Port",
+    "portName": "Name",
+    "link": "Link",
+    "up": "up",
+    "off": "disabled",
+    "addresses": "MACs",
+    "status": {
+      "waiting": "Checking the connection…",
+      "ok": "Connected",
+      "limited": "Connected, but the rights do not cover everything. No access to:",
+      "wrong-login": "The user or the password is wrong",
+      "no-answer": "No answer",
+      "no-rights": "The login works but may not look at anything",
+      "needs-token": "The login asks for a second factor — use an API token",
+      "cert-changed": "The certificate has changed, the password was not sent. If you changed it, enter the login again",
+      "needs-secret": "Enter the password again: the collector has a new key",
+      "error": "It could not be read"
+    },
+    "problem": {
+      "address": "This does not look like an address",
+      "address-local": "This address points at the collector itself",
+      "username": "The user is not written right. For Proxmox: root@pam, user@pve or user@pve!token",
+      "password": "Enter the password",
+      "password-short": "SNMPv3 passwords have at least 8 characters",
+      "https": "Passwords are accepted over HTTPS only",
+      "no-collector": "This site has no collector",
+      "collector-old": "Update the agent on the collector first: cmd-agent-update",
+      "taken": "This address is already added",
+      "not-found": "The source is already gone",
+      "unknown": "That did not work. Try again"
+    },
+    "inventoryLink": "A Proxmox or a switch without an agent is added on the site's page:"
   }
 }

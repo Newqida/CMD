@@ -1,5 +1,5 @@
 // Disk temperature history for the Dashboard chart: a Prometheus range query (smartctl_exporter) with a short cache.
-import { diskKey } from '@/lib/collect/collectors/monitoring'
+import { diskKey, uniqueDisks } from '@/lib/collect/collectors/monitoring'
 import { queryRange, query } from './prom'
 
 export type TempRange = '30s' | '1m' | '5m' | '15m' | '1h' | '1d' | '7d'
@@ -17,19 +17,21 @@ export const isTempRange = (x: string): x is TempRange => x in RANGES
 export interface DiskTempHistory { range: TempRange; series: string[]; data: Record<string, number>[] }
 const cache = new Map<string, { expiresAt: number; data: DiskTempHistory }>()
 
-export async function fetchDiskTempHistory(range: TempRange): Promise<DiskTempHistory> {
-  const hit = cache.get(range)
+/** sel — the label matcher of one machine; left out, every disk this installation knows */
+export async function fetchDiskTempHistory(range: TempRange, sel = ''): Promise<DiskTempHistory> {
+  const key = `${range}|${sel}`
+  const hit = cache.get(key)
   if (hit && hit.expiresAt > Date.now()) return hit.data
   const cfg = RANGES[range]
   const end = Math.floor(Date.now() / 1000)
   const [rows, info] = await Promise.all([
-    queryRange('max by (device, cmd_host, instance) (smartctl_device_temperature{temperature_type="current"})', end - cfg.seconds, end, cfg.step),
-    query('smartctl_device'),
+    queryRange(`max by (device, cmd_host, instance) (smartctl_device_temperature{temperature_type="current"${sel && `,${sel}`}})`, end - cfg.seconds, end, cfg.step),
+    query(sel ? `smartctl_device{${sel}}` : 'smartctl_device'),
   ])
   // series caption: the disk model; identical models get a number (" 2", " 3") instead of a serial tail
   const label = new Map<string, string>()
   const used = new Map<string, number>()
-  for (const r of info.slice().sort((a, b) => diskKey(a.metric).localeCompare(diskKey(b.metric)))) {
+  for (const r of uniqueDisks(info).sort((a, b) => diskKey(a.metric).localeCompare(diskKey(b.metric)))) {
     const model = r.metric.model_name ?? 'disk'
     const n = (used.get(model) ?? 0) + 1
     used.set(model, n)
@@ -38,6 +40,8 @@ export async function fetchDiskTempHistory(range: TempRange): Promise<DiskTempHi
   const byTs = new Map<number, Record<string, number>>()
   const series: string[] = []
   for (const r of rows) {
+    // the second path to a disk already on the chart (uniqueDisks) has no caption of its own
+    if (info.length && !label.has(diskKey(r.metric))) continue
     const name = label.get(diskKey(r.metric)) ?? r.metric.device
     series.push(name)
     for (const [ts, v] of r.values) {
@@ -47,6 +51,6 @@ export async function fetchDiskTempHistory(range: TempRange): Promise<DiskTempHi
     }
   }
   const data = { range, series, data: Array.from(byTs.values()).sort((a, b) => a.ts - b.ts) }
-  cache.set(range, { expiresAt: Date.now() + cfg.ttl, data })
+  cache.set(key, { expiresAt: Date.now() + cfg.ttl, data })
   return data
 }

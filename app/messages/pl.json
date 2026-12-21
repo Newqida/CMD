@@ -2245,13 +2245,14 @@
     "byAgent": "od agenta",
     "slotQuarter": "Ćwiartka {n} od lewej",
     "found": {
-      "title": "{n, plural, one {Podłączył się nowy serwer} few {Podłączyły się # nowe serwery} other {Podłączyło się # nowych serwerów}}",
-      "hint": "Agent podał już, co to za maszyna. Wskaż, gdzie stoi — reszta formularza jest wypełniona.",
+      "title": "{n, plural, one {Znaleziono nowe urządzenie} few {Znaleziono # nowe urządzenia} many {Znaleziono # nowych urządzeń} other {Znaleziono # urządzenia}}",
+      "hint": "Urządzenie już powiedziało, czym jest. Wskaż, gdzie stoi — reszta formularza jest wypełniona.",
       "noModel": "model nieznany",
       "parts": "dysków: {disks}, portów sieciowych: {nics}",
       "place": "Umieść",
       "hide": "Ukryj {name}",
-      "showHidden": "Czekają na miejsce: {n}"
+      "showHidden": "Czekają na miejsce: {n}",
+      "ports": "porty sieciowe: {nics}"
     }
   },
   "account": {
@@ -2675,6 +2676,7 @@
     "openSite": "otwórz lokalizację",
     "platform": {
       "through": "Proxmox tego serwera, przez tunel ({address})",
+      "readBy": "Proxmox tego serwera czyta przez sieć kolektor {collector} ({address})",
       "connectTitle": "Podłącz Proxmox tego serwera",
       "why": {
         "no-platform": "To host Proxmox, ale CMD nie ma jeszcze dostępu do jego Proxmox, więc węzeł, goście i przyciski nie są pokazane.",
@@ -2806,5 +2808,78 @@
       "inRegistry": "w Inwentarzu",
       "notYet": "trafi do Inwentarza z następnym raportem"
     }
+  },
+  "sources": {
+    "title": "Źródła",
+    "intro": "Sprzęt, na którym nic się nie instaluje: kolektor tej lokalizacji czyta go przez sieć. Tylko czyta — niczego nie potrafi zmienić.",
+    "add": "Dodaj źródło",
+    "edit": "Wpisz login ponownie",
+    "remove": "Usuń źródło",
+    "removeHost": "Przestać czytać „{name}”? Serwer zniknie z listy. Urządzenie w inwentarzu zostanie, na samym Proxmoxie nic się nie zmieni.",
+    "removeSwitch": "Przestać czytać „{name}”? Urządzenie w inwentarzu zostanie, na przełączniku nic się nie zmieni.",
+    "noCollector": "Ta lokalizacja nie ma kolektora. Utwórz zaproszenie oznaczone „kolektor” i zainstaluj z nim agenta, na przykład w kontenerze.",
+    "toAgents": "Ustawienia → Agenci",
+    "oldCollector": "Agent na kolektorze {name} nie potrafi jeszcze czytać źródeł. Uruchom na nim:",
+    "needHttps": "Hasła są przyjmowane tylko przez HTTPS. Otwórz tę stronę pod adresem https:// (Ustawienia → System → HTTPS).",
+    "empty": "Jeszcze nic nie dodano. Podaj adres Proxmoxa lub przełącznika i dane logowania.",
+    "what": "Co dodać",
+    "kind": {
+      "proxmox": "Proxmox",
+      "snmp": "Przełącznik (SNMP)"
+    },
+    "v2": "Community (SNMPv2c)",
+    "v3": "Użytkownik (SNMPv3)",
+    "address": "IP lub nazwa",
+    "username": "Użytkownik",
+    "password": "Hasło",
+    "tokenSecret": "Sekret tokena",
+    "community": "Community",
+    "authPassword": "Hasło uwierzytelniania",
+    "authProtocol": "Uwierzytelnianie",
+    "privPassword": "Hasło szyfrowania",
+    "privHint": "Puste — to samo hasło. Szyfrowanie AES-128.",
+    "collector": "Kto czyta",
+    "hintProxmox": "Wystarczy prawo podglądu: użytkownik z rolą PVEAuditor na „/”. Może być też token API — wtedy użytkownik ma postać user@pve!nazwa.",
+    "hintV2": "Community tylko do odczytu. SNMPv2c wysyła ją przez sieć otwartym tekstem; jeśli przełącznik obsługuje SNMPv3, lepiej wybrać tę wersję.",
+    "hintV3": "Potrzebny jest użytkownik z uwierzytelnianiem i szyfrowaniem (authPriv, AES-128).",
+    "sealed": "Hasło jest szyfrowane tak, że otworzyć je może tylko kolektor tej lokalizacji. CMD nie przechowuje go otwartym tekstem i nigdy więcej nie pokazuje.",
+    "save": "Sprawdź i zapisz",
+    "cancel": "Anuluj",
+    "fingerprint": "Certyfikat",
+    "fingerprintWhere": "Porównaj: Proxmox → węzeł → System → Certyfikaty → odcisk pveproxy-ssl.pem lub pve-ssl.pem.",
+    "collectorQuiet": "Kolektor {name} milczy, dane się nie odświeżają",
+    "portsUp": "Porty: {up} z {total}",
+    "port": "Port",
+    "portName": "Nazwa",
+    "link": "Link",
+    "up": "jest",
+    "off": "wyłączony",
+    "addresses": "MAC",
+    "status": {
+      "waiting": "Sprawdzanie połączenia…",
+      "ok": "Połączono",
+      "limited": "Połączono, ale uprawnienia nie obejmują wszystkiego. Brak dostępu do:",
+      "wrong-login": "Zły użytkownik lub hasło",
+      "no-answer": "Nie odpowiada",
+      "no-rights": "Logowanie działa, ale brak prawa podglądu",
+      "needs-token": "Logowanie wymaga drugiego składnika — użyj tokena API",
+      "cert-changed": "Certyfikat się zmienił, hasło nie zostało wysłane. Jeśli to Twoja zmiana, wpisz login ponownie",
+      "needs-secret": "Wpisz hasło ponownie: kolektor ma nowy klucz",
+      "error": "Nie udało się odczytać"
+    },
+    "problem": {
+      "address": "To nie wygląda na adres",
+      "address-local": "Ten adres wskazuje na sam kolektor",
+      "username": "Zły zapis użytkownika. Dla Proxmoxa: root@pam, user@pve lub user@pve!token",
+      "password": "Wpisz hasło",
+      "password-short": "Hasło SNMPv3 ma co najmniej 8 znaków",
+      "https": "Hasła są przyjmowane tylko przez HTTPS",
+      "no-collector": "Ta lokalizacja nie ma kolektora",
+      "collector-old": "Najpierw zaktualizuj agenta na kolektorze: cmd-agent-update",
+      "taken": "Ten adres jest już dodany",
+      "not-found": "Źródło już usunięto",
+      "unknown": "Nie udało się. Spróbuj ponownie"
+    },
+    "inventoryLink": "Proxmox lub przełącznik bez agenta dodaje się na stronie lokalizacji:"
   }
 }

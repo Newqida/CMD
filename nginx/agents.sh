@@ -99,6 +99,8 @@ server {
     # Power: the one route whose answer can carry an instruction, which is why it is served HERE and
     # nowhere else — this listener is the only place the client certificate is checked (lib/powerTasks.ts).
     location = /api/agent/power    { include $OUT_DIR/agent-pass.inc; }
+    # what a collector reads at its site: the list, and what came of it (lib/sources.ts); it insists on the certificate too
+    location = /api/agent/sources  { include $OUT_DIR/agent-pass.inc; }
     # an agent's Proxmox token, made by its installer; the route itself insists on the certificate
     location = /api/agent/platform { include $OUT_DIR/agent-pass.inc; }
     # a server letting the web terminal in (agent/setup-terminal.sh)

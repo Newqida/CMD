@@ -158,7 +158,8 @@ export async function getNodeStatus(target?: PveTarget): Promise<HostStatus | nu
     cpu: {
       model: String(d.cpuinfo?.model ?? 'Unknown').replace(/\s+/g, ' ').trim(),
       sockets: d.cpuinfo?.sockets ?? 0,
-      coresPerSocket: d.cpuinfo?.cores ?? 0,
+      // Proxmox counts the cores of all sockets together
+      coresPerSocket: Math.round((d.cpuinfo?.cores ?? 0) / Math.max(1, d.cpuinfo?.sockets ?? 1)),
       threads: d.cpuinfo?.cpus ?? 0,
       mhz: Math.round(parseFloat(d.cpuinfo?.mhz ?? '0')),
     },
@@ -237,29 +238,34 @@ export interface PveZfsDetail { name: string; state: string; scan?: string; erro
 export interface PveDisk { devpath: string; model: string; serial: string; wwn: string; by_id_link: string; size: number; type: string; used: string; rpm: number | string }
 export interface PveLvm { name: string; size: number; free: number; pvs: string[] }
 
-export async function listZfsPools(): Promise<PveZfsPool[]> {
-  if (!hasCredentials()) return []
-  return (await http.get(`/nodes/${PROXMOX_NODE}/disks/zfs`)).data?.data ?? []
+export async function listZfsPools(target?: PveTarget): Promise<PveZfsPool[]> {
+  const t = target ?? local()
+  if (!t) return []
+  return (await t.http.get(`/nodes/${t.node}/disks/zfs`)).data?.data ?? []
 }
-export async function getZfsPool(name: string): Promise<PveZfsDetail | null> {
-  if (!hasCredentials()) return null
-  return (await http.get(`/nodes/${PROXMOX_NODE}/disks/zfs/${encodeURIComponent(name)}`)).data?.data ?? null
+export async function getZfsPool(name: string, target?: PveTarget): Promise<PveZfsDetail | null> {
+  const t = target ?? local()
+  if (!t) return null
+  return (await t.http.get(`/nodes/${t.node}/disks/zfs/${encodeURIComponent(name)}`)).data?.data ?? null
 }
-export async function listPhysicalDisks(): Promise<PveDisk[]> {
-  if (!hasCredentials()) return []
-  return (await http.get(`/nodes/${PROXMOX_NODE}/disks/list`)).data?.data ?? []
+export async function listPhysicalDisks(target?: PveTarget): Promise<PveDisk[]> {
+  const t = target ?? local()
+  if (!t) return []
+  return (await t.http.get(`/nodes/${t.node}/disks/list`)).data?.data ?? []
 }
-export async function listLvm(): Promise<PveLvm[]> {
-  if (!hasCredentials()) return []
-  const vgs = ((await http.get(`/nodes/${PROXMOX_NODE}/disks/lvm`)).data?.data?.children ?? []) as { name: string; size: number; free: number; children?: { name: string }[] }[]
+export async function listLvm(target?: PveTarget): Promise<PveLvm[]> {
+  const t = target ?? local()
+  if (!t) return []
+  const vgs = ((await t.http.get(`/nodes/${t.node}/disks/lvm`)).data?.data?.children ?? []) as { name: string; size: number; free: number; children?: { name: string }[] }[]
   return vgs.map((v) => ({ name: v.name, size: v.size, free: v.free, pvs: (v.children ?? []).map((c) => c.name) }))
 }
 
 // Storage definitions (datacenter level): where a storage lives — zfspool → pool, dir → path, lvm/lvmthin → vgname.
 export interface PveStorageConfig { storage: string; type: string; path?: string; pool?: string; vgname?: string; thinpool?: string }
-export async function listStorageConfig(): Promise<PveStorageConfig[]> {
-  if (!hasCredentials()) return []
-  return (await http.get('/storage')).data?.data ?? []
+export async function listStorageConfig(target?: PveTarget): Promise<PveStorageConfig[]> {
+  const t = target ?? local()
+  if (!t) return []
+  return (await t.http.get('/storage')).data?.data ?? []
 }
 
 // Backups (vzdump) on every active storage of the node that holds them — the storage name is not fixed in code.

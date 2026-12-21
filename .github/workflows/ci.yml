@@ -278,7 +278,7 @@ jobs:
             list="$(dpkg-deb -c "$deb")"
             for f in usr/bin/cmd-agent usr/lib/systemd/system/cmd-agent.service \
                      usr/lib/systemd/system/cmd-agent.timer usr/lib/systemd/system/cmd-agent-power.service \
-                     usr/lib/systemd/system/cmd-agent-power.timer usr/lib/systemd/system/cmd-vmagent.service \
+                     usr/lib/systemd/system/cmd-agent-power.timer usr/lib/systemd/system/cmd-agent-sources.service usr/lib/systemd/system/cmd-vmagent.service \
                      usr/share/cmd-agent/vmagent-scrape.yml; do
               echo "$list" | grep -q "./$f$" || { echo "$deb is missing $f"; exit 1; }
             done
@@ -287,7 +287,7 @@ jobs:
             list="$(rpm -qlp "$rpm")"
             for f in /usr/bin/cmd-agent /usr/lib/systemd/system/cmd-agent.service \
                      /usr/lib/systemd/system/cmd-agent.timer /usr/lib/systemd/system/cmd-agent-power.service \
-                     /usr/lib/systemd/system/cmd-agent-power.timer /usr/lib/systemd/system/cmd-vmagent.service \
+                     /usr/lib/systemd/system/cmd-agent-power.timer /usr/lib/systemd/system/cmd-agent-sources.service /usr/lib/systemd/system/cmd-vmagent.service \
                      /usr/share/cmd-agent/vmagent-scrape.yml; do
               echo "$list" | grep -qx "$f" || { echo "$rpm is missing $f"; exit 1; }
             done

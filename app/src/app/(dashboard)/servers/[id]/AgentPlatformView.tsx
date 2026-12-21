@@ -8,7 +8,7 @@
 // A Proxmox host whose Proxmox is not connected yet also says how to connect it, in one step.
 // The first answer comes with the page (page.tsx), so nothing is drawn twice; the polling keeps it fresh.
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { PlugZap } from 'lucide-react'
 import type { AggEntry } from '@/lib/agg'
@@ -19,19 +19,34 @@ import DashSection from '@/components/dashboard/DashSection'
 import NodeCard from '@/components/dashboard/NodeCard'
 import KpiCards from '@/components/dashboard/KpiCards'
 import GuestsTable from '@/components/dashboard/GuestsTable'
+import { ServerProvider } from '@/components/dashboard/ServerContext'
+import TemperatureCard from '@/components/dashboard/TemperatureCard'
+import FansCard from '@/components/dashboard/FansCard'
+import PowerCard from '@/components/dashboard/PowerCard'
+import StorageSection from '@/components/dashboard/StorageSection'
+import DisksCard from '@/components/dashboard/DisksCard'
+import DiskTempChart from '@/components/dashboard/DiskTempChart'
 
 export interface DashResp {
-  platform: { ok: true; address: string; node: string } | { ok: false; reason: string }
+  platform: { ok: true; address: string; node: string; collector?: string } | { ok: false; reason: string }
   entries: Record<string, AggEntry>
   mayControl: boolean
 }
 
-export default function AgentPlatformView({ serverId, hostname, isProxmox, initial }: {
+/** An entry with something to draw: there, and not an error instead of data. */
+export function has(d: DashResp | null, key: string): boolean {
+  const x = d?.entries[key]?.data as { error?: string | null } | null | undefined
+  return Boolean(x) && !x?.error
+}
+
+export default function AgentPlatformView({ serverId, hostname, isProxmox, initial, drives }: {
   serverId: string; hostname: string
   /** the machine is a Proxmox host: without its Proxmox connected the page says how to connect it */
   isProxmox: boolean
   /** the answer the page was drawn with */
   initial: DashResp | null
+  /** the disks as the agent's snapshot lists them — drawn while nobody reads their SMART */
+  drives?: ReactNode
 }) {
   const t = useTranslations('servers.platform')
   const tUi = useTranslations('ui')
@@ -49,6 +64,7 @@ export default function AgentPlatformView({ serverId, hostname, isProxmox, initi
   if (!data) return null
   const pve = data.platform.ok ? data.platform : null
 
+  const thermal = has(data, 'ipmi.thermal'), temps = has(data, 'slow.hostTemps'), power = has(data, 'slow.power')
   const guests = (data.entries['normal.guests']?.data ?? []) as { status?: string }[]
   const list = Array.isArray(guests) ? guests : []
   return (
@@ -57,7 +73,7 @@ export default function AgentPlatformView({ serverId, hostname, isProxmox, initi
         <div className="space-y-4">
           {isProxmox && !data.platform.ok && <ConnectHint reason={data.platform.reason} hostname={hostname} />}
           <div className="flex items-center justify-between gap-3 flex-wrap">
-            {pve && <span className="text-xs text-text-muted">{t('through', { address: pve.address })}</span>}
+            {pve && <span className="text-xs text-text-muted">{pve.collector ? t('readBy', { address: pve.address, collector: pve.collector }) : t('through', { address: pve.address })}</span>}
             <span className="ml-auto"><RangePicker label={tUi('dash.range')} /></span>
           </div>
           <DashSection id={`srv-${serverId}-overview`} title={tUi('dash.secOverview')}>
@@ -69,6 +85,31 @@ export default function AgentPlatformView({ serverId, hostname, isProxmox, initi
               <GuestsTable />
             </DashSection>
           )}
+          {/* the same sections as on /platform; one whose exporter is not there is left out rather than drawn empty */}
+          {(thermal || temps || power) && (
+            <ServerProvider>
+              <DashSection id={`srv-${serverId}-host`} title={tSec('host')}>
+                <div className={`grid grid-cols-1 gap-4 ${[thermal || temps, thermal, power].filter(Boolean).length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+                  {(thermal || temps) && <TemperatureCard />}
+                  {thermal && <FansCard />}
+                  {power && <PowerCard />}
+                </div>
+              </DashSection>
+            </ServerProvider>
+          )}
+          {has(data, 'normal.storageLayout') && (
+            <DashSection id={`srv-${serverId}-storage`} title={tSec('storage')}>
+              <StorageSection />
+            </DashSection>
+          )}
+          {has(data, 'normal.smart') ? (
+            <DashSection id={`srv-${serverId}-health`} title={tSec('health')}>
+              <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+                <div className="xl:col-span-2"><DisksCard /></div>
+                <DiskTempChart />
+              </div>
+            </DashSection>
+          ) : drives}
         </div>
       </DashRangeProvider>
     </AggOverrideProvider>

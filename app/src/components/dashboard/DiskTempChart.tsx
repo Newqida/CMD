@@ -10,6 +10,7 @@ import { Thermometer } from 'lucide-react'
 import { DISTINCT_COLORS } from '@/lib/chartColors'
 import { useChartRange, ChartRangePicker, fmtRangeTick, RANGE_POLL_MS } from './RangeContext'
 import { usePolling } from '@/lib/usePolling'
+import { useAggOverride } from '@/lib/aggOverride'
 
 const COLORS = DISTINCT_COLORS
 interface Resp { series: string[]; data: Record<string, number>[] }
@@ -20,15 +21,17 @@ export default function DiskTempChart() {
   const { range, setRange } = useChartRange()
   const [d, setD] = useState<Resp | null>(null)
   const [err, setErr] = useState(false)
+  // on an agent's dashboard the disks are that server's, not this installation's
+  const server = useAggOverride()?.serverId
 
   usePolling(async (alive) => {
     try {
-      const r = await fetch(`/api/agg/disk-temp-history?range=${range}`)
+      const r = await fetch(`/api/agg/disk-temp-history?range=${range}${server ? `&server=${encodeURIComponent(server)}` : ''}`)
       if (!r.ok) throw new Error(String(r.status))
       const j = await r.json()
       if (alive()) { setD(j); setErr(false) }
     } catch { if (alive()) setErr(true) }
-  }, RANGE_POLL_MS[range], [range])
+  }, RANGE_POLL_MS[range], [range, server])
 
   const last = d?.data[d.data.length - 1]
   return (

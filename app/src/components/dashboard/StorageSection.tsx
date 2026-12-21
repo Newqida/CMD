@@ -15,6 +15,7 @@ import { useAggEntry } from '@/lib/useAggEntry'
 import { useChartRange, ChartRangePicker, Segmented, fmtRangeTick, RANGE_POLL_MS } from './RangeContext'
 import type { StorageLayout, LayoutPool } from '@/lib/collect/storageLayout'
 import { usePolling } from '@/lib/usePolling'
+import { useAggOverride } from '@/lib/aggOverride'
 
 interface PoolIo { readBps: number; writeBps: number; readIops: number; writeIops: number }
 type View = 'pools' | 'vdevs'
@@ -158,13 +159,15 @@ function IoChart() {
   const [view, setView] = useState<View>('pools')
   const [metric, setMetric] = useState<Metric>('bytes')
   const [d, setD] = useState<IoResp | null>(null)
+  // on an agent's dashboard the disks are that server's, not this installation's
+  const server = useAggOverride()?.serverId
   useEffect(() => {
     try { const v = localStorage.getItem('dash.storage.view'); if (v === 'pools' || v === 'vdevs') queueMicrotask(() => setView(v)) } catch { /* default */ }
   }, [])
   usePolling(async (alive) => {
-    const r = await fetch(`/api/agg/storage-io?range=${range}&metric=${metric}&view=${view}`)
+    const r = await fetch(`/api/agg/storage-io?range=${range}&metric=${metric}&view=${view}${server ? `&server=${encodeURIComponent(server)}` : ''}`)
     if (r.ok) { const j = await r.json(); if (alive()) setD(j) }
-  }, RANGE_POLL_MS[range], [range, metric, view])
+  }, RANGE_POLL_MS[range], [range, metric, view, server])
   const pick = (v: View) => { setView(v); setD(null); try { localStorage.setItem('dash.storage.view', v) } catch { /* ignore */ } }
   const last = d?.data[d.data.length - 1] ?? {}
 
@@ -173,6 +176,8 @@ function IoChart() {
   const axis = { tick: { fontSize: 11, fill: 'rgb(var(--text-muted))' }, axisLine: false, tickLine: false }
   const tip = { contentStyle: { background: 'rgb(var(--surface))', border: '1px solid rgb(var(--border))', borderRadius: 8, fontSize: 12 }, labelFormatter: (v: unknown) => new Date(Number(v) * 1000).toLocaleString(), formatter: (v: number) => rate(v, metric) }
 
+  // a server nobody measures the disks of (a Proxmox read over its API): an empty chart would read as idle disks
+  if (server && d && d.data.length === 0) return null
   return (
     <div className="bg-surface border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 flex-wrap mb-3">
@@ -230,8 +235,9 @@ export default function StorageSection() {
     <div className="space-y-4">
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
         <RootCard layout={l} />
-        {l.pools.filter(p => !(l.root.kind === 'zfs' && p.name === l.root.name)).map(p => (
-          <PoolCard key={p.name} pool={p} io={io[p.name]} storages={l.storages.filter(s => s.on === `zfs:${p.name}`)} />
+        {/* the pool the system lives on has a card too: its health and its scrub are nowhere else; its storages are on the root card */}
+        {l.pools.map(p => (
+          <PoolCard key={p.name} pool={p} io={io[p.name]} storages={l.root.kind === 'zfs' && p.name === l.root.name ? [] : l.storages.filter(s => s.on === `zfs:${p.name}`)} />
         ))}
         {other.length > 0 && (
           <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">

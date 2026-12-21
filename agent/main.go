@@ -1,10 +1,14 @@
 // cmd-agent — the CMD agent. It reports and nothing else: there is no code here that receives a command
-// from the hub, so a security team can check that in the binary. Standard library only, no dependencies,
+// from the hub, so a security team can check that in the binary. Two things are said by the hub at all, and both
+// only to a collector: which boxes of its site to read (sources.go — reading is all it can do there), and, on a
+// machine whose own administrator allowed it, a power request (power.go).
+// Standard library only, no dependencies,
 // built static (see build.sh), so it also runs on old distributions.
 //
 //	cmd-agent enrol --hub URL --token cmd-enrol-…   exchange a one-time token for this server's own
 //	cmd-agent once                                  collect and send one snapshot (spools it when offline)
 //	cmd-agent collect                               read the machines of this site that cannot report themselves
+//	cmd-agent sources                               read the sources of this site, until stopped (a collector)
 //	cmd-agent run                                   the same on a timer, until stopped
 //	cmd-agent show                                  print what would be sent, send nothing
 //	cmd-agent version
@@ -20,7 +24,7 @@ import (
 	"time"
 )
 
-const version = "0.2.0"
+const version = "0.3.0"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -43,7 +47,7 @@ func run(args []string) error {
 	case "help", "--help", "-h":
 		usage()
 		return nil
-	case "enrol", "once", "run", "show", "collect", "sample", "power":
+	case "enrol", "once", "run", "show", "collect", "sample", "power", "sources":
 		// handled below, after the flags are parsed
 	default:
 		usage()
@@ -59,6 +63,7 @@ func run(args []string) error {
 	insecure := fs.Bool("insecure", false, "accept a hub certificate that cannot be verified")
 	conf := fs.String("config", defaultConfigFile, "settings file")
 	out := fs.String("out", "", "file to write the sample to (sample only)")
+	check := fs.Bool("check", false, "say whether this agent has sources to read, and stop (sources only)")
 	raw := fs.Bool("raw", false, "keep serial numbers, addresses and names in the sample (sample only; do not send such a file on)")
 	// Flags may come before or after the target. Go's flag package stops at the first word that is not a
 	// flag, so `sample snmp://10.0.0.2 public --out x.json` would otherwise hand --out to the target as a
@@ -95,6 +100,11 @@ func run(args []string) error {
 		return captureSample(cfg, rest, *out, *raw)
 	case "run":
 		return loop(cfg)
+	case "sources":
+		if *check {
+			return checkCollector(cfg)
+		}
+		return sourcesLoop(cfg)
 	case "power":
 		// one round, for a machine driven by cron and for seeing with your own eyes that it works
 		if _, err := powerOnce(cfg); err != nil {
@@ -114,6 +124,12 @@ func loop(cfg *Config) error {
 	if cfg.Power {
 		go powerLoop(cfg)
 	}
+	// quiet on an agent that is no collector: the hub says so once and the loop ends
+	go func() {
+		if err := sourcesLoop(cfg); err != nil && !errors.Is(err, errNotCollector) {
+			fmt.Fprintf(os.Stderr, "cmd-agent: %v\n", err)
+		}
+	}()
 	for {
 		if err := sendOnce(cfg); err != nil {
 			fmt.Fprintf(os.Stderr, "cmd-agent: %v\n", err)
@@ -145,6 +161,7 @@ func usage() {
   cmd-agent once
   cmd-agent run
   cmd-agent collect
+  cmd-agent sources                           read what the site's page in CMD lists (a collector)
   cmd-agent power                             one round of "is any power request waiting for this site"
   cmd-agent show
   cmd-agent sample                            this machine's own sources, into a file

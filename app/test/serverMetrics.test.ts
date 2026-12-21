@@ -70,7 +70,8 @@ describe('the list of servers', () => {
   test('asks each figure in both families, so a mixed fleet has no empty columns', () => {
     const entries = Object.entries(FLEET_QUERIES) as [string, string[]][]
     for (const [name, queries] of entries) {
-      expect(queries, name).toHaveLength(2)
+      // a host read by a collector may add a third way of putting it (cmd_node_*)
+      expect(queries.length, name).toBeGreaterThanOrEqual(2)
       expect(queries.some((q) => q.includes('node_')), name).toBe(true)
       expect(queries.some((q) => q.includes('windows_')), name).toBe(true)
       // aggregated by host, or the merge would have nothing to key on

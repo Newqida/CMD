@@ -39,6 +39,19 @@ export interface ThermalSnapshot {
   error: string | null;
 }
 
+/** One machine's BMC readings by its label matcher. */
+export async function thermalOf(sel: string): Promise<ThermalSnapshot> {
+  const [temps, fans] = await Promise.all([
+    ipmiSensors(sel, 'ipmi_temperature_celsius', 'ipmi_temperature_state'),
+    ipmiSensors(sel, 'ipmi_fan_speed_rpm', 'ipmi_fan_speed_state'),
+  ]);
+  return {
+    temperatures: temps.map((t) => ({ name: t.name, celsius: t.v, status: t.status })),
+    fans: fans.map((f) => ({ name: f.name, rpm: f.v, status: f.status })),
+    error: temps.length === 0 && fans.length === 0 ? `ipmi_exporter: no data in Prometheus (${sel})` : null,
+  };
+}
+
 // Every server of the site separately (lib/servers.ts) — the Dashboard switches between them.
 export interface PerServer<T> { servers: Record<string, T> }
 
@@ -47,15 +60,7 @@ export async function collectThermal(): Promise<PerServer<ThermalSnapshot>> {
   await Promise.all(serverTargets().map(async (srv) => {
     if (!srv.ipmi) { servers[srv.device] = { temperatures: [], fans: [], error: 'no ipmi_exporter rows of its own (set rack[].metrics.ipmiInstance)' }; return; }
     try {
-      const [temps, fans] = await Promise.all([
-        ipmiSensors(srv.ipmi, 'ipmi_temperature_celsius', 'ipmi_temperature_state'),
-        ipmiSensors(srv.ipmi, 'ipmi_fan_speed_rpm', 'ipmi_fan_speed_state'),
-      ]);
-      servers[srv.device] = {
-        temperatures: temps.map((t) => ({ name: t.name, celsius: t.v, status: t.status })),
-        fans: fans.map((f) => ({ name: f.name, rpm: f.v, status: f.status })),
-        error: temps.length === 0 && fans.length === 0 ? `ipmi_exporter: no data in Prometheus (${srv.ipmi})` : null,
-      };
+      servers[srv.device] = await thermalOf(srv.ipmi);
     } catch (e) {
       servers[srv.device] = { temperatures: [], fans: [], error: e instanceof Error ? e.message : String(e) };
     }
@@ -63,16 +68,27 @@ export async function collectThermal(): Promise<PerServer<ThermalSnapshot>> {
   return { servers };
 }
 
-async function readPower(sel: string): Promise<PowerReading> {
+// What the whole machine draws has another name on every generation: "System Level" (11G), "Pwr Consumption" (12G+),
+// "Power Meter" (HPE). A board that names none of them still answers DCMI, which measures the same thing.
+const TOTAL_POWER = /system level|pwr consumption|power meter|total/i;
+// a PSU's own readings; on a Dell they are plain "Current 1" / "Voltage 1", on others the name says PS or PSU
+const OF_PSU = /ps\s*\d|psu|power supply|^(current|voltage)( \d)?$/i;
+
+export async function readPower(sel: string): Promise<PowerReading> {
   const [w, amps, volts] = await Promise.all([
-    query(`ipmi_power_watts{${sel},name="System Level"}`),
+    query(`ipmi_power_watts{${sel}}`),
     ipmiSensors(sel, 'ipmi_current_amperes', 'ipmi_current_state'),
     ipmiSensors(sel, 'ipmi_voltage_volts', 'ipmi_voltage_state'),
   ]);
-  const watts = Number(w[0]?.value[1]);
-  if (!Number.isFinite(watts)) throw new Error('ipmi_exporter: no ipmi_power_watts (System Level)');
+  const total = w.find((r) => TOTAL_POWER.test(r.metric.name ?? '')) ?? (w.length === 1 ? w[0] : undefined)
+    ?? (await query(`ipmi_dcmi_power_consumption_watts{${sel}}`))[0];
+  const watts = Number(total?.value[1]);
+  if (!Number.isFinite(watts)) throw new Error('ipmi_exporter: no reading of the whole machine\'s power');
   // Server BMC: current sensors and voltage sensors in order PSU 1 / PSU 2.
-  const psu = amps.map((a, i) => ({ name: `PSU${i + 1}`, amps: a.v, volts: volts[i]?.v ?? 0 }));
+  // boards also report their own rails (CPU VCORE, 3.3V) as voltages; where the PSUs have names, only those count
+  const own = <T extends { name: string }>(rows: T[]) => { const x = rows.filter((r) => OF_PSU.test(r.name)); return x.length ? x : rows; };
+  const v = own(volts);
+  const psu = own(amps).map((a, i) => ({ name: `PSU${i + 1}`, amps: a.v, volts: v[i]?.v ?? 0 }));
   return { watts, psu, status: 'ok' };
 }
 

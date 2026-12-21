@@ -1,6 +1,7 @@
 'use client'
 
-// The iron of one server, in blocks that appear only when there is something in them.
+// The iron of one server, in blocks that appear only when there is something in them. For a server whose metrics
+// never arrived: with metrics the cards of /platform say all of this and more (AgentPlatformView).
 //
 // Two different sources meet here. The chassis, the drives and the network cards come from the agent's own
 // snapshot, so they are there even on a server whose metrics have never arrived. Temperatures, fans, power and
@@ -84,36 +85,7 @@ export default function ServerIron({ s }: { s: ServerDetail }) {
         </Card>
       )}
 
-      {s.disks.length > 0 && (
-        <Card icon={<HardDrive size={14} />} title={t('drives')}>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs">
-              <thead>
-                <tr className="text-text-muted">
-                  <th className="text-left py-1 pr-4">{t('drive')}</th>
-                  <th className="text-left py-1 pr-4">{t('model')}</th>
-                  <th className="text-left py-1 pr-4">{t('size')}</th>
-                  <th className="text-left py-1 pr-4">{t('serial')}</th>
-                  <th className="text-left py-1">{t('health')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {s.disks.map((d) => (
-                  <tr key={d.name}>
-                    <td className="py-1.5 pr-4 font-mono text-text-primary">{d.name}</td>
-                    <td className="py-1.5 pr-4 text-text-muted">{d.model || '—'}</td>
-                    <td className="py-1.5 pr-4 text-text-muted tabular-nums">{size(d.sizeBytes)}</td>
-                    <td className="py-1.5 pr-4 text-text-muted font-mono">{d.serial || '—'}</td>
-                    <td className={`py-1.5 ${d.health ? HEALTH_TONE[d.health] ?? 'text-text-muted' : 'text-text-muted'}`}>
-                      {d.health ? t(`healthState.${d.health}`) : t('healthUnknown')}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </Card>
-      )}
+      <Drives s={s} />
 
       {s.nics.length > 0 && (
         <Card icon={<Network size={14} />} title={t('nics')}>
@@ -131,6 +103,42 @@ export default function ServerIron({ s }: { s: ServerDetail }) {
         </Card>
       )}
     </>
+  )
+}
+
+/** The disks as the agent's own snapshot lists them: what a server shows until somebody reads their SMART. */
+export function Drives({ s }: { s: ServerDetail }) {
+  const t = useTranslations('servers.iron')
+  if (s.disks.length === 0) return null
+  return (
+    <Card icon={<HardDrive size={14} />} title={t('drives')}>
+      <div className="overflow-x-auto">
+        <table className="w-full text-xs">
+          <thead>
+            <tr className="text-text-muted">
+              <th className="text-left py-1 pr-4">{t('drive')}</th>
+              <th className="text-left py-1 pr-4">{t('model')}</th>
+              <th className="text-left py-1 pr-4">{t('size')}</th>
+              <th className="text-left py-1 pr-4">{t('serial')}</th>
+              <th className="text-left py-1">{t('health')}</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {s.disks.map((d) => (
+              <tr key={d.name}>
+                <td className="py-1.5 pr-4 font-mono text-text-primary">{d.name}</td>
+                <td className="py-1.5 pr-4 text-text-muted">{d.model || '—'}</td>
+                <td className="py-1.5 pr-4 text-text-muted tabular-nums">{size(d.sizeBytes)}</td>
+                <td className="py-1.5 pr-4 text-text-muted font-mono">{d.serial || '—'}</td>
+                <td className={`py-1.5 ${d.health ? HEALTH_TONE[d.health] ?? 'text-text-muted' : 'text-text-muted'}`}>
+                  {d.health ? t(`healthState.${d.health}`) : t('healthUnknown')}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
   )
 }
 

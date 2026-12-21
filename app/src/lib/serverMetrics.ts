@@ -75,14 +75,15 @@ export function serverQueries(hostname: string, family: MetricFamily): ServerQue
     }
   }
   return {
-    cpuPct: `100 - avg(rate(node_cpu_seconds_total{cmd_host="${host}",mode="idle"}[5m])) * 100`,
+    // cmd_node_*: a host the site's collector reads over its API gives ready figures, not counters (lib/sourceReadings.ts)
+    cpuPct: `100 - avg(rate(node_cpu_seconds_total{cmd_host="${host}",mode="idle"}[5m])) * 100 or cmd_node_cpu_percent${sel}`,
     memUsed: `node_memory_MemTotal_bytes${sel} - node_memory_MemAvailable_bytes${sel}`,
     memTotal: `node_memory_MemTotal_bytes${sel}`,
     uptime: `time() - node_boot_time_seconds${sel}`,
     load1: `node_load1${sel}`,
     threads: `count(node_cpu_seconds_total{cmd_host="${host}",mode="idle"})`,
-    netIn: `sum(rate(node_network_receive_bytes_total{cmd_host="${host}",${NODE_NICS}}[5m]))`,
-    netOut: `sum(rate(node_network_transmit_bytes_total{cmd_host="${host}",${NODE_NICS}}[5m]))`,
+    netIn: `sum(rate(node_network_receive_bytes_total{cmd_host="${host}",${NODE_NICS}}[5m])) or cmd_node_network_receive_bytes_per_second${sel}`,
+    netOut: `sum(rate(node_network_transmit_bytes_total{cmd_host="${host}",${NODE_NICS}}[5m])) or cmd_node_network_transmit_bytes_per_second${sel}`,
     fsSize: `node_filesystem_size_bytes{cmd_host="${host}",${NODE_FS}}`,
     fsAvail: `node_filesystem_avail_bytes{cmd_host="${host}",${NODE_FS}}`,
     fsLabel: 'mountpoint',
@@ -100,6 +101,7 @@ export const FLEET_QUERIES: FleetQueries = {
   cpuPct: [
     '100 - avg by (cmd_host) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100',
     '100 - avg by (cmd_host) (rate(windows_cpu_time_total{mode="idle"}[5m])) * 100',
+    'max by (cmd_host) (cmd_node_cpu_percent)',
   ],
   memUsed: [
     'sum by (cmd_host) (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)',

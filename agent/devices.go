@@ -143,7 +143,7 @@ func redfishGet(client *http.Client, url, user, password string, into any) error
 var vendorHints = []struct{ needle, vendor string }{
 	{"cisco", "Cisco"}, {"juniper", "Juniper"}, {"mikrotik", "MikroTik"}, {"routeros", "MikroTik"},
 	{"ubiquiti", "Ubiquiti"}, {"edgeswitch", "Ubiquiti"}, {"tp-link", "TP-Link"}, {"d-link", "D-Link"},
-	{"netgear", "NETGEAR"}, {"hewlett", "HPE"}, {"aruba", "Aruba"}, {"dell", "Dell"}, {"zyxel", "Zyxel"},
+	{"netgear", "NETGEAR"}, {"procurve", "ProCurve"}, {"hewlett", "HPE"}, {"aruba", "Aruba"}, {"dell", "Dell"}, {"hp j", "HP"}, {"zyxel", "Zyxel"},
 	{"mellanox", "Mellanox"}, {"huawei", "Huawei"}, {"eaton", "Eaton"}, {"apc ", "APC"}, {"schneider", "APC"},
 	{"riello", "Riello"}, {"vertiv", "Vertiv"}, {"liebert", "Vertiv"}, {"cyberpower", "CyberPower"},
 	{"legrand", "Legrand"}, {"raritan", "Raritan"}, {"tripp", "Tripp Lite"},

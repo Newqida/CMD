@@ -229,7 +229,8 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
       {beside.map((m) => {
         const deviceId = m.key.startsWith('dev:') ? Number(m.key.slice(4)) : null
         const tpl = m.templateId ? TEMPLATES[m.templateId] : undefined
-        if (tpl && tpl.kind !== 'tower' && hasFace(tpl, side)) return face(m.key, m.name, m.templateId, m.role, m, deviceId)
+        // a switch is a flat box whatever is known of its model, never a tower
+        if (m.role === 'switch' || (tpl && tpl.kind !== 'tower' && hasFace(tpl, side))) return face(m.key, m.name, m.templateId, m.role, m, deviceId)
         return (
           <div key={m.key} data-dev={m.key} className="flex items-end gap-4">
             <div data-chassis className="shrink-0">

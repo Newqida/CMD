@@ -20,6 +20,20 @@ export const hostOf = (m: Record<string, string>): string => m.cmd_host || m.ins
 /** One disk is a machine plus a device name, never a device name alone. */
 export const diskKey = (m: Record<string, string>): string => `${hostOf(m)}|${m.device ?? ''}`
 
+/** A disk behind a RAID controller in pass-through answers twice: as sda and as megaraid_0. The same serial in the
+ *  same machine is one disk, and the plain block device is the name every other metric knows it by. */
+export function uniqueDisks(info: PromInstantResult[]): PromInstantResult[] {
+  const RAID = /megaraid|cciss|areca|aacraid|3ware/
+  const best = new Map<string, PromInstantResult>()
+  for (const r of info) {
+    const serial = r.metric.serial_number
+    const key = serial ? `${hostOf(r.metric)}|sn:${serial}` : diskKey(r.metric)
+    const had = best.get(key)
+    if (!had || (RAID.test(had.metric.device ?? '') && !RAID.test(r.metric.device ?? ''))) best.set(key, r)
+  }
+  return Array.from(best.values())
+}
+
 function byDevice(rows: PromInstantResult[]): Map<string, number> {
   const m = new Map<string, number>()
   for (const r of rows) {
@@ -72,8 +86,9 @@ function wearLeft(value: number | undefined, raw: number | undefined): number | 
 const ATTR = (names: string, vtype = 'raw') =>
   `max by (device, cmd_host, instance) (smartctl_device_attribute{attribute_name=~"${names}",attribute_value_type="${vtype}"})`
 
-export async function collectSmart(): Promise<SmartSnapshot> {
-  const [info, status, temp, poh, wear, wearRaw, realloc, pending, uncorr, crc, cap, exit, cycles, rpm] = await Promise.all([
+/** other — one machine only, by cmd_host, with its own storage layout; left out, every disk this installation knows */
+export async function collectSmart(other?: { host: string; layout: StorageLayout | null }): Promise<SmartSnapshot> {
+  const [rows, status, temp, poh, wear, wearRaw, realloc, pending, uncorr, crc, cap, exit, cycles, rpm] = await Promise.all([
     query('smartctl_device'),
     query('smartctl_device_smart_status'),
     query('smartctl_device_temperature{temperature_type="current"}'),
@@ -94,10 +109,11 @@ export async function collectSmart(): Promise<SmartSnapshot> {
     query(ATTR('Load_Cycle_Count')),
     query('max by (device, cmd_host, instance) (smartctl_device_rotation_rate)'),
   ])
+  const info = uniqueDisks(other ? rows.filter((r) => r.metric.cmd_host === other.host) : rows)
   if (info.length === 0) throw new Error('smartctl_exporter: no smartctl_device in Prometheus')
   // role: a disk_role label (set by hand in prometheus.yml) wins; otherwise from the Proxmox storage layout by serial;
   // disks behind a hardware RAID controller (smartctl device megaraid/cciss/areca…) are not visible to Proxmox — "system"
-  const layout = get<StorageLayout | null>('normal.storageLayout')?.data
+  const layout = other ? other.layout : get<StorageLayout | null>('normal.storageLayout')?.data
   const roles = layout ? diskRoles(layout) : new Map<string, string>()
   const roleOf = (m: Record<string, string>) => m.disk_role || roles.get(m.serial_number ?? '')
     || (/megaraid|cciss|areca|aacraid|3ware/.test(m.device ?? '') ? 'system' : '')

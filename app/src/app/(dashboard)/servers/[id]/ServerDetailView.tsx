@@ -12,7 +12,7 @@ import { ArrowLeft, MapPin, Server as ServerIcon, Pencil, Check, X, HardDrive, H
 import { usePolling } from '@/lib/usePolling'
 import { useRole } from '@/hooks/useRole'
 import type { ServerDetail } from '@/lib/agentServers'
-import ServerIron, { Chassis } from './ServerIron'
+import ServerIron, { Chassis, Drives } from './ServerIron'
 import AgentPlatformView, { type DashResp } from './AgentPlatformView'
 import { useMounted } from '@/lib/useMounted'
 
@@ -227,7 +227,7 @@ export default function ServerDetailView({ initial, initialDash }: { initial: Se
         </div>
       )}
 
-      {dashboard && <AgentPlatformView serverId={s.id} hostname={s.hostname} isProxmox={isProxmox} initial={initialDash} />}
+      {dashboard && <AgentPlatformView serverId={s.id} hostname={s.hostname} isProxmox={isProxmox} initial={initialDash} drives={<Drives s={s} />} />}
 
       {plain && <>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -254,8 +254,6 @@ export default function ServerDetailView({ initial, initialDash }: { initial: Se
           </div>
         </div>
       )}
-      </>}
-
       {s.filesystems.length > 0 && (
         <div className="bg-surface border border-border rounded-xl p-4">
           <div className="flex items-center gap-2 text-xs text-text-muted mb-3"><HardDrive size={14} />{t('filesystems')}</div>
@@ -278,6 +276,7 @@ export default function ServerDetailView({ initial, initialDash }: { initial: Se
       )}
 
       <ServerIron s={s} />
+      </>}
 
       <Events events={s.events} />
     </div>

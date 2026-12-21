@@ -53,7 +53,7 @@ export async function sensorsOf(hosts: SensorHost[]): Promise<Map<string, HwServ
     q(`ipmi_temperature_celsius{${sel}}`),
     q(`ipmi_power_watts{${sel}}`),
     q(`ipmi_chassis_power_state{${sel}}`),
-    q(`1 - avg by (cmd_host) (rate(node_cpu_seconds_total{${sel},mode="idle"}[2m]))`),
+    q(`1 - avg by (cmd_host) (rate(node_cpu_seconds_total{${sel},mode="idle"}[2m])) or max by (cmd_host) (cmd_node_cpu_percent{${sel}}) / 100`),
     q(`1 - node_memory_MemAvailable_bytes{${sel}} / node_memory_MemTotal_bytes{${sel}}`),
     q(`node_network_up{${sel}}`),
     q(`node_network_speed_bytes{${sel}}`),

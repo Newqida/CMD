@@ -8,7 +8,7 @@
 
 import {
   getNodeStatus, getZfsPool, listLvm, listPhysicalDisks, listStorages, listStorageConfig, listZfsPools, hasCredentials,
-  type PveDisk, type PveZfsNode,
+  type PveDisk, type PveTarget, type PveZfsNode,
 } from '@/lib/proxmox'
 import { query } from './prom'
 import { hostInstance, prometheusConfigured } from '@/lib/inventory'
@@ -70,20 +70,23 @@ function leafDisk(n: PveZfsNode, disks: PveDisk[]): LayoutDisk {
   }
 }
 
-export async function collectStorageLayout(): Promise<StorageLayout | null> {
-  if (!hasCredentials()) return null
+/** remote — another server's Proxmox and the label matcher of its metrics; left out, this installation's own */
+export async function collectStorageLayout(remote?: { target: PveTarget; sel: string }): Promise<StorageLayout | null> {
+  if (!remote && !hasCredentials()) return null
+  const target = remote?.target
+  const sel = remote?.sel ?? `instance="${hostInstance()}"`
   const [poolList, disks, lvmRaw, storagesRaw, config, node, mounts] = await Promise.all([
     // pools, disks, storages and node status are the core of the view: if one fails the collector fails and the
     // last layout stays on screen as stale (an empty pool list would look like "no pools").
     // LVM, storage config and mount points only add detail.
-    listZfsPools(), listPhysicalDisks(), listLvm().catch(() => []),
-    listStorages(), listStorageConfig().catch(() => []), getNodeStatus(),
+    listZfsPools(target), listPhysicalDisks(target), listLvm(target).catch(() => []),
+    listStorages(target), listStorageConfig(target).catch(() => []), getNodeStatus(target),
     // mount points of the host: which device or dataset is behind a directory storage
-    prometheusConfigured() ? query(`node_filesystem_size_bytes{instance="${hostInstance()}",fstype!~"tmpfs|overlay|squashfs",mountpoint!~".*/\\\\.zfs/snapshot/.*"}`).catch(() => []) : Promise.resolve([]),
+    prometheusConfigured() ? query(`node_filesystem_size_bytes{${sel},fstype!~"tmpfs|overlay|squashfs",mountpoint!~".*/\\\\.zfs/snapshot/.*"}`).catch(() => []) : Promise.resolve([]),
   ])
 
   const pools: LayoutPool[] = await Promise.all(poolList.map(async (p) => {
-    const det = await getZfsPool(p.name)
+    const det = await getZfsPool(p.name, target)
     const top = det?.children?.find((c) => c.name === p.name)
     const groups: LayoutGroup[] = []
     const toVdevs = (nodes: PveZfsNode[] = []): LayoutVdev[] => nodes.map((v) => v.leaf

@@ -100,13 +100,13 @@ done
 # ---------------------------------------------------------------------------------------------------
 if [ -n "$uninstall" ]; then
   if command -v systemctl >/dev/null; then
-    for unit in cmd-agent-update.timer cmd-agent.timer cmd-agent.service cmd-agent-power.timer cmd-agent-power.service cmd-vmagent.service; do
+    for unit in cmd-agent-update.timer cmd-agent-sources.service cmd-agent.timer cmd-agent.service cmd-agent-power.timer cmd-agent-power.service cmd-vmagent.service; do
       systemctl disable --now "$unit" >/dev/null 2>&1 || true
     done
     rm -f /etc/systemd/system/cmd-agent.service /etc/systemd/system/cmd-agent.timer \
           /etc/systemd/system/cmd-agent-power.service /etc/systemd/system/cmd-agent-power.timer \
           /etc/systemd/system/cmd-agent-update.service /etc/systemd/system/cmd-agent-update.timer \
-          /etc/systemd/system/cmd-vmagent.service
+          /etc/systemd/system/cmd-agent-sources.service /etc/systemd/system/cmd-vmagent.service
     systemctl daemon-reload || true
   fi
   # the private link: down, off at boot, and its key gone — the hub stops letting it in once revoked, but
@@ -183,7 +183,7 @@ if [ "$PWD" != "$KEEP" ]; then
   for f in cmd-agent.service cmd-agent.timer cmd-agent-power.service cmd-agent-power.timer \
            cmd-vmagent.service vmagent-scrape.yml README.md setup-terminal.sh \
            install-node-exporter.sh install-hw-exporters.sh update.sh \
-           cmd-agent-update.service cmd-agent-update.timer; do
+           cmd-agent-update.service cmd-agent-update.timer cmd-agent-sources.service; do
     [ -e "$f" ] && install -m 644 "$f" "$KEEP/$f"
   done
   install -m 755 "$binary" "$KEEP/dist/$(basename "$binary")"
@@ -374,6 +374,38 @@ elif [ "$vpn" = "0" ] && [ -s "$wg_conf" ]; then
 fi
 if [ -n "$unsent" ] && ip link show cmd0 >/dev/null 2>&1; then
   if /usr/local/bin/cmd-agent once; then echo "first snapshot sent — through the private link"; fi
+fi
+
+# ---------------------------------------------------------------------------------------------------
+# Sources, on a collector: the Proxmox hosts and switches an administrator lists on the site's page in CMD are read
+# from here (agent/sources.go). The hub decides what a collector is, so it is asked — after the private link is up,
+# because it may be reachable only there. A service that already runs is not taken away because the hub was silent
+# for a moment; one the hub has just said no to is.
+# ---------------------------------------------------------------------------------------------------
+if [ -s /var/lib/cmd-agent/token ] && [ -f cmd-agent-sources.service ]; then
+  had=""
+  command -v systemctl >/dev/null && systemctl is-enabled cmd-agent-sources >/dev/null 2>&1 && had="1"
+  if why="$(/usr/local/bin/cmd-agent sources --check 2>&1)"; then reads="1"; else reads=""; fi
+  case "$why" in
+    *"not a collector"*|*"CMD_AGENT_SOURCES=off"*)
+      if [ -n "$had" ]; then
+        systemctl disable --now cmd-agent-sources >/dev/null 2>&1 || true
+        echo "sources: this machine reads none any more — cmd-agent-sources is off"
+      fi ;;
+    *)
+      if ! command -v systemctl >/dev/null; then
+        [ -z "$reads" ] || echo "sources: no systemd here — 'cmd-agent run' reads them too, or run 'cmd-agent sources' as a service"
+      elif [ -n "$reads$had" ]; then
+        install -m 644 cmd-agent-sources.service /etc/systemd/system/
+        systemctl daemon-reload
+        systemctl enable cmd-agent-sources >/dev/null 2>&1 || true
+        # a running one is the old program: it has to be told
+        systemctl restart cmd-agent-sources || true
+        echo "sources: this collector reads what the site's page in CMD lists — cmd-agent-sources is $(systemctl is-active cmd-agent-sources)"
+      else
+        echo "  note: the hub could not be asked whether this is a collector: $(printf '%s' "$why" | tail -1)" >&2
+      fi ;;
+  esac
 fi
 
 # ---------------------------------------------------------------------------------------------------

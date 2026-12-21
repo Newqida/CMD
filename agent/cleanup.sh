@@ -54,7 +54,7 @@ fi
 HAS_SYSTEMD=""; command -v systemctl >/dev/null && HAS_SYSTEMD=1
 
 # The agent's own units, and the ones CMD's extra collectors install beside it (deploy/install-exporter.sh).
-AGENT_UNITS="cmd-agent-update.timer cmd-agent-update.service cmd-agent.timer cmd-agent.service cmd-agent-power.timer cmd-agent-power.service cmd-vmagent.service"
+AGENT_UNITS="cmd-agent-update.timer cmd-agent-update.service cmd-agent-sources.service cmd-agent.timer cmd-agent.service cmd-agent-power.timer cmd-agent-power.service cmd-vmagent.service"
 EXPORTER_UNITS="hw-textfile.timer hw-textfile.service sw-textfile.timer sw-textfile.service flow-exporter.service
                 cmd-ipmi-exporter.service cmd-smartctl-exporter.service"
 AGENT_FILES="/usr/local/bin/cmd-agent /usr/local/bin/cmd-agent-update /usr/local/bin/vmagent /etc/default/cmd-agent /etc/default/cmd-vmagent

@@ -1,0 +1,25 @@
+[Unit]
+Description=CMD agent — reads this site's sources (Proxmox, switches) for the CMD hub, never writes to them
+Documentation=file:/opt/cmd-agent/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+# Only a collector has anything to do here: the installer enables this unit when the hub says this machine is one.
+EnvironmentFile=-/etc/default/cmd-agent
+ExecStart=/usr/local/bin/cmd-agent sources
+Restart=on-failure
+RestartSec=30
+# it needs the network, its token and the key the passwords of the sources are sealed to — and nothing else
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/var/lib/cmd-agent
+# (the kernel-level switches of systemd are left out: an unprivileged container, the usual collector, cannot apply them)
+PrivateTmp=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+NoNewPrivileges=yes
+MemoryMax=512M
+
+[Install]
+WantedBy=multi-user.target

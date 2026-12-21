@@ -18,6 +18,11 @@ import { remoteTarget, type RemoteState } from '@/lib/pveRemote'
 import { query } from '@/lib/collect/prom'
 import { familyFor, safeHost, serverQueries } from '@/lib/serverMetrics'
 import type { HostStatus } from '@/lib/proxmox'
+import { collectPoolIo } from '@/lib/collect/collectors/normal'
+import { thermalOf } from '@/lib/collect/collectors/sensors'
+import { hostTempsOf } from '@/lib/collect/collectors/slow'
+import { collectSmart } from '@/lib/collect/collectors/monitoring'
+import { agentPower, agentStorage, hostSel } from '@/lib/agentIron'
 
 const NOISY_TASKS = new Set(['vncshell', 'vncproxy', 'termproxy', 'spiceproxy', 'spiceshell'])
 /** what a physical card is called; bridges, veths and tunnels would count every byte twice */
@@ -25,7 +30,7 @@ const PHYSICAL = 'device=~"(en|eth|nic|wl).*"'
 
 export interface AgentDashboard {
   /** whether the Proxmox side can be read, and why not */
-  platform: Exclude<RemoteState, { ok: true }> | { ok: true; address: string; node: string }
+  platform: Exclude<RemoteState, { ok: true }> | { ok: true; address: string; node: string; collector?: string }
   entries: Record<string, AggEntry>
 }
 
@@ -91,12 +96,15 @@ export async function hostStatusFromMetrics(hostname: string, os: string | null)
 }
 
 export async function agentDashboard(agentId: string, hostname: string, os: string | null = null): Promise<AgentDashboard> {
-  const sel = `cmd_host="${hostname.replace(/["\\]/g, '')}"`
+  const sel = hostSel(hostname)
+  const host = safeHost(hostname)
+  // the cards of the "Server" section read a list of servers; this page has one
+  const own = async <T,>(read: Promise<T>) => ({ servers: { [agentId]: await read } })
   const remote = await remoteTarget(agentId)
 
   const metrics = Promise.all([
     entry(() => collectCpuCores(sel, '1m')),
-    entry(() => collectNetIo(`${sel},${PHYSICAL}`)),
+    entry(() => collectNetIo(`${sel},${PHYSICAL}`, sel)),
     entry(() => collectKpi(sel)),
   ])
   const pve = remote.ok
@@ -112,16 +120,37 @@ export async function agentDashboard(agentId: string, hostname: string, os: stri
         Promise.resolve(missing(remote.reason)),
       ])
 
-  const [[cores, net, kpi], [host, guests, tasks]] = await Promise.all([metrics, pve])
+  // the iron and the storage. An exporter nobody installed there leaves an error entry, and the page then does not
+  // draw that block at all (AgentPlatformView) — an empty card would read as a broken one
+  const layout = agentStorage({ id: agentId, hostname })
+  const iron = Promise.all([
+    entry(() => own(thermalOf(sel).then((t) => { if (t.error) throw new Error(t.error); return t }))),
+    entry(() => own(hostTempsOf('cmd_host', host).then((temps) => { if (!temps.length) throw new Error('no hwmon'); return { temps, error: null } }))),
+    entry(() => own(agentPower(agentId, hostname))),
+    entry(async () => { const l = await layout; if (!l) throw new Error('no storage data'); return l }),
+    entry(() => collectPoolIo(sel)),
+    // the disks have their figures without the roles too, when the layout cannot be read
+    entry(async () => collectSmart({ host, layout: await layout.catch(() => null) })),
+  ])
+
+  const [[cores, net, kpi], [status, guests, tasks], [thermal, hostTemps, power, storage, poolIo, smart]] = await Promise.all([metrics, pve, iron])
   return {
-    platform: remote.ok ? { ok: true, address: remote.address, node: remote.target.node } : remote,
+    platform: remote.ok ? { ok: true, address: remote.address, node: remote.target.node, ...(remote.collector ? { collector: remote.collector } : {}) } : remote,
     entries: {
       'fast.cpuCores': cores,
       'normal.netIo': net,
       'normal.kpi': kpi,
-      'normal.hostStatus': host,
+      'normal.hostStatus': status,
       'normal.guests': guests,
       'normal.tasks': tasks,
+      // fan speed is set over SSH from the hub, which it has only to its own host
+      'normal.servers': { ts: new Date().toISOString(), stale: false, data: [{ device: agentId, title: hostname, isHost: false, fanControl: false }] },
+      'ipmi.thermal': thermal,
+      'slow.hostTemps': hostTemps,
+      'slow.power': power,
+      'normal.storageLayout': storage,
+      'normal.poolIo': poolIo,
+      'normal.smart': smart,
     },
   }
 }

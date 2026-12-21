@@ -19,8 +19,10 @@ import { serverTargets } from '@/lib/servers'
 import { createRecord, updateRecord } from './store'
 import { normMac } from './fields'
 import { refreshRegistrySite } from './siteView'
-import { readSnapshots } from './snapshot'
+import { readSnapshots, VIRTUAL_DISK } from './snapshot'
 import { readDeviceReports, type ReportedDevice } from './deviceReport'
+import { readSource } from '@/lib/sourceStore'
+import { facePorts } from '@/lib/sourceReadings'
 import { loadInventory } from '@/lib/inventory'
 
 const MISSING_DAYS = 3
@@ -38,8 +40,6 @@ interface DiskSeen { serial: string; model: string; wwn?: string; sizeBytes?: nu
 interface FdbSeen { mac: string; switchKey: string; port: number; ip: string }
 interface NicSeen { mac: string; name: string; device: string; source: string }
 
-// a RAID controller's virtual disk is not a physical disk
-const VIRTUAL_DISK = /PERC|RAID|LOGICAL|VIRTUAL|MegaRAID|Smart Array/i
 
 // what a collector calls a box → the role the registry records. 'bmc' has no role of its own: a BMC is the
 // management side of a server, and the person decides which server that is.
@@ -48,7 +48,7 @@ const ROLE_OF: Record<ReportedDevice['kind'], string> = {
 }
 
 /** A collected device is addressed by what identifies it: its serial when it has one, its address otherwise. */
-function deviceSlug(dev: ReportedDevice): string {
+export function deviceSlug(dev: ReportedDevice): string {
   const base = dev.serial || dev.name || dev.address
   return `${dev.kind}-${base}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
 }
@@ -75,6 +75,18 @@ async function observe(): Promise<{ disks: DiskSeen[]; fdb: FdbSeen[]; nics: Nic
         if (p.devices.length === 1) fdb.push({ mac: normMac(p.devices[0].mac), switchKey: sw.key, port: p.port, ip: p.devices[0].ip })
       }
     }
+  }
+  // the switches the sites' collectors read (lib/sources.ts): the same table, from the switch itself
+  const recorded = await prisma.device.findMany({ where: { serial: { not: null } }, select: { slug: true, serial: true } })
+  for (const src of await prisma.source.findMany({ where: { kind: 'snmp', lastOkAt: { gt: new Date(Date.now() - 3600_000) } }, select: { id: true } })) {
+    const s = await readSource(src.id)
+    if (!s?.switch || !s.device) continue
+    const switchKey = (s.device.serial && recorded.find((d) => d.serial === s.device?.serial)?.slug) || deviceSlug(s.device)
+    // a port is known in Inventory by its place on the front, as the single-site collector counts them
+    facePorts(s.switch.ports).forEach((p, i) => {
+      const macs = s.switch?.learned[String(p.index)] ?? []
+      if (macs.length === 1) fdb.push({ mac: normMac(macs[0]), switchKey, port: i + 1, ip: '' })
+    })
   }
   // the host's own disks from Proxmox (behind a RAID controller they are missing here — SMART/bays cover those)
   if (hasCredentials()) {
@@ -143,7 +155,7 @@ export async function runDiscovery(opts: { apply: boolean } = { apply: false }):
 async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Promise<Proposal[]> {
   const out: Proposal[] = []
   const [devices, comps, ifaces, cables, ignored] = await Promise.all([
-    prisma.device.findMany({ select: { id: true, slug: true, name: true, monitored: true } }),
+    prisma.device.findMany({ select: { id: true, slug: true, name: true, serial: true, monitored: true } }),
     prisma.component.findMany({ where: { kind: 'disk' } }),
     prisma.interface.findMany({ select: { id: true, deviceId: true, name: true, mac: true } }),
     prisma.cable.findMany(),
@@ -156,11 +168,13 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
   // A server that reports through an agent but has no device in the registry: propose the device itself.
   // Without it nothing else from its snapshot can be offered — a disk needs a device to belong to — so this
   // is what turns an enrolled server into equipment on the shelf. The name is the one people gave the server.
-  const agentRows = await prisma.agent.findMany({ select: { hostname: true, name: true, site: true } })
+  const agentRows = await prisma.agent.findMany({ select: { id: true, hostname: true, name: true, site: true } })
   const agentNames = new Map(agentRows.map((a) => [a.hostname, a.name?.trim() || '']))
   // the place a server reports from, when the registry has a location of that name: the device stands there
   const places = await prisma.location.findMany({ select: { id: true, name: true } })
   const placeOf = new Map(agentRows.map((a) => [a.hostname, places.find((l) => a.site && l.name.trim().toLowerCase() === a.site.trim().toLowerCase())?.id ?? null]))
+  /** a device stands where the collector that saw it stands */
+  const collectorHost = new Map(agentRows.map((a) => [a.id, a.hostname]))
   const boundSlugs = await boundDeviceSlugs()
   for (const snap of await readSnapshots()) {
     // a server already bound to a device needs no proposal to create one
@@ -191,8 +205,10 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
   for (const report of await readDeviceReports()) {
     for (const dev of report.devices) {
       const slug = deviceSlug(dev)
-      if (bySlug.has(slug)) continue
+      // recorded already, under a name a person gave it: the serial says it is the same box
+      if (bySlug.has(slug) || (dev.serial && devices.some((d) => d.serial === dev.serial))) continue
       if (skip.has(`device|collector|${slug}`)) continue
+      const tpl = matchTemplate(dev.vendor, dev.model)
       const what = [dev.vendor, dev.model, dev.serial].filter(Boolean).join(' ') || dev.description
       out.push({
         key: `device|collector|${slug}`, type: 'new', source: 'collector',
@@ -200,6 +216,7 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
         apply: { action: 'create', entity: 'device', data: {
           slug, name: dev.name || dev.address, role: ROLE_OF[dev.kind], status: 'active', monitored: false,
           manufacturer: dev.vendor || null, model: dev.model || null, serial: dev.serial || null,
+          templateId: tpl?.id ?? null, locationId: placeOf.get(collectorHost.get(report.collector) ?? '') ?? null,
           ...(report.siteId !== null ? { siteId: report.siteId } : {}),
         } },
       })

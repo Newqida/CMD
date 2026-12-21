@@ -2,7 +2,7 @@
 import { useRole } from '@/hooks/useRole'
 
 import { useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { useServer, useServerEntry } from './ServerContext'
 import InfoHint from '@/components/InfoHint'
 import { Wind, Gauge, AlertTriangle, Loader2, Zap } from 'lucide-react'
@@ -70,6 +70,8 @@ function FanIcon({ rpm, size }: { rpm: number; size?: number }) {
 
 // large — the card has no speed control below, the readings take its place
 function FanCell({ f, large }: { f: FanReading; large?: boolean }) {
+  // the site's language, not the browser's: the server renders this too
+  const locale = useLocale()
   return (
     <div className={`flex items-center justify-between border-b border-border/40 last:border-b-0 ${large ? 'text-body py-2' : 'text-body py-1'}`}>
       <span className={`flex items-center gap-1.5 ${rpmColor(f.rpm)}`}>
@@ -77,7 +79,7 @@ function FanCell({ f, large }: { f: FanReading; large?: boolean }) {
         <span className="text-text-muted font-mono text-xs">{shortName(f.name)}</span>
       </span>
       <span className={`font-mono ${rpmColor(f.rpm)}`}>
-        {f.rpm.toLocaleString()} <span className="text-text-muted text-xs">rpm</span>
+        {f.rpm.toLocaleString(locale)} <span className="text-text-muted text-xs">rpm</span>
       </span>
     </div>
   )

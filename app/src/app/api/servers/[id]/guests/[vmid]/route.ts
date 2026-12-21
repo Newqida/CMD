@@ -33,6 +33,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const remote = await remoteTarget(gate.agent.id)
   if (!remote.ok) return NextResponse.json({ error: `this server's Proxmox is not connected (${remote.reason})` }, { status: 409 })
 
+  if (remote.collector) return NextResponse.json({ error: 'this host is only read, by the collector of its site' }, { status: 409 })
+
   // fresh from Proxmox: the current state decides what makes sense
   const guest = (await listGuests(remote.target).catch(() => [])).find((g) => g.vmid === vmid)
   if (!guest) return NextResponse.json({ error: `VMID ${vmid} is not on this server` }, { status: 404 })

@@ -5,10 +5,11 @@
 
 import { HardDrive } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import InfoHint from '@/components/InfoHint'
 import { useInventory } from '@/hooks/useInventory'
 import { useAggEntry } from '@/lib/useAggEntry'
+import { useAggOverride } from '@/lib/aggOverride'
 import DataStatus from '@/components/DataStatus'
 import { roleKey } from '@/lib/disk-role'
 import type { SmartSnapshot, SmartDisk } from '@/lib/collect/collectors/monitoring'
@@ -36,13 +37,17 @@ function roleGroup(role: string): string {
 }
 
 export default function DisksCard() {
+  // the site's language, not the browser's: the server renders this table too
+  const locale = useLocale()
   const tu = useTranslations('ui')
   const t = useTranslations('dashboard.disks')
   const tr = useTranslations('infrastructure.hw')
   const status = useAggEntry<SmartSnapshot>('normal.smart')
   const data = status.data && 'disks' in status.data ? status.data : null
   // caption of the system disks — from site.json → rack[].raid (controller name and RAID level)
-  const sysRaid = useInventory()?.rack?.find(r => r.raid)?.raid
+  const other = useAggOverride() !== null
+  const siteRaid = useInventory()?.rack?.find(r => r.raid)?.raid
+  const sysRaid = other ? undefined : siteRaid
   const [sort, setSort] = useState<{ key: ColKey; desc: boolean }>({ key: 'role', desc: false })
   const sorted = useMemo(() => {
     const val = (d: SmartDisk): string | number => {
@@ -108,14 +113,14 @@ export default function DisksCard() {
                     </td>
                     <td className={`py-1.5 px-2 text-center ${wearTone(d.wearLeftPct ?? d.hddLifePct)}`}>
                       {d.wearLeftPct !== null ? `${d.wearLeftPct}%`
-                        : d.hddLifePct !== null ? <span title={t('hddLife', { n: (d.loadCycles ?? 0).toLocaleString(), rated: (d.loadCyclesRated ?? 0).toLocaleString() })} className="underline decoration-dotted decoration-text-muted/40 underline-offset-2">{d.hddLifePct}%</span>
+                        : d.hddLifePct !== null ? <span title={t('hddLife', { n: (d.loadCycles ?? 0).toLocaleString(locale), rated: (d.loadCyclesRated ?? 0).toLocaleString(locale) })} className="underline decoration-dotted decoration-text-muted/40 underline-offset-2">{d.hddLifePct}%</span>
                         : <span title={t('noLife')}>—</span>}
                     </td>
                     <td className={`py-1.5 px-2 text-center ${cellTone(d.tempC, 45, 55)}`}>
                       {d.tempC === null ? '—' : `${d.tempC}°`}
                     </td>
                     <td className="py-1.5 px-2 text-center text-text-muted text-xs">
-                      {d.powerOnHours === null ? '—' : t('hoursV', { v: d.powerOnHours.toLocaleString() })}
+                      {d.powerOnHours === null ? '—' : t('hoursV', { v: d.powerOnHours.toLocaleString(locale) })}
                     </td>
                     <td className={`py-1.5 px-2 text-center ${cellTone(d.reallocated, 1, 100)}`}>{d.reallocated ?? '—'}</td>
                     <td className={`py-1.5 px-2 text-center ${cellTone(d.uncorrectable, 1, 50)}`}>{d.uncorrectable ?? '—'}</td>

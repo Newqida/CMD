@@ -231,6 +231,27 @@ discovery — and says who reports it. It has **no token of its own**: it never 
 it could authenticate with, and being listed gives it no rights. Revoke the collector and its machines stop
 being updated.
 
+## Sources — what the collector reads with a login typed in CMD
+
+`targets.conf` is a file on the collector. A Proxmox host or a switch needs none: an administrator lists it on the
+site's page in CMD, with an address and a login (INSTALL.md, "A Proxmox host or a switch with nothing installed on
+it"), and `cmd-agent sources` reads it — the service `cmd-agent-sources`, enabled by `install.sh` when the hub says
+this machine is a collector.
+
+- **The hub hands over an address, a kind and a sealed password; nothing else.** There is no command among it. The
+  agent knows two ways to read — GET on the Proxmox API, and SNMP get/walk — and none to write.
+- **The password is sealed to this collector.** Its key is made here (`/var/lib/cmd-agent/sources.key`, mode 600) and
+  never leaves; the hub has only the public half. The address and the user are part of the seal, so an altered row
+  does not open. A collector enrolled afresh has another key, and CMD asks for the passwords again.
+- **The certificate of a Proxmox is pinned** at the first connection (`source-<id>.pin`). If it changes, the password
+  is not sent, and the page says so.
+- **Loopback and link-local addresses are refused**, whatever the hub says.
+- What is read, and how often: state, guests and storages every 30 seconds; tasks and the host's traffic every
+  minute; the list of disks, ZFS and LVM every 5 minutes; SMART and guests' configuration (without their passwords)
+  every 30 minutes; the ports of a switch every 30 seconds.
+
+`cmd-agent sources --check` says whether this agent has anything to do there.
+
 ## Settings — `/etc/default/cmd-agent`, on Windows `C:\ProgramData\cmd-agent\cmd-agent.conf`
 
 | Key | Default | What it is |
@@ -254,6 +275,7 @@ being updated.
 | `CMD_COLLECT_PASSWORD_FILE` | `…\cmd-agent\collect-password` | that account's password, in a file of its own |
 | `CMD_AGENT_POWER` | `0` | `on` lets this collector carry out power requests for the BMCs it reads. Without it the agent never even asks the hub whether one is waiting |
 | `CMD_AGENT_POWER_INTERVAL` | `30` | seconds between those questions in `run` mode; the `cmd-agent-power.timer` does the same without a daemon |
+| `CMD_AGENT_SOURCES` | `on` | `off` keeps this collector from reading the sources listed in CMD |
 
 Every key can also be given as an environment variable or a flag; the flag wins.
 

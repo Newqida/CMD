@@ -979,6 +979,40 @@ A collected machine then looks like any other server in CMD: on the map, in the 
 registry's discovery, saying who reports it. It has **no token of its own** — it never calls CMD, so there is
 nothing it could authenticate with. Revoke the collector and its machines simply stop being updated.
 
+### A Proxmox host or a switch with nothing installed on it
+
+The same collector reads them over the network, with a login typed in CMD. Any collector on Linux does it — a small
+container on that very Proxmox is enough.
+
+1. Open CMD over **https://** — passwords are not accepted otherwise — and the site's page: click the site on the
+   map, or follow the link at the top of **Inventory**.
+2. **Sources → Add a source**, choose what it is, give the address and the login:
+
+   | What | Login |
+   |---|---|
+   | Proxmox | a user with the role **PVEAuditor** on `/` — `cmd@pve` and its password, or an API token as `cmd@pve!name` and its secret. `root@pam` works too, but gives more than is needed |
+   | Switch | an SNMP community for reading (SNMPv2c), or an SNMPv3 user with authentication and AES-128 encryption |
+
+   A user for Proxmox, made on its own shell:
+
+   ```bash
+   pveum user add cmd@pve --password
+   pveum acl modify / --users cmd@pve --roles PVEAuditor
+   ```
+3. Within a quarter of a minute the row says how it went: connected, wrong password, no answer, or what the login is
+   not allowed to see.
+
+A Proxmox host then stands in the list of servers with its node, disks, SMART, storage, containers and virtual
+machines, and is offered in **Inventory**; a switch is offered there too, and its ports, links and traffic are on the
+site's page. CMD only reads them: there are no buttons to start or stop anything on a host connected this way.
+
+The password is encrypted for that one collector the moment it is saved (X25519, AES-256-GCM). The hub cannot open it,
+does not show it again, and a copy of its database does not give it away. The certificate of a Proxmox is remembered at
+the first connection; when it changes, the password is not sent until somebody enters it again.
+
+If the page says the agent on the collector is too old, run `cmd-agent-update` there. To turn reading off on the
+collector itself: `CMD_AGENT_SOURCES=off` in `/etc/default/cmd-agent`, then `systemctl restart cmd-agent-sources`.
+
 ### Metrics from a Windows server
 
 The same two moving parts as on Linux, under the names Windows uses. On the CMD host, once:

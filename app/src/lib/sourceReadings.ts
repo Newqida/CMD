@@ -1,0 +1,192 @@
+// What a collector's readings mean, without a database or a network: a Proxmox host turned into the snapshot a server
+// would have sent about itself and into its figures; a switch into a device and the figures of its ports.
+//
+// The figures go to the hub's own store under the names the exporters use wherever they mean exactly the same
+// (memory, load, a file system, a disk's temperature), so every page that reads a server reads this one too. Where a
+// host answers with a ready figure instead of a counter — its CPU, its network — the name is CMD's own (cmd_node_*).
+
+import type { StoredSource, SwitchPort } from './sourceStore'
+import { answerOf } from './sourceStore'
+import type { PveDisk } from './proxmox'
+import { VIRTUAL_DISK } from './registry/snapshot'
+
+export interface MetricLine { name: string; labels: Record<string, string>; value: number }
+
+const esc = (v: string) => v.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, ' ')
+
+/** Prometheus text, every line stamped with whose figures these are. */
+export function exposition(lines: MetricLine[], stamp: Record<string, string>, at: number): string {
+  return lines.filter((l) => Number.isFinite(l.value)).map((l) => {
+    const labels = Object.entries({ ...l.labels, ...stamp }).map(([k, v]) => `${k}="${esc(v)}"`).join(',')
+    return `${l.name}{${labels}} ${l.value} ${at}`
+  }).join('\n')
+}
+
+type Obj = Record<string, unknown>
+const obj = (v: unknown): Obj => (v && typeof v === 'object' && !Array.isArray(v) ? v as Obj : {})
+const rows = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : [])
+const num = (v: unknown): number => (v === null || v === undefined || v === '' ? NaN : Number(v))
+
+// ── SMART as Proxmox passes it on ──
+
+export interface SmartReading {
+  ok: boolean | null
+  tempC: number | null
+  hours: number | null
+  /** normalised values and raw ones by attribute id (ATA) */
+  attributes: { id: number; name: string; value: number; raw: number }[]
+}
+
+const firstNumber = (s: string): number => Number(/-?\d[\d,]*/.exec(s)?.[0].replace(/,/g, '') ?? NaN)
+const finite = (n: number): number | null => (Number.isFinite(n) ? n : null)
+
+/** `/disks/smart` gives a table for an ATA disk, and what smartctl printed for SAS and NVMe. */
+export function parseSmart(raw: unknown): SmartReading | null {
+  const o = obj(raw)
+  const health = typeof o.health === 'string' ? o.health.toUpperCase() : ''
+  const ok = /PASS|^OK$/.test(health) ? true : /FAIL/.test(health) ? false : null
+  const attributes = rows(o.attributes).map((a) => ({
+    id: num(a.id), name: String(a.name ?? '').trim(), value: num(a.value), raw: firstNumber(String(a.raw ?? '')),
+  })).filter((a) => Number.isFinite(a.id))
+  const text = typeof o.text === 'string' ? o.text : ''
+  if (ok === null && !attributes.length && !text) return null
+  const by = (id: number) => attributes.find((a) => a.id === id)?.raw ?? NaN
+  const line = (re: RegExp) => { const m = re.exec(text); return m ? firstNumber(m[1]) : NaN }
+  const temp = [by(194), by(190), line(/^(?:Current Drive Temperature|Temperature):\s*(.+)$/m)].find((x) => x > 0 && x < 150)
+  const hours = [by(9), line(/^(?:Power On Hours|\s*Accumulated power on time, hours:minutes)[:\s]\s*(.+)$/m), line(/number of hours powered up\s*=\s*(.+)$/m)].find((x) => x >= 0)
+  // smartctl describes an NVMe's wear as what is used up
+  const used = line(/^Percentage Used:\s*(.+)$/m)
+  if (Number.isFinite(used)) attributes.push({ id: 231, name: 'SSD_Life_Left', value: Math.max(0, 100 - used), raw: Math.max(0, 100 - used) })
+  return { ok, tempC: finite(temp ?? NaN), hours: finite(hours ?? NaN), attributes }
+}
+
+// ── a Proxmox host ──
+
+const short = (devpath: string) => devpath.replace(/^\/dev\//, '')
+
+/** Disks with a serial of their own; what a RAID controller presents has one too and is told apart by its model. */
+export function pveDisks(readings: StoredSource['readings'], node: string): PveDisk[] {
+  return (rows(answerOf(readings, `/nodes/${node}/disks/list`)) as unknown as PveDisk[]).filter((d) => typeof d.devpath === 'string')
+}
+
+/** The host's sockets. Proxmox tells their MAC only inside another name of the same card (enx020000000020). */
+function pvePorts(readings: StoredSource['readings'], node: string): { name: string; mac: string; state: string }[] {
+  return rows(answerOf(readings, `/nodes/${node}/network`)).filter((n) => n.type === 'eth').flatMap((n) => {
+    const names = [n.iface, ...(Array.isArray(n.altnames) ? n.altnames : [])].filter((x): x is string => typeof x === 'string')
+    const hex = names.map((x) => /^enx([0-9a-f]{12})$/.exec(x)?.[1]).find(Boolean)
+    return hex ? [{ name: String(n.iface), mac: hex.replace(/(..)(?=.)/g, '$1:'), state: n.active ? 'up' : 'down' }] : []
+  }).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
+}
+
+export function pveMetrics(readings: StoredSource['readings'], node: string, now: number): MetricLine[] {
+  const out: MetricLine[] = []
+  const add = (name: string, value: number, labels: Record<string, string> = {}) => { if (Number.isFinite(value)) out.push({ name, labels, value }) }
+  const s = obj(answerOf(readings, `/nodes/${node}/status`))
+  const mem = obj(s.memory), swap = obj(s.swap), root = obj(s.rootfs)
+  add('node_memory_MemTotal_bytes', num(mem.total))
+  add('node_memory_MemAvailable_bytes', num(mem.total) - num(mem.used))
+  add('node_memory_SwapTotal_bytes', num(swap.total))
+  add('node_memory_SwapFree_bytes', num(swap.free))
+  add('node_boot_time_seconds', Math.floor(now / 1000) - num(s.uptime))
+  const load = Array.isArray(s.loadavg) ? s.loadavg : []
+  add('node_load1', num(load[0])); add('node_load5', num(load[1])); add('node_load15', num(load[2]))
+  add('node_filesystem_size_bytes', num(root.total), { mountpoint: '/', fstype: 'root', device: 'rootfs' })
+  add('node_filesystem_avail_bytes', num(root.avail), { mountpoint: '/', fstype: 'root', device: 'rootfs' })
+  // The host's network is only in its own history, a minute behind: the last point that is filled in. Its CPU is taken
+  // from there too: /status counts from the previous question to the same worker of Proxmox, and says 0 to the first.
+  const last = rows(answerOf(readings, `/nodes/${node}/rrddata`, { timeframe: 'hour' })).filter((p) => p.netin !== undefined && p.netin !== null).pop()
+  if (last) {
+    add('cmd_node_network_receive_bytes_per_second', num(last.netin))
+    add('cmd_node_network_transmit_bytes_per_second', num(last.netout))
+  }
+  add('cmd_node_cpu_percent', num(last?.cpu ?? s.cpu) * 100)
+  add('up', 1, { job: 'cmd-source' })
+
+  for (const d of pveDisks(readings, node)) {
+    const smart = parseSmart(answerOf(readings, `/nodes/${node}/disks/smart`, { disk: d.devpath }))
+    if (!smart || !d.serial) continue
+    const device = short(d.devpath)
+    const L = { device }
+    add('smartctl_device', 1, { ...L, model_name: (d.model ?? '').replace(/_/g, ' '), serial_number: d.serial, interface: d.type === 'nvme' ? 'nvme' : 'sat', protocol: d.type === 'nvme' ? 'NVMe' : 'ATA' })
+    add('smartctl_device_capacity_bytes', num(d.size), L)
+    if (smart.ok !== null) add('smartctl_device_smart_status', smart.ok ? 1 : 0, L)
+    if (smart.tempC !== null) add('smartctl_device_temperature', smart.tempC, { ...L, temperature_type: 'current' })
+    if (smart.hours !== null) add('smartctl_device_power_on_seconds', smart.hours * 3600, L)
+    for (const a of smart.attributes) {
+      const A = { ...L, attribute_id: String(a.id), attribute_name: a.name }
+      add('smartctl_device_attribute', a.raw, { ...A, attribute_value_type: 'raw' })
+      add('smartctl_device_attribute', a.value, { ...A, attribute_value_type: 'value' })
+    }
+  }
+  return out
+}
+
+export interface SourceSystem { vendor?: unknown; model?: unknown; serial?: unknown; uuid?: unknown; kind?: unknown }
+
+/** The snapshot this host would have sent, had an agent been on it (lib/registry/snapshot.ts, version 5). */
+export function pveSnapshot(readings: StoredSource['readings'], node: string, now: number, system?: SourceSystem): unknown {
+  const s = obj(answerOf(readings, `/nodes/${node}/status`))
+  const version = String(s.pveversion ?? '').replace(/^pve-manager\//, '').split('/')[0]
+  return {
+    version: 5,
+    capturedAt: new Date(now).toISOString(),
+    agent: {},
+    host: { hostname: node, device: '', os: version ? `Proxmox VE ${version}` : 'Proxmox VE' },
+    ...(system ? { system } : {}),
+    interfaces: pvePorts(readings, node),
+    disks: pveDisks(readings, node).filter((d) => d.serial && d.serial !== 'unknown' && !VIRTUAL_DISK.test(d.model ?? '')).map((d) => {
+      const smart = parseSmart(answerOf(readings, `/nodes/${node}/disks/smart`, { disk: d.devpath }))
+      return {
+        name: short(d.devpath), model: (d.model ?? '').replace(/_/g, ' '), serial: d.serial,
+        wwn: d.wwn && d.wwn !== 'unknown' ? d.wwn : '', sizeBytes: num(d.size) || 0,
+        ...(smart && smart.ok !== null ? { health: smart.ok ? 'ok' : 'fail' } : {}),
+      }
+    }),
+  }
+}
+
+// ── a switch ──
+
+/** Sockets on the front, in the order they are numbered: ethernetCsmacd and its gigabit cousins, not VLANs, trunks
+ *  or the switch's own loopback. */
+const ETHERNET = new Set([6, 62, 69, 117])
+export const facePorts = (ports: SwitchPort[]): SwitchPort[] =>
+  ports.filter((p) => ETHERNET.has(p.type) && !/^(vlan|trk|lag|po|bridge|loopback|lo|mgmt|oob|cpu)/i.test(p.name)).sort((a, b) => a.index - b.index)
+
+export function switchMetrics(ports: SwitchPort[], uptime: number): MetricLine[] {
+  const out: MetricLine[] = [
+    { name: 'cmd_switch_uptime_seconds', labels: {}, value: uptime },
+  ]
+  for (const p of facePorts(ports)) {
+    const labels = { port: p.name || String(p.index), ifindex: String(p.index) }
+    out.push(
+      { name: 'cmd_port_up', labels, value: p.up ? 1 : 0 },
+      { name: 'cmd_port_speed_bits', labels, value: p.up ? p.mbps * 1e6 : 0 },
+      { name: 'cmd_port_receive_bytes_total', labels, value: p.in },
+      { name: 'cmd_port_transmit_bytes_total', labels, value: p.out },
+    )
+  }
+  return out
+}
+
+const MAC = /^([0-9a-f]{2}:){5}[0-9a-f]{2}$/
+const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '')
+const count = (v: unknown, max = Number.MAX_SAFE_INTEGER) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0 }
+
+/** What a collector sent about a switch, checked before it is kept. */
+export function normalizeSwitch(v: unknown): { uptime: number; ports: SwitchPort[]; learned: Record<string, string[]> | null } | null {
+  const o = obj(v)
+  if (!Array.isArray(o.ports)) return null
+  const ports = rows(o.ports).slice(0, 1024).map((p) => ({
+    index: count(p.index), name: text(p.name, 64), alias: text(p.alias, 64), mac: MAC.test(text(p.mac, 17)) ? text(p.mac, 17) : '',
+    type: count(p.type), admin: p.admin === true, up: p.up === true, mbps: count(p.mbps, 1e6), in: count(p.in), out: count(p.out),
+  })).filter((p) => p.index > 0)
+  let learned: Record<string, string[]> | null = null
+  if (o.learned && typeof o.learned === 'object') {
+    learned = {}
+    for (const [k, list] of Object.entries(o.learned as Obj)) {
+      if (/^\d+$/.test(k) && Array.isArray(list)) learned[k] = list.filter((m): m is string => typeof m === 'string' && MAC.test(m)).slice(0, 4096)
+    }
+  }
+  return { uptime: count(o.uptime), ports, learned }
+}

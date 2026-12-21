@@ -46,11 +46,12 @@ function ioGroups(layout: StorageLayout, view: IoView): IoGroup[] {
 
 const cache = new Map<string, { expiresAt: number; data: IoHistory }>()
 
-export async function fetchStorageIo(range: IoRange, metric: IoMetric, view: IoView): Promise<IoHistory> {
-  const layout = get<StorageLayout | null>('normal.storageLayout')?.data
+/** other — another machine: its layout and the label matcher of its metrics; left out, this installation's host */
+export async function fetchStorageIo(range: IoRange, metric: IoMetric, view: IoView, other?: { layout: StorageLayout | null; sel: string }): Promise<IoHistory> {
+  const layout = other ? other.layout : get<StorageLayout | null>('normal.storageLayout')?.data
   if (!layout) return { groups: [], data: [] }
   const groups = ioGroups(layout, view)
-  const key = `${range}:${metric}:${view}:${groups.map((g) => g.key).join(',')}`
+  const key = `${other?.sel ?? ''}:${range}:${metric}:${view}:${groups.map((g) => g.key).join(',')}`
   const hit = cache.get(key)
   if (hit && hit.expiresAt > Date.now()) return hit.data
 
@@ -59,7 +60,7 @@ export async function fetchStorageIo(range: IoRange, metric: IoMetric, view: IoV
   const end = Math.floor(Date.now() / 1000)
   const devs = Array.from(new Set(groups.flatMap((g) => g.devices)))
   if (devs.length === 0) return { groups, data: [] }
-  const sel = `instance="${hostInstance()}",device=~"${devs.join('|')}"`
+  const sel = `${other?.sel ?? `instance="${hostInstance()}"`},device=~"${devs.join('|')}"`
   const [rd, wr] = metric === 'bytes'
     ? ['node_disk_read_bytes_total', 'node_disk_written_bytes_total']
     : ['node_disk_reads_completed_total', 'node_disk_writes_completed_total']

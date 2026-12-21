@@ -13,6 +13,10 @@
   --color-text-muted: rgb(var(--text-muted));
   --color-border: rgb(var(--border));
   --color-hover: rgb(var(--hover));
+  /* state: what is wrong, what will be, what is fine */
+  --color-bad: rgb(var(--state-bad, 248 113 113));
+  --color-warn: rgb(var(--state-warn, 251 191 36));
+  --color-good: rgb(var(--accent));
 
   --color-hw-chassis-top: rgb(var(--hw-chassis-top));
   --color-hw-chassis-bottom: rgb(var(--hw-chassis-bottom));
@@ -620,6 +624,7 @@ main table th:last-child, main table td:last-child { padding-right: 0.75rem; }
 [data-palette="dracula"] { --chart-1: #bd93f9; --chart-2: #ff79c6; --chart-3: #50fa7b; --chart-4: #ffb86c; --chart-5: #ff5555; --chart-6: #8be9fd; --chart-7: #f1fa8c; --chart-8: #6272a4; }
 [data-palette="rosepine"] { --chart-1: #ebbcba; --chart-2: #c4a7e7; --chart-3: #9ccfd8; --chart-4: #f6c177; --chart-5: #eb6f92; --chart-6: #31748f; --chart-7: #e0def4; --chart-8: #908caa; }
 
+.light { --state-bad: 185 28 28; --state-warn: 161 98 7; }
 .light .text-yellow-400, .light .text-yellow-300 { color: #a16207; }
 .light .text-red-400, .light .text-red-300 { color: #b91c1c; }
 .light .text-amber-200, .light .text-amber-300 { color: #b45309; }

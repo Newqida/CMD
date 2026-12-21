@@ -2,12 +2,13 @@ import { notFound, redirect } from 'next/navigation'
 import { getServerSession } from 'next-auth'
 import { getTranslations } from 'next-intl/server'
 import { authOptions } from '@/lib/auth'
-import { accessOf, canSeeSite } from '@/lib/access'
+import { accessOf, canControlSite, canSeeSite } from '@/lib/access'
 import { listSites } from '@/lib/sites'
 import { listServerSites } from '@/lib/agentServers'
 import { sitePlatform } from '@/lib/proxmoxSite'
 import SiteGuests from './SiteGuests'
 import SitePower from './SitePower'
+import SiteSources from './SiteSources'
 import ServerMap from '../../map/ServerMap'
 
 // One site's own page: what reports from it, and the machines of its own platform when it has one.
@@ -48,6 +49,8 @@ export default async function SitePage({ params }: { params: Promise<{ id: strin
           {t('none')}
         </p>
       )}
+
+      {session.user.role === 'admin' && canControlSite(access, id) && <SiteSources siteId={site.id} />}
 
       {platform && <SiteGuests platform={platform} />}
 

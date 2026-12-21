@@ -93,6 +93,12 @@ model Agent {
   collected   Agent[]   @relation("CollectedBy")
   // the place its installer gave this server in the web terminal (agent/setup-terminal.sh); gone with the agent
   terminalHost TerminalHost?
+  /// the public half of this collector's own key: passwords of the sources it reads are sealed to it (lib/sourceSeal.ts)
+  sourceKey    String?
+  /// when it last asked what to read
+  sourceSeenAt DateTime?
+  sources      Source[]  @relation("SourceCollector")
+  readFrom     Source[]  @relation("SourceHost")
   version    String?
   // which set of installer files it runs (lib/agentBundle.ts bundleRevision); empty — installed another way
   revision   String?
@@ -312,6 +318,7 @@ model Site {
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
   connections Connection[]
+  sources     Source[]
   locations   Location[]
   devices     Device[]
   agents      Agent[]
@@ -615,6 +622,43 @@ model PowerTask {
   @@index([collectorId, status])
   @@index([requestedAt(sort: Desc)])
   @@map("power_tasks")
+}
+
+/// Something at a site that its collector reads over the network with a login typed on the site's page: a Proxmox
+/// host, a switch (lib/sources.ts, agent/sources.go).
+model Source {
+  id          String    @id @default(cuid())
+  siteId      Int
+  site        Site      @relation(fields: [siteId], references: [id], onDelete: Cascade)
+  collectorId String
+  collector   Agent     @relation("SourceCollector", fields: [collectorId], references: [id], onDelete: Cascade)
+  kind        String    // proxmox / snmp
+  name        String?
+  address     String
+  /// proxmox: user@realm or user@realm!token; snmp: empty — a community (v2c), otherwise the SNMPv3 user
+  username    String    @default("")
+  /// sealed to the collector's key: the hub writes it and can never read it back
+  secret      String?
+  /// grows with every save, so the collector knows a pinned certificate may be forgotten
+  rev         Int       @default(1)
+  /// waiting, or what the collector said last (agent/sources.go, SourceResult)
+  status      String    @default("waiting")
+  detail      String?
+  fingerprint String?
+  node        String?
+  /// proxmox: the server this source is, as the list of servers knows it
+  hostId      String?
+  host        Agent?    @relation("SourceHost", fields: [hostId], references: [id], onDelete: SetNull)
+  checkedAt   DateTime?
+  lastOkAt    DateTime?
+  createdBy   String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([siteId, kind, address])
+  @@index([collectorId])
+  @@index([hostId])
+  @@map("sources")
 }
 
 /// The Proxmox of a server that reports through an agent (migration a7_agent_platform): what the hub needs to

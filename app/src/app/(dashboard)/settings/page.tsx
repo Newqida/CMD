@@ -1,9 +1,5 @@
-import SitesSection from './SitesSection'
-import { listClients } from '@/lib/clients'
 import AccessGrantsSection from './AccessGrantsSection'
-import { accessOf, canSeeSite } from '@/lib/access'
-import { listSites } from '@/lib/sites'
-import { listConnections } from '@/lib/connections'
+import { accessOf } from '@/lib/access'
 import BackupSection from './BackupSection'
 import HttpsSection from './HttpsSection'
 import { webTlsStatus } from '@/lib/webTls'
@@ -56,7 +52,6 @@ export default async function SettingsPage(props: { searchParams: Promise<{ tab?
       {tab === 'account' && <AccountTab id={session.user.id} />}
       {tab === 'appearance' && <AppearanceTab t={t} />}
       {tab === 'access' && <AccessTab t={t} />}
-      {tab === 'sites' && <SitesTab />}
       {tab === 'agents' && <AgentsTab />}
       {tab === 'modules' && <ModulesTab t={t} />}
       {tab === 'system' && <SystemTab t={t} />}
@@ -97,11 +92,9 @@ function AccessTab({ t }: { t: T }) {
 }
 
 // Agents: the servers that report by themselves, and the invitations for the ones that have not joined yet.
-async function AgentsTab() {
-  const ta = await getTranslations('agents')
+function AgentsTab() {
   return (
     <div className="space-y-4">
-      <p className="text-text-muted text-xs px-1">{ta('intro')}</p>
       <AgentsSection hubUrl={agentHubUrl()} />
       <EnrolTokensSection hubUrl={agentHubUrl()} />
     </div>
@@ -189,25 +182,6 @@ function Row({ title, hint, stack, children }: { title: string; hint?: string; s
 
 function Mono({ children }: { children: React.ReactNode }) {
   return <span className="font-mono text-xs text-text-muted break-all">{children}</span>
-}
-
-// Sites and their connections, loaded here so the tab paints complete
-async function SitesTab() {
-  const session = await getServerSession(authOptions)
-  const access = await accessOf(session?.user?.id ?? '')
-  const [allSites, allConnections, clients] = await Promise.all([
-    listSites(),
-    listConnections(),
-    // a client spans sites, so only an admin with no limits of their own is shown who the sites belong to
-    access.unrestricted ? listClients() : Promise.resolve([]),
-  ])
-  // an admin limited to some sites runs those and does not see the rest
-  const sites = allSites.filter((s) => canSeeSite(access, s.id))
-  const connections = allConnections.filter((c) => canSeeSite(access, c.siteId))
-  return (
-    <SitesSection initialSites={sites} initialConnections={connections} initialClients={clients}
-      canAddSite={access.unrestricted} />
-  )
 }
 
 // Who may see and do what, beyond their role — loaded on the server so the section paints complete

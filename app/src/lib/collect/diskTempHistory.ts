@@ -3,7 +3,7 @@ import { diskKey, uniqueDisks } from '@/lib/collect/collectors/monitoring'
 import { queryRange, query } from './prom'
 
 export type TempRange = '30s' | '1m' | '5m' | '15m' | '1h' | '1d' | '7d'
-const RANGES: Record<TempRange, { seconds: number; step: number; ttl: number }> = {
+export const HISTORY_RANGES: Record<TempRange, { seconds: number; step: number; ttl: number }> = {
   '30s': { seconds: 30, step: 5, ttl: 5_000 },
   '1m': { seconds: 60, step: 5, ttl: 5_000 },
   '5m': { seconds: 300, step: 15, ttl: 10_000 },
@@ -12,7 +12,7 @@ const RANGES: Record<TempRange, { seconds: number; step: number; ttl: number }> 
   '1d': { seconds: 86400, step: 300, ttl: 30_000 },
   '7d': { seconds: 7 * 86400, step: 1800, ttl: 30_000 },
 }
-export const isTempRange = (x: string): x is TempRange => x in RANGES
+export const isTempRange = (x: string): x is TempRange => x in HISTORY_RANGES
 
 export interface DiskTempHistory { range: TempRange; series: string[]; data: Record<string, number>[] }
 const cache = new Map<string, { expiresAt: number; data: DiskTempHistory }>()
@@ -22,7 +22,7 @@ export async function fetchDiskTempHistory(range: TempRange, sel = ''): Promise<
   const key = `${range}|${sel}`
   const hit = cache.get(key)
   if (hit && hit.expiresAt > Date.now()) return hit.data
-  const cfg = RANGES[range]
+  const cfg = HISTORY_RANGES[range]
   const end = Math.floor(Date.now() / 1000)
   const [rows, info] = await Promise.all([
     queryRange(`max by (device, cmd_host, instance) (smartctl_device_temperature{temperature_type="current"${sel && `,${sel}`}})`, end - cfg.seconds, end, cfg.step),

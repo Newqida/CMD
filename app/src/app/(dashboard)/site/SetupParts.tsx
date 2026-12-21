@@ -244,7 +244,7 @@ function Sources({ d }: { d: SiteStatus }) {
       </ul>
       <p className="mt-3 text-xs text-text-muted">
         {t('sources.where')}{' '}
-        <Link href="/settings?tab=sites" className="text-accent hover:underline">{t('sources.whereLink')}</Link>
+        <Link href="/sites" className="text-accent hover:underline">{t('sources.whereLink')}</Link>
       </p>
     </Box>
   )

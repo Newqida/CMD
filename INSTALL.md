@@ -598,8 +598,8 @@ Changes to `site.json` and `inventory.json` are picked up within 30 seconds with
 
 ### A second site with its own Proxmox
 
-A site other than the one CMD was installed for can have a Proxmox of its own: in **Settings → Sites**, add
-a `proxmox` connection with the API address and a token (`user@pve!cmd` in the user field, the secret in the
+A site other than the one CMD was installed for can have a Proxmox of its own: at the foot of the site's page
+(**Name and other sites**), add a `proxmox` connection with the API address and a token (`user@pve!cmd` in the user field, the secret in the
 token field, both sealed in the database). The site's page then lists the machines of that platform —
 which node they are on, running or stopped, how much memory they hold.
 
@@ -616,14 +616,14 @@ Two things are deliberately true here:
 
 A file on the hub's disk can only ever describe one site: `site.json` and `inventory.json` are the site CMD
 was installed for — the default one. Every other site is described in the database instead: its name and
-notes in **Settings → Sites**, where its data comes from in that site's connections, and its iron in the
+notes at the foot of its page, where its data comes from in that site's connections, and its iron in the
 registry (Inventory), which is per site already.
 
 That is the whole rule, and it is deliberate: a per-site file would have to live on the hub for machines the
 hub cannot see, be edited by someone with shell access rather than by an admin in CMD, and would have no way
 to say who may read it. Rows in the database have all three.
 
-Moving the first site over is one button: in **Settings → Sites**, the default site's connections have
+Moving the first site over is one button: at the foot of the default site's page, its connections have
 **from files**, which takes the Prometheus, Loki and Alertmanager addresses the installation already has and
 stores them as that site's connections. It adds nothing that is already there, so pressing it twice changes
 nothing, and the files keep working either way — a connection simply wins over them (see "Several sites in
@@ -827,8 +827,7 @@ Two things people trip over:
   was given with the one in the settings, tries the token it finds, and enrols the server again when the hub
   changed or the hub no longer accepts that token. `--force` now only rewrites the settings file and
   `scrape.yml`. To take the agent off a server completely: `cd /opt/cmd-agent && ./install.sh --uninstall`,
-  or `agent/cleanup.sh` — the same removal, plus the account vmagent runs under, CMD's own textfile
-  collectors and a packaged agent, and it needs nothing but itself: copy it to a server whose
+  or `agent/cleanup.sh` — the script behind it, which needs nothing but itself: copy it to a server whose
   `/opt/cmd-agent` was deleted by hand and it still finds what is there. `--node-exporter` takes the
   exporter too, `--dry-run` only says what it would remove.
   (the server stays in CMD until it is revoked there).
@@ -1205,12 +1204,12 @@ the machines. The installation as a whole is not a site — it is just CMD.
 A fresh installation already has one site, created for the machines you install it for, and everything new
 lands in it unless you say otherwise. You only have to think about sites once there is a second one.
 
-**Adding a site** — Settings → Sites → Add. Give it a name people will recognise ("Warsaw office"); the short
+**Adding a site** — a site's page → **Name and other sites** → Add. Give it a name people will recognise ("Warsaw office"); the short
 latin name used in links is made for you.
 
 **Where a site's data comes from.** A site with agents needs nothing else: an agent reports to the hub by
 itself and the hub knows which site it belongs to. A site that has its own Prometheus, Loki or Alertmanager
-gets them as connections: Settings → Sites → the site → Connection. The address is stored as you typed it; a
+gets them as connections: the site's page → **Name and other sites** → Connection. The address is stored as you typed it; a
 token or a password is encrypted before it is written down, with the key from `CMD_SECRET_KEY`. **Check** next
 to a connection asks that address whether it answers, so an empty chart is never a mystery.
 

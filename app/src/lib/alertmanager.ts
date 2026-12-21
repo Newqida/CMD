@@ -9,7 +9,7 @@ import { endpoint } from './collect/endpoints'
 // No catch in the readers: an unreachable Alertmanager must not look like "no alerts" — the collector marks
 // the entry stale and keeps the last known alerts.
 
-// the site's connection first (Settings → Sites), then .env, then site.json
+// the site's connection first (the site's page), then .env, then site.json
 const alertmanagerUrl = () => endpoint('alertmanager')?.url ?? process.env.ALERTMANAGER_URL ?? loadInventory().alertmanager.url
 const prometheusUrl = () => process.env.PROMETHEUS_URL ?? loadInventory().prometheus.url
 const am = () => axios.create({ baseURL: alertmanagerUrl(), timeout: 8000 })

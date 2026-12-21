@@ -94,49 +94,13 @@ done
 [ "$(id -u)" -eq 0 ] || { echo "root is required" >&2; exit 1; }
 
 # ---------------------------------------------------------------------------------------------------
-# Removal. Everything this installer ever wrote, in one command, because a server that is being handed
-# on, re-imaged or moved to another hub should not keep a token that still works. It is said out loud
-# that CMD keeps the server until somebody revokes it there: deleting files here cannot un-tell the hub.
+# Removal. One list of what CMD puts on a server, in cleanup.sh, whichever way it is asked for: the agent, its
+# metrics and sensor exporters, the private link, the terminal's key, the Proxmox token, the accounts. CMD keeps
+# the server in its list until somebody revokes it there: deleting files here cannot un-tell the hub.
 # ---------------------------------------------------------------------------------------------------
 if [ -n "$uninstall" ]; then
-  if command -v systemctl >/dev/null; then
-    for unit in cmd-agent-update.timer cmd-agent-sources.service cmd-agent.timer cmd-agent.service cmd-agent-power.timer cmd-agent-power.service cmd-vmagent.service; do
-      systemctl disable --now "$unit" >/dev/null 2>&1 || true
-    done
-    rm -f /etc/systemd/system/cmd-agent.service /etc/systemd/system/cmd-agent.timer \
-          /etc/systemd/system/cmd-agent-power.service /etc/systemd/system/cmd-agent-power.timer \
-          /etc/systemd/system/cmd-agent-update.service /etc/systemd/system/cmd-agent-update.timer \
-          /etc/systemd/system/cmd-agent-sources.service /etc/systemd/system/cmd-vmagent.service
-    systemctl daemon-reload || true
-  fi
-  # the private link: down, off at boot, and its key gone — the hub stops letting it in once revoked, but
-  # a key nobody needs should not stay on the disk either. wireguard-tools itself stays: it is a package
-  # like any other, and this machine may have tunnels of its own.
-  if [ -f /etc/wireguard/cmd0.conf ]; then
-    command -v systemctl >/dev/null && systemctl disable --now wg-quick@cmd0 >/dev/null 2>&1 || true
-    command -v wg-quick >/dev/null && ip link show cmd0 >/dev/null 2>&1 && wg-quick down cmd0 >/dev/null 2>&1 || true
-    rm -f /etc/wireguard/cmd0.conf
-    echo "the private link to CMD (cmd0) was taken down and its configuration removed"
-  fi
-  # the web terminal's key, wherever setup-terminal.sh put it: a server that leaves CMD must not keep a door
-  # open for it. One marked line per file, so nothing else in those files is touched.
-  for keys in /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys; do
-    if [ -f "$keys" ] && grep -q ' cmd-terminal$' "$keys"; then
-      tmp="$(mktemp)"; grep -v ' cmd-terminal$' "$keys" > "$tmp" || true; cat "$tmp" > "$keys"; rm -f "$tmp"
-      echo "the CMD terminal's key was taken out of $keys"
-    fi
-  done
-  rm -f /usr/local/bin/cmd-agent /usr/local/bin/vmagent /usr/local/bin/cmd-agent-setup-terminal /usr/local/bin/cmd-agent-update
-  rm -f /etc/default/cmd-agent /etc/default/cmd-vmagent
-  rm -rf /etc/cmd-vmagent /var/lib/cmd-agent /var/lib/cmd-vmagent /opt/cmd-agent
-  # the packaged install owns /usr/bin/cmd-agent; removing a package's file behind its back would leave
-  # the package manager believing a file it owns is still there, so that one is named rather than deleted
-  if [ -e /usr/bin/cmd-agent ]; then
-    echo "note: /usr/bin/cmd-agent comes from a package — remove it with 'apt remove cmd-agent' or 'dnf remove cmd-agent'"
-  fi
-  echo "removed: binary, units, settings, token, certificate, spool and /opt/cmd-agent"
-  echo "this server still exists in CMD — revoke it there (Settings → Agents) to close its access"
-  exit 0
+  [ -f ./cleanup.sh ] || { echo "cleanup.sh is not beside this script — run 'cmd-agent-update' first, or take it from the CMD host (agent/cleanup.sh)" >&2; exit 1; }
+  exec bash ./cleanup.sh --yes
 fi
 
 # ---------------------------------------------------------------------------------------------------
@@ -183,7 +147,7 @@ if [ "$PWD" != "$KEEP" ]; then
   for f in cmd-agent.service cmd-agent.timer cmd-agent-power.service cmd-agent-power.timer \
            cmd-vmagent.service vmagent-scrape.yml README.md setup-terminal.sh \
            install-node-exporter.sh install-hw-exporters.sh update.sh \
-           cmd-agent-update.service cmd-agent-update.timer cmd-agent-sources.service; do
+           cmd-agent-update.service cmd-agent-update.timer cmd-agent-sources.service cleanup.sh setup-proxmox.sh; do
     [ -e "$f" ] && install -m 644 "$f" "$KEEP/$f"
   done
   install -m 755 "$binary" "$KEEP/dist/$(basename "$binary")"
@@ -198,9 +162,9 @@ if [ -z "$update" ]; then
   inside="$(systemd-detect-virt 2>/dev/null || true)"
   case "$inside" in
     ""|none) ;;
-    *) echo "note: this is a virtual machine or a container ($inside). CMD will see only what was given to it —"
-       echo "      its own CPU, memory and disk. For the fans, drives, supplies and shelves of the server under it,"
-       echo "      install the agent on that server itself (on Proxmox: in the node's shell, not in a CT or VM)." ;;
+    *) echo "note: this is a virtual machine or a container ($inside): the agent sees its own CPU, memory and disk only."
+       echo "      To see the server under it, either install the agent on that server, or make this one the site's collector"
+       echo "      (the box in Settings → Agents) and add the Proxmox and its iDRAC on the site's page in CMD." ;;
   esac
 fi
 
@@ -385,13 +349,22 @@ fi
 if [ -s /var/lib/cmd-agent/token ] && [ -f cmd-agent-sources.service ]; then
   had=""
   command -v systemctl >/dev/null && systemctl is-enabled cmd-agent-sources >/dev/null 2>&1 && had="1"
-  if why="$(/usr/local/bin/cmd-agent sources --check 2>&1)"; then reads="1"; else reads=""; fi
+  # One missed answer must not leave a collector that reads nothing and says nothing about it: asked again.
+  reads=""; unasked=""
+  for try in 1 2 3 4 5; do
+    if why="$(/usr/local/bin/cmd-agent sources --check 2>&1)"; then reads="1"; break; fi
+    case "$why" in *"not a collector"*|*"CMD_AGENT_SOURCES=off"*|*"certificate is required"*) break ;; esac
+    [ "$try" = 5 ] || sleep 3
+  done
   case "$why" in
     *"not a collector"*|*"CMD_AGENT_SOURCES=off"*)
       if [ -n "$had" ]; then
         systemctl disable --now cmd-agent-sources >/dev/null 2>&1 || true
         echo "sources: this machine reads none any more — cmd-agent-sources is off"
       fi ;;
+    # a hub opened over plain HTTP gives out no certificates, and without one no source is handed over: an answer, not a silence
+    *"certificate is required"*)
+      echo "  note: this hub issues no certificates, so no server here can be a collector (Settings → System → HTTPS); an ordinary server needs none" ;;
     *)
       if ! command -v systemctl >/dev/null; then
         [ -z "$reads" ] || echo "sources: no systemd here — 'cmd-agent run' reads them too, or run 'cmd-agent sources' as a service"
@@ -403,6 +376,7 @@ if [ -s /var/lib/cmd-agent/token ] && [ -f cmd-agent-sources.service ]; then
         systemctl restart cmd-agent-sources || true
         echo "sources: this collector reads what the site's page in CMD lists — cmd-agent-sources is $(systemctl is-active cmd-agent-sources)"
       else
+        unasked="1"
         echo "  note: the hub could not be asked whether this is a collector: $(printf '%s' "$why" | tail -1)" >&2
       fi ;;
   esac
@@ -608,3 +582,24 @@ else
   rm -f /var/lib/cmd-agent/revision
 fi
 [ -z "$update" ] || echo "updated: cmd-agent $(/usr/local/bin/cmd-agent version)"
+
+# The last lines are the ones that get read: is it in CMD, what runs here, what to do next.
+if [ -z "$update" ]; then
+  running=""
+  for u in cmd-agent.timer cmd-vmagent.service cmd-agent-sources.service cmd-agent-power.timer cmd-ipmi-exporter.service cmd-smartctl-exporter.service wg-quick@cmd0.service; do
+    command -v systemctl >/dev/null && systemctl is-active --quiet "$u" 2>/dev/null && running="$running ${u%.*}"
+  done
+  echo
+  if [ -s /var/lib/cmd-agent/last-snapshot.json ] && [ -n "${unasked:-}" ]; then
+    echo "NOT FINISHED — $(uname -n) is in CMD, but the hub did not answer whether it is a collector. If it is one, run again:"
+    echo "  /opt/cmd-agent/install.sh --update"
+  elif [ -s /var/lib/cmd-agent/last-snapshot.json ]; then
+    echo "DONE — $(uname -n) is in CMD: $hub"
+    case " $running " in *" cmd-agent-sources "*) echo "  next     : open the site's page in CMD and add the Proxmox hosts, switches and iDRACs it should read" ;; esac
+  else
+    echo "NOT FINISHED — the hub has not received anything from this server yet; the reason is above"
+  fi
+  echo "  running  :${running:- nothing}"
+  echo "  update   : /usr/local/bin/cmd-agent-update"
+  echo "  remove   : /opt/cmd-agent/install.sh --uninstall"
+fi

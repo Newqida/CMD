@@ -1,13 +1,15 @@
 'use client'
 
-// Settings → Sites. The objects this CMD looks after, and where each one's data comes from.
+// At the foot of a site's page, folded: the objects this CMD looks after — their names, their clients, and a
+// Prometheus, Loki or second Proxmox to read when a site has one. An installation of agents needs none of it.
 //
 // A connection's address is shown; its token or password is not, and never travels back to the browser — the
 // form only ever sends a new secret, and the row says whether one is stored at all.
 
 import { useCallback, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { MapPin, Plus, Trash2, Pencil, Check, X, Plug, KeyRound, Activity, Users, FileDown } from 'lucide-react'
+import { ChevronRight, Plus, Trash2, Pencil, Check, X, Plug, KeyRound, Activity, Users, FileDown } from 'lucide-react'
 
 interface SiteRow { id: number; slug: string; name: string; notes: string | null; isDefault: boolean; clientId: number | null; clientName: string | null; servers: number; devices: number }
 export interface ClientRow { id: number; slug: string; name: string; notes: string | null; sites: number }
@@ -29,12 +31,14 @@ export default function SitesSection({ initialSites, initialConnections, initial
   canAddSite: boolean
 }) {
   const t = useTranslations('settings.sites')
+  const router = useRouter()
   // the page already loaded both on the server: the first paint needs no request, and a reload only happens
   // after something was actually changed here
   const [sites, setSites] = useState<SiteRow[]>(initialSites)
   const [conns, setConns] = useState<ConnRow[]>(initialConnections)
   const [clients, setClients] = useState<ClientRow[]>(initialClients)
   const [error, setError] = useState<string | null>(null)
+  const [open, setOpen] = useState(false)
   const [adding, setAdding] = useState(false)
   const [name, setName] = useState('')
   const [editing, setEditing] = useState<number | null>(null)
@@ -60,6 +64,7 @@ export default function SitesSection({ initialSites, initialConnections, initial
       return false
     }
     await load()
+    router.refresh()   // the page above shows the name too
     return true
   }
 
@@ -70,15 +75,16 @@ export default function SitesSection({ initialSites, initialConnections, initial
 
   return (
     <section className="bg-surface border border-border rounded-xl">
-      <header className="px-4 py-3 border-b border-border flex items-center gap-2">
-        <MapPin size={15} className="text-accent" />
-        <h2 className="text-sm font-medium text-text-primary">{t('title')}</h2>
-        {canAddSite && (
+      <header className="px-4 py-3 flex items-center gap-2">
+        <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className="flex items-center gap-2 text-sm font-medium text-text-primary hover:text-accent">
+          <ChevronRight size={15} className={`text-text-muted transition-transform ${open ? 'rotate-90' : ''}`} />{t('title')}
+        </button>
+        {open && canAddSite && (
           <button onClick={() => setAdding((v) => !v)} className={`${BTN} ml-auto`}><Plus size={14} />{t('add')}</button>
         )}
       </header>
 
-      <p className="px-4 pt-3 text-xs text-text-muted">{t('hint')}</p>
+      {open && <>
       {error && <p role="alert" className="px-4 pt-2 text-xs text-bad">{error}</p>}
 
       {adding && (
@@ -127,7 +133,7 @@ export default function SitesSection({ initialSites, initialConnections, initial
                 </>
               )}
             </div>
-            <SiteConnections siteId={s.id} rows={conns.filter((c) => c.siteId === s.id)} send={send} reload={load}
+            <SiteConnections siteId={s.id} rows={conns.filter((c) => c.siteId === s.id)} send={send} reload={async () => { await load(); router.refresh() }}
               isDefault={s.isDefault} />
           </article>
         ))}
@@ -135,6 +141,7 @@ export default function SitesSection({ initialSites, initialConnections, initial
             sites needs one — so the card is here, small, and not a tab of its own */}
         {canAddSite && <Clients rows={clients} send={send} />}
       </div>
+      </>}
     </section>
   )
 }

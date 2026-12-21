@@ -9,7 +9,8 @@
 import { useCallback, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import Link from 'next/link'
-import { Building2, CircleHelp, MapPin } from 'lucide-react'
+import { Building2, CircleHelp } from 'lucide-react'
+import StatusDot from '@/components/StatusDot'
 import { Segmented } from '@/components/dashboard/RangeContext'
 import { call, listUrl, useJson, type DeviceRow, type InterfaceRow } from '@/components/registry/api'
 import { useInventory } from '@/hooks/useInventory'
@@ -89,28 +90,24 @@ export default function InfraPlaces({ canEdit }: { canEdit: boolean }) {
   return (
     <section className="space-y-4" aria-label={t('title')}>
       <div className="flex flex-wrap items-center gap-2">
-        <MapPin size={15} className="text-accent" />
-        <h2 className="text-sm font-medium text-text-primary">{t('title')}</h2>
-        <span className="text-xs text-text-muted">{t('hint')}</span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <Segmented options={[{ value: 'front', label: th('front') }, { value: 'rear', label: th('back') }]} value={side} onChange={(v: HwSide) => setSide(v)} />
-        </div>
-      </div>
-
       {/* every place at a glance: a click unfolds it and scrolls to it */}
       {shown.length > 1 && (
         <nav aria-label={t('jump')} className="flex flex-wrap gap-1.5">
           {shown.map((p) => (
             <button key={p.key} type="button" onClick={() => jump(p)}
               className="inline-flex items-center gap-1.5 rounded-sm border border-border px-2 py-1 text-xs text-text-muted hover:text-text-primary hover:border-accent/40">
+              {p.machines.some((m) => m.live || m.reporting) && <StatusDot small on={!p.machines.some((m) => m.live && !m.reporting)} />}
               {manySites && p.siteName && <span className="text-text-muted/70">{p.siteName} ·</span>}
               <span className="text-text-primary">{p.name || t('noName')}</span>
               <span>{t('summary', { racks: p.racks.length, machines: p.machines.length })}</span>
-              {p.machines.some((m) => m.reporting) && <span className="text-accent">●</span>}
             </button>
           ))}
         </nav>
       )}
+        <div className="ml-auto">
+          <Segmented options={[{ value: 'front', label: th('front') }, { value: 'rear', label: th('back') }]} value={side} onChange={(v: HwSide) => setSide(v)} />
+        </div>
+      </div>
 
       <VariantPicks places={shown} canEdit={canEdit} onPicked={() => { places.reload(); devs.reload() }} />
 

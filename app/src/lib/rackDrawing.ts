@@ -101,17 +101,3 @@ export function bayStates(firstBay: number, bayCount: number, components: DrawCo
 }
 
 export const size = (b: number | null) => !b ? '' : b >= 1e12 ? `${(b / 1e12).toFixed(1)} TB` : b >= 1e9 ? `${Math.round(b / 1e9)} GB` : `${Math.round(b / 1e6)} MB`
-
-/** The free stretches of a rack between what stands in it, top to bottom: [from U, to U] */
-export function freeRuns(heightU: number, taken: { bottom: number; units: number }[]): [number, number][] {
-  const used = new Set<number>()
-  for (const t of taken) for (let u = t.bottom; u < t.bottom + t.units; u++) used.add(u)
-  const out: [number, number][] = []
-  let top: number | null = null
-  for (let u = heightU; u >= 1; u--) {
-    if (!used.has(u)) { if (top === null) top = u }
-    else if (top !== null) { out.push([top, u + 1]); top = null }
-  }
-  if (top !== null) out.push([top, 1])
-  return out
-}

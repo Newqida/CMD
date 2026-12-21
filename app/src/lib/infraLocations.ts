@@ -65,19 +65,22 @@ export interface InfraLocation {
 
 const ROLE_OF_KIND: Record<ChassisKind, string> = { rack: 'server', tower: 'pc', desktop: 'pc', laptop: 'laptop', other: 'pc' }
 
+/** an agent sends a snapshot every hour: two missed ones and it is silent */
+const AGENT_FRESH_MS = 2 * 3600_000
+
 const norm = (s: string) => s.trim().toLowerCase()
 
-interface ReadSwitch { id: string; siteId: number; device: ReportedDevice; live: MachineLive; fresh: boolean }
+interface ReadSwitch { id: string; siteId: number; place: string; device: ReportedDevice; live: MachineLive; fresh: boolean }
 
 /** The switches the sites' collectors read, by the slug and by the serial their device is recorded under: which ports
  *  have a link, in the order they are numbered on the front. */
 async function readSwitches(): Promise<Map<string, ReadSwitch>> {
   const out = new Map<string, ReadSwitch>()
-  for (const s of await prisma.source.findMany({ where: { kind: 'snmp', lastOkAt: { not: null } }, select: { id: true, siteId: true, lastOkAt: true } })) {
+  for (const s of await prisma.source.findMany({ where: { kind: 'snmp', lastOkAt: { not: null } }, select: { id: true, siteId: true, lastOkAt: true, collector: { select: { site: true } } } })) {
     const d = await readSource(s.id)
     if (!d?.switch || !d.device) continue
     const one = {
-      id: s.id, siteId: s.siteId, device: d.device,
+      id: s.id, siteId: s.siteId, place: s.collector.site?.trim() ?? '', device: d.device,
       live: { nics: facePorts(d.switch.ports).map((p) => ({ name: [p.name, p.alias].filter(Boolean).join(' · '), up: p.up })), disks: [], at: d.at },
       fresh: Date.now() - (s.lastOkAt?.getTime() ?? 0) < 10 * 60_000,
     }
@@ -126,7 +129,7 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     return loc
   }
 
-  const reportingDevices = new Set(agents.map((a) => a.deviceId).filter((x): x is number => x !== null))
+  const heard = (a: { lastSeenAt: Date | null } | undefined) => Boolean(a?.lastSeenAt && Date.now() - a.lastSeenAt.getTime() < AGENT_FRESH_MS)
   // a device a server answers for opens that server's page — its Proxmox, its CTs and VMs — not the record
   const agentOf = new Map(agents.filter((a) => a.deviceId !== null).map((a) => [a.deviceId as number, a]))
   const kindOf = new Map(snapshots.map((s) => [s.host.hostname, s.system?.kind]))
@@ -146,8 +149,8 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     loc.machines.push({
       key: `dev:${d.id}`, name: d.name, role: kindOf.get(agentOf.get(d.id)?.hostname ?? '') === 'laptop' ? 'laptop' : d.role, templateId: d.templateId,
       rackId: d.rackId, positionU: d.rackId !== null ? d.positionU : null, face: d.face,
-      href: agentOf.has(d.id) ? `/servers/${agentOf.get(d.id)?.id}` : `/inventory/${d.id}`, sub: [d.manufacturer, d.model].filter(Boolean).join(' '),
-      reporting: reportingDevices.has(d.id) || Boolean(sw?.fresh),
+      href: agentOf.has(d.id) ? `/servers/${agentOf.get(d.id)?.id}` : sw ? `/switches/${sw.id}` : `/inventory/${d.id}`, sub: [d.manufacturer, d.model].filter(Boolean).join(' '),
+      reporting: heard(agentOf.get(d.id)) || Boolean(sw?.fresh),
       ...(sw ? { live: sw.live } : {}),
       ...(agentOf.has(d.id) ? { live: liveOf(snapByHost.get(agentOf.get(d.id)?.hostname ?? '')) } : {}),
       ...variantsOf(d.model ?? snapByHost.get(agentOf.get(d.id)?.hostname ?? '')?.system?.model, d.manualFields.includes('templateId')),
@@ -179,7 +182,7 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
       key: `agent:${a.id}`, name: a.name?.trim() || a.hostname, role: ROLE_OF_KIND[kind], templateId,
       rackId: null, positionU: null, face: null,
       href: `/servers/${a.id}`, sub: [sys?.vendor, sys?.model].filter(Boolean).join(' '),
-      reporting: Boolean(a.lastSeenAt && Date.now() - a.lastSeenAt.getTime() < 2 * 3600_000),
+      reporting: heard(a),
       live: liveOf(snap),
       found: { agentId: a.id, vendor: sys?.vendor ?? '', model: sys?.model ?? '', serial: sys?.serial ?? '', disks: snap ? ownDisks(snap).length : 0, nics: snap?.interfaces.length ?? 0 },
       ...variantsOf(sys?.model, false),
@@ -200,9 +203,9 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
       const device = deviceOfShelf(shelf, allShelves, devices)
       const { first, count } = baysOfTemplate(device?.templateId ?? shelf.templateId)
       const live: MachineLive = { nics: [], disks: liveDisks(shelf.disks), at: snap.capturedAt }
-      const reporting = Boolean(a.lastSeenAt && Date.now() - a.lastSeenAt.getTime() < 2 * 3600_000)
+      const reporting = heard(a)
       let m = device && [...out.values()].flatMap((l) => l.machines).find((x) => x.key === `dev:${device.id}`)
-      if (m) Object.assign(m, { live, reporting })
+      if (m) Object.assign(m, { live, reporting, href: `/servers/${a.id}` })
       else if (!device) {
         const own = [`agent:${a.id}`, `dev:${a.deviceId}`]
         const loc = [...out.values()].find((l) => l.machines.some((x) => own.includes(x.key)))
@@ -226,13 +229,12 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     const slug = deviceSlug(sw.device)
     if (known.has(`slug:${slug}`) || (sw.device.serial && known.has(`serial:${sw.device.serial}`)) || !visibleSite(sw.siteId)) continue
     known.add(`slug:${slug}`)   // one box entered under two addresses is still one box
-    let loc = out.get('agent:')
-    if (!loc) { loc = { key: 'agent:', name: '', kind: 'city', ...siteOf(sw.siteId), racks: [], machines: [] }; out.set('agent:', loc) }
-    loc.machines.push({
+    // it stands where the collector that reads it does, until Inventory says otherwise
+    placeNamed(sw.place, sw.siteId).machines.push({
       key: `source:${sw.id}`, name: sw.device.name || sw.device.address, role: 'switch',
       templateId: matchTemplate(sw.device.vendor, sw.device.model)?.id ?? null,
       rackId: null, positionU: null, face: null,
-      href: `/sites/${sw.siteId}#sources`, sub: [sw.device.vendor, sw.device.model].filter(Boolean).join(' '),
+      href: `/switches/${sw.id}`, sub: [sw.device.vendor, sw.device.model].filter(Boolean).join(' '),
       reporting: sw.fresh, live: sw.live,
       found: { slug, vendor: sw.device.vendor, model: sw.device.model, serial: sw.device.serial, disks: 0, nics: sw.live.nics.length },
     })

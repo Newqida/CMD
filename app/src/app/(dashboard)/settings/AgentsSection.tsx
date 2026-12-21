@@ -16,49 +16,28 @@ const TONE: Record<AgentState, string> = {
 }
 
 /**
- * How a server proves who it is, in one line under its name (platform/protocols.md, «Взаимный TLS»).
- * A collected host says nothing here: it never calls CMD, so it has nothing to prove.
+ * A certificate that is running out or has run out (platform/protocols.md, «Взаимный TLS»). One that is fine — or a
+ * server that has none by design — is not worth a line.
  */
 function CertLine({ agent, t }: { agent: AgentRow; t: (k: string, v?: Record<string, string | number>) => string }) {
   const state = certState(agent)
-  if (state === 'none') return null
-  if (state === 'tokenOnly') {
-    return <div className="text-text-muted text-xs" title={t('mtlsTokenOnlyHint')}>{t('mtlsTokenOnly')}</div>
-  }
+  if (state !== 'soon' && state !== 'expired') return null
   const until = when(agent.certNotAfter ?? null) ?? '—'
-  const text = state === 'ok' ? t('certUntilX', { d: until })
-    : state === 'soon' ? t('certSoonX', { d: until })
-    : t('certExpiredX', { d: until })
-  const tone = state === 'ok' ? 'text-text-muted' : state === 'soon' ? 'text-yellow-500' : 'text-red-500'
   return (
-    <div className={`${tone} text-xs`} title={t('certHint')}>
-      {t('mtlsOn')} · {text}
+    <div className={`${state === 'soon' ? 'text-yellow-500' : 'text-red-500'} text-xs`} title={t('certHint')}>
+      {t(state === 'soon' ? 'certSoonX' : 'certExpiredX', { d: until })}
     </div>
   )
 }
 
 /**
- * What this server is on the shelf, and whether another server says it is the same iron.
- *
- * The binding happens by itself: a snapshot carries the chassis serial, and a registry device with that
- * serial is the device this server is (lib/agentIdentity.ts). Nobody types CMD_DEVICE for that any more.
- * The twin line is shown rather than acted upon — a badly cloned virtual machine can carry its template's
+ * Another server says it is the same iron (lib/agentIdentity.ts).
+ * The line is shown rather than acted upon — a badly cloned virtual machine can carry its template's
  * UUID, and a hub that merged two servers on a match would let one take over the other's history.
  */
-function DeviceLine({ agent, t }: { agent: AgentRow; t: (k: string, v?: Record<string, string | number>) => string }) {
-  if (!agent.device && !agent.twin) return null
-  return (
-    <>
-      {agent.device && (
-        <div className="text-text-muted text-xs" title={t('deviceHint')}>
-          {t('deviceX', { d: agent.device.name || agent.device.slug })}
-        </div>
-      )}
-      {agent.twin && (
-        <div className="text-yellow-500 text-xs" title={t('twinHint')}>{t('twinX', { h: agent.twin })}</div>
-      )}
-    </>
-  )
+function TwinLine({ agent, t }: { agent: AgentRow; t: (k: string, v?: Record<string, string | number>) => string }) {
+  if (!agent.twin) return null
+  return <div className="text-yellow-500 text-xs" title={t('twinHint')}>{t('twinX', { h: agent.twin })}</div>
 }
 
 /** The command that updates servers, with a button to copy it. */
@@ -104,7 +83,6 @@ function Behind({ agents, hubUrl, t }: { agents: AgentRow[]; hubUrl: string; t: 
           <Command cmd={g.cmd} t={t} />
         </div>
       ))}
-      {linux.length > 0 && <p className="text-text-muted">{t('behindAuto')}</p>}
       {other.length > 0 && <p className="text-text-primary">{t('behindOther', { names: names(other) })}</p>}
     </div>
   )
@@ -148,9 +126,9 @@ export default function AgentsSection({ hubUrl }: { hubUrl: string }) {
   }
 
   return (
-    <div className="bg-surface border border-border rounded-sm divide-y divide-border">
+    <div className="bg-surface border border-border rounded-xl divide-y divide-border">
       <div className="px-4 py-3 flex items-center justify-between">
-        <span className="text-text-muted text-xs">{t('listTitle')}</span>
+        <h2 className="text-text-primary text-sm font-medium">{t('listTitle')}</h2>
         <button onClick={() => void refresh()} className="text-xs text-text-muted hover:text-text-primary">
           {tu('refresh')}
         </button>
@@ -195,9 +173,8 @@ export default function AgentsSection({ hubUrl }: { hubUrl: string }) {
                           {t('collectedByX', { by: a.collector.name?.trim() || a.collector.hostname })}
                         </div>
                       )}
-                      {/* how it proves who it is: certificate and token, or the token alone */}
                       <CertLine agent={a} t={t} />
-                      <DeviceLine agent={a} t={t} />
+                      <TwinLine agent={a} t={t} />
                       {/* Where this server is, as far as an address can say it. On the private link that is the
                           address the hub itself issued, and lastIp is not shown at all: the tunnel container
                           masquerades, so every peer would read as the same address on the hub's own network —
@@ -211,15 +188,12 @@ export default function AgentsSection({ hubUrl }: { hubUrl: string }) {
                       ) : null}
                     </td>
                     <td className="py-2 pr-4 align-top">
-                      <span className="flex items-center gap-1.5 whitespace-nowrap">
+                      <span className="flex items-center gap-1.5 whitespace-nowrap" title={state === 'quiet' ? t('quietHint', { h: QUIET_HOURS }) : undefined}>
                         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${TONE[state]}`} />
                         <span className={state === 'ok' ? 'text-text-primary' : 'text-text-muted'}>
                           {state === 'ok' ? t('stateOk') : state === 'quiet' ? t('stateQuiet') : t('stateRevoked')}
                         </span>
                       </span>
-                      {state === 'quiet' && (
-                        <div className="text-text-muted text-xs mt-0.5">{t('quietHint', { h: QUIET_HOURS })}</div>
-                      )}
                       {state === 'revoked' && a.revokedBy && (
                         <div className="text-text-muted text-xs mt-0.5">{t('revokedByX', { by: a.revokedBy })}</div>
                       )}
@@ -231,8 +205,7 @@ export default function AgentsSection({ hubUrl }: { hubUrl: string }) {
                     </td>
                     <td className="py-2 pr-4 text-text-muted text-xs align-top">{a.site ?? '—'}</td>
                     <td className="py-2 pr-4 text-text-muted text-xs align-top">
-                      {when(a.lastSeenAt) ?? t('never')}
-                      <div>{t('enrolled')}: {when(a.enrolledAt)}</div>
+                      <span title={`${t('enrolled')}: ${when(a.enrolledAt)}`}>{when(a.lastSeenAt) ?? t('never')}</span>
                     </td>
                     <td className="py-2 text-right align-top">
                       {!a.revokedAt && !a.collectorId && (

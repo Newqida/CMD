@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { anchorsOf, bayStates, freeRuns, liveOf, livePorts, physicalNic } from '@/lib/rackDrawing'
+import { anchorsOf, bayStates, liveOf, livePorts, physicalNic } from '@/lib/rackDrawing'
 import type { HostSnapshot } from '@/lib/registry/snapshot'
 
 // The hardware drawing on /infrastructure lights what the agents and the registry know: which socket on the
@@ -75,14 +75,6 @@ describe('what stands in the bays', () => {
 
   test('never more disks than bays', () => {
     expect(Object.keys(bayStates(1, 1, [], live))).toEqual(['1'])
-  })
-})
-
-describe('free units of a rack', () => {
-  test('runs from the top, between what stands there', () => {
-    expect(freeRuns(9, [{ bottom: 2, units: 1 }])).toEqual([[9, 3], [1, 1]])
-    expect(freeRuns(4, [{ bottom: 1, units: 4 }])).toEqual([])
-    expect(freeRuns(3, [])).toEqual([[3, 1]])
   })
 })
 

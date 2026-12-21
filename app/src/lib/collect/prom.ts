@@ -1,5 +1,5 @@
 // Prometheus + Loki clients for the collectors.
-// URL: the site's connection (Settings → Sites) when one is stored, otherwise env PROMETHEUS_URL /
+// URL: the site's connection (the site's page) when one is stored, otherwise env PROMETHEUS_URL /
 // LOKI_URL, otherwise site.json (prometheus.url / loki.url).
 
 import axios, { type AxiosInstance } from 'axios'

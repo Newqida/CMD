@@ -213,8 +213,8 @@ with `private link:`. Only the hub's address goes through the tunnel. `--no-vpn`
 cd /opt/cmd-agent && sudo ./install.sh --uninstall     # or: sudo bash agent/cleanup.sh
 ```
 
-`cleanup.sh` is the same removal plus the account vmagent runs under, CMD's own textfile collectors and a
-packaged agent, and it needs nothing but itself — copy it to a server whose `/opt/cmd-agent` was deleted by
+Both are the same removal: the agent, the metrics and sensor exporters, the private link, the terminal's key,
+the Proxmox token, the accounts. `cleanup.sh` needs nothing but itself — copy it to a server whose `/opt/cmd-agent` was deleted by
 hand and it still finds what is there. `--dry-run` says what it would remove; `--node-exporter` takes the
 exporter too.
 

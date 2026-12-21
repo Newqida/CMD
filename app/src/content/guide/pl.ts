@@ -99,6 +99,58 @@ Normalnie każdy kontener i VM ma kopię nie starszą niż doba. **Kopia teraz**
 - **Terminal** — SSH w przeglądarce. Maszyny dodaje się na stronie, każda może mieć własny klucz. Dziennik sesji — kto, dokąd, kiedy.`,
   },
   {
+    id: 'agents', title: 'Serwery i agenci',
+    md: `Agent to mały program na serwerze. Sam wysyła dane do CMD; CMD nie łączy się z serwerem i nie wysyła mu poleceń.
+
+**Co zainstalować:**
+
+| Co masz | Jak podłączyć |
+|---|---|
+| Zwykły serwer, laptop, PC | agent na tej maszynie |
+| Proxmox, przełącznik, iDRAC / iLO, na których nie chcesz nic instalować | jeden agent-**kolektor** w małym kontenerze; resztę czyta przez sieć |
+| Proxmox, na którym można instalować | agent na samym hoście: widać też dyski i wentylatory |`,
+    children: [
+      { id: 'agents-install', title: 'Instalacja', md: `Jedno polecenie na serwerze, jako root.
+
+1. **Ustawienia → Agenci → Dodaj serwer.** Podaj, co to jest i gdzie stoi. Dla kontenera, który ma czytać pozostały sprzęt, zaznacz „Kolektor”.
+2. Naciśnij „Pobierz polecenie” i uruchom je na serwerze jako root:
+
+\`\`\`bash
+curl -fsSL {hub}/install | sh -s -- --token cmd-enrol-…
+\`\`\`
+
+3. Na końcu instalator pisze **DONE** i co działa. Serwer od razu pojawia się w Infrastrukturze.
+
+W czystym Debianie nie ma curl: \`apt install curl\`.
+
+**Co dzieje się w środku.** Serwer pobiera agenta z huba, wymienia zaproszenie na własny token i certyfikat, uruchamia prywatny kanał (WireGuard) i wysyła pierwszy zrzut. Potem zrzut idzie co godzinę, a wskaźniki co 30 sekund.` },
+      { id: 'agents-collector', title: 'Proxmox, przełącznik i iDRAC przez sieć', md: `Wystarczy jeden kolektor na lokalizację. Po instalacji otwórz stronę lokalizacji (link u góry Inwentarza) → **Źródła → Dodaj** i podaj adres, login i hasło.
+
+- **Proxmox** — użytkownik z rolą PVEAuditor.
+- **Przełącznik** — SNMP community do odczytu albo SNMPv3.
+- **iDRAC / iLO** — użytkownik tylko do odczytu; w starszych włącz IPMI over LAN.
+
+Hasło może otworzyć tylko ten kolektor. Nie umie niczego zmienić na sprzęcie.` },
+      { id: 'agents-update', title: 'Aktualizacja', md: `Gdy hub ma nowszego agenta, widać to w **Ustawienia → Agenci**. Na serwerze jako root:
+
+\`\`\`bash
+/usr/local/bin/cmd-agent-update
+\`\`\`
+
+Token i ustawienia zostają. Sprawdzanie raz na dobę: \`/usr/local/bin/cmd-agent-update --auto on\`. Domyślnie wyłączone: z nim hub decyduje, co działa na serwerze jako root.` },
+      { id: 'agents-repair', title: 'Naprawa połączenia lub zmiana huba', md: `Pobierz nowe polecenie w **Ustawienia → Agenci** i uruchom je ponownie na tym samym serwerze. Ustawienia zostaną, a rejestracja się powtórzy, jeśli hub jest inny albo serwer był odwołany.` },
+      { id: 'agents-remove', title: 'Usunięcie', md: `Jedno polecenie usuwa wszystko, co zainstalował CMD. Na serwerze jako root:
+
+\`\`\`bash
+/opt/cmd-agent/install.sh --uninstall
+\`\`\`
+
+Znika wszystko, co zainstalował CMD: agent, wskaźniki, czujniki, prywatny kanał, klucz terminala. Monitoring sprzed CMD zostaje.
+
+Potem odwołaj serwer w **Ustawienia → Agenci**.` },
+    ],
+  },
+  {
     id: 'setup', title: 'Konfiguracja lokalizacji',
     md: `**Setup → Lokalizacja** prowadzi przez pięć kroków. Przegląd oznacza każdy krok: zielony znacznik — gotowe, żółte kółko — coś zostało, czerwony krzyżyk — coś jest ustawione, ale nie działa.
 
@@ -112,7 +164,7 @@ Zmiany są zapisywane w bazie ponad \`site.json\` i działają od razu — bez r
 
 **Loki** — logi. **Alertmanager** — dokąd trafiają alerty.
 
-Adresy ustawia się w **Ustawienia → Lokalizacje**. „Ustawione, ale nie odpowiada” oznacza zły adres, zamknięty port lub zły klucz — otwórz adres z maszyny CMD (\`curl\`), aby zobaczyć błąd.` },
+Adresy ustawia się na dole strony lokalizacji. „Ustawione, ale nie odpowiada” oznacza zły adres, zamknięty port lub zły klucz — otwórz adres z maszyny CMD (\`curl\`), aby zobaczyć błąd.` },
       { id: 'setup-modules', title: '2. Moduły', md: `Moduł to blok danych: dyski, półka, przełącznik, przepływy, UPS itd.
 
 - **działa** — włączony i dane przychodzą;
@@ -146,7 +198,7 @@ Czerwona karta — brak szablonu; żółta — szablon jest, ale brak danych dla
     id: 'settings', title: 'Ustawienia i role',
     md: `Motyw, styl, paleta, język (zapisywany dla użytkownika). Użytkownicy i zaproszenia, powiadomienia Telegram i Discord.
 
-**Agenci** (admin) — serwery, które raportują do CMD same. Tu także zaproszenie dla nowego serwera: token pokazujemy raz, obok gotowa komenda instalacji.
+**Agenci** (admin) — serwery, które raportują do CMD same. Więcej: [Serwery i agenci](#agents).
 
 **Role:** viewer — tylko podgląd; editor — edytuje inwentarz, wiki, alerty; admin — wszystko, łącznie z usuwaniem, zasilaniem, skryptami, terminalem.`,
   },

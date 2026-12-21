@@ -280,7 +280,7 @@ export function prometheusAuth(): { username: string; password: string } | undef
 }
 
 export function prometheusConfigured(inv: Pick<Inventory, 'prometheus'> = loadInventory()): boolean {
-  // a site whose Prometheus is a stored connection (Settings → Sites) counts as configured, the same as one
+  // a site whose Prometheus is a stored connection (the site's page) counts as configured, the same as one
   // whose address is in .env or site.json
   return !!(endpoint('prometheus')?.url || process.env.PROMETHEUS_URL || inv.prometheus?.url)
 }

@@ -14,6 +14,11 @@ export async function register() {
       logger.error({ audit: 'process', err: reason instanceof Error ? reason.stack ?? reason.message : String(reason) }, 'unhandled promise rejection')
     })
     process.on('uncaughtException', (err) => {
+      // a caller that hung up halfway through its request: Node raises it on the request, nothing here is broken
+      if (err.message === 'aborted' && (err as NodeJS.ErrnoException).code === 'ECONNRESET') {
+        logger.warn({ audit: 'process' }, 'a request was cut off by its caller')
+        return
+      }
       logger.fatal({ audit: 'process', err: err.stack ?? err.message }, 'uncaught exception, exiting')
       setTimeout(() => process.exit(1), 200).unref()
     })

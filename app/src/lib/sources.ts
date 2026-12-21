@@ -142,7 +142,7 @@ export async function listSources(siteId: number): Promise<SourceRow[]> {
       status: s.collector.sourceKey && !sealedFor(s.secret, s.collector.sourceKey) ? 'needs-secret' : s.status,
       detail: s.detail, fingerprint: s.fingerprint, node: s.node,
       checkedAt: s.checkedAt?.toISOString() ?? null, lastOkAt: s.lastOkAt?.toISOString() ?? null,
-      href: s.hostId ? `/servers/${s.hostId}` : null, hostId: s.hostId, bmc: bmc && { via: bmc.via, sensors: bmc.sensors.length },
+      href: s.hostId ? `/servers/${s.hostId}` : s.kind === 'snmp' && stored?.switch ? `/switches/${s.id}` : null, hostId: s.hostId, bmc: bmc && { via: bmc.via, sensors: bmc.sensors.length },
       device: device && { name: device.name, vendor: device.vendor, model: device.model, serial: device.serial, firmware: device.firmware },
       ports: face && { up: face.filter((p) => p.up).length, total: face.length },
     }

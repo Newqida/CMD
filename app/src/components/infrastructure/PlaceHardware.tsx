@@ -11,6 +11,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { ChevronDown, ChevronRight, ExternalLink, MapPin, Server as ServerIcon, Thermometer, Zap } from 'lucide-react'
+import StatusDot from '@/components/StatusDot'
 import ScaleToFit from '@/components/ScaleToFit'
 import DeviceFace, { TowerFace, type LivePorts } from '@/components/registry/DeviceFace'
 import type { DeviceRow } from '@/components/registry/api'
@@ -18,10 +19,10 @@ import type { FaceState } from '@/components/hw/Face'
 import { TEMPLATES } from '@/lib/devices'
 import { faceLayout } from '@/lib/face/auto'
 import type { InfraLocation, InfraMachine, InfraRack } from '@/lib/infraLocations'
-import { anchorsOf, bayStates, freeRuns, livePorts, type DrawComponent, type DrawIface } from '@/lib/rackDrawing'
+import { anchorsOf, bayStates, livePorts, type DrawComponent, type DrawIface } from '@/lib/rackDrawing'
 import LiveFace, { hasFace } from './LiveFace'
 import CableLayer, { type Cable } from './CableLayer'
-import { CHASSIS, Row, Tag, TipBody, type Hover } from './HardwareRackParts'
+import { CHASSIS, DevHeader, Row, Tag, TipBody, type Hover } from './HardwareRackParts'
 import { liveBays, liveServer } from './liveState'
 import { InsideFans } from './RackExtras'
 
@@ -58,7 +59,6 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
   const tr = useTranslations('registry')
   const machineOf = new Map(l.machines.map((m) => [m.key, m]))
   const devById = new Map(devices.map((d) => [d.id, d]))
-  const reporting = l.machines.filter((m) => m.reporting).length
   const placeKey = `place:${l.key}`
   const open = isOpen(placeKey)
 
@@ -162,28 +162,26 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
   const chipsOf = (m: InfraMachine | undefined, extra?: ReactNode, deviceId?: number) => (
     <>
       {extra}
-      {m?.reporting && <span className="text-[0.6875rem] text-accent">● {t('reportingNow')}</span>}
-      {m && !m.reporting && m.live && <span className="text-[0.6875rem] text-text-muted">● {t('quiet')}</span>}
       {m?.hw && (m.hw.watts !== null || m.hw.ambientC !== null) && (
         <span className="text-[0.6875rem] text-text-muted inline-flex items-center gap-1.5">
           {m.hw.watts !== null && <span className="inline-flex items-center gap-0.5"><Zap size={10} />{m.hw.watts} W</span>}
           {m.hw.ambientC !== null && <span className={`inline-flex items-center gap-0.5 ${m.hw.ambientC >= 32 ? 'text-red-400' : m.hw.ambientC >= 27 ? 'text-amber-300' : ''}`}><Thermometer size={10} />{m.hw.ambientC} °C</span>}
         </span>
       )}
-      {m?.live && m.live.nics.length > 0 && <span className="text-[0.6875rem] text-text-muted">{t('portsUp', { n: m.live.nics.filter((x) => x.up).length, total: m.live.nics.length })}</span>}
       {(deviceId !== undefined ? outside.get(deviceId) ?? [] : []).map((o, i) => (
         <Link key={i} href={o.href} className="hover:opacity-80"><Tag>{o.iface} → {o.far} · {o.farIface}</Tag></Link>
       ))}
-      {m && <Link href={m.href} className="text-[0.6875rem] text-text-muted hover:text-accent inline-flex items-center gap-0.5">{t('open')}<ExternalLink size={10} /></Link>}
     </>
   )
+  /** the lamp before the name; a thing nobody reads (a patch panel, a UPS typed in by hand) has none */
+  const lampOf = (m: InfraMachine | undefined) => (m && (m.reporting || m.live) ? <StatusDot on={m.reporting} /> : null)
 
   /** one device drawn at full width: its template face, or a plain panel when the template has none for this side */
   const face = (key: string, name: string, templateId: string | null, role: string, m: InfraMachine | undefined, deviceId: number | null, extra?: ReactNode, slot?: number | null) => {
     const tpl = templateId ? TEMPLATES[templateId] : undefined
     const chips = chipsOf(m, extra, deviceId ?? undefined)
     if (tpl && hasFace(tpl, side)) {
-      const drawn = <LiveFace key={key} devKey={key} tpl={tpl} side={side} name={name} state={stateOf(deviceId, m, templateId)} chips={chips} slot={slot ?? 0} />
+      const drawn = <LiveFace key={key} devKey={key} tpl={tpl} side={side} name={name} state={stateOf(deviceId, m, templateId)} lead={lampOf(m)} href={m?.href} chips={chips} slot={slot ?? 0} />
       // the fan modules inside, behind the drive cage, when the BMC reports them
       if (side === 'front' && tpl.kind === 'server' && m?.hw?.fans.length && tpl.front.fanModules > 0) {
         return <div key={key}>{drawn}<InsideFans srv={m.hw} modules={tpl.front.fanModules} hover={hover} className="mx-[4%]" /></div>
@@ -192,11 +190,7 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     }
     return (
       <div key={key} data-dev={key}>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-1.5">
-          <span className="text-xs text-text-primary">{name}</span>
-          {tpl && <span className="text-xs text-text-muted">{tpl.vendor} {tpl.model}</span>}
-          {chips}
-        </div>
+        <DevHeader name={name} sub={tpl && `${tpl.vendor} ${tpl.model}`} lead={lampOf(m)} href={m?.href}>{chips}</DevHeader>
         <div data-chassis style={{ height: unitsOf(templateId) * 46 }}>
           <DeviceFace templateId={templateId} role={role} side={side} name={name} sub={tr(`v.${role}` as 'v.server')} ports={stateOf(deviceId, m, templateId).ports as LivePorts} />
         </div>
@@ -207,24 +201,14 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
   const rackBody = (r: InfraRack) => {
     const list = inRack(r)
     const placed = list.filter((d) => d.positionU !== null).sort((a, b) => (b.positionU as number) + unitsOf(b.templateId) - ((a.positionU as number) + unitsOf(a.templateId)))
-    const free = freeRuns(r.heightU, placed.map((d) => ({ bottom: d.positionU as number, units: unitsOf(d.templateId) })))
-    const rows: { top: number; node: ReactNode }[] = [
-      ...placed.map((d) => {
-        const top = (d.positionU as number) + unitsOf(d.templateId) - 1
-        const u = unitsOf(d.templateId) > 1 ? `U${d.positionU}–${top}` : `U${d.positionU}`
-        return { top, node: face(`dev:${d.id}`, d.name, d.templateId, d.role, machineOf.get(`dev:${d.id}`), d.id, <Tag>{u}</Tag>, d.rackSlot) }
-      }),
-      ...free.map(([a, b]) => ({
-        top: a,
-        node: <div key={`free-${a}`} className="flex items-center gap-2 rounded-md border border-dashed border-border/60 px-3 py-1 text-[0.6875rem] text-text-muted font-mono">
-          {a === b ? `U${a}` : `U${a}–${b}`} · {t('free', { n: a - b + 1 })}
-        </div>,
-      })),
-    ].sort((x, y) => y.top - x.top)
     const noU = list.filter((d) => d.positionU === null)
     return (
       <div className="space-y-3">
-        {rows.map((x) => x.node)}
+        {placed.map((d) => {
+          const top = (d.positionU as number) + unitsOf(d.templateId) - 1
+          const u = top > (d.positionU as number) ? `U${d.positionU}–${top}` : `U${d.positionU}`
+          return face(`dev:${d.id}`, d.name, d.templateId, d.role, machineOf.get(`dev:${d.id}`), d.id, <Tag>{u}</Tag>, d.rackSlot)
+        })}
         {noU.length > 0 && <p className="text-xs text-text-muted">{t('noU', { names: noU.map((d) => d.name).join(', ') })}</p>}
       </div>
     )
@@ -243,7 +227,7 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
               {m.role === 'laptop' ? <Laptop reporting={m.reporting} /> : <TowerFace name={m.name} sub={m.sub} templateId={m.templateId} side={side} caption={false} />}
             </div>
             <div className="min-w-0 pb-1">
-              <div className="text-xs text-text-primary">{m.name}</div>
+              <div className="flex items-center gap-1.5 text-xs text-text-primary">{lampOf(m)}<Link href={m.href} className="hover:text-accent">{m.name}</Link></div>
               {m.sub && <div className="text-[0.6875rem] text-text-muted">{m.sub}</div>}
               <div className="mt-1 flex flex-wrap items-center gap-2">{chipsOf(m, undefined, deviceId ?? undefined)}</div>
             </div>
@@ -257,7 +241,7 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     <section id={`place-${l.key}`} className="rounded-xl border border-border bg-surface min-w-0 overflow-hidden scroll-mt-4" aria-label={l.name || t('noName')}>
       <div className="border-b border-border bg-linear-to-r from-accent/10 to-transparent">
         <Fold open={open} onToggle={() => toggle(placeKey)} icon={<MapPin size={15} className="text-accent shrink-0" />} title={l.name || t('noName')}
-          sub={<>{t('summary', { racks: l.racks.length, machines: l.machines.length })}{reporting > 0 && <> · <span className="text-accent">● {t('reporting', { n: reporting })}</span></>}</>} />
+          sub={t('summary', { racks: l.racks.length, machines: l.machines.length })} />
       </div>
       {open && (
         <div className="p-4 space-y-4">

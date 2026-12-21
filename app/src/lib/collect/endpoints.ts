@@ -1,6 +1,6 @@
 // Where this site's data is read from, kept in memory.
 //
-// Since 1.3.0 a site's Prometheus, Loki and Alertmanager live in the database (Settings → Sites →
+// Since 1.3.0 a site's Prometheus, Loki and Alertmanager live in the database (the site's page →
 // Connection), one row per site. The clients that use them are synchronous and are called from every page
 // and every collector, so the rows are held in a small cache that the collector loop refreshes; the
 // database stays the source of truth, memory is only how a sync caller reaches it.

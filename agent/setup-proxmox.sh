@@ -18,6 +18,7 @@ IFACE="${CMD_AGENT_VPN_IFACE:-cmd0}"
 USER_ID="cmd@pve"
 TOKEN_NAME="cmd"
 ROLE="CMDGuests"
+USER_NOTE="guests through the tunnel"
 PRIVS="VM.Audit VM.PowerMgmt Sys.Audit Datastore.Audit"
 MARK="# CMD hub through the tunnel (cmd-agent-setup-proxmox)"
 
@@ -41,7 +42,13 @@ HOSTFW="/etc/pve/nodes/$NODE/host.fw"
 # --------------------------------------------------------------------------------------------------
 if [ -n "$remove" ]; then
   pveum user token remove "$USER_ID" "$TOKEN_NAME" 2>/dev/null && echo "token $USER_ID!$TOKEN_NAME removed" || true
-  pveum user delete "$USER_ID" 2>/dev/null && echo "user $USER_ID removed" || true
+  # the same name may be an account a person made for the site's collector (INSTALL.md): that one has another comment
+  if pveum user list --output-format json 2>/dev/null | tr '{' '\n' | grep "\"userid\":\"$USER_ID\"" | grep -qF "$USER_NOTE"; then
+    pveum user delete "$USER_ID" 2>/dev/null && echo "user $USER_ID removed" || true
+  else
+    pveum acl delete / -user "$USER_ID" -role "$ROLE" 2>/dev/null || true
+    echo "user $USER_ID was not made by this command — left alone"
+  fi
   pveum role delete "$ROLE" 2>/dev/null && echo "role $ROLE removed" || true
   if [ -f "$HOSTFW" ] && grep -qF "$MARK" "$HOSTFW"; then
     grep -vF "$MARK" "$HOSTFW" > "$HOSTFW.cmd-tmp" && cat "$HOSTFW.cmd-tmp" > "$HOSTFW" && rm -f "$HOSTFW.cmd-tmp"
@@ -84,7 +91,7 @@ fi
 echo "role $ROLE: $PRIVS"
 
 # 2. user, its rights on the whole tree, and a fresh token that inherits them
-pveum user list --output-format json | grep -q "\"userid\":\"$USER_ID\"" || pveum user add "$USER_ID" -comment "CMD — guests through the tunnel"
+pveum user list --output-format json | grep -q "\"userid\":\"$USER_ID\"" || pveum user add "$USER_ID" -comment "CMD — $USER_NOTE"
 pveum acl modify / -user "$USER_ID" -role "$ROLE"
 pveum user token remove "$USER_ID" "$TOKEN_NAME" >/dev/null 2>&1 || true
 SECRET="$(pveum user token add "$USER_ID" "$TOKEN_NAME" --privsep 0 --comment "CMD hub" --output-format json \

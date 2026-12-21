@@ -99,6 +99,58 @@ Normally every container and VM has a copy no older than a day. **Back up now** 
 - **Terminal** — SSH in the browser. Machines are added on the page, each can have its own key. Session log — who, where, when.`,
   },
   {
+    id: 'agents', title: 'Servers and agents',
+    md: `An agent is a small program on a server. It sends data to CMD by itself; CMD does not connect to the server and sends it no commands.
+
+**What to install:**
+
+| What you have | How to connect it |
+|---|---|
+| An ordinary server, a laptop, a PC | an agent on the machine itself |
+| A Proxmox, a switch, an iDRAC / iLO you would rather install nothing on | one **collector** agent in a small container; it reads the rest over the network |
+| A Proxmox you may install on | an agent on the host itself: its disks and fans are seen too |`,
+    children: [
+      { id: 'agents-install', title: 'Install', md: `One command on the server, as root.
+
+1. **Settings → Agents → Add a server.** Say what it is and where it stands. For a container that will read the other iron, tick "Collector".
+2. Press "Get the command" and run it on the server as root:
+
+\`\`\`bash
+curl -fsSL {hub}/install | sh -s -- --token cmd-enrol-…
+\`\`\`
+
+3. The installer ends with **DONE** and what is running. The server shows up in Infrastructure at once.
+
+A bare Debian has no curl: \`apt install curl\`.
+
+**What happens inside.** The server fetches the agent from the hub, trades the invitation for its own token and certificate, brings up the private link (WireGuard) and sends the first snapshot. After that a snapshot goes out every hour, and figures every 30 seconds.` },
+      { id: 'agents-collector', title: 'Proxmox, a switch and iDRAC over the network', md: `One collector a site is enough. Once it is installed, open the site's page (the link at the top of Inventory) → **Sources → Add** and enter an address, a user and a password.
+
+- **Proxmox** — a user with the PVEAuditor role.
+- **Switch** — an SNMP community for reading, or SNMPv3.
+- **iDRAC / iLO** — a read-only user; on old ones switch on IPMI over LAN.
+
+Only that collector can open the password. It has no way to change anything on the iron.` },
+      { id: 'agents-update', title: 'Update', md: `When the hub has a newer agent, **Settings → Agents** says so. On the server, as root:
+
+\`\`\`bash
+/usr/local/bin/cmd-agent-update
+\`\`\`
+
+The token and the settings are kept. To look once a day by itself: \`/usr/local/bin/cmd-agent-update --auto on\`. It is off by default: with it, the hub decides what runs on the server as root.` },
+      { id: 'agents-repair', title: 'Repair the connection or change the hub', md: `Get a new command in **Settings → Agents** and run it again on the same server. The settings stay, and the enrolment is redone if the hub is another one or the server was revoked.` },
+      { id: 'agents-remove', title: 'Remove', md: `One command takes off everything CMD installed. On the server, as root:
+
+\`\`\`bash
+/opt/cmd-agent/install.sh --uninstall
+\`\`\`
+
+Everything CMD installed goes: the agent, the metrics, the sensors, the private link, the terminal's key. Monitoring that was there before CMD stays.
+
+Then revoke the server in **Settings → Agents**.` },
+    ],
+  },
+  {
     id: 'setup', title: 'Setting up the site',
     md: `**Setup → Site** walks you through five steps. The overview marks each step: a green tick — done, a yellow circle — something is left, a red cross — something is set but does not work.
 
@@ -112,7 +164,7 @@ Changes are stored in the database on top of \`site.json\` and apply at once —
 
 **Loki** — logs. **Alertmanager** — where fired alerts go.
 
-Addresses are set in **Settings → Sites**. "Set, but not answering" means a wrong address, a closed port or a wrong key — open the address from the CMD machine (\`curl\`) to see the error.` },
+Addresses are set at the foot of the site’s page. "Set, but not answering" means a wrong address, a closed port or a wrong key — open the address from the CMD machine (\`curl\`) to see the error.` },
       { id: 'setup-modules', title: '2. Modules', md: `A module is a block of data: disks, a shelf, a switch, flows, a UPS and so on.
 
 - **working** — on, and data comes in;
@@ -146,7 +198,7 @@ A red card — no template; a yellow one — template found, but no data for tha
     id: 'settings', title: 'Settings and roles',
     md: `Theme, style, palette, language (stored per user). Users and invitations, Telegram and Discord notifications.
 
-**Agents** (admin) — the servers that report to CMD by themselves. The invitation for a new server is here too: the token is shown once, with the ready install command beside it.
+**Agents** (admin) — the servers that report to CMD by themselves. More in [Servers and agents](#agents).
 
 **Roles:** viewer — read only; editor — edits inventory, wiki, alerts; admin — everything, including delete, power, scripts, terminal.`,
   },

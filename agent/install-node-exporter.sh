@@ -99,8 +99,9 @@ args="--web.listen-address=$LISTEN --collector.textfile.directory=$TEXTFILE --co
 #    their own user and unit; the arguments go into /etc/default, which is never overwritten if it is
 #    already there — somebody may have put their own flags in it.
 if command -v apt-get >/dev/null; then
+  # without the recommended collectors: a dozen timers, of which the ipmitool one fails every minute in a container
   note "installing the prometheus-node-exporter package"
-  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq prometheus-node-exporter >/dev/null 2>&1 || {
+  DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends prometheus-node-exporter >/dev/null 2>&1 || {
     note "the package would not install — falling back to the upstream release"
   }
 fi

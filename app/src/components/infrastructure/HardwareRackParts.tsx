@@ -3,6 +3,7 @@
 // Pieces of the hardware diagram (HardwareRack): disk bays, network jacks, power supplies, the tooltip,
 // shared styles and layout constants.
 
+import Link from 'next/link'
 import { roleKey, type DiskRoleKey } from '@/lib/disk-role'
 import { useSyncExternalStore, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
@@ -229,10 +230,10 @@ export function Psu({ title, health, value, tip, hover }: { title: string; healt
 }
 
 // device caption above the chassis: name, short values, side
-export function DevHeader({ name, sub, children }: { name: string; sub?: string; side?: string; children?: ReactNode }) {
+export function DevHeader({ name, sub, lead, href, children }: { name: string; sub?: string; side?: string; lead?: ReactNode; href?: string; children?: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pb-1.5">
-      <span className="text-xs text-text-primary">{name}</span>
+      <span className="inline-flex items-center gap-1.5 text-xs text-text-primary">{lead}{href ? <Link href={href} className="hover:text-accent">{name}</Link> : name}</span>
       {sub && <span className="text-xs text-text-muted hidden md:inline">{sub}</span>}
       {children}
     </div>

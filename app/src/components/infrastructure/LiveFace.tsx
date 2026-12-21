@@ -42,8 +42,8 @@ export function sampleState(elements: FaceElement[]): FaceState {
   return { bays, ports, parts, codes, lcd: { left: '196 W', right: '21 °C' } }
 }
 
-export default function LiveFace({ tpl, side, state, name, devKey, chips, below, slot = 0 }: {
-  tpl: DeviceTemplate; side: 'front' | 'rear'; state: FaceState | null; name: string; devKey?: string; chips?: ReactNode; below?: ReactNode
+export default function LiveFace({ tpl, side, state, name, devKey, lead, href, chips, below, slot = 0 }: {
+  tpl: DeviceTemplate; side: 'front' | 'rear'; state: FaceState | null; name: string; devKey?: string; lead?: ReactNode; href?: string; chips?: ReactNode; below?: ReactNode
   /** a box narrower than the rack (template `width`): the quarter of the shelf it starts at, from the left as seen from the front */
   slot?: number
 }) {
@@ -58,7 +58,7 @@ export default function LiveFace({ tpl, side, state, name, devKey, chips, below,
   const left = side === 'front' ? first : 4 - first - q
   return (
     <div data-dev={devKey}>
-      <DevHeader name={name} sub={`${tpl.vendor} ${tpl.model} · ${side === 'front' ? t('front') : t('back')}`}>{chips}</DevHeader>
+      <DevHeader name={name} lead={lead} href={href} sub={`${tpl.vendor} ${tpl.model} · ${side === 'front' ? t('front') : t('back')}`}>{chips}</DevHeader>
       {standalone ? (
         // a desktop box or a tower: its own shape, no rack ears
         <div data-chassis className={`${CHASSIS} relative`} style={{ aspectRatio: `${standalone}`, width: `${Math.min(100, standalone * 9)}%` }}>

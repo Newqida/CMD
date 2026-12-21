@@ -35,6 +35,10 @@ for arg in "$@"; do
   esac
 done
 
+# whoever started this may be standing in /opt/cmd-agent, which is about to go
+BESIDE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd /
+
 say()  { printf '\n\033[1m%s\033[0m\n' "$*"; }
 note() { printf '  %s\n' "$*"; }
 die()  { printf 'error: %s\n' "$*" >&2; exit 1; }
@@ -57,7 +61,8 @@ HAS_SYSTEMD=""; command -v systemctl >/dev/null && HAS_SYSTEMD=1
 AGENT_UNITS="cmd-agent-update.timer cmd-agent-update.service cmd-agent-sources.service cmd-agent.timer cmd-agent.service cmd-agent-power.timer cmd-agent-power.service cmd-vmagent.service"
 EXPORTER_UNITS="hw-textfile.timer hw-textfile.service sw-textfile.timer sw-textfile.service flow-exporter.service
                 cmd-ipmi-exporter.service cmd-smartctl-exporter.service"
-AGENT_FILES="/usr/local/bin/cmd-agent /usr/local/bin/cmd-agent-update /usr/local/bin/vmagent /etc/default/cmd-agent /etc/default/cmd-vmagent
+AGENT_FILES="/usr/local/bin/cmd-agent /usr/local/bin/cmd-agent-update /usr/local/bin/cmd-agent-setup-terminal
+             /usr/local/bin/cmd-agent-setup-proxmox /usr/local/bin/vmagent /etc/default/cmd-agent /etc/default/cmd-vmagent
              /etc/cmd-vmagent /var/lib/cmd-agent /var/lib/cmd-vmagent /opt/cmd-agent"
 EXPORTER_FILES="/usr/local/bin/hw-textfile.py /usr/local/bin/sw-textfile.py /usr/local/bin/flow-exporter.py
                 /etc/default/hw-textfile /etc/default/sw-textfile /etc/default/flow-exporter
@@ -77,6 +82,17 @@ for f in $AGENT_FILES $EXPORTER_FILES; do
 done
 [[ -n "${FOUND_FILES// /}" ]] && note "files:$FOUND_FILES"
 getent passwd cmd-vmagent >/dev/null && { note "the account vmagent runs as: cmd-vmagent"; FOUND=1; }
+# The web terminal's key: a server that leaves CMD must not keep a door open for it. One marked line per file.
+KEY_FILES=""
+for f in /root/.ssh/authorized_keys /home/*/.ssh/authorized_keys; do
+  $SUDO grep -qs ' cmd-terminal$' "$f" && KEY_FILES="$KEY_FILES $f"
+done
+[[ -n "$KEY_FILES" ]] && { note "the CMD terminal's key in:$KEY_FILES"; FOUND=1; }
+# The token, role and firewall rule cmd-agent-setup-proxmox made on a Proxmox host
+PVE_FOUND=""
+if $SUDO test -s /var/lib/cmd-agent/pve-platform.json || $SUDO test -e /var/lib/cmd-agent/pve-platform.sent; then
+  PVE_FOUND=1; FOUND=1; note "what cmd-agent-setup-proxmox made on this Proxmox: its API token, role and firewall rule"
+fi
 # The private link the hub handed out at enrolment. The agent writes this file and brings the interface
 # up (agent/vpn.go, where the name is a constant), so taking the agent off and leaving the tunnel means
 # a server that still dials a hub it no longer reports to — and comes up that way at every boot.
@@ -158,6 +174,17 @@ if [[ -n "$VPN_FOUND" ]]; then
   ip link show cmd0 >/dev/null 2>&1 && run $SUDO ip link delete cmd0
 fi
 
+if [[ -n "$PVE_FOUND" ]]; then
+  for f in /usr/local/bin/cmd-agent-setup-proxmox /usr/bin/cmd-agent-setup-proxmox "$BESIDE/setup-proxmox.sh"; do
+    [[ -f "$f" ]] && { run $SUDO bash "$f" --remove; break; }
+  done
+fi
+
+for f in $KEY_FILES; do
+  # written back into the same file, so its owner and mode stay what they were
+  run $SUDO sh -c 'kept="$(grep -v " cmd-terminal\$" "$1" || true)"; printf "%s\n" "$kept" | sed "/^\$/d" > "$1.cmd-tmp"; cat "$1.cmd-tmp" > "$1"; rm -f "$1.cmd-tmp"' sh "$f"
+done
+
 for f in $AGENT_FILES $EXPORTER_FILES; do
   [[ -e "$f" ]] && run $SUDO rm -rf "$f"
 done
@@ -172,6 +199,7 @@ esac
 # The account outlives the files, and the next install would find it and reuse it. Harmless, but a
 # cleanup that leaves accounts behind is not one you can trust to have left nothing.
 getent passwd cmd-vmagent >/dev/null && run $SUDO userdel cmd-vmagent
+getent group cmd-agent >/dev/null && run $SUDO groupdel cmd-agent
 
 # ── The exporter, only when asked ──────────────────────────────────────────────────────────────────
 if [[ -n "$REMOVE_EXPORTER" ]]; then
@@ -184,7 +212,9 @@ if [[ -n "$REMOVE_EXPORTER" ]]; then
     done
   fi
   if command -v dpkg >/dev/null && dpkg -s prometheus-node-exporter >/dev/null 2>&1; then
-    run $SUDO apt-get purge -y prometheus-node-exporter
+    # its companion package of extra collectors comes as a recommendation and is of no use without it
+    extra=""; dpkg -s prometheus-node-exporter-collectors >/dev/null 2>&1 && extra="prometheus-node-exporter-collectors"
+    run $SUDO env DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq prometheus-node-exporter $extra
   elif command -v rpm >/dev/null && rpm -q node_exporter >/dev/null 2>&1; then
     command -v dnf >/dev/null && run $SUDO dnf remove -y node_exporter || run $SUDO rpm -e node_exporter
   fi
@@ -213,4 +243,4 @@ else
   say "Done — this server has nothing of CMD on it"
 fi
 note "the server still exists in CMD: revoke it in Settings → Agents"
-note "enrol it again: a fresh invitation, then agent/install.sh --hub … --token …"
+note "to connect it again: get a new command in Settings → Agents and run it here"

@@ -61,7 +61,7 @@ export default function NetworkTabs({ initialTab, zerotier, initialModules }: {
 
   return (
     <div className="space-y-4">
-      <div className="flex gap-1 border-b border-hover/10 overflow-x-auto [scrollbar-width:none]">
+      <div className="tab-strip flex gap-1 border-b border-hover/10">
         {visible.map(x => {
           const Icon = x.icon
           const active = tab === x.id

@@ -25,6 +25,9 @@ const INPUT = 'w-full bg-background border border-border rounded-md px-2.5 py-1.
 // The login of a device, not of this site: a password manager offered to fill and save it, and left its menu hanging over
 // the page once the form had closed
 const NO_VAULT = { 'data-bwignore': 'true', 'data-1p-ignore': 'true', 'data-lpignore': 'true', 'data-form-type': 'other' }
+// A field taken off the page while it has the focus never says it lost it, and a password manager's menu stays over the
+// page where the field was
+const leaveField = () => { if (document.activeElement instanceof HTMLElement) document.activeElement.blur() }
 const BTN = 'text-sm px-3 py-1.5 rounded-md border border-accent/40 text-accent hover:bg-accent/10 disabled:opacity-50 disabled:cursor-not-allowed transition-colors'
 const QUIET = 'text-sm px-3 py-1.5 rounded-md border border-border text-text-muted hover:text-text-primary transition-colors'
 
@@ -108,7 +111,7 @@ export default function SiteSources({ siteId }: { siteId: number }) {
 
       {form !== null && (
         <SourceForm key={form} siteId={siteId} editing={editing} collectors={data.collectors.filter((c) => c.ready)} hosts={data.hosts}
-          onDone={() => { setForm(null); void load() }} onCancel={() => setForm(null)} />
+          onDone={() => { leaveField(); setForm(null); void load() }} onCancel={() => { leaveField(); setForm(null) }} />
       )}
 
       {data.sources.length === 0

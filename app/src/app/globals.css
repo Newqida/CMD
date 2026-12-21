@@ -657,6 +657,11 @@ main table th:last-child, main table td:last-child { padding-right: 0.75rem; }
   outline: 2px solid rgb(var(--accent)) !important;
   outline-offset: 2px !important;
 }
+/* A row of tabs that scrolls sideways: no bars (the underline hangs one pixel out and drew a vertical one), and the
+   focus ring inside the tab — outside it the row cut the ring down to two sticks at its sides. */
+.tab-strip { overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.tab-strip::-webkit-scrollbar { display: none; }
+.tab-strip :is(a, button):focus-visible { outline-offset: -2px !important; }
 
 /* Touch screens: an icon-only button gets a 44×44 px hit area (WCAG 2.5.8 / Apple HIG) without changing the
    desktop layout. */

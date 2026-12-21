@@ -12,7 +12,7 @@ const ICONS: Record<SettingsTab, typeof UserRound> = { account: UserRound, appea
 export default function SettingsTabs({ current, isAdmin }: { current: SettingsTab; isAdmin: boolean }) {
   const t = useTranslations('settings.tabs')
   return (
-    <nav className="settings-tabs flex gap-1 overflow-x-auto border-b border-border -mx-1 px-1">
+    <nav className="settings-tabs tab-strip flex gap-1 border-b border-border -mx-1 px-1 pb-px">
       {TABS.filter(x => !x.adminOnly || isAdmin).map(({ id }) => {
         const Icon = ICONS[id]
         const active = current === id

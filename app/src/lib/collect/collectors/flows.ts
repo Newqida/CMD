@@ -14,6 +14,8 @@ export interface Endpoint {
   name: string           // CT/VM / device name; for lan/zerotier — the IP itself
   vmid: number | null
   vlan: number | null    // null — the main LAN or not applicable
+  /** the page of this endpoint when it is not /infrastructure/<vmid> (a guest of another server) */
+  href?: string
 }
 
 export interface Flow {

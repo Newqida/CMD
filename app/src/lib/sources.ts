@@ -20,9 +20,9 @@ import { DEVICE_REPORTS_DIR, normalizeDevices, type ReportedDevice } from '@/lib
 import { safeHost } from '@/lib/serverMetrics'
 import { sealedFor, sealForCollector, sourcePublicKey } from '@/lib/sourceSeal'
 import { dropSource, mergeReadings, readSource, writeSource, type StoredSource } from '@/lib/sourceStore'
-import { bmcMetrics, exposition, facePorts, normalizeBmc, normalizeSwitch, pveMetrics, pveSnapshot, switchMetrics, type SourceSystem } from '@/lib/sourceReadings'
+import { bmcMetrics, exporterLines, exposition, facePorts, normalizeBmc, normalizeSwitch, pveMetrics, pveSnapshot, switchMetrics, type SourceSystem } from '@/lib/sourceReadings'
 
-export const SOURCE_KINDS = ['proxmox', 'snmp', 'bmc'] as const
+export const SOURCE_KINDS = ['proxmox', 'snmp', 'bmc', 'exporter'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
 export const SOURCE_STATUSES = ['waiting', 'ok', 'limited', 'wrong-login', 'no-answer', 'no-rights', 'needs-token', 'cert-changed', 'needs-secret', 'error'] as const
 export const AUTH_PROTOCOLS = ['sha', 'sha256', 'md5'] as const
@@ -69,6 +69,8 @@ export function validSource(body: unknown): SourceInput | { problem: InputProble
   if (!kind) return { problem: 'kind' }
   const a = cleanAddress(str(o.address, 300))
   if ('problem' in a) return a
+  // an exporter is read without a login: its address is all there is to it
+  if (kind === 'exporter') return { kind, name: str(o.name, 64), address: a.address, username: '', password: '', privPassword: '', authProtocol: 'sha', hostId: '' }
   const username = str(o.username, 128)
   const password = asTyped(o.password), privPassword = asTyped(o.privPassword)
   if (kind === 'proxmox' && !PVE_USER.test(username)) return { problem: 'username' }
@@ -112,6 +114,8 @@ export async function hostsOf(siteId: number): Promise<{ id: string; name: strin
 
 export interface SourceRow {
   id: string; kind: SourceKind; name: string; address: string; username: string
+  /** an exporter: CMD's samples on its last page */
+  metrics: number | null
   collector: string; collectorOnline: boolean
   status: string; detail: string | null; fingerprint: string | null; node: string | null
   checkedAt: string | null; lastOkAt: string | null
@@ -145,6 +149,7 @@ export async function listSources(siteId: number): Promise<SourceRow[]> {
       href: s.hostId ? `/servers/${s.hostId}` : s.kind === 'snmp' && stored?.switch ? `/switches/${s.id}` : null, hostId: s.hostId, bmc: bmc && { via: bmc.via, sensors: bmc.sensors.length },
       device: device && { name: device.name, vendor: device.vendor, model: device.model, serial: device.serial, firmware: device.firmware },
       ports: face && { up: face.filter((p) => p.up).length, total: face.length },
+      metrics: stored?.metrics ?? null,
     }
   }))
 }
@@ -202,8 +207,8 @@ export async function deleteSource(siteId: number, id: string): Promise<boolean>
  *  accepted that one, and the iron did not go anywhere. */
 async function forget(id: string, kind: string, hostId: string | null, siteId: number): Promise<void> {
   await dropSource(id)
-  // a controller did not make the server it sits in, and does not take it along
-  if (kind === 'bmc') return
+  // a controller did not make the server it sits in, and does not take it along; an exporter made none either
+  if (kind === 'bmc' || kind === 'exporter') return
   await prisma.source.update({ where: { id }, data: { hostId: null, node: null, lastOkAt: null } })
   if (!hostId) return
   const others = await prisma.source.count({ where: { hostId, kind: 'proxmox', id: { not: id } } })
@@ -295,6 +300,15 @@ async function takeOne(agent: AgentIdentity, r: Result): Promise<boolean> {
     const name = safeHost(host.hostname)
     const own = await query(`count({__name__=~"ipmi_temperature_celsius|ipmi_fan_speed_rpm",cmd_host="${name}",cmd_source=""})`).catch(() => [])
     if (!(Number(own[0]?.value[1]) > 0)) await store(exposition(bmcMetrics(bmc), { cmd_host: name, cmd_source: id, cmd_agent: agent.id }, now))
+    return false
+  }
+
+  if (src.kind === 'exporter') {
+    const text = typeof (r.readings as Record<string, unknown> | undefined)?.metrics === 'string' ? (r.readings as Record<string, string>).metrics : ''
+    const lines = exporterLines(text)
+    await writeSource(id, { at: new Date(now).toISOString(), readings: {}, metrics: lines.length })
+    await prisma.source.update({ where: { id }, data: note })
+    if (lines.length) await store(exposition(lines, { cmd_source: id, cmd_agent: agent.id }, now))
     return false
   }
 

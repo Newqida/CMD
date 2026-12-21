@@ -2792,7 +2792,8 @@
     "kind": {
       "proxmox": "Proxmox",
       "snmp": "Switch (SNMP)",
-      "bmc": "iDRAC / iLO"
+      "bmc": "iDRAC / iLO",
+      "exporter": "Exporter"
     },
     "v2": "Community (SNMPv2c)",
     "v3": "User (SNMPv3)",
@@ -2857,7 +2858,10 @@
     "fingerprintBmc": "To compare: the controller’s own web page → its certificate in the browser.",
     "bmcHost": "Which server it is in",
     "bmcHostPick": "choose a server",
-    "hintBmc": "Temperatures, fans and power straight from the management controller: iDRAC, iLO, XCC, Supermicro. A read-only user is enough. An older one (iDRAC6, iLO3) is read over IPMI: “IPMI over LAN” has to be on, and the password is at most 20 characters."
+    "hintBmc": "Temperatures, fans and power straight from the management controller: iDRAC, iLO, XCC, Supermicro. A read-only user is enough. An older one (iDRAC6, iLO3) is read over IPMI: “IPMI over LAN” has to be on, and the password is at most 20 characters.",
+    "removeExporter": "Remove the exporter",
+    "hintExporter": "CMD's metrics (cmd_*) from a machine where CMD's textfile collector writes them: a gateway with flow-exporter, for one — a CT/VM page shows its incoming and outgoing connections from them. Only the node_exporter address is needed, port 9100 by default. That machine's other metrics are not taken.",
+    "exporterRead": "CMD metrics: {n}"
   },
   "switchPage": {
     "back": "To infrastructure",

@@ -300,6 +300,9 @@ func guestConfig(raw json.RawMessage, own map[string]bool) (json.RawMessage, boo
 			k == "onboot", k == "ostype", k == "tags", k == "unprivileged", k == "features", k == "description",
 			k == "hostname", k == "name":
 			keep[k] = v
+		case strings.HasPrefix(k, "ipconfig"):
+			// a VM's cloud-init address: the one way its IP shows in the config
+			keep[k] = v
 		case strings.HasPrefix(k, "net"):
 			text, _ := v.(string)
 			for _, m := range macRE.FindAllString(text, -1) {

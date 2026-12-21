@@ -46,7 +46,7 @@ const (
 // Source is one line of the hub's answer.
 type Source struct {
 	ID       string `json:"id"`
-	Kind     string `json:"kind"` // proxmox / snmp / bmc
+	Kind     string `json:"kind"` // proxmox / snmp / bmc / exporter
 	Address  string `json:"address"`
 	Username string `json:"username"`
 	Secret   string `json:"secret"`
@@ -229,6 +229,10 @@ func (f failedReader) read(time.Time) *SourceResult {
 func newSourceReader(cfg *Config, key *ecdh.PrivateKey, s Source) sourceReader {
 	if err := checkSourceAddress(s.Address); err != nil {
 		return failedReader{&sourceError{"error", err.Error()}}
+	}
+	// an exporter has no login: nothing is sealed for it
+	if s.Kind == "exporter" {
+		return newExporterReader(s)
 	}
 	secret, err := openSourceSecret(key, s)
 	if err != nil {

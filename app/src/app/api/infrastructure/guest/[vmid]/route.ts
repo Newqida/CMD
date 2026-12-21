@@ -3,9 +3,10 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { loadInventory, nodeInstance } from '@/lib/inventory'
 import { get } from '@/lib/collect/store'
-import { query, queryRange, type PromInstantResult } from '@/lib/collect/prom'
+import { query, queryRange } from '@/lib/collect/prom'
 import { getGuestConfig, type ProxmoxGuest } from '@/lib/proxmox'
 import { resolveEndpoint, type Endpoint } from '@/lib/collect/collectors/flows'
+import { buildFlows } from '@/lib/guestFlows'
 import type { UnifiedBackup } from '@/lib/collect/collectors/normal'
 import type { ProbesSnapshot, Probe } from '@/lib/collect/collectors/monitoring'
 
@@ -45,37 +46,6 @@ export interface GuestDetail {
   probe: Probe | null
 }
 
-const num = (r: PromInstantResult | undefined): number => {
-  const v = Number(r?.value[1])
-  return Number.isFinite(v) ? v : 0
-}
-
-function buildFlows(now: PromInstantResult[], day: PromInstantResult[], peerLabel: 'src' | 'dst'): GuestFlow[] {
-  const inv = loadInventory()
-  const map = new Map<string, GuestFlow>()
-  const ensure = (m: Record<string, string>): GuestFlow => {
-    const k = `${m[peerLabel]}|${m.dport}|${m.proto}`
-    let f = map.get(k)
-    if (!f) {
-      f = { peer: resolveEndpoint(m[peerLabel], inv), dport: m.dport, proto: m.proto, nowBps: 0, bytes24h: 0, sentBytes24h: 0, recvBytes24h: 0 }
-      map.set(k, f)
-    }
-    return f
-  }
-  for (const r of day) {
-    const f = ensure(r.metric)
-    const v = num(r)
-    f.bytes24h += v
-    if (r.metric.dir === 'out') f.sentBytes24h += v
-    else f.recvBytes24h += v
-  }
-  for (const r of now) ensure(r.metric).nowBps += num(r)
-  return Array.from(map.values())
-    .filter((f) => f.bytes24h > 1024 || f.nowBps > 1)
-    .sort((a, b) => b.bytes24h - a.bytes24h)
-    .slice(0, 25)
-}
-
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ vmid: string }> }) {
   const session = await getServerSession(authOptions)
   if (!session?.user) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
@@ -91,6 +61,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ vmi
   const type = (g?.type ?? node?.type ?? 'lxc') as 'lxc' | 'qemu'
   const id = `${type}/${vmid}`
   const ip = node?.ip ?? null
+  const peer = (id: string) => resolveEndpoint(id, inv)
   const end = Math.floor(Date.now() / 1000)
   const start = end - 86400
   const safe = async <T,>(p: Promise<T>, fb: T): Promise<T> => p.catch(() => fb)
@@ -161,8 +132,8 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ vmi
       description: typeof c.description === 'string' ? c.description.trim() || null : null,
     },
     history: Array.from(byTs.values()).sort((a, b) => a.ts - b.ts),
-    outbound: buildFlows(outNow, outDay, 'dst'),
-    inbound: buildFlows(inNow, inDay, 'src'),
+    outbound: buildFlows(outNow, outDay, 'dst', peer),
+    inbound: buildFlows(inNow, inDay, 'src', peer),
     flowsNote: !ip ? 'no-ip' : outDay.length + inDay.length === 0 ? 'no-data' : 'ok',
     backup: mine[0] ? { name: mine[0].name, ctime: mine[0].ctime, size: mine[0].size } : null,
     backupCount: mine.length,

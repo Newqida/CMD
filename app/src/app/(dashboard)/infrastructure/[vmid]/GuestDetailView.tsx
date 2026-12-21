@@ -116,7 +116,7 @@ function FlowList({ rows, t, dir }: { rows: GuestFlow[]; t: T; dir: 'out' | 'in'
             <div className="flex items-baseline gap-2 text-body">
               <span className={`h-2 w-2 rounded-full shrink-0 ${live ? 'motion-safe:animate-pulse' : ''}`} style={{ background: c, opacity: live ? 1 : 0.4 }} />
               {f.peer.vmid
-                ? <Link href={`/infrastructure/${f.peer.vmid}`} className="text-text-primary hover:text-accent hover:underline truncate">{peerLabel(f, t)}</Link>
+                ? <Link href={f.peer.href ?? `/infrastructure/${f.peer.vmid}`} className="text-text-primary hover:text-accent hover:underline truncate">{peerLabel(f, t)}</Link>
                 : <span className="text-text-primary truncate">{peerLabel(f, t)}</span>}
               {f.peer.kind !== 'internet' && <span className="font-mono text-xs text-text-muted">{f.peer.id}</span>}
               <span className="font-mono text-body text-secondary whitespace-nowrap">{portLabel(f)}</span>
@@ -253,8 +253,8 @@ export default function GuestDetailView({ vmid, remote }: { vmid: number; remote
         </div>
       </div>
 
-      {/* connections — through this installation's gateway, so not for a guest of another server */}
-      {!remote && <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      {/* connections — what a gateway's flow-exporter counted; a guest of another server only when its site has one */}
+      {(!remote || d.flowsNote === 'ok') && <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Card icon={<ArrowUpRight size={14} />} title={t('outTitle')} right={<span className="flex items-center gap-2 text-xs text-text-muted">{t('day')}<InfoHint align="right" text={d.flowsNote === 'no-ip' ? t('flowsNoIp') : t('flowsHint')} /></span>}>
           <FlowList rows={d.outbound} t={t} dir="out" />
         </Card>

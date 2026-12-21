@@ -9,7 +9,7 @@
 import Link from 'next/link'
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ChevronDown, CircuitBoard, KeyRound, Lock, Network, Plus, Server, Trash2 } from 'lucide-react'
+import { Activity, ChevronDown, CircuitBoard, KeyRound, Lock, Network, Plus, Server, Trash2 } from 'lucide-react'
 import { useMounted } from '@/lib/useMounted'
 import type { SourceCollectorRow, SourceKind, SourceRow } from '@/lib/sources'
 import type { PortRow } from '@/lib/sourcePorts'
@@ -18,8 +18,8 @@ interface Resp { sources: SourceRow[]; collectors: SourceCollectorRow[]; hosts: 
 
 const STATUSES = ['waiting', 'ok', 'limited', 'wrong-login', 'no-answer', 'no-rights', 'needs-token', 'cert-changed', 'needs-secret', 'error'] as const
 const PROBLEMS = ['address', 'address-local', 'username', 'password', 'password-short', 'https', 'no-collector', 'collector-old', 'taken', 'not-found', 'host'] as const
-const ICON = { proxmox: Server, snmp: Network, bmc: CircuitBoard } as const
-const REMOVE = { proxmox: 'removeHost', snmp: 'removeSwitch', bmc: 'removeBmc' } as const
+const ICON = { proxmox: Server, snmp: Network, bmc: CircuitBoard, exporter: Activity } as const
+const REMOVE = { proxmox: 'removeHost', snmp: 'removeSwitch', bmc: 'removeBmc', exporter: 'removeExporter' } as const
 const TONE: Record<string, string> = { ok: 'bg-accent', limited: 'bg-warn', waiting: 'bg-text-muted animate-pulse' }
 const INPUT = 'w-full bg-background border border-border rounded-md px-2.5 py-1.5 text-sm text-text-primary'
 // The login of a device, not of this site: a password manager offered to fill and save it, and left its menu hanging over
@@ -121,7 +121,7 @@ export default function SiteSources({ siteId }: { siteId: number }) {
             {data.sources.map((s) => {
               const status = STATUSES.find((x) => x === s.status) ?? 'error'
               const Icon = ICON[s.kind]
-              const about = s.device ? [s.device.vendor, s.device.model, s.device.serial, s.bmc && t('bmcRead', { via: s.bmc.via === 'ipmi' ? 'IPMI' : 'Redfish', n: s.bmc.sensors })].filter(Boolean).join(' · ') : ''
+              const about = s.device ? [s.device.vendor, s.device.model, s.device.serial, s.bmc && t('bmcRead', { via: s.bmc.via === 'ipmi' ? 'IPMI' : 'Redfish', n: s.bmc.sensors })].filter(Boolean).join(' · ') : s.metrics !== null ? t('exporterRead', { n: s.metrics }) : ''
               return (
                 <li key={s.id} className="px-4 py-3">
                   <div className="flex items-start gap-3 flex-wrap">
@@ -190,6 +190,8 @@ function SourceForm({ siteId, editing, collectors, hosts, onDone, onCancel }: {
 
   const token = kind === 'proxmox' && username.includes('!')
   const community = kind === 'snmp' && !v3
+  // an exporter is read without a login
+  const open = kind === 'exporter'
 
   const pick = (k: SourceKind) => { setKind(k); setUsername(''); setPassword(''); setError(null) }
 
@@ -224,7 +226,7 @@ function SourceForm({ siteId, editing, collectors, hosts, onDone, onCancel }: {
     <form onSubmit={(e) => void save(e)} autoComplete="off" className="px-4 py-4 space-y-3">
       {!editing && (
         <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={t('what')}>
-          {(['proxmox', 'snmp', 'bmc'] as const).map((k) => {
+          {(['proxmox', 'snmp', 'bmc', 'exporter'] as const).map((k) => {
             const Icon = ICON[k]
             return (
             <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => pick(k)}
@@ -250,9 +252,9 @@ function SourceForm({ siteId, editing, collectors, hosts, onDone, onCancel }: {
             <option value="" disabled>{t('bmcHostPick')}</option>
             {hosts.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
           </select>))}
-        {field(t('address'), <input {...NO_VAULT} required value={address} onChange={(e) => setAddress(e.target.value)} placeholder={{ proxmox: '10.0.0.10', snmp: '10.0.0.2', bmc: '10.0.0.11' }[kind]} spellCheck={false} className={`${INPUT} font-mono`} />)}
-        {!community && field(t('username'), <input {...NO_VAULT} required value={username} onChange={(e) => setUsername(e.target.value)} placeholder={kind === 'proxmox' ? 'cmd@pve' : ''} spellCheck={false} autoComplete="off" className={`${INPUT} font-mono`} />)}
-        {field(t(community ? 'community' : token ? 'tokenSecret' : v3 ? 'authPassword' : 'password'),
+        {field(t('address'), <input {...NO_VAULT} required value={address} onChange={(e) => setAddress(e.target.value)} placeholder={{ proxmox: '10.0.0.10', snmp: '10.0.0.2', bmc: '10.0.0.11', exporter: '10.0.0.1:9100' }[kind]} spellCheck={false} className={`${INPUT} font-mono`} />)}
+        {!community && !open && field(t('username'), <input {...NO_VAULT} required value={username} onChange={(e) => setUsername(e.target.value)} placeholder={kind === 'proxmox' ? 'cmd@pve' : ''} spellCheck={false} autoComplete="off" className={`${INPUT} font-mono`} />)}
+        {!open && field(t(community ? 'community' : token ? 'tokenSecret' : v3 ? 'authPassword' : 'password'),
           <input {...NO_VAULT} required type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={INPUT} />)}
         {kind === 'snmp' && v3 && <>
           {field(t('authProtocol'), (
@@ -266,8 +268,8 @@ function SourceForm({ siteId, editing, collectors, hosts, onDone, onCancel }: {
             {collectors.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
           </select>))}
       </div>
-      <p className="text-xs text-text-muted">{t(kind === 'proxmox' ? 'hintProxmox' : kind === 'bmc' ? 'hintBmc' : v3 ? 'hintV3' : 'hintV2')}</p>
-      <p className="text-xs text-text-muted flex items-start gap-1.5"><Lock size={13} className="text-accent mt-0.5 shrink-0" />{t('sealed')}</p>
+      <p className="text-xs text-text-muted">{t(kind === 'proxmox' ? 'hintProxmox' : kind === 'bmc' ? 'hintBmc' : open ? 'hintExporter' : v3 ? 'hintV3' : 'hintV2')}</p>
+      {!open && <p className="text-xs text-text-muted flex items-start gap-1.5"><Lock size={13} className="text-accent mt-0.5 shrink-0" />{t('sealed')}</p>}
       {error && <p role="alert" className="text-xs text-bad">{error}</p>}
       <div className="flex gap-2">
         <button type="submit" disabled={busy} className={BTN}>{t('save')}</button>

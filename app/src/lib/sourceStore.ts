@@ -30,6 +30,8 @@ export interface StoredSource {
   bmc?: BmcData
   /** a switch: what it says it is */
   device?: ReportedDevice
+  /** an exporter: how many of CMD's samples its last page had */
+  metrics?: number
 }
 
 const path = (id: string) => {

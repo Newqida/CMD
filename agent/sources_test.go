@@ -228,3 +228,33 @@ func TestHPSwitchesSayTheirModel(t *testing.T) {
 		}
 	}
 }
+
+func TestCmdMetricsKeepsOnlyCMDSamples(t *testing.T) {
+	page := "# HELP node_load1 x\nnode_load1 0.3\n# TYPE cmd_flow_bytes_total counter\ncmd_flow_bytes_total{src=\"10.0.0.2\",dst=\"10.0.0.1\",dport=\"53\",proto=\"udp\",dir=\"out\"} 42\n  cmd_flow_exporter_up 1\n"
+	text, n, err := cmdMetrics(strings.NewReader(page))
+	if err != nil || n != 2 {
+		t.Fatalf("got %d lines, %v", n, err)
+	}
+	if strings.Contains(text, "node_load1") || strings.Contains(text, "#") {
+		t.Fatalf("foreign metric or comment kept: %q", text)
+	}
+}
+
+func TestExporterReaderStatuses(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/metrics" {
+			http.NotFound(w, r)
+			return
+		}
+		_, _ = w.Write([]byte("node_load1 1\ncmd_flow_flows 3\n"))
+	}))
+	defer srv.Close()
+	r := newExporterReader(Source{Address: strings.TrimPrefix(srv.URL, "http://")})
+	if res := r.read(time.Now()); res.Status != "ok" || !strings.Contains(string(res.Readings["metrics"]), "cmd_flow_flows 3") {
+		t.Fatalf("got %+v", res)
+	}
+	bad := newExporterReader(Source{Address: "127.0.0.1:1"})
+	if res := bad.read(time.Now()); res.Status != "no-answer" {
+		t.Fatalf("got %+v", res)
+	}
+}

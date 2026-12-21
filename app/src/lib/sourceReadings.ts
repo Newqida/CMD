@@ -22,6 +22,24 @@ export function exposition(lines: MetricLine[], stamp: Record<string, string>, a
   }).join('\n')
 }
 
+/** The samples an exporter source brought (only CMD's own metrics, cmd_*), as lines to store again under the
+ *  source's name. Their own timestamps are dropped: the reading is stamped with when it was taken. */
+export function exporterLines(text: string, max = 20000): MetricLine[] {
+  const out: MetricLine[] = []
+  for (const raw of text.split('\n')) {
+    if (out.length >= max) break
+    const m = /^(cmd_[A-Za-z0-9_:]*)(?:\{(.*)\})?\s+(\S+)(?:\s+-?\d+)?\s*$/.exec(raw.trim())
+    if (!m) continue
+    const value = Number(m[3])
+    if (!Number.isFinite(value)) continue
+    const labels: Record<string, string> = {}
+    const re = /([A-Za-z_][A-Za-z0-9_]*)="((?:[^"\\]|\\.)*)"/g
+    for (let l = re.exec(m[2] ?? ''); l; l = re.exec(m[2] ?? '')) labels[l[1]] = l[2].replace(/\\(.)/g, (_x, c: string) => (c === 'n' ? ' ' : c))
+    out.push({ name: m[1], labels, value })
+  }
+  return out
+}
+
 type Obj = Record<string, unknown>
 const obj = (v: unknown): Obj => (v && typeof v === 'object' && !Array.isArray(v) ? v as Obj : {})
 const rows = (v: unknown): Obj[] => (Array.isArray(v) ? v.map(obj) : [])

@@ -2792,7 +2792,8 @@
     "kind": {
       "proxmox": "Proxmox",
       "snmp": "Przełącznik (SNMP)",
-      "bmc": "iDRAC / iLO"
+      "bmc": "iDRAC / iLO",
+      "exporter": "Eksporter"
     },
     "v2": "Community (SNMPv2c)",
     "v3": "Użytkownik (SNMPv3)",
@@ -2857,7 +2858,10 @@
     "fingerprintBmc": "Porównanie: strona samego kontrolera → jego certyfikat w przeglądarce.",
     "bmcHost": "W którym jest serwerze",
     "bmcHostPick": "wybierz serwer",
-    "hintBmc": "Temperatury, wentylatory i zasilanie prosto z kontrolera zarządzania: iDRAC, iLO, XCC, Supermicro. Wystarczy użytkownik tylko do odczytu. Starsze (iDRAC6, iLO3) są czytane przez IPMI: musi być włączone „IPMI over LAN”, a hasło może mieć najwyżej 20 znaków."
+    "hintBmc": "Temperatury, wentylatory i zasilanie prosto z kontrolera zarządzania: iDRAC, iLO, XCC, Supermicro. Wystarczy użytkownik tylko do odczytu. Starsze (iDRAC6, iLO3) są czytane przez IPMI: musi być włączone „IPMI over LAN”, a hasło może mieć najwyżej 20 znaków.",
+    "removeExporter": "Usuń eksporter",
+    "hintExporter": "Metryki CMD (cmd_*) z maszyny, na której zapisuje je kolektor tekstowy CMD: np. brama z flow-exporter — z nich strona CT/VM pokazuje połączenia przychodzące i wychodzące. Potrzebny jest tylko adres node_exporter, domyślnie port 9100. Pozostałe metryki tej maszyny nie są pobierane.",
+    "exporterRead": "metryk CMD: {n}"
   },
   "switchPage": {
     "back": "Do infrastruktury",

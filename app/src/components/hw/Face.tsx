@@ -610,11 +610,13 @@ function Slot({ e }: { e: FaceElement }) {
         <Caption k={standing ? 0.12 : 0.1} className={card ? 'text-text-primary' : 'text-text-muted'}>{standing ? short : card ? `${label} · ${card.name}` : label}</Caption>
       </span>
       {card?.ports.length
-        ? <span className={`${standing ? 'mt-auto flex-col' : 'ml-auto'} flex items-center gap-[0.3em] pr-[0.15em] min-w-0`} style={fs(0.13)}>{card.ports.map((p) => <CardPort key={p.name} name={p.name} h={p.h} kind={p.kind} />)}</span>
+        ? <span className={`${standing ? 'mt-auto flex-col' : 'ml-auto'} flex items-center gap-[0.35em] pr-[0.2em] min-w-0`} style={CARD_FS}>{card.ports.map((p) => <CardPort key={p.name} name={p.name} h={p.h} kind={p.kind} />)}</span>
         : !card && <span className="flex-1 self-stretch my-[0.05em]" style={{ backgroundImage: ribs }} />}
     </div>
   )
 }
+/** a card's ports read at a glance: larger than other names (which stop at 8 px), up to 11 px */
+const CARD_FS: CSSProperties = { fontSize: 'min(calc(var(--u) * 0.2 * var(--fs, 1)), calc(11px * var(--fs, 1)))' }
 const CARD_TONE: Record<Health | 'unknown', string> = { ok: 'border-amber-400/70 text-amber-200', warn: 'border-yellow-400/80 text-yellow-300', bad: 'border-red-400 text-red-300 hw-led-fault', empty: 'border-hw-edge text-text-muted', unknown: 'border-hw-edge text-text-muted' }
 /** a network port of a card: green when linked, as the ports on the board itself */
 const NET_TONE: Record<Health | 'unknown', string> = { ok: 'border-emerald-400/80 text-emerald-200 hw-glow-ok', warn: 'border-yellow-400/80 text-yellow-300', bad: 'border-red-400 text-red-300 hw-led-fault', empty: 'border-hw-edge text-text-muted', unknown: 'border-hw-edge text-text-muted' }

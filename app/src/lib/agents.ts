@@ -260,7 +260,7 @@ export async function revokeEnrolToken(id: string): Promise<boolean> {
 export async function listAgents() {
   return prisma.agent.findMany({
     orderBy: [{ revokedAt: 'asc' }, { hostname: 'asc' }],
-    select: { id: true, hostname: true, name: true, version: true, revision: true, os: true, site: true, siteRefId: true, siteRef: { select: { id: true, name: true, client: { select: { name: true } } } }, isCollector: true, collectorId: true, collector: { select: { hostname: true, name: true } }, deviceId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true, mtls: true, certNotAfter: true, chassisSerial: true, chassisUuid: true, vpnPeer: { select: { address: true } } },
+    select: { id: true, hostname: true, name: true, version: true, revision: true, os: true, site: true, siteRefId: true, siteRef: { select: { id: true, name: true, client: { select: { name: true } } } }, isCollector: true, collectorId: true, collector: { select: { hostname: true, name: true } }, deviceId: true, runsOnId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true, mtls: true, certNotAfter: true, chassisSerial: true, chassisUuid: true, vpnPeer: { select: { address: true } } },
   })
 }
 
@@ -320,11 +320,14 @@ export async function updateAgent(id: string, patch: {
   site?: string | null
   /** moving the server to another site; null puts it outside every site, which only an unlimited admin sees */
   siteId?: number | null
+  /** a CT or a VM: the machine it runs on (another agent's id or "platform"); null — found by itself or unknown */
+  runsOnId?: string | null
 }): Promise<boolean> {
-  const data: { name?: string | null; site?: string | null; siteRefId?: number | null } = {}
+  const data: { name?: string | null; site?: string | null; siteRefId?: number | null; runsOnId?: string | null } = {}
   if (patch.name !== undefined) data.name = patch.name?.trim() || null
   if (patch.site !== undefined) data.site = patch.site?.trim() || null
   if (patch.siteId !== undefined) data.siteRefId = patch.siteId
+  if (patch.runsOnId !== undefined) data.runsOnId = patch.runsOnId
   if (Object.keys(data).length === 0) return false
   const r = await prisma.agent.updateMany({ where: { id }, data })
   return r.count > 0

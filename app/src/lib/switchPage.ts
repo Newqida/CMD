@@ -1,6 +1,8 @@
 // A switch a site's collector reads, as a page of its own: what it is, its ports with their traffic, who sits behind
 // each of them, and the traffic over time. Everything comes from the collector's last answer and the metric store —
 // opening the page asks the switch nothing.
+import { macsOf } from '@/lib/guestHosts'
+export { macsOf }
 import { prisma } from '@/lib/prisma'
 import { queryRange } from '@/lib/collect/prom'
 import { deviceSlug } from '@/lib/registry/discovery'
@@ -45,9 +47,6 @@ async function owners(): Promise<Map<string, string>> {
   return out
 }
 
-/** the addresses of a guest's network cards ("name=eth0,…,hwaddr=…" and "virtio=…,bridge=…") */
-export const macsOf = (config: Record<string, unknown>): string[] =>
-  Object.entries(config).flatMap(([k, v]) => (/^net\d+$/.test(k) && typeof v === 'string' ? v.match(/([0-9a-f]{2}:){5}[0-9a-f]{2}/gi) ?? [] : [])).map((m) => m.toLowerCase())
 
 /** the source behind the id, or null when there is no such switch */
 export const switchSource = (id: string) =>

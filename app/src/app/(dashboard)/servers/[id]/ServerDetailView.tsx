@@ -70,6 +70,7 @@ function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: s
   const [name, setName] = useState(s.named ? s.name : '')
   const [location, setLocation] = useState(s.location ?? '')
   const [siteId, setSiteId] = useState<number | ''>(s.siteId ?? '')
+  const [runsOn, setRunsOn] = useState(s.runsOnSet)
   // the sites this CMD looks after, loaded when the editor is opened; with one site there is nothing to move
   // a server to, so the field never appears
   const [sites, setSites] = useState<{ id: number; name: string }[]>([])
@@ -88,7 +89,7 @@ function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: s
       const r = await fetch(`/api/agents/${s.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, site: location, ...(siteId === '' ? {} : { siteId }) }),
+        body: JSON.stringify({ name, site: location, ...(siteId === '' ? {} : { siteId }), ...(s.hostChoices.length ? { runsOnId: runsOn || null } : {}) }),
       })
       if (!r.ok) { setFailed(true); return }
       onSaved({ name, site: location })
@@ -110,6 +111,12 @@ function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: s
         )}
         <Chassis chassis={s.chassis} />
         {s.virt && <span className="text-xs rounded-sm border border-border px-1.5 py-0.5 text-text-muted" title={t('virtHint')}>{t('virt', { v: s.virt.toUpperCase() })}</span>}
+        {s.runsOn && s.runsOnName !== null && (
+          <Link href={s.runsOn.id === 'platform' ? '/platform' : `/servers/${s.runsOn.id}`} className="flex items-center gap-1 text-xs text-text-muted hover:text-accent"
+            title={s.runsOn.how === 'mac' ? t('runsOnMac') : undefined}>
+            <ServerIcon size={12} />{t('runsOn')}: {s.runsOnName || t('runsOnPlatform')}{s.runsOn.vmid ? ` · ${s.runsOn.vmid}` : ''}
+          </Link>
+        )}
         {isAdmin && (
           <button onClick={() => void openEditor()} className="text-text-muted hover:text-accent" title={t('rename')}>
             <Pencil size={14} />
@@ -125,6 +132,12 @@ function Identity({ s, onSaved }: { s: ServerDetail; onSaved: (patch: { name?: s
     <div className="flex items-center gap-2 flex-wrap">
       <input value={name} onChange={(e) => setName(e.target.value)} placeholder={s.hostname} className={INPUT} maxLength={80} />
       <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder={t('locationPlaceholder')} className={INPUT} maxLength={80} />
+      {s.hostChoices.length > 0 && (
+        <select value={runsOn} onChange={(e) => setRunsOn(e.target.value)} className={INPUT} aria-label={t('runsOn')} title={t('runsOn')}>
+          <option value="">{t('runsOn')}: {t('runsOnNone')}</option>
+          {s.hostChoices.map((h) => <option key={h.id} value={h.id}>{t('runsOn')}: {h.name || t('runsOnPlatform')}</option>)}
+        </select>
+      )}
       {sites.length > 1 && (
         <select value={siteId} onChange={(e) => setSiteId(e.target.value === '' ? '' : Number(e.target.value))} className={INPUT} aria-label={t('ofSite')}>
           {sites.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}

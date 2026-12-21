@@ -2655,7 +2655,12 @@
     },
     "loading": "Loading…",
     "virt": "part of a server · {v}",
-    "virtHint": "A container or a virtual machine: the figures are the share it was given. Fans, drives and supplies are seen by an agent on the host itself."
+    "virtHint": "A container or a virtual machine: the figures are the share it was given. Fans, drives and supplies are seen by an agent on the host itself.",
+    "insideCollector": "collector",
+    "runsOn": "Runs on",
+    "runsOnNone": "not chosen (found by itself for a Proxmox guest)",
+    "runsOnPlatform": "The machine CMD runs on",
+    "runsOnMac": "found by MAC"
   },
   "power": {
     "title": "Power at this site",

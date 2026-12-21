@@ -2655,7 +2655,12 @@
     },
     "loading": "Ładowanie…",
     "virt": "część serwera · {v}",
-    "virtHint": "Kontener lub maszyna wirtualna: widać tylko przydzieloną część. Wentylatory, dyski i zasilanie widzi agent na samym hoście."
+    "virtHint": "Kontener lub maszyna wirtualna: widać tylko przydzieloną część. Wentylatory, dyski i zasilanie widzi agent na samym hoście.",
+    "insideCollector": "kolektor",
+    "runsOn": "Działa na",
+    "runsOnNone": "nie wybrano (znajdzie się samo dla gościa Proxmox)",
+    "runsOnPlatform": "Maszyna, na której działa CMD",
+    "runsOnMac": "znaleziono po MAC"
   },
   "power": {
     "title": "Zasilanie maszyn tej lokalizacji",

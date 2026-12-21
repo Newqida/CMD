@@ -11,9 +11,10 @@
 import Link from 'next/link'
 import { useCallback, useRef, useState, type WheelEvent, type PointerEvent } from 'react'
 import { useTranslations } from 'next-intl'
-import { MapPin, Building2, Server as ServerIcon, ZoomIn, ZoomOut, Maximize2, CloudOff } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Boxes, MapPin, Building2, Server as ServerIcon, ZoomIn, ZoomOut, Maximize2, CloudOff } from 'lucide-react'
 import { usePolling } from '@/lib/usePolling'
-import type { ServerSite, ServerSummary } from '@/lib/agentServers'
+import type { InsideAgent, ServerSite, ServerSummary } from '@/lib/agentServers'
 import SiteSwitcher, { siteKey, type SiteChoice } from './SiteSwitcher'
 import SiteSummary from './SiteSummary'
 
@@ -79,7 +80,29 @@ function ServerCard({ s }: { s: ServerSummary }) {
         <span className="truncate">{s.os ?? '—'}</span>
         <span className="ml-auto shrink-0">{t('up')} {uptime(s.uptimeSec, t)}</span>
       </div>
+      <Inside list={s.inside} />
     </Link>
+  )
+}
+
+/** The CTs and VMs with an agent that run on this machine: a line each, inside the host's card. Inside a link
+ *  already, so each one is a button that opens its own page rather than a nested link. */
+function Inside({ list }: { list: InsideAgent[] }) {
+  const t = useTranslations('servers')
+  const router = useRouter()
+  if (!list.length) return null
+  return (
+    <div className="mt-2 pt-2 border-t border-border/60 space-y-1">
+      {list.map((g) => (
+        <button key={g.id} type="button" onClick={(e) => { e.preventDefault(); e.stopPropagation(); router.push(`/servers/${g.id}`) }}
+          className="w-full flex items-center gap-1.5 text-xs text-text-muted hover:text-accent text-left">
+          <Boxes size={12} className="shrink-0" />
+          <span className="truncate text-text-primary">{g.name}</span>
+          <span className="shrink-0">{[g.virt === 'lxc' ? 'CT' : 'VM', g.vmid].filter(Boolean).join(' ')}{g.collector ? ` · ${t('insideCollector')}` : ''}</span>
+          <span className={`ml-auto w-1.5 h-1.5 rounded-full shrink-0 ${g.revoked ? 'bg-text-muted' : g.quiet ? 'bg-warn' : 'bg-accent'}`} />
+        </button>
+      ))}
+    </div>
   )
 }
 
@@ -135,7 +158,7 @@ export default function ServerMap({ initial, platform }: {
   // the machine CMD runs on belongs to a site too: when nothing else reports from that site, the site is
   // still drawn, with that one card in it
   const everySite: ServerSite[] = platform && !sites.some((st) => st.siteId === platform.siteId)
-    ? [...sites, { siteId: platform.siteId, siteName: platform.siteName, clientName: null, locations: [], health: NO_SERVERS }]
+    ? [...sites, { siteId: platform.siteId, siteName: platform.siteName, clientName: null, locations: [], health: NO_SERVERS, platformGuests: [] }]
     : sites
   // a site that was chosen and then disappeared (renamed, emptied, no longer visible) falls back to all
   const shown = chosen === null ? everySite : everySite.filter((st) => siteKey(st.siteId) === chosen)
@@ -199,7 +222,7 @@ export default function ServerMap({ initial, platform }: {
                         <ServerIcon size={14} className="text-accent" />
                         {t('platformHere')}
                       </h3>
-                      <PlatformTile card={platform} label={t('platformOpen')} />
+                      <PlatformTile card={platform} label={t('platformOpen')} guests={sites.flatMap((x) => x.platformGuests ?? [])} />
                     </section>
                     {st.locations.length > 0 && (
                       <>
@@ -270,7 +293,7 @@ function SiteDown({ site }: { site: ServerSite }) {
 }
 
 /** The card of the machine CMD itself runs on. It opens the dashboard that machine always had. */
-function PlatformTile({ card, label }: { card: PlatformCard; label: string }) {
+function PlatformTile({ card, label, guests }: { card: PlatformCard; label: string; guests: InsideAgent[] }) {
   return (
     <Link
       href={card.href}
@@ -281,6 +304,7 @@ function PlatformTile({ card, label }: { card: PlatformCard; label: string }) {
         <span className="text-sm text-text-primary font-medium truncate">{card.name}</span>
       </div>
       <p className="mt-2 text-xs text-text-muted">{label}</p>
+      <Inside list={guests} />
     </Link>
   )
 }

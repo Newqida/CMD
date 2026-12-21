@@ -10,6 +10,8 @@ import { listAgents, serverLabel } from '@/lib/agents'
 import { listEvents, type AgentEventRow } from './agentEvents'
 import { familyFor, serverQueries, FLEET_QUERIES } from './serverMetrics'
 import { readSnapshots } from '@/lib/registry/snapshot'
+import { guestHosts, PLATFORM } from '@/lib/guestHosts'
+import { hasCredentials } from '@/lib/proxmox'
 
 export interface ServerSummary {
   id: string
@@ -35,6 +37,14 @@ export interface ServerSummary {
   memUsed: number | null
   memTotal: number | null
   uptimeSec: number | null
+  /** this agent reads its site's sources */
+  collector: boolean
+  /** lxc, kvm, vmware…: a CT or a VM, not iron of its own */
+  virt: string | null
+  /** the machine it runs on, when known: another server's id, or "platform" for the machine CMD runs on */
+  runsOn: { id: string; vmid: number | null; how: 'manual' | 'mac' } | null
+  /** the CTs and VMs with an agent that run on this one */
+  inside: InsideAgent[]
 }
 
 export interface ServerSite {
@@ -43,6 +53,19 @@ export interface ServerSite {
   clientName: string | null
   locations: ServerLocation[]
   health: SiteHealth
+  /** CTs and VMs of this site that run on the machine CMD itself runs on: drawn inside its card */
+  platformGuests: InsideAgent[]
+}
+
+/** A CT or a VM with an agent in it, drawn inside the card of the machine it runs on. */
+export interface InsideAgent {
+  id: string
+  name: string
+  vmid: number | null
+  virt: string | null
+  collector: boolean
+  quiet: boolean
+  revoked: boolean
 }
 
 /**
@@ -121,6 +144,8 @@ export async function listServers(): Promise<ServerLocation[]> {
     byHostInBothFamilies(FLEET_QUERIES.memTotal), byHostInBothFamilies(FLEET_QUERIES.uptime),
   ])
   const now = Date.now()
+  const [hosts, snaps] = await Promise.all([guestHosts(agents).catch(() => new Map<string, never>()), readSnapshots()])
+  const virtOf = new Map(snaps.map((s) => [s.host.hostname, s.host.virt ?? null]))
   const summaries: ServerSummary[] = agents.map((a) => ({
     id: a.id,
     deviceId: a.deviceId,
@@ -141,16 +166,32 @@ export async function listServers(): Promise<ServerLocation[]> {
     memUsed: memUsed.get(a.hostname) ?? null,
     memTotal: memTotal.get(a.hostname) ?? null,
     uptimeSec: uptime.get(a.hostname) ?? null,
+    collector: a.isCollector,
+    virt: virtOf.get(a.hostname) ?? null,
+    runsOn: hosts.get(a.id) ?? null,
+    inside: [],
   }))
+  const byId = new Map(summaries.map((s) => [s.id, s]))
+  for (const s of summaries) {
+    const host = s.runsOn && s.runsOn.id !== PLATFORM ? byId.get(s.runsOn.id) : undefined
+    if (host) host.inside.push(insideOf(s))
+  }
 
   return groupByLocation(summaries)
 }
 
-/** The same servers as a map: site → its locations → the servers in them. */
+export const insideOf = (s: ServerSummary): InsideAgent => ({
+  id: s.id, name: s.name, vmid: s.runsOn?.vmid ?? null, virt: s.virt, collector: s.collector, quiet: s.quiet, revoked: s.revoked,
+})
+
+/** The same servers as a map: site → its locations → the servers in them. A CT or a VM whose host is on the map
+ *  too is drawn inside that host's card, not as a machine of its own; the site's health still counts it. */
 export async function listServerSites(visible?: (siteId: number | null) => boolean): Promise<ServerSite[]> {
   const locations = await listServers()
   const flat = locations.flatMap((l) => l.servers)
   const allowed = visible ? flat.filter((s) => visible(s.siteId)) : flat
+  const shown = new Set(allowed.map((s) => s.id))
+  const folded = (s: ServerSummary) => Boolean(s.runsOn && (s.runsOn.id === PLATFORM || shown.has(s.runsOn.id)))
   const bySite = new Map<string, ServerSummary[]>()
   for (const s of allowed) {
     const key = s.siteId === null ? '' : String(s.siteId)
@@ -163,8 +204,9 @@ export async function listServerSites(visible?: (siteId: number | null) => boole
       siteId: servers[0].siteId,
       siteName: servers[0].siteName,
       clientName: servers[0].clientName,
-      locations: groupByLocation(servers),
+      locations: groupByLocation(servers.filter((s) => !folded(s)).map((s) => ({ ...s, inside: s.inside.filter((x) => shown.has(x.id)) }))),
       health: healthOf(servers),
+      platformGuests: servers.filter((s) => s.runsOn?.id === PLATFORM).map(insideOf),
     }))
     .sort((a, b) => Number(a.siteId === null) - Number(b.siteId === null) || (a.siteName ?? '').localeCompare(b.siteName ?? ''))
 }
@@ -217,6 +259,11 @@ export interface ServerDetail extends ServerSummary {
   fans: ServerSensor[]
   powerW: number | null
   guests: ServerGuest[]
+  /** a CT or a VM: the machines an admin may say it runs on, and what was said ('' — nothing, found by itself) */
+  hostChoices: { id: string; name: string }[]
+  runsOnSet: string
+  /** the name of the machine it runs on, for the header */
+  runsOnName: string | null
 }
 
 /** rows of one metric keyed by a label, e.g. the sensor name */
@@ -334,7 +381,24 @@ export async function getServer(id: string): Promise<ServerDetail | null> {
     metricsSeen: up !== null || cpu !== null || memTotal !== null,
     chassis, virt: snap?.host.virt ?? null, disks, nics, events,
     temps, fans, powerW, guests,
+    ...hostChoicesOf(a, agents, snapshots, summary),
   }
+}
+
+/** The machines a CT or a VM may run on: the iron of its own site, and the machine CMD runs on. */
+function hostChoicesOf(
+  a: { id: string; siteRefId: number | null; runsOnId: string | null },
+  agents: { id: string; hostname: string; name: string | null; siteRefId: number | null; revokedAt: Date | null }[],
+  snapshots: { host: { hostname: string; virt?: string } }[],
+  summary: ServerSummary,
+): Pick<ServerDetail, 'hostChoices' | 'runsOnSet' | 'runsOnName'> {
+  const virt = new Set(snapshots.filter((s) => s.host.virt).map((s) => s.host.hostname))
+  const iron = agents.filter((x) => x.id !== a.id && !x.revokedAt && !virt.has(x.hostname) && (a.siteRefId === null || x.siteRefId === a.siteRefId))
+    .map((x) => ({ id: x.id, name: x.name?.trim() || x.hostname }))
+  const choices = [...(hasCredentials() ? [{ id: PLATFORM, name: '' }] : []), ...iron]
+  const on = summary.runsOn?.id
+  const runsOnName = !on ? null : on === PLATFORM ? '' : (agents.find((x) => x.id === on)?.name?.trim() || agents.find((x) => x.id === on)?.hostname || null)
+  return { hostChoices: summary.virt ? choices : [], runsOnSet: a.runsOnId ?? '', runsOnName }
 }
 
 /** Filesystems. The label that names one is the family's business: `mountpoint` on Linux, `volume` on Windows. */

@@ -131,6 +131,9 @@ model Agent {
   /// agree: the hub grants it here, from the invitation it enrolled with, and the machine's own
   /// administrator turns it on locally. Either side alone leaves the agent report-only, as it is by default.
   mayPower        Boolean   @default(false)
+  /// the machine this CT or VM runs on, as an admin chose it: another agent's id, or "platform" for the machine
+  /// CMD runs on. No foreign key: the host may be the platform, and a host that goes away just leaves it unknown.
+  runsOnId        String?
   events          AgentEvent[]
   powerTasks      PowerTask[]
   vpnPeer         VpnPeer?

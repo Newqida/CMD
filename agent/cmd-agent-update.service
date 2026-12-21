@@ -1,0 +1,12 @@
+[Unit]
+Description=CMD agent — fetch a newer agent from this server's hub
+Documentation=file:/opt/cmd-agent/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cmd-agent-update
+# it installs software, so it cannot be walled off the way the agent itself is
+PrivateTmp=yes
+TimeoutStartSec=15min

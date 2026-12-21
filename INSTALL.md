@@ -768,6 +768,12 @@ the secret and it is typed by whoever runs the command. The hub says what it can
 that architecture was never built, the command stops with "run agent/build.sh all" instead of half-installing
 something.
 
+**Updating servers later.** After the hub itself is updated, Settings → Agents marks the servers that are
+behind. On each of them, as root and with no invitation: `curl -fsSL https://cmd.example.com/install | sh -s --
+--update`; from then on `cmd-agent-update`, or `cmd-agent-update --auto on` for once a day (agent/README.md,
+"Updating"). A server in another
+network updates through the private link; the page shows it the line for that.
+
 **A package, for a fleet.** `.deb` and `.rpm` are built on the hub with `agent/package.sh` and served from
 the same place. The package puts the files in place; enrolling is a separate step, because the invitation
 belongs to an admin and not to a package:

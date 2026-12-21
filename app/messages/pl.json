@@ -2489,7 +2489,13 @@
     "cmdRemoveHint": "Usuwa plik wykonywalny, jednostki, ustawienia, token i certyfikat. W CMD serwer pozostanie — cofnij go na liście powyżej.",
     "tokenPlaceholder": "cmd-enrol-TWOJE-ZAPROSZENIE",
     "power": "prawo zasilania",
-    "powerHint": "Kolektor może wyłączać i włączać maszyny swojej lokalizacji przez BMC. Na samej maszynie trzeba to jeszcze włączyć osobno — sam ten znacznik nie wystarczy."
+    "powerHint": "Kolektor może wyłączać i włączać maszyny swojej lokalizacji przez BMC. Na samej maszynie trzeba to jeszcze włączyć osobno — sam ten znacznik nie wystarczy.",
+    "behind": "dostępna aktualizacja",
+    "behindX": "Nowszy agent jest gotowy dla: {names}. Uruchom na każdym jako root:",
+    "behindAuto": "Token i ustawienia zostają. Potem serwer ma własne polecenie cmd-agent-update, a „cmd-agent-update --auto on” włącza sprawdzanie raz na dobę. Domyślnie wyłączone: z nim ten hub decyduje, co działa tam jako root.",
+    "behindOther": "Nowszy agent jest gotowy dla: {names}. W systemach Windows i macOS uruchom ponownie instalator z zaproszenia.",
+    "copy": "Kopiuj",
+    "copied": "Skopiowano"
   },
   "errors": {
     "title": "Strona się nie otworzyła",

@@ -27,6 +27,8 @@ export interface AgentRow {
   device?: { slug: string; name: string } | null
   /** another server reporting the same iron: a person decides what that means */
   twin?: string | null
+  /** the hub has a newer agent than this server runs (lib/agentBundle.ts) */
+  behind?: boolean
   /** this server's own address inside the private link, when the hub issued it one */
   vpnPeer?: { address: string } | null
 }

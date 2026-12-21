@@ -2489,7 +2489,13 @@
     "cmdRemoveHint": "Takes away the binary, the units, the settings, the token and the certificate. The server stays in CMD — revoke it in the list above.",
     "tokenPlaceholder": "cmd-enrol-YOUR-INVITATION",
     "power": "power",
-    "powerHint": "This collector may switch its site's machines off and on through the BMC. It still has to be turned on on the machine itself — this box alone is not enough."
+    "powerHint": "This collector may switch its site's machines off and on through the BMC. It still has to be turned on on the machine itself — this box alone is not enough.",
+    "behind": "update available",
+    "behindX": "A newer agent is ready for: {names}. Run this on each of them as root:",
+    "behindAuto": "The token and settings stay. After that the server has its own command, cmd-agent-update; “cmd-agent-update --auto on” makes it look once a day by itself. It is off by default: with it on, this hub decides what runs as root there.",
+    "behindOther": "A newer agent is ready for: {names}. On Windows and macOS run the installer from the invitation again.",
+    "copy": "Copy",
+    "copied": "Copied"
   },
   "errors": {
     "title": "This page did not open",

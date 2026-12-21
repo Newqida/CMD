@@ -20,7 +20,7 @@ export interface HostSnapshot {
   /** kind (agent ≥ this release): rack / tower / desktop / laptop / other, from the SMBIOS chassis type */
   system?: { vendor: string; model: string; serial: string; uuid: string; kind?: ChassisKind }
   /** which agent sent it (v5) */
-  agent?: { version: string }
+  agent?: { version: string; revision?: string }
   interfaces: { name: string; mac: string; state: string }[]
   disks: { name: string; model: string; serial: string; wwn: string; sizeBytes: number; health?: string }[]
 }
@@ -69,11 +69,12 @@ export function normalizeSnapshot(body: unknown): HostSnapshot | null {
       }
     : undefined
   const agentVersion = str(((s.agent ?? {}) as Record<string, unknown>).version, 32)
+  const agentRevision = str(((s.agent ?? {}) as Record<string, unknown>).revision, 64)
   return {
     capturedAt,
     host: { hostname, device: str(host.device, 64), ...(str(host.os, 64) ? { os: str(host.os, 64) } : {}) },
     ...(system ? { system } : {}),
-    ...(agentVersion ? { agent: { version: agentVersion } } : {}),
+    ...(agentVersion ? { agent: { version: agentVersion, ...(agentRevision ? { revision: agentRevision } : {}) } } : {}),
     interfaces,
     disks,
   }

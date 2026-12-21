@@ -356,6 +356,37 @@ and back.
 | to decline it | `--no-hw-exporters`, or `CMD_HW_EXPORTERS=0` |
 | later, on its own | `sudo bash /opt/cmd-agent/install-hw-exporters.sh` (`--uninstall` takes them away) |
 
+## Updating
+
+A new CMD on the hub does not reach the servers by itself: the agent takes no commands, so nothing can be
+pushed to it. The server asks instead. Settings → Agents marks the servers that are behind and shows the line:
+
+```bash
+curl -fsSL https://cmd.example.com/install | sh -s -- --update   # any enrolled Linux server, however old its agent
+# a server with a client certificate, wherever it is — through the tunnel when it has one:
+(cd /var/lib/cmd-agent && curl -fsSL --cacert hub-ca.crt "$(cat hub-mtls-url)/install") | sh -s -- --update
+cmd-agent-update                # the same from then on; --check only says, --force installs again
+cmd-agent-update --auto on      # look once a day (a systemd timer on this server); --auto off
+```
+
+No invitation is needed. The token, the certificate, `/etc/default/cmd-agent` and `scrape.yml` stay, and so do
+the answers given at install time: a server without metrics gets none, exporters declined stay declined.
+
+The files come from the address the agent already reports to. A server in another network cannot open the hub's
+ordinary address, but it does reach the agents' port through the private link, and there the hub's certificate is
+checked against the CA the server got at enrolment. Without a certificate, or with a hub that does not serve the
+files there, the ordinary address is used.
+
+**Automatic updates are off by default.** With them on, whoever controls the hub decides what runs as root on
+this server; on a server without a client certificate, over plain http, so does anybody on the path. That is this machine's administrator to accept,
+which is why the switch is here and not in the hub. The download is checked against the hub's own checksum:
+that catches a torn file, not a dishonest hub.
+
+What the hub hands out has a name — the agent's version and a hash of every file that travels with it
+(`/install/linux-amd64.revision`) — so a new script counts as an update even when the binary did not change.
+`install.sh --update` on the hub rebuilds the binaries it serves (`agent/build.sh refresh`); packages are
+rebuilt with `package.sh` and updated by the package manager, Windows and macOS by running their installer again.
+
 ## Re-installing, and taking it off again
 
 Running `install.sh` on a server that already has the agent needs no flags. It looks at what is actually

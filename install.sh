@@ -721,7 +721,13 @@ else
   # an update brought new code to every container but this one. Where it runs, it is updated with the rest.
   profiles=()
   { [[ -n "${VPN_STARTS:-}" ]] || docker inspect cc-vpn >/dev/null 2>&1; } && profiles=(--profile vpn)
+  # nginx is a stock image with our files mounted in: new files are no reason for compose to recreate it, and
+  # it went on with the old configuration until something else restarted it
+  proxy_was="$(docker inspect -f '{{.State.StartedAt}}' cc-nginx 2>/dev/null || true)"
   docker compose "${profiles[@]}" up -d --build
+  if [[ -n "$proxy_was" && "$proxy_was" == "$(docker inspect -f '{{.State.StartedAt}}' cc-nginx 2>/dev/null)" ]]; then
+    docker compose restart nginx || note "nginx did not restart — later: docker compose restart nginx"
+  fi
   printf '  waiting for readiness'
   for _ in $(seq 1 60); do
     [[ "$(docker inspect -f '{{.State.Health.Status}}' cc-app 2>/dev/null)" == "healthy" ]] && { echo " — ready"; break; }
@@ -737,6 +743,12 @@ else
 fi
 set -a; . ./.env; set +a
 say "CMD: ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}   login: ${ADMIN_USERNAME}   (password — in .env)"
+# The binaries servers are given are build output: the copy above leaves them alone, so after an update they
+# would still be the ones this hub was first installed with — and every server "updated" from it would get them.
+if ls agent/dist/cmd-agent-* >/dev/null 2>&1; then
+  ( cd agent && ./build.sh refresh ) | sed 's/^/  /' \
+    || note "the agent could not be rebuilt — servers keep getting the previous one; later: cd $PWD/agent && ./build.sh refresh"
+fi
 # The machine CMD is installed on is a server like any other, and it is the one machine whose address is
 # never in doubt — so it enrols itself rather than waiting for someone to make an invitation by hand.
 # CMD_SELF_AGENT=0 turns it off; it is skipped, with a line saying so, when anything goes wrong, because a
@@ -749,6 +761,7 @@ if [[ "${CMD_SELF_AGENT:-1}" != "0" ]]; then
   # this check has to work with.
   if [[ -e /var/lib/cmd-agent/token && "$(systemctl is-enabled cmd-agent.timer 2>/dev/null)" == "enabled" ]]; then
     note "this machine is already enrolled and reporting — left as it is"
+    note "its agent is updated like on any server: sudo cmd-agent-update (the first time: curl -fsSL ${NEXTAUTH_URL:-http://localhost:${CMD_PORT:-48000}}/install | sudo sh -s -- --update)"
     note "to enrol it again (a hub that moved, a server that was revoked): scripts/enrol-self.sh"
   elif scripts/enrol-self.sh --metrics "${CMD_SELF_METRICS:-push}"; then :; else
     note "could not enrol this machine — CMD itself is fine; try later: scripts/enrol-self.sh"

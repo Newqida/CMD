@@ -5,11 +5,15 @@
 #   ./build.sh amd64 windows       windows/amd64 (cmd-agent-<version>-windows-amd64.exe)
 #   ./build.sh arm64 darwin        macOS on Apple Silicon (amd64 darwin for an Intel Mac)
 #   ./build.sh all                 every platform CMD ships
+#   ./build.sh refresh             the platforms already in dist/, those whose source has changed since
 # CGO is off, so the binary depends on no library on the host and runs on old systems too.
 set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")"
 version="$(sed -n 's/^const version = "\(.*\)"$/\1/p' main.go)"
 mkdir -p dist
+# what a binary was made from: dist/ is build output, and an update of CMD brings new sources next to old
+# binaries — without this the hub went on handing out the agent it was first installed with
+source_id="$(cat go.mod ./*.go build.sh | sha256sum | cut -d' ' -f1)"
 
 # go may be on this machine or only in a container, as CMD does for the app
 if command -v go >/dev/null; then
@@ -30,10 +34,17 @@ one() { # $1 os, $2 arch
   local out="dist/cmd-agent-${version}-$1-$2${ext}"
   build_one "$1" "$2" "$out"
   sha256sum "$out" > "$out.sha256"
+  echo "$source_id" > "$out.source"
   printf 'built %s (%s)\n' "$out" "$(du -h "$out" | cut -f1)"
 }
 
-if [ "${1:-amd64}" = all ]; then
+if [ "${1:-}" = refresh ]; then
+  for os in linux windows darwin; do for arch in amd64 arm64; do
+    ext=''; [ "$os" = windows ] && ext='.exe'
+    ls dist/cmd-agent-*-"$os-$arch$ext" >/dev/null 2>&1 || continue
+    [ "$(cat "dist/cmd-agent-$version-$os-$arch$ext.source" 2>/dev/null)" = "$source_id" ] || one "$os" "$arch"
+  done; done
+elif [ "${1:-amd64}" = all ]; then
   one linux amd64
   one linux arm64
   one windows amd64

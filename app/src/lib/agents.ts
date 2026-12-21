@@ -10,6 +10,7 @@ import { createHash, randomBytes } from 'crypto'
 import { prisma } from './prisma'
 import { removePeer } from './vpn'
 import { defaultSite } from './sites'
+import { isBehind, offered } from './agentBundle'
 
 // the prefixes are what makes a token recognisable in a log or a paste; they are not a secret
 const ENROL_PREFIX = 'cmd-enrol-'
@@ -223,12 +224,13 @@ export async function recordCollectedHost(input: {
 }
 
 /** Remembers that this agent called, and what it is running. */
-export async function touchAgent(id: string, info: { version?: string; os?: string; ip?: string }): Promise<void> {
+export async function touchAgent(id: string, info: { version?: string; revision?: string | null; os?: string; ip?: string }): Promise<void> {
   await prisma.agent.update({
     where: { id },
     data: {
       lastSeenAt: new Date(),
       ...(info.version ? { version: info.version.slice(0, 32) } : {}),
+      ...(info.revision !== undefined ? { revision: info.revision?.slice(0, 64) ?? null } : {}),
       ...(info.os ? { os: info.os.slice(0, 64) } : {}),
       ...(info.ip ? { lastIp: info.ip.slice(0, 64) } : {}),
     },
@@ -258,7 +260,7 @@ export async function revokeEnrolToken(id: string): Promise<boolean> {
 export async function listAgents() {
   return prisma.agent.findMany({
     orderBy: [{ revokedAt: 'asc' }, { hostname: 'asc' }],
-    select: { id: true, hostname: true, name: true, version: true, os: true, site: true, siteRefId: true, siteRef: { select: { id: true, name: true, client: { select: { name: true } } } }, isCollector: true, collectorId: true, collector: { select: { hostname: true, name: true } }, deviceId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true, mtls: true, certNotAfter: true, chassisSerial: true, chassisUuid: true, vpnPeer: { select: { address: true } } },
+    select: { id: true, hostname: true, name: true, version: true, revision: true, os: true, site: true, siteRefId: true, siteRef: { select: { id: true, name: true, client: { select: { name: true } } } }, isCollector: true, collectorId: true, collector: { select: { hostname: true, name: true } }, deviceId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true, mtls: true, certNotAfter: true, chassisSerial: true, chassisUuid: true, vpnPeer: { select: { address: true } } },
   })
 }
 
@@ -271,7 +273,7 @@ export async function listAgents() {
  * question about servers.
  */
 export async function listAgentsForSettings() {
-  const rows = await listAgents()
+  const [rows, hub] = await Promise.all([listAgents(), offered()])
   const deviceIds = [...new Set(rows.map((r) => r.deviceId).filter((id): id is number => id !== null))]
   const devices = deviceIds.length > 0
     ? await prisma.device.findMany({ where: { id: { in: deviceIds } }, select: { id: true, slug: true, name: true } })
@@ -301,6 +303,8 @@ export async function listAgentsForSettings() {
     ...r,
     device: r.deviceId !== null ? byId.get(r.deviceId) ?? null : null,
     twin: twinOf(r),
+    // a collected host runs no agent of its own, and a revoked one is not coming back
+    behind: !r.revokedAt && !r.collectorId && isBehind(r, hub),
   }))
 }
 

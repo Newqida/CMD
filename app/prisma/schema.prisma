@@ -94,6 +94,8 @@ model Agent {
   // the place its installer gave this server in the web terminal (agent/setup-terminal.sh); gone with the agent
   terminalHost TerminalHost?
   version    String?
+  // which set of installer files it runs (lib/agentBundle.ts bundleRevision); empty — installed another way
+  revision   String?
   os         String?
   // the location inside its site, as the invitation named it (a city, a room); free text on purpose
   site       String?

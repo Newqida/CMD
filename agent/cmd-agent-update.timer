@@ -1,0 +1,11 @@
+[Unit]
+Description=CMD agent — look for a newer agent once a day (off unless switched on: cmd-agent-update --auto on)
+
+[Timer]
+OnCalendar=daily
+# a fleet must not ask its hub all in the same minute
+RandomizedDelaySec=4h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

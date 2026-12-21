@@ -43,6 +43,10 @@ const PLAIN_FILES: Record<string, { file: string; type: string }> = {
     file: 'install-hw-exporters.sh',
     type: 'text/x-shellscript; charset=utf-8',
   },
+  // bringing an enrolled server up to date: install.sh puts it there as cmd-agent-update
+  'update.sh': { file: 'update.sh', type: 'text/x-shellscript; charset=utf-8' },
+  'cmd-agent-update.service': { file: 'cmd-agent-update.service', type: 'text/plain; charset=utf-8' },
+  'cmd-agent-update.timer': { file: 'cmd-agent-update.timer', type: 'text/plain; charset=utf-8' },
   // letting the web terminal in; install.sh installs it as cmd-agent-setup-terminal and asks before running it
   'setup-terminal.sh': { file: 'setup-terminal.sh', type: 'text/x-shellscript; charset=utf-8' },
   // macOS: its own installer, because launchd is not systemd, and the two jobs it loads
@@ -56,6 +60,13 @@ const PLAIN_FILES: Record<string, { file: string; type: string }> = {
     type: 'text/xml; charset=utf-8',
   },
 }
+
+/** What travels beside install.sh to a Linux server (the bootstrap at /install fetches exactly these). */
+export const LINUX_FILES = [
+  'cmd-agent.service', 'cmd-agent.timer', 'cmd-vmagent.service', 'vmagent-scrape.yml',
+  'install-node-exporter.sh', 'install-hw-exporters.sh', 'setup-terminal.sh',
+  'update.sh', 'cmd-agent-update.service', 'cmd-agent-update.timer',
+] as const
 
 /** A binary is asked for by what it is and which platform, never by its file name with its version in it. */
 const BINARY_PREFIXES: Record<string, string> = { 'cmd-agent': 'cmd-agent', vmagent: 'vmagent' }
@@ -135,9 +146,65 @@ export async function binaryFor(prefix: string, platform: Platform): Promise<str
   const suffix = platform === 'windows-amd64' ? `-${platform}.exe` : `-${platform}`
   const names = entries
     .filter((name) => name.startsWith(`${prefix}-`) && name.endsWith(suffix) && !name.endsWith('.sha256'))
-    .sort()
+    .sort(byVersion)
   const newest = names[names.length - 1]
   return newest ? path.join(dist, newest) : null
+}
+
+/** 0.10.0 comes after 0.9.0, which the plain order of letters gets wrong */
+const byVersion = (a: string, b: string) => a.localeCompare(b, 'en', { numeric: true })
+
+const sums = new Map<string, { mark: string; sum: string }>()
+/** sha256 of a file, remembered until the file changes: vmagent is 23 MB and the agents' list asks often */
+async function cachedSum(file: string): Promise<string> {
+  const info = await stat(file)
+  const mark = `${info.size}:${info.mtimeMs}`
+  const known = sums.get(file)
+  if (known?.mark === mark) return known.sum
+  const sum = await sha256Of(file)
+  sums.set(file, { mark, sum })
+  return sum
+}
+
+/**
+ * The name of everything a Linux server is given, taken together: the agent, vmagent, the installer and the
+ * files beside it. A version alone would miss an update that only brings a new script. The installer keeps it
+ * on the server, the agent reports it, and a server reporting another one is behind (lib/agents.ts).
+ * null — no agent was built for that platform.
+ */
+export async function bundleRevision(platform: Platform): Promise<string | null> {
+  const agent = await binaryFor('cmd-agent', platform)
+  if (!platform.startsWith('linux-') || !agent) return null
+  const whole = createHash('sha256')
+  for (const key of [`cmd-agent-${platform}`, `vmagent-${platform}`, 'install.sh', ...LINUX_FILES]) {
+    const found = await bundleFile(key)
+    whole.update(`${key} ${found ? await cachedSum(found.path) : '-'}\n`)
+  }
+  return `${versionOf(path.basename(agent))}-${whole.digest('hex').slice(0, 12)}`
+}
+
+/** cmd-agent-0.2.0-linux-amd64 → 0.2.0; vmagent-v1.157.0-linux-amd64 → v1.157.0 */
+export const versionOf = (name: string): string => /^[a-z-]+?-(v?[0-9][^-]*)-/.exec(name)?.[1] ?? ''
+
+/** What a server is compared with: the revisions this hub hands out now, and the agent's version for a server
+ *  that knows no revision (Windows, macOS, a folder copied by hand, anything installed before updates). */
+export async function offered(): Promise<{ revisions: string[]; version: string | null }> {
+  const revisions: string[] = []
+  let version: string | null = null
+  for (const platform of PLATFORMS) {
+    const agent = await binaryFor('cmd-agent', platform)
+    if (agent) version = [version ?? '', versionOf(path.basename(agent))].sort(byVersion)[1] || null
+    const rev = await bundleRevision(platform)
+    if (rev) revisions.push(rev)
+  }
+  return { revisions, version }
+}
+
+/** Is an agent behind what the hub offers. Nothing to offer, or an agent that never said its version — no. */
+export function isBehind(a: { version: string | null; revision: string | null }, hub: { revisions: string[]; version: string | null }): boolean {
+  if (a.revision && hub.revisions.length) return !hub.revisions.includes(a.revision)
+  if (!a.version || !hub.version || a.version === hub.version) return false
+  return byVersion(a.version, hub.version) < 0
 }
 
 /** The newest file of a directory matching a pattern; the version is in the name, so the listing decides. */
@@ -148,7 +215,7 @@ async function newestIn(dir: string, match: RegExp): Promise<string | null> {
   } catch {
     return null
   }
-  const names = entries.filter((name) => match.test(name) && !name.endsWith('.sha256')).sort()
+  const names = entries.filter((name) => match.test(name) && !name.endsWith('.sha256')).sort(byVersion)
   const newest = names[names.length - 1]
   return newest ? path.join(dir, newest) : null
 }

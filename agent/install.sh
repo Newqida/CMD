@@ -12,6 +12,8 @@
 #   ./install.sh --hub … --token … --no-hw-exporters         # nor ipmi_exporter and smartctl_exporter
 #   ./install.sh --hub … --token … --terminal                # let CMD's web terminal in (SSH server + key)
 #   ./install.sh --hub … --token … --no-vpn                  # stay out of the hub's private link (WireGuard)
+#   ./install.sh --hub … --token … --auto-update             # look for a newer agent at the hub once a day
+#   ./install.sh --update                                    # already enrolled: new files, same settings
 #   ./install.sh --uninstall                                 # remove the agent and everything it wrote
 #
 # What it does: puts the binary in /usr/local/bin, writes /etc/default/cmd-agent (never overwriting it),
@@ -33,17 +35,18 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""; power=""; proxmox=""; terminal=""
+update=""; autoupdate=""
 # The private link: taken when the hub offers this server a place in it (vpn.go), and then wireguard-tools
 # is installed here to bring it up. --no-vpn (CMD_AGENT_VPN=0) turns the offer down.
 vpn="${CMD_AGENT_VPN:-}"
 # node_exporter is what makes the machine's own metrics exist; vmagent only carries them. On by default
 # on the push road, because a server that reports its iron and shows no graphs is the thing people then
 # write in asking about. CMD_NODE_EXPORTER=0 or --no-node-exporter leaves the machine's monitoring alone.
-nodeexp="${CMD_NODE_EXPORTER:-1}"
+nodeexp="${CMD_NODE_EXPORTER:-}"
 # The iron's own sensors — fans, inlet temperature, watts, every disk's SMART — come from ipmi_exporter and
 # smartctl_exporter (install-hw-exporters.sh). On by default on the push road, for the same reason as
 # node_exporter; a virtual machine skips itself. CMD_HW_EXPORTERS=0 or --no-hw-exporters leaves them out.
-hwexp="${CMD_HW_EXPORTERS:-1}"
+hwexp="${CMD_HW_EXPORTERS:-}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --hub) hub="$2"; shift 2 ;;
@@ -69,6 +72,10 @@ while [ $# -gt 0 ]; do
     --hw-exporters) hwexp="1"; shift ;;
     --no-hw-exporters) hwexp="0"; shift ;;
     --uninstall) uninstall="1"; shift ;;
+    # An enrolled server gets the new files and keeps everything it was told (update.sh runs this)
+    --update) update="1"; shift ;;
+    --auto-update) autoupdate="1"; shift ;;
+    --no-auto-update) autoupdate="0"; shift ;;
     --no-metrics) metrics="none"; shift ;;
     # How this server's metrics reach anybody (platform plan, stage 4):
     #   push   — vmagent on this server pushes remote-write to the hub. The default, and the only mode in
@@ -79,7 +86,7 @@ while [ $# -gt 0 ]; do
     --metrics) metrics="$2"; shift 2 ;;
     --metrics-queue) queue="$2"; shift 2 ;;
     --scrape) scrapes="$scrapes $2"; shift 2 ;;
-    -h|--help) sed -n '2,26p' "$SELF"; exit 0 ;;
+    -h|--help) sed -n '2,28p' "$SELF"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 1 ;;
   esac
 done
@@ -93,11 +100,12 @@ done
 # ---------------------------------------------------------------------------------------------------
 if [ -n "$uninstall" ]; then
   if command -v systemctl >/dev/null; then
-    for unit in cmd-agent.timer cmd-agent.service cmd-agent-power.timer cmd-agent-power.service cmd-vmagent.service; do
+    for unit in cmd-agent-update.timer cmd-agent.timer cmd-agent.service cmd-agent-power.timer cmd-agent-power.service cmd-vmagent.service; do
       systemctl disable --now "$unit" >/dev/null 2>&1 || true
     done
     rm -f /etc/systemd/system/cmd-agent.service /etc/systemd/system/cmd-agent.timer \
           /etc/systemd/system/cmd-agent-power.service /etc/systemd/system/cmd-agent-power.timer \
+          /etc/systemd/system/cmd-agent-update.service /etc/systemd/system/cmd-agent-update.timer \
           /etc/systemd/system/cmd-vmagent.service
     systemctl daemon-reload || true
   fi
@@ -118,7 +126,7 @@ if [ -n "$uninstall" ]; then
       echo "the CMD terminal's key was taken out of $keys"
     fi
   done
-  rm -f /usr/local/bin/cmd-agent /usr/local/bin/vmagent /usr/local/bin/cmd-agent-setup-terminal
+  rm -f /usr/local/bin/cmd-agent /usr/local/bin/vmagent /usr/local/bin/cmd-agent-setup-terminal /usr/local/bin/cmd-agent-update
   rm -f /etc/default/cmd-agent /etc/default/cmd-vmagent
   rm -rf /etc/cmd-vmagent /var/lib/cmd-agent /var/lib/cmd-vmagent /opt/cmd-agent
   # the packaged install owns /usr/bin/cmd-agent; removing a package's file behind its back would leave
@@ -129,6 +137,25 @@ if [ -n "$uninstall" ]; then
   echo "removed: binary, units, settings, token, certificate, spool and /opt/cmd-agent"
   echo "this server still exists in CMD — revoke it there (Settings → Agents) to close its access"
   exit 0
+fi
+
+# ---------------------------------------------------------------------------------------------------
+# An update. Nobody retypes what they answered at install time, so it is read back from the server: the hub
+# this server really talks to (the bootstrap offers the hub's public name, which need not be the address
+# used here, and a "different" hub would ask for a new enrolment), whether its certificate is checked, and
+# whether metrics were wanted at all. Nothing is asked and nothing new is opened.
+# ---------------------------------------------------------------------------------------------------
+if [ -n "$update" ]; then
+  if [ -e /usr/bin/cmd-agent ]; then
+    echo "this agent came from a package — update it the same way: ${hub:-https://<hub>}/install/cmd-agent-amd64.deb (or the .rpm)" >&2
+    exit 1
+  fi
+  [ -s /var/lib/cmd-agent/token ] || { echo "this server is not enrolled, so there is nothing to update — install it with --token" >&2; exit 1; }
+  was="$(sed -n 's/^CMD_HUB_URL=//p' /etc/default/cmd-agent 2>/dev/null | tail -1)"
+  [ -n "$was" ] && hub="$was"
+  [ "$(sed -n 's/^CMD_AGENT_INSECURE=//p' /etc/default/cmd-agent 2>/dev/null | tail -1)" = "1" ] && insecure="1"
+  [ -e /etc/systemd/system/cmd-vmagent.service ] || metrics="none"
+  terminal="${terminal:-0}"
 fi
 
 [ -n "$hub" ] || { echo "--hub is required" >&2; exit 1; }
@@ -155,7 +182,8 @@ if [ "$PWD" != "$KEEP" ]; then
   install -m 755 "$SELF" "$KEEP/install.sh"
   for f in cmd-agent.service cmd-agent.timer cmd-agent-power.service cmd-agent-power.timer \
            cmd-vmagent.service vmagent-scrape.yml README.md setup-terminal.sh \
-           install-node-exporter.sh install-hw-exporters.sh; do
+           install-node-exporter.sh install-hw-exporters.sh update.sh \
+           cmd-agent-update.service cmd-agent-update.timer; do
     [ -e "$f" ] && install -m 644 "$f" "$KEEP/$f"
   done
   install -m 755 "$binary" "$KEEP/dist/$(basename "$binary")"
@@ -210,6 +238,20 @@ else
   case "$(sed -n 's/^CMD_AGENT_VPN=//p' "$conf" 2>/dev/null | tail -1)" in 0|no|off|false) vpn="0" ;; *) vpn="1" ;; esac
 fi
 
+# The exporters are remembered the same way: declined once, they stay declined through every update.
+remember() { # KEY VALUE — prints the answer that counts: the one given now, else the file's, else 1
+  if [ -n "$2" ]; then
+    if grep -q "^$1=" "$conf" 2>/dev/null; then sed -i "s|^$1=.*|$1=$2|" "$conf"
+    elif [ "$2" = "0" ]; then printf '# 0 — CMD does not install these exporters here\n%s=0\n' "$1" >> "$conf"; fi
+    echo "$2"
+  else
+    local kept; kept="$(sed -n "s/^$1=//p" "$conf" 2>/dev/null | tail -1)"
+    echo "${kept:-1}"
+  fi
+}
+nodeexp="$(remember CMD_NODE_EXPORTER "$nodeexp")"
+hwexp="$(remember CMD_HW_EXPORTERS "$hwexp")"
+
 # ---------------------------------------------------------------------------------------------------
 # Enrolment. A token already on disk is not by itself a reason to do nothing: it may belong to another
 # hub, or to a server that was revoked or deleted there, and then the agent talks to a hub that answers
@@ -260,6 +302,16 @@ if command -v systemctl >/dev/null; then
   systemctl daemon-reload
   systemctl enable --now cmd-agent.timer
   echo "timer enabled: $(systemctl is-active cmd-agent.timer)"
+  # Updating is a command here from now on; doing it by itself is a separate yes (update.sh says why)
+  if [ -f update.sh ]; then
+    install -m 755 update.sh /usr/local/bin/cmd-agent-update
+    install -m 644 cmd-agent-update.service cmd-agent-update.timer /etc/systemd/system/
+    systemctl daemon-reload
+    case "$autoupdate" in
+      1) /usr/local/bin/cmd-agent-update --auto on ;;
+      0) /usr/local/bin/cmd-agent-update --auto off ;;
+    esac
+  fi
 else
   echo "no systemd here — run 'cmd-agent once' from cron, or 'cmd-agent run' as a service"
 fi
@@ -370,6 +422,7 @@ else
     case "$f" in *.key) chmod 640 "$f" ;; *) chmod 644 "$f" ;; esac
   done
 
+  vmnew=""; cmp -s "$vmbin" /usr/local/bin/vmagent || vmnew="1"
   install -m 755 "$vmbin" /usr/local/bin/vmagent
   echo "installed /usr/local/bin/vmagent ($(/usr/local/bin/vmagent -version 2>&1 | head -1))"
 
@@ -428,13 +481,17 @@ CONF
     else
       cat "$tmp" > "$mconf"
       rm -f "$tmp"
+      vmnew="1"
       echo "$mconf: metrics address and TLS flags brought up to date (the rest left alone)"
     fi
   fi
 
+  cmp -s cmd-vmagent.service /etc/systemd/system/cmd-vmagent.service || vmnew="1"
   install -m 644 cmd-vmagent.service /etc/systemd/system/
   systemctl daemon-reload
   systemctl enable --now cmd-vmagent
+  # enable --now leaves a running one alone, and it would go on being the old program with the old flags
+  [ -n "$vmnew" ] && systemctl restart cmd-vmagent
   sleep 2
   echo "metrics: cmd-vmagent is $(systemctl is-active cmd-vmagent)"
   # And the exporter vmagent reads, without which all of the above carries nothing. It was a sentence of
@@ -490,3 +547,16 @@ if [ -f ./setup-terminal.sh ]; then
     echo "to open this server in CMD's web terminal: run cmd-agent-setup-terminal (it installs an SSH server if needed and asks first)"
   fi
 fi
+
+# ---------------------------------------------------------------------------------------------------
+# Which set of files this server now runs, as the hub names it. Written last: an install that stopped
+# halfway must still look like one that needs doing. The agent reports it, and that is how CMD knows which
+# servers are behind. A folder copied by hand has no such file, and then the version alone is compared.
+# ---------------------------------------------------------------------------------------------------
+if [ -s ./revision ] && [ -d /var/lib/cmd-agent ]; then
+  install -m 644 ./revision /var/lib/cmd-agent/revision
+  if [ -s /var/lib/cmd-agent/token ]; then /usr/local/bin/cmd-agent once >/dev/null 2>&1 || true; fi
+else
+  rm -f /var/lib/cmd-agent/revision
+fi
+[ -z "$update" ] || echo "updated: cmd-agent $(/usr/local/bin/cmd-agent version)"

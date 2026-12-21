@@ -60,7 +60,8 @@ export async function POST(req: NextRequest) {
     await mkdir(SNAPSHOTS_DIR, { recursive: true })
     const json = JSON.stringify(snap)
     await writeFile(join(SNAPSHOTS_DIR, `${snap.host.hostname}.json`), json, 'utf-8')
-    await touchAgent(agent.id, { version: snap.agent?.version, ip: callerIp(req.headers) })
+    // which files a server runs is its own to say; what a collector reads elsewhere carries the collector's
+    await touchAgent(agent.id, { version: snap.agent?.version, ip: callerIp(req.headers), ...(forSelf ? { revision: snap.agent?.revision ?? null } : {}) })
     // The iron behind this server: its serial binds it to its registry device, so nobody types CMD_DEVICE
     // (lib/agentIdentity.ts). Only for a server speaking for itself — a collector's own chassis is not the
     // chassis of the machine it just read.

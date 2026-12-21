@@ -82,3 +82,26 @@ describe('what the hub hands out', () => {
     expect(sum).toBe(await bundle.sha256Of(found!.path))
   })
 })
+
+describe('which servers are behind', () => {
+  test('the revision changes with any file that travels, and there is none without a binary', async () => {
+    const before = await bundle.bundleRevision('linux-amd64')
+    expect(before).toMatch(/^0\.2\.0-[0-9a-f]{12}$/)
+    expect(await bundle.bundleRevision('linux-amd64')).toBe(before)
+    await writeFile(path.join(dir, 'update.sh'), '#!/usr/bin/env bash\necho new\n')
+    expect(await bundle.bundleRevision('linux-amd64')).not.toBe(before)
+    expect(await bundle.bundleRevision('linux-arm64')).toBeNull()
+    expect(await bundle.bundleRevision('windows-amd64')).toBeNull()
+  })
+
+  test('compared by revision, and by version where there is no revision', () => {
+    const hub = { revisions: ['0.10.0-aaa'], version: '0.10.0' }
+    expect(bundle.isBehind({ version: '0.10.0', revision: '0.10.0-aaa' }, hub)).toBe(false)
+    expect(bundle.isBehind({ version: '0.10.0', revision: '0.10.0-bbb' }, hub)).toBe(true)
+    expect(bundle.isBehind({ version: '0.9.0', revision: null }, hub)).toBe(true)
+    expect(bundle.isBehind({ version: '0.10.0', revision: null }, hub)).toBe(false)
+    expect(bundle.isBehind({ version: '0.11.0', revision: null }, hub)).toBe(false)
+    expect(bundle.isBehind({ version: null, revision: null }, hub)).toBe(false)
+    expect(bundle.isBehind({ version: '0.1.0', revision: null }, { revisions: [], version: null })).toBe(false)
+  })
+})

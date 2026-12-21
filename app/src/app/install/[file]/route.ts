@@ -1,13 +1,14 @@
 import { NextResponse } from 'next/server'
-import { bundleFile, fileStream, sha256Of } from '@/lib/agentBundle'
+import { bundleFile, bundleRevision, fileStream, PLATFORMS, sha256Of, versionOf } from '@/lib/agentBundle'
 import { logger } from '@/lib/logger'
 
 // GET /install/<name> — one file of the agent folder, for the bootstrap at /install.
 //
-// Three shapes, and nothing else exists:
+// These shapes, and nothing else exists:
 //   cmd-agent-linux-amd64            the binary itself
 //   cmd-agent-linux-amd64.sha256     its checksum, to catch a torn download
 //   vmagent-linux-amd64.version      the version in its file name, which install.sh expects to see
+//   linux-amd64.revision             the name of all of it together, to see whether a server is behind
 //   install.sh, cmd-agent.service …  the files that travel beside the binary
 //
 // The name is matched against a list (lib/agentBundle.ts) and never joined onto a path, so there is no
@@ -17,6 +18,10 @@ export const dynamic = 'force-dynamic'
 
 export async function GET(_req: Request, ctx: { params: Promise<{ file: string }> }) {
   const { file: asked } = await ctx.params
+
+  const platform = PLATFORMS.find((p) => asked === `${p}.revision`)
+  const revision = platform ? await bundleRevision(platform) : null
+  if (revision) return new Response(revision + '\n', { headers: plain })
 
   const wantsSum = asked.endsWith('.sha256')
   const wantsVersion = asked.endsWith('.version')
@@ -30,9 +35,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ file: string }
   }
 
   if (wantsVersion) {
-    // cmd-agent-0.1.0-linux-amd64 → 0.1.0; vmagent-v1.157.0-linux-amd64 → v1.157.0
-    const version = /^[a-z-]+?-(v?[0-9][^-]*)-/.exec(found.name)?.[1] ?? ''
-    return new Response(version + '\n', { headers: plain })
+    return new Response(versionOf(found.name) + '\n', { headers: plain })
   }
 
   if (wantsSum) {

@@ -7,7 +7,7 @@ import Link from 'next/link'
 
 // Settings → Agents, the first card: the servers that report to the hub by themselves.
 // Read-only plus one action — revoke, which refuses the server's token from now on.
-// The hub never calls a server, so there is nothing else to do from here.
+// The hub never calls a server, so an update is a command shown here and run there.
 
 const TONE: Record<AgentState, string> = {
   ok: 'bg-green-500',
@@ -58,6 +58,55 @@ function DeviceLine({ agent, t }: { agent: AgentRow; t: (k: string, v?: Record<s
         <div className="text-yellow-500 text-xs" title={t('twinHint')}>{t('twinX', { h: agent.twin })}</div>
       )}
     </>
+  )
+}
+
+/** The command that updates servers, with a button to copy it. */
+function Command({ cmd, t }: { cmd: string; t: (k: string) => string }) {
+  const [copied, setCopied] = useState(false)
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <code className="select-all font-mono text-text-primary bg-background border border-border rounded-sm px-2 py-1 break-all">{cmd}</code>
+      {/* a browser gives the clipboard only to https; over http one click selects the whole line instead */}
+      {window.isSecureContext && (
+        <button type="button" className="text-text-muted hover:text-accent"
+          onClick={() => { void navigator.clipboard.writeText(cmd).then(() => setCopied(true)) }}>
+          {copied ? t('copied') : t('copy')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+// A server with a certificate knows the agents' own address (inside the tunnel, when it has one) and the CA to
+// check it with — so it can be anywhere. One without asks at the address this page is open at.
+const OWN_ADDRESS = '(cd /var/lib/cmd-agent && curl -fsSL --cacert hub-ca.crt "$(cat hub-mtls-url)/install") | sh -s -- --update'
+
+/**
+ * Servers running an older agent than this hub has. CMD cannot push it — an agent takes no commands — so
+ * what is offered is the one line that does it there, the same for an agent of any age.
+ */
+function Behind({ agents, t }: { agents: AgentRow[]; t: (k: string, v?: Record<string, string | number>) => string }) {
+  const behind = agents.filter((a) => a.behind)
+  if (behind.length === 0) return null
+  const names = (list: AgentRow[]) => list.map((a) => a.name?.trim() || a.hostname).join(', ')
+  const other = behind.filter((a) => /windows|macos|darwin/i.test(a.os ?? ''))
+  const linux = behind.filter((a) => !other.includes(a))
+  const groups = [
+    { list: linux.filter((a) => a.mtls), cmd: OWN_ADDRESS },
+    { list: linux.filter((a) => !a.mtls), cmd: `curl -fsSL ${window.location.origin}/install | sh -s -- --update` },
+  ].filter((g) => g.list.length > 0)
+  return (
+    <div role="status" className="px-4 py-3 space-y-2 text-xs bg-amber-400/5">
+      {groups.map((g) => (
+        <div key={g.cmd} className="space-y-2">
+          <p className="text-text-primary">{t('behindX', { names: names(g.list) })}</p>
+          <Command cmd={g.cmd} t={t} />
+        </div>
+      ))}
+      {linux.length > 0 && <p className="text-text-muted">{t('behindAuto')}</p>}
+      {other.length > 0 && <p className="text-text-primary">{t('behindOther', { names: names(other) })}</p>}
+    </div>
   )
 }
 
@@ -113,6 +162,8 @@ export default function AgentsSection() {
       {!loading && !error && agents.length === 0 && (
         <div className="px-4 py-3 text-text-muted text-xs">{t('noAgents')}</div>
       )}
+
+      {!loading && !error && <Behind agents={agents} t={t} />}
 
       {!loading && !error && agents.length > 0 && (
         <div className="px-4 py-3 overflow-x-auto">
@@ -175,6 +226,7 @@ export default function AgentsSection() {
                     </td>
                     <td className="py-2 pr-4 text-text-muted text-xs align-top">
                       {a.version ?? '—'}
+                      {a.behind && <div className="text-amber-400">{t('behind')}</div>}
                       {a.os && <div>{a.os}</div>}
                     </td>
                     <td className="py-2 pr-4 text-text-muted text-xs align-top">{a.site ?? '—'}</td>

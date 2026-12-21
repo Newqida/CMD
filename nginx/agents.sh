@@ -104,6 +104,12 @@ server {
     # a server letting the web terminal in (agent/setup-terminal.sh)
     location = /api/agent/terminal { include $OUT_DIR/agent-pass.inc; }
 
+    # The agent itself: the same files the ordinary port hands out to anybody. Here because this is the
+    # address a server in another network can reach (through the tunnel), and because its certificate is
+    # signed by the CA the server already trusts — which plain http on the ordinary port cannot offer.
+    location = /install { include $OUT_DIR/agent-pass.inc; }
+    location /install/  { include $OUT_DIR/agent-pass.inc; }
+
     # Nothing else lives on this port: no pages, no sign-in, no other API.
     location / { return 404; }
 }

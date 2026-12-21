@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path/filepath"
 	"strings"
 	"time"
 )
@@ -26,6 +27,9 @@ type Snapshot struct {
 
 type AgentInfo struct {
 	Version string `json:"version"`
+	// which set of files the installer put here, as the hub names it (install.sh writes it next to the token);
+	// empty when the agent came some other way
+	Revision string `json:"revision,omitempty"`
 }
 
 type HostInfo struct {
@@ -91,7 +95,7 @@ func collect(cfg *Config) (*Snapshot, error) {
 	return &Snapshot{
 		Version:    5,
 		CapturedAt: time.Now().UTC().Format(time.RFC3339),
-		Agent:      AgentInfo{Version: version},
+		Agent:      AgentInfo{Version: version, Revision: installedRevision(cfg)},
 		Host:       HostInfo{Hostname: host, Device: cfg.Device, OS: osRelease()},
 		System:     systemInfo(),
 		Interfaces: interfaces(),
@@ -118,4 +122,13 @@ func printJSON(v any) error {
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
 	return enc.Encode(v)
+}
+
+// installedRevision is what install.sh wrote after a complete install or update.
+func installedRevision(cfg *Config) string {
+	b, err := os.ReadFile(filepath.Join(filepath.Dir(cfg.TokenFile), "revision"))
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(b))
 }

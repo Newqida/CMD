@@ -35,7 +35,7 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]
 cd "$(dirname "${BASH_SOURCE[0]}")"
 
 hub=""; token=""; device=""; insecure=""; force=""; uninstall=""; metrics="push"; queue="1GB"; scrapes=""; power=""; proxmox=""; terminal=""
-update=""; autoupdate=""
+update=""; autoupdate=""; unsent=""
 # The private link: taken when the hub offers this server a place in it (vpn.go), and then wireguard-tools
 # is installed here to bring it up. --no-vpn (CMD_AGENT_VPN=0) turns the offer down.
 vpn="${CMD_AGENT_VPN:-}"
@@ -289,7 +289,9 @@ else
 fi
 
 if [ -s /var/lib/cmd-agent/token ]; then
-  /usr/local/bin/cmd-agent once && echo "first snapshot sent"
+  # The hub's address may be one that exists only inside the tunnel, which is brought up further down: a
+  # first try that fails is said once more there, not left for the timer an hour later.
+  if /usr/local/bin/cmd-agent once; then echo "first snapshot sent"; else unsent="1"; fi
 fi
 
 # a re-enrol gives the server a NEW token; vmagent reads the file once at start, so it has to be told
@@ -358,6 +360,9 @@ if [ "$vpn" = "1" ] && [ -s "$wg_conf" ]; then
   fi
 elif [ "$vpn" = "0" ] && [ -s "$wg_conf" ]; then
   echo "private link: turned off here (CMD_AGENT_VPN=0), $wg_conf is left as it is — ./install.sh --uninstall removes it"
+fi
+if [ -n "$unsent" ] && ip link show cmd0 >/dev/null 2>&1; then
+  if /usr/local/bin/cmd-agent once; then echo "first snapshot sent — through the private link"; fi
 fi
 
 # ---------------------------------------------------------------------------------------------------

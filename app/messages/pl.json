@@ -2459,7 +2459,7 @@
     "secretTitle": "Token — pokazany tylko teraz",
     "secretHint": "Skopiuj go: CMD trzyma tylko skrót i nie pokaże go ponownie.",
     "installTitle": "Na serwerze",
-    "installHint": "Jedną komendą jako root: hub wyda plik binarny i jednostki, instalator wszystko rozłoży i zarejestruje serwer. Dalej sam przysyła zrzut raz na godzinę.",
+    "installHint": "Jedną komendą jako root: hub wyda plik binarny i jednostki, instalator wszystko rozłoży i zarejestruje serwer. Dalej sam przysyła zrzut raz na godzinę. W czystym Debianie i Ubuntu nie ma curl — najpierw apt install curl.",
     "ipHint": "Adres, z którego przyszedł raport. Serwer zgłaszający się przez tunel pokaże tu stronę huba, a nie siebie.",
     "endpoint": "Adres, pod który zadzwoni serwer",
     "endpointHint": "Polecenia poniżej są adresowane tutaj. Puste — adres, pod którym otwarta jest ta przeglądarka: właściwy dla serwera w tej sieci, błędny dla każdego innego, a polecenie, które nie dotrze do huba, zmarnuje zaproszenie.",

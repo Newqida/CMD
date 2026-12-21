@@ -2459,7 +2459,7 @@
     "secretTitle": "The token — shown only now",
     "secretHint": "Copy it: CMD keeps only a hash and cannot show it again.",
     "installTitle": "On the server",
-    "installHint": "One command as root: the hub hands over the binary and the units, the installer puts everything in place and enrols the server. From then on it sends a snapshot every hour.",
+    "installHint": "One command as root: the hub hands over the binary and the units, the installer puts everything in place and enrols the server. From then on it sends a snapshot every hour. A bare Debian or Ubuntu has no curl: apt install curl first.",
     "ipHint": "The address the report came from. A server reporting through a tunnel shows the hub side here, not the server itself.",
     "endpoint": "Address the server will dial",
     "endpointHint": "The commands below are addressed to this. Left empty it is the address this browser is open at — right for a server on this network, wrong for one anywhere else, and a command that cannot reach the hub spends the invitation finding that out.",

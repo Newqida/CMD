@@ -4,26 +4,82 @@
   "vendor": "ProCurve",
   "model": "Switch 2626",
   "units": 1,
-  "source": "front panel from the HP 2600 series Installation and Getting Started Guide",
+  "source": "front panel from the HP 2600 series Installation and Getting Started Guide (24 × 10/100, 25–26 dual-personality: RJ-45 or mini-GBIC)",
   "ports": {
     "count": 24,
     "block": 12,
-    "label": "10/100"
+    "label": "10/100",
+    "rows": 2
   },
   "uplinks": {
     "ports": [
       25,
       26
     ],
-    "label": "10/100/1000"
+    "label": "10/100/1000 · mini-GBIC"
   },
   "sfp": [
     25,
     26
   ],
+  "console": "serial",
   "match": "ProCurve.*2626|J4900",
   "layout": {
-    "front": [],
+    "front": [
+      {
+        "type": "plate",
+        "x": 0.6,
+        "y": 6,
+        "w": 9.2,
+        "h": 30,
+        "label": "ProCurve",
+        "names": [
+          "2626"
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 10.5,
+        "y": 14,
+        "w": 20,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 1,
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 31.5,
+        "y": 14,
+        "w": 19,
+        "h": 74,
+        "count": 12,
+        "rows": 2,
+        "first": 13,
+        "variant": "flip"
+      },
+      {
+        "type": "nic",
+        "x": 52,
+        "y": 12,
+        "w": 8,
+        "h": 36,
+        "count": 2,
+        "first": 25
+      },
+      {
+        "type": "sfp",
+        "x": 52,
+        "y": 52,
+        "w": 8,
+        "h": 36,
+        "count": 2,
+        "rows": 1,
+        "first": 25,
+        "cap": "bottom"
+      }
+    ],
     "rear": [
       {
         "type": "serial",

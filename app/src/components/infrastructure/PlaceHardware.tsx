@@ -159,10 +159,11 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     return rich
   }
 
-  const chipsOf = (m: InfraMachine | undefined, extra?: ReactNode, deviceId?: number) => (
+  /** lcd — the template has a front panel display, which shows the power and the inlet temperature itself */
+  const chipsOf = (m: InfraMachine | undefined, extra?: ReactNode, deviceId?: number, lcd = false) => (
     <>
       {extra}
-      {m?.hw && (m.hw.watts !== null || m.hw.ambientC !== null) && (
+      {!lcd && m?.hw && (m.hw.watts !== null || m.hw.ambientC !== null) && (
         <span className="text-[0.6875rem] text-text-muted inline-flex items-center gap-1.5">
           {m.hw.watts !== null && <span className="inline-flex items-center gap-0.5"><Zap size={10} />{m.hw.watts} W</span>}
           {m.hw.ambientC !== null && <span className={`inline-flex items-center gap-0.5 ${m.hw.ambientC >= 32 ? 'text-red-400' : m.hw.ambientC >= 27 ? 'text-amber-300' : ''}`}><Thermometer size={10} />{m.hw.ambientC} °C</span>}
@@ -179,7 +180,7 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
   /** one device drawn at full width: its template face, or a plain panel when the template has none for this side */
   const face = (key: string, name: string, templateId: string | null, role: string, m: InfraMachine | undefined, deviceId: number | null, extra?: ReactNode, slot?: number | null) => {
     const tpl = templateId ? TEMPLATES[templateId] : undefined
-    const chips = chipsOf(m, extra, deviceId ?? undefined)
+    const chips = chipsOf(m, extra, deviceId ?? undefined, tpl?.kind === 'server' && tpl.front.lcd)
     if (tpl && hasFace(tpl, side)) {
       const drawn = <LiveFace key={key} devKey={key} tpl={tpl} side={side} name={name} state={stateOf(deviceId, m, templateId)} lead={lampOf(m)} href={m?.href} chips={chips} slot={slot ?? 0} />
       // the fan modules inside, behind the drive cage, when the BMC reports them

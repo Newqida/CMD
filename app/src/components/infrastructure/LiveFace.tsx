@@ -3,7 +3,6 @@
 // gallery) with the live state on top (liveState.tsx builds it from the hardware snapshot). The wrapper carries
 // `data-dev` so CableLayer can find the device's ports. sampleState makes a believable state for the preview page.
 import type { ReactNode } from 'react'
-import { useTranslations } from 'next-intl'
 import Face, { RackEar, type FaceState, type Health } from '@/components/hw/Face'
 import { faceAspect, faceLayout, standaloneSize } from '@/lib/face/auto'
 import { quartersOf, type DeviceTemplate } from '@/lib/devices'
@@ -47,7 +46,6 @@ export default function LiveFace({ tpl, side, state, name, devKey, lead, href, c
   /** a box narrower than the rack (template `width`): the quarter of the shelf it starts at, from the left as seen from the front */
   slot?: number
 }) {
-  const t = useTranslations('infrastructure.hw')
   const layout = faceLayout(tpl)
   const elements = layout?.[side] ?? []
   const units = Math.max(1, tpl.units)
@@ -58,7 +56,7 @@ export default function LiveFace({ tpl, side, state, name, devKey, lead, href, c
   const left = side === 'front' ? first : 4 - first - q
   return (
     <div data-dev={devKey}>
-      <DevHeader name={name} lead={lead} href={href} sub={`${tpl.vendor} ${tpl.model} · ${side === 'front' ? t('front') : t('back')}`}>{chips}</DevHeader>
+      <DevHeader name={name} lead={lead} href={href} sub={`${tpl.vendor} ${tpl.model}`}>{chips}</DevHeader>
       {standalone ? (
         // a desktop box or a tower: its own shape, no rack ears
         <div data-chassis className={`${CHASSIS} relative`} style={{ aspectRatio: `${standalone}`, width: `${Math.min(100, standalone * 9)}%` }}>

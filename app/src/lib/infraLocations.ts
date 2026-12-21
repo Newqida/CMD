@@ -19,6 +19,8 @@ import type { ReportedDevice } from '@/lib/registry/deviceReport'
 import { facePorts } from '@/lib/sourceReadings'
 import { deviceSlug } from '@/lib/registry/discovery'
 import { matchTemplate } from '@/lib/registry/matchTemplate'
+import { agentStorage } from '@/lib/agentIron'
+import { diskRoles } from '@/lib/collect/storageLayout'
 
 export interface InfraMachine {
   key: string
@@ -261,9 +263,23 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     if (bmc) hw.bmc = { ip: bmc.address, reachable: bmc.status === 'ok' && Date.now() - (bmc.checkedAt?.getTime() ?? 0) < 10 * 60_000, nicMode: '' }
   }
   for (const [m, key] of shelfMachines) m.bays = bays.get(key)
+  await fillRoles([...[...sensors.values()].flatMap((hw) => hw.bays), ...[...bays.values()].flat()], agents)
 
   // places with something in them first, then by name; an empty registry location still shows, it is real
   return [...out.values()].sort((x, y) =>
     Number(y.machines.length > 0 || y.racks.length > 0) - Number(x.machines.length > 0 || x.racks.length > 0)
     || x.name.localeCompare(y.name))
+}
+
+/** A disk whose SMART comes without a pool (a server read by the collector, or one with no smartctl_exporter):
+ *  its role from the storage layout of that server's Proxmox, so the bay is coloured like the others. */
+async function fillRoles(all: HwBay[], agents: { id: string; hostname: string }[]): Promise<void> {
+  const hosts = new Set(all.flatMap((b) => (b.disk && !b.disk.role && b.disk.serial ? [b.disk.host] : [])))
+  await Promise.all([...hosts].map(async (host) => {
+    const agent = agents.find((a) => a.hostname === host)
+    const layout = agent ? await agentStorage(agent).catch(() => null) : null
+    if (!layout) return
+    const roles = diskRoles(layout)
+    for (const b of all) if (b.disk && b.disk.host === host && !b.disk.role) b.disk.role = roles.get(b.disk.serial) ?? ''
+  }))
 }

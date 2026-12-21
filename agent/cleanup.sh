@@ -214,7 +214,14 @@ if [[ -n "$REMOVE_EXPORTER" ]]; then
   if command -v dpkg >/dev/null && dpkg -s prometheus-node-exporter >/dev/null 2>&1; then
     # its companion package of extra collectors comes as a recommendation and is of no use without it
     extra=""; dpkg -s prometheus-node-exporter-collectors >/dev/null 2>&1 && extra="prometheus-node-exporter-collectors"
-    run $SUDO sh -c 'DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq "$@" >/dev/null 2>&1' sh prometheus-node-exporter $extra
+    # another apt (an update check on a desktop) is waited for; what apt says is shown only when it refuses
+    purge() {
+      local out
+      out="$($SUDO env DEBIAN_FRONTEND=noninteractive apt-get -o DPkg::Lock::Timeout=120 purge -y -qq "$@" 2>&1)" && return 0
+      printf '%s\n' "$out" | tail -4 | sed 's/^/    /'
+      return 1
+    }
+    run purge prometheus-node-exporter $extra
   elif command -v rpm >/dev/null && rpm -q node_exporter >/dev/null 2>&1; then
     command -v dnf >/dev/null && run $SUDO dnf remove -y node_exporter || run $SUDO rpm -e node_exporter
   fi

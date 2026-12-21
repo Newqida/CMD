@@ -15,7 +15,7 @@
       "count": 8,
       "cols": 4,
       "rows": 2,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -52,7 +52,7 @@
         "count": 8,
         "cols": 4,
         "rows": 2,
-        "first": 0,
+        "first": 1,
         "orientation": "horizontal"
       },
       {
@@ -146,17 +146,17 @@
       {
         "type": "vent",
         "variant": "round",
-        "x": 85.96,
+        "x": 78,
         "y": 22,
-        "w": 6.08,
+        "w": 7.6,
         "h": 24.8
       },
       {
         "type": "power",
         "variant": "flat-top",
-        "x": 77.96,
+        "x": 86,
         "y": 22,
-        "w": 7.36,
+        "w": 6,
         "h": 24.8
       },
       {
@@ -177,17 +177,17 @@
       {
         "type": "vent",
         "variant": "round",
-        "x": 85.96,
+        "x": 78,
         "y": 64,
-        "w": 6.08,
+        "w": 7.6,
         "h": 24.8
       },
       {
         "type": "power",
         "variant": "flat-top",
-        "x": 77.96,
+        "x": 86,
         "y": 64,
-        "w": 7.36,
+        "w": 6,
         "h": 24.8
       }
     ]

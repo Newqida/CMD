@@ -15,7 +15,7 @@
       "count": 4,
       "cols": 4,
       "rows": 1,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -60,7 +60,7 @@
         "count": 4,
         "cols": 4,
         "rows": 1,
-        "first": 0,
+        "first": 1,
         "orientation": "horizontal"
       }
     ],

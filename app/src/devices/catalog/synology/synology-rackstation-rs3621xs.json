@@ -15,7 +15,7 @@
       "count": 12,
       "cols": 4,
       "rows": 3,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -61,7 +61,7 @@
         "count": 12,
         "cols": 4,
         "rows": 3,
-        "first": 0,
+        "first": 1,
         "orientation": "horizontal"
       }
     ],
@@ -92,9 +92,9 @@
       {
         "type": "power",
         "variant": "flat-right",
-        "x": 3.38,
+        "x": 4.2,
         "y": 18.6,
-        "w": 10.58,
+        "w": 7,
         "h": 26.04
       },
       {
@@ -123,9 +123,9 @@
       {
         "type": "power",
         "variant": "flat-right",
-        "x": 3.38,
+        "x": 4.2,
         "y": 64.6,
-        "w": 10.58,
+        "w": 7,
         "h": 26.04
       },
       {

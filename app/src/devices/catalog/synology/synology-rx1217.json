@@ -11,7 +11,7 @@
       "count": 12,
       "cols": 4,
       "rows": 3,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     }
   },
@@ -42,7 +42,7 @@
         "count": 12,
         "cols": 4,
         "rows": 3,
-        "first": 0,
+        "first": 1,
         "orientation": "horizontal"
       }
     ],

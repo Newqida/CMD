@@ -15,7 +15,7 @@
       "count": 12,
       "cols": 4,
       "rows": 3,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -60,7 +60,7 @@
         "count": 12,
         "cols": 4,
         "rows": 3,
-        "first": 0,
+        "first": 1,
         "orientation": "horizontal"
       }
     ],
@@ -78,30 +78,30 @@
         "x": 7.38,
         "y": 8.6,
         "w": 29.24,
-        "h": 18.4
+        "h": 15
       },
       {
         "type": "vent",
         "variant": "round",
-        "x": 30.76,
-        "y": 31.6,
-        "w": 6.2,
-        "h": 57.04
+        "x": 16,
+        "y": 8,
+        "w": 18,
+        "h": 84
       },
       {
         "type": "power",
         "variant": "flat-top",
-        "x": 7.04,
-        "y": 31.6,
-        "w": 15.64,
-        "h": 57.04
+        "x": 6.3,
+        "y": 60,
+        "w": 7.5,
+        "h": 24
       },
       {
         "type": "switch",
-        "x": 24.04,
-        "y": 72.08,
-        "w": 6.12,
-        "h": 18.4
+        "x": 7.2,
+        "y": 26,
+        "w": 2.6,
+        "h": 14
       },
       {
         "type": "serial",

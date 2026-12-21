@@ -15,7 +15,7 @@
       "count": 8,
       "cols": 4,
       "rows": 2,
-      "first": 0,
+      "first": 1,
       "orientation": "horizontal"
     },
     "fanModules": 0
@@ -45,9 +45,9 @@
     "front": [
       {
         "type": "button",
-        "x": 9.5,
-        "y": 20,
-        "w": 3,
+        "x": 12.4,
+        "y": 21,
+        "w": 2,
         "h": 14,
         "label": "power"
       },
@@ -61,14 +61,14 @@
       },
       {
         "type": "bays",
-        "x": 13.5,
+        "x": 6.3,
         "y": 33,
-        "w": 86.0,
-        "h": 61,
+        "w": 87.4,
+        "h": 62,
         "count": 8,
         "cols": 4,
         "rows": 2,
-        "first": 0,
+        "first": 1,
         "orientation": "horizontal"
       }
     ],

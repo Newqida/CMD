@@ -11,7 +11,7 @@
       "count": 8,
       "cols": 8,
       "rows": 1,
-      "first": 0,
+      "first": 1,
       "orientation": "vertical"
     },
     "optical": false,
@@ -48,7 +48,7 @@
         "count": 8,
         "cols": 8,
         "rows": 1,
-        "first": 0,
+        "first": 1,
         "orientation": "vertical"
       },
       {

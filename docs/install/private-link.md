@@ -19,6 +19,17 @@ On yes it installs `wireguard-tools` on the hub (showing the command first), wri
 `CMD_VPN=yes CMD_VPN_ENDPOINT=cmd.example.com`. The services road (`--native`) has no tunnel container, and
 does not ask.
 
+Agents are then told the hub's address inside the tunnel (`CMD_AGENT_URL=https://10.77.0.1:48100`), and the machine
+CMD runs on its ordinary one.
+
+A server in another network cannot fetch the agent before it is in the tunnel. Lend it the hub's port over SSH once,
+from a machine that reaches both, and it moves to the tunnel by itself:
+
+```bash
+ssh -R 127.0.0.1:48000:<hub>:48000 the-server
+curl -fsSL http://127.0.0.1:48000/install | CMD_AGENT_HUB=http://127.0.0.1:48000 sh -s -- --token cmd-enrol-…
+```
+
 On the servers nothing has to be prepared: `agent/install.sh` installs `wireguard-tools` from the
 distribution's repository when the hub has given that server a place in the tunnel, brings `cmd0` up and
 enables it at boot. `--no-vpn` (or `CMD_AGENT_VPN=0` in `/etc/default/cmd-agent`) keeps a server out. The

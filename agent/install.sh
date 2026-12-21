@@ -256,9 +256,10 @@ else
 fi
 
 if [ -s /var/lib/cmd-agent/token ]; then
-  # The hub's address may be one that exists only inside the tunnel, which is brought up further down: a
-  # first try that fails is said once more there, not left for the timer an hour later.
-  if /usr/local/bin/cmd-agent once; then detail "first snapshot sent"; else unsent="1"; fi
+  # The hub's address may be one that exists only inside the tunnel, which is brought up further down: then the
+  # first snapshot goes from there, not an hour later by the timer.
+  if [ "$vpn" = "1" ] && [ -s "${CMD_AGENT_WG_DIR:-/etc/wireguard}/cmd0.conf" ] && ! ip link show cmd0 >/dev/null 2>&1; then unsent="1"
+  elif /usr/local/bin/cmd-agent once; then detail "first snapshot sent"; else unsent="1"; fi
 fi
 
 # a re-enrol gives the server a NEW token; vmagent reads the file once at start, so it has to be told
@@ -328,8 +329,21 @@ if [ "$vpn" = "1" ] && [ -s "$wg_conf" ]; then
 elif [ "$vpn" = "0" ] && [ -s "$wg_conf" ]; then
   echo "private link: turned off here (CMD_AGENT_VPN=0), $wg_conf is left as it is — ./install.sh --uninstall removes it"
 fi
+# Installed through a port forwarded over SSH (a server that reaches the hub no other way): that address is gone with
+# the SSH session, so from here on the hub is its address inside the tunnel.
+case "$hub" in
+  http://127.0.0.1*|http://localhost*)
+    inside="$(sed -n 's/^AllowedIPs *= *\([0-9.]*\).*/\1/p' "$wg_conf" 2>/dev/null | head -1)"
+    port="$(printf '%s' "$hub" | sed -n 's|^http://[^:/]*:\([0-9]*\).*|\1|p')"
+    if [ -n "$inside" ] && ip link show cmd0 >/dev/null 2>&1 \
+       && curl -fsS -m 15 -o /dev/null "http://$inside:${port:-80}/install" 2>/dev/null; then
+      hub="http://$inside:${port:-80}"
+      sed -i "s|^CMD_HUB_URL=.*|CMD_HUB_URL=$hub|" "$conf"
+      echo "the hub is reached through the private link from now on: $hub"
+    fi ;;
+esac
 if [ -n "$unsent" ] && ip link show cmd0 >/dev/null 2>&1; then
-  if /usr/local/bin/cmd-agent once; then echo "first snapshot sent — through the private link"; fi
+  if /usr/local/bin/cmd-agent once; then detail "first snapshot sent — through the private link"; fi
 fi
 
 # ---------------------------------------------------------------------------------------------------

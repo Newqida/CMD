@@ -575,6 +575,8 @@ env_get() { sed -n "s/^$1=//p" .env | tail -1 | tr -d '"'; }
 env_set() {   # rewritten in place, so .env keeps its owner and its mode 600
   local rest; rest="$(grep -v "^$1=" .env || true)"
   printf '%s\n%s=%s\n' "$rest" "$1" "$2" > .env
+  # and here: an update has loaded the old .env into the environment, which compose puts before the file
+  export "$1=$2"
 }
 machine_names() {
   { hostname 2>/dev/null; printf '%s.local\n' "$(hostname -s 2>/dev/null || hostname)"

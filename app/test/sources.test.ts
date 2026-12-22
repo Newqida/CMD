@@ -123,6 +123,12 @@ describe('a Proxmox somebody else read', () => {
     expect(s?.disks).toMatchObject([{ name: 'sda', serial: 'WD-1', health: 'ok' }, { name: 'sdb', health: 'fail', wwn: '' }])
     expect(s?.disks).toHaveLength(2)
   })
+
+  it('keeps the expansion slots a collector on the host itself reads from its firmware', () => {
+    const slots = [{ number: 1, name: 'PCIe Slot 1', inUse: true, card: { name: 'SAS2308', class: 'sas' } }, { number: 2, name: 'PCIe Slot 2', inUse: false }]
+    const s = normalizeSnapshot(pveSnapshot(READ, 'pve1', NOW, { vendor: 'Dell Inc.', model: 'PowerEdge R610' }, undefined, slots))
+    expect(s?.slots).toMatchObject([{ number: 1, card: { name: 'SAS2308', class: 'sas' } }, { number: 2, inUse: false }])
+  })
 })
 
 it('SMART of an NVMe says what is left, not what is used', () => {

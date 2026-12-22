@@ -237,7 +237,7 @@ export async function noteCollectorKey(agentId: string, publicKey: string): Prom
 
 interface Result {
   id?: unknown; rev?: unknown; status?: unknown; detail?: unknown; fingerprint?: unknown; node?: unknown
-  readings?: unknown; system?: unknown; enclosures?: unknown; switch?: unknown; bmc?: unknown
+  readings?: unknown; system?: unknown; enclosures?: unknown; slots?: unknown; switch?: unknown; bmc?: unknown
 }
 const NODE = /^[A-Za-z0-9][A-Za-z0-9.-]{0,62}$/
 
@@ -317,7 +317,7 @@ async function takeOne(agent: AgentIdentity, r: Result): Promise<boolean> {
   const fresh = r.readings && typeof r.readings === 'object' && !Array.isArray(r.readings) ? r.readings as Record<string, unknown> : {}
   const readings = mergeReadings(src.node === node ? old?.readings ?? {} : {}, fresh, now)
   await writeSource(id, { at: new Date(now).toISOString(), readings })
-  const host = await hostOf(agent, src.siteId, node, readings, now, r.system as SourceSystem | undefined, r.enclosures)
+  const host = await hostOf(agent, src.siteId, node, readings, now, r.system as SourceSystem | undefined, r.enclosures, r.slots)
   await prisma.source.update({ where: { id }, data: { ...note, node, hostId: host.id } })
   // a server that reports for itself has its own figures, better ones, under the same name
   if (host.mine) await store(exposition(pveMetrics(readings, node, now), { cmd_host: safeHost(node), cmd_agent: agent.id }, now))
@@ -325,8 +325,8 @@ async function takeOne(agent: AgentIdentity, r: Result): Promise<boolean> {
 }
 
 /** The server this Proxmox is in the list of servers: made on the first answer, or the one that is there already. */
-async function hostOf(agent: AgentIdentity, siteId: number, node: string, readings: StoredSource['readings'], now: number, system?: SourceSystem, enclosures?: unknown): Promise<{ id: string | null; mine: boolean }> {
-  const snap = normalizeSnapshot(pveSnapshot(readings, node, now, system, enclosures))
+async function hostOf(agent: AgentIdentity, siteId: number, node: string, readings: StoredSource['readings'], now: number, system?: SourceSystem, enclosures?: unknown, slots?: unknown): Promise<{ id: string | null; mine: boolean }> {
+  const snap = normalizeSnapshot(pveSnapshot(readings, node, now, system, enclosures, slots))
   if (!snap) throw new Error('no usable snapshot')
   const row = await recordCollectedHost({ collector: { id: agent.id, site: agent.site, siteRefId: agent.siteRefId }, hostname: snap.host.hostname, os: snap.host.os })
   if ('ok' in row) {

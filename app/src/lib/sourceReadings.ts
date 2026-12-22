@@ -142,7 +142,7 @@ export function pveMetrics(readings: StoredSource['readings'], node: string, now
 export interface SourceSystem { vendor?: unknown; model?: unknown; serial?: unknown; uuid?: unknown; kind?: unknown }
 
 /** The snapshot this host would have sent, had an agent been on it (lib/registry/snapshot.ts, version 5). */
-export function pveSnapshot(readings: StoredSource['readings'], node: string, now: number, system?: SourceSystem, enclosures?: unknown): unknown {
+export function pveSnapshot(readings: StoredSource['readings'], node: string, now: number, system?: SourceSystem, enclosures?: unknown, slots?: unknown): unknown {
   const s = obj(answerOf(readings, `/nodes/${node}/status`))
   const version = String(s.pveversion ?? '').replace(/^pve-manager\//, '').split('/')[0]
   return {
@@ -152,6 +152,7 @@ export function pveSnapshot(readings: StoredSource['readings'], node: string, no
     host: { hostname: node, device: '', os: version ? `Proxmox VE ${version}` : 'Proxmox VE' },
     ...(system ? { system } : {}),
     ...(enclosures ? { enclosures } : {}),
+    ...(slots ? { slots } : {}),
     interfaces: pvePorts(readings, node),
     disks: pveDisks(readings, node).filter((d) => d.serial && d.serial !== 'unknown' && !VIRTUAL_DISK.test(d.model ?? '')).map((d) => {
       const smart = parseSmart(answerOf(readings, `/nodes/${node}/disks/smart`, { disk: d.devpath }))

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { across, freeSlot, GAP_MM, inUnit, leftOf, mountable, snap, takenBy, widthOf, type Standing } from '@/lib/registry/rackSpace'
-import { portsOf, TEMPLATES } from '@/lib/devices'
+import { TEMPLATES } from '@/lib/devices'
+import { modelPorts } from '@/lib/portNames'
 
 const d = (id: number, templateId: string | null, positionU: number | null, more: Partial<Standing> = {}): Standing =>
   ({ id, name: `d${id}`, templateId, positionU, rackMm: null, face: null, rackId: 1, ...more })
@@ -64,13 +65,13 @@ describe('places in a rack', () => {
 
 describe('ports of a model', () => {
   it('a patch panel has a back for every front', () => {
-    const names = portsOf(TEMPLATES['generic-patch-panel-24-rj45']).map((p) => p.name)
+    const names = modelPorts(TEMPLATES['generic-patch-panel-24-rj45']).map((p) => p.name)
     expect(names).toHaveLength(48)
     expect(names).toContain('port24')
     expect(names).toContain('rear24')
   })
   it('combo ports are named once', () => {
-    const names = portsOf(TEMPLATES['hp-procurve-2626']).map((p) => p.name)
+    const names = modelPorts(TEMPLATES['hp-procurve-2626']).map((p) => p.name)
     expect(new Set(names).size).toBe(names.length)
   })
 })

@@ -211,6 +211,7 @@ export interface Probe {
   httpStatus: number | null
   sslDaysLeft: number | null
   avail24h: number | null  // 0..1
+  sinceSec?: number | null // how long it has been asked, when that is less than the 24 hours
 }
 
 export interface ProbesSnapshot {

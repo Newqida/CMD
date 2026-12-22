@@ -7,7 +7,8 @@ import { useTranslations } from 'next-intl'
 import Modal from '@/components/Modal'
 import { CABLE_KINDS, CABLE_STATUSES } from '@/lib/registry/fields'
 import { call, listUrl, useJson, type DeviceRow } from './api'
-import { TEMPLATES, portsOf } from '@/lib/devices'
+import { TEMPLATES } from '@/lib/devices'
+import { modelPorts } from '@/lib/portNames'
 import { useInventory } from '@/hooks/useInventory'
 
 interface IfaceWithCables { id: number; name: string; cablesA: unknown[]; cablesB: unknown[] }
@@ -36,7 +37,7 @@ export default function CableForm({ from, onClose, onSaved }: { from: {
     let b = Number(form.b)
     // a port known only from the device template gets its interface record now (named like discovery names it)
     if (form.b.startsWith('new:')) {
-      const made = await call('POST', '/api/registry/interface', { deviceId, name: form.b.slice(4), kind: modelPorts.find((p) => p.name === form.b.slice(4))?.kind ?? 'ethernet', ips: [] })
+      const made = await call('POST', '/api/registry/interface', { deviceId, name: form.b.slice(4), kind: unrecorded.find((p) => p.name === form.b.slice(4))?.kind ?? 'ethernet', ips: [] })
       if (!made.ok) { setError(made.error); return }
       b = (made.data as { id: number }).id
     }
@@ -52,10 +53,10 @@ export default function CableForm({ from, onClose, onSaved }: { from: {
   // ports of the device model (a switch, a router, a patch panel) that have no interface record yet
   const tpl = TEMPLATES[(devices.data ?? []).find((d) => d.id === deviceId)?.templateId ?? '']
   const known = new Set((ifaces.data ?? []).map((i) => i.name))
-  const modelPorts = portsOf(tpl).filter((p) => !known.has(p.name) && !(deviceId === from.deviceId && p.name === from.name))
+  const unrecorded = modelPorts(tpl).filter((p) => !known.has(p.name) && !known.has(p.was) && !(deviceId === from.deviceId && p.name === from.name))
   // a port of a panel is named by its side: "5 · front", "5 · back"
   const named = (n: string) => { const m = tpl?.kind === 'patch' ? /^(port|rear)(\d+)$/.exec(n) : null; return m ? `${m[2]} · ${t(m[1] === 'port' ? 'front' : 'rear')}` : n }
-  const options = [...free.map((i) => ({ value: String(i.id), name: i.name })), ...modelPorts.map((p) => ({ value: `new:${p.name}`, name: p.name }))]
+  const options = [...free.map((i) => ({ value: String(i.id), name: i.name })), ...unrecorded.map((p) => ({ value: `new:${p.name}`, name: p.name }))]
     .sort((x, y) => x.name.localeCompare(y.name, undefined, { numeric: true }))
   return (
     <Modal onClose={onClose} label={t('cableFor', { iface: from.name })} className="w-full max-w-lg bg-surface border border-border rounded-lg p-4 sm:p-5">

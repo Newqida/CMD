@@ -457,6 +457,8 @@ model Interface {
   deviceId  Int
   device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
   name      String
+  /// what the system on the machine calls it (eno1); null — the same, or nobody said
+  systemName String?
   kind      String   @default("ethernet") // ethernet / bmc / sfp / wifi / usb / sas / power / virtual
   mac       String?  @unique
   ips       String[]

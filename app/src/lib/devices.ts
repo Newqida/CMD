@@ -188,14 +188,3 @@ export function boxMm(templateId: string | null | undefined): number | null {
   const mm = tpl.layout?.widthMm ?? (part ? part * 440 : tpl.layout?.aspect ? tpl.layout.aspect * 44 : 440)
   return Math.min(440, Math.round(mm))
 }
-
-/** The ports of a model as Inventory names them, with the kind of each: `port1`, `port2` …; a patch panel has the same
- *  number again at the back — `rear1`, `rear2` … */
-export function portsOf(tpl: DeviceTemplate | undefined): { name: string; kind: 'ethernet' | 'sfp' }[] {
-  if (!tpl || !(tpl.kind === 'switch' || tpl.kind === 'router' || tpl.kind === 'patch')) return []
-  const sfp = new Set(tpl.sfp)
-  const front = [...Array.from({ length: tpl.ports.count }, (_, i) => i + 1), ...tpl.sfp.filter((n) => n > tpl.ports.count)]
-    .map((n) => ({ n, kind: sfp.has(n) ? 'sfp' as const : 'ethernet' as const }))
-  return [...front.map((p) => ({ name: `port${p.n}`, kind: p.kind })), ...(tpl.kind === 'patch' ? front.map((p) => ({ name: `rear${p.n}`, kind: p.kind })) : [])]
-}
-

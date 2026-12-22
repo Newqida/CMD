@@ -31,6 +31,7 @@ import { baysOfTemplate, deviceOfShelf, ownDisks, shelvesOf } from '@/lib/shelve
 import { facePorts } from '@/lib/sourceReadings'
 import { loadInventory } from '@/lib/inventory'
 import { TEMPLATES } from '@/lib/devices'
+import { portName, renames, serverPortName } from '@/lib/portNames'
 import { partChanges, partsOf, placeholderFor, portsToAdd, type PartSeen } from './autoParts'
 
 const MISSING_DAYS = 3
@@ -46,7 +47,7 @@ interface Proposal {
 interface DiskSeen { serial: string; model: string; wwn?: string; sizeBytes?: number; device: string; slot: string; source: string }
 interface FdbSeen { mac: string; switchKey: string; port: number; ip: string }
 interface NicSeen { mac: string; name: string; device: string; source: string }
-interface MadeOf { parts: Map<string, PartSeen[]>; reporting: Set<string>; switchPorts: Map<string, { name: string; kind: 'ethernet' | 'sfp' }[]> }
+interface MadeOf { parts: Map<string, PartSeen[]>; reporting: Set<string>; switchPorts: Map<string, { n: number; kind: 'ethernet' | 'sfp' }[]> }
 const NOTHING: MadeOf = { parts: new Map(), reporting: new Set(), switchPorts: new Map() }
 
 
@@ -83,7 +84,7 @@ async function observe(): Promise<{ disks: DiskSeen[]; fdb: FdbSeen[]; nics: Nic
     const switchKey = (s.device.serial && recorded.find((d) => d.serial === s.device?.serial)?.slug) || deviceSlug(s.device)
     // a port is known in Inventory by its place on the front, as the single-site collector counts them
     const face = facePorts(s.switch.ports)
-    made.switchPorts.set(switchKey, face.map((p, i) => ({ name: `port${i + 1}`, kind: p.medium === 'sfp' ? 'sfp' : 'ethernet' })))
+    made.switchPorts.set(switchKey, face.map((p, i) => ({ n: i + 1, kind: p.medium === 'sfp' ? 'sfp' : 'ethernet' })))
     face.forEach((p, i) => {
       const macs = s.switch?.learned[String(p.index)] ?? []
       if (macs.length === 1) fdb.push({ mac: normMac(macs[0]), switchKey, port: i + 1, ip: '' })
@@ -174,7 +175,7 @@ export async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]
   const [devices, allComps, ifaces, cables, ignored, gone, agents] = await Promise.all([
     prisma.device.findMany({ select: { id: true, slug: true, name: true, serial: true, monitored: true, role: true, model: true, templateId: true } }),
     prisma.component.findMany(),
-    prisma.interface.findMany({ select: { id: true, deviceId: true, name: true, mac: true, kind: true } }),
+    prisma.interface.findMany({ select: { id: true, deviceId: true, name: true, systemName: true, mac: true, kind: true } }),
     prisma.cable.findMany(),
     prisma.discovery.findMany({ where: { state: 'ignored' }, select: { source: true, kind: true, key: true } }),
     prisma.changeLog.findMany({ where: { entityType: 'interface', action: 'delete' }, select: { before: true } }),
@@ -184,6 +185,7 @@ export async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]
   const skip = new Set(ignored.map((x) => `${x.kind}|${x.source}|${x.key}`))
   const bySlug = new Map(devices.map((d) => [d.slug, d]))
   const byId = new Map(devices.map((d) => [d.id, d]))
+  const tplOf = (d: { templateId: string | null }) => (d.templateId ? TEMPLATES[d.templateId] : undefined)
 
   for (const d of disks) {
     if (skip.has(`disk|${d.source}|${d.serial}`)) continue
@@ -209,24 +211,40 @@ export async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]
     }
   }
 
-  // interfaces seen on a device (by MAC) that the registry does not have
+  // interfaces seen on a device, known by their MAC. Inventory calls a socket eth1; what the system calls it is kept beside
+  const wired = (d: string) => nics.filter((x) => x.device === d && physicalNic(x.name)).map((x) => x.name)
+  const names = new Map(devices.map((d) => [d.id, new Set(ifaces.filter((i) => i.deviceId === d.id).map((i) => i.name.toLowerCase()))]))
+  const seenMacs = new Set<string>(), given = new Set<number>()
   for (const n of nics) {
-    if (skip.has(`interface|${n.source}|${n.mac}`)) continue
+    if (skip.has(`interface|${n.source}|${n.mac}`) || seenMacs.has(n.mac)) continue
     const dev = bySlug.get(n.device)
-    if (!dev || ifaces.some((i) => i.mac === n.mac)) continue
-    const taken = ifaces.some((i) => i.deviceId === dev.id && i.name === n.name)
-    // the socket is recorded already, by the model: it takes the real name and the MAC, and keeps its cable
-    const tpl = dev.templateId ? TEMPLATES[dev.templateId] : undefined
-    const held = taken || !(tpl?.kind === 'server' || tpl?.kind === 'tower') ? null
-      : placeholderFor(n.name, nics.filter((x) => x.device === n.device && physicalNic(x.name)).map((x) => x.name), ifaces.filter((i) => i.deviceId === dev.id), tpl.back.nics.prefix)
-    if (held !== null) {
-      out.push({ key: `interface|${n.source}|${n.mac}`, type: 'mismatch', source: n.source, summary: `${dev.name} · ${n.name}: ${n.mac}`, apply: { action: 'update', entity: 'interface', id: held, data: { name: n.name, mac: n.mac } } })
+    if (!dev) continue
+    const has = ifaces.find((i) => i.mac === n.mac), own = ifaces.filter((i) => i.deviceId === dev.id), taken = names.get(dev.id) ?? new Set<string>()
+    const socket = physicalNic(n.name)
+    const change = (id: number, data: Record<string, unknown>) => {
+      given.add(id); seenMacs.add(n.mac)
+      if (typeof data.name === 'string') taken.add(data.name)
+      out.push({ key: `interface|${n.source}|${n.mac}`, type: 'mismatch', source: n.source, summary: `${dev.name} · ${n.name}: ${n.mac}`, apply: { action: 'update', entity: 'interface', id, data } })
+    }
+    if (has) {
+      if (has.deviceId !== dev.id || !socket || has.kind !== 'ethernet' || (has.systemName ?? '') === n.name) continue
+      // two readers may call one MAC by two names: the name it has stays for as long as anybody uses it
+      if (has.systemName && nics.some((x) => x.mac === n.mac && x.name === has.systemName)) continue
+      if (has.name === n.name && /^eth\d+$/.test(n.name)) continue
+      // still under the system's own name, as every record was up to 1.8.2; a name a person gave stays
+      change(has.id, { systemName: n.name, ...(!has.systemName && has.name === n.name ? { name: serverPortName(n.name, wired(n.device), taken) } : {}) })
       continue
     }
-    out.push({ key: `interface|${n.source}|${n.mac}`, type: taken ? 'mismatch' : 'new', source: n.source, summary: `${dev.name} · ${n.name}: ${n.mac}`,
-      apply: taken
-        ? { action: 'update', entity: 'interface', id: ifaces.find((i) => i.deviceId === dev.id && i.name === n.name)?.id, data: { mac: n.mac } }
-        : { action: 'create', entity: 'interface', data: { deviceId: dev.id, name: n.name, kind: 'ethernet', mac: n.mac, ips: [] } } })
+    // the socket is recorded already, by the model: it takes the MAC, and keeps its cable
+    const tpl = dev.templateId ? TEMPLATES[dev.templateId] : undefined
+    const held = socket && (tpl?.kind === 'server' || tpl?.kind === 'tower') ? placeholderFor(n.name, wired(n.device), own.filter((i) => !given.has(i.id)), tpl.back.nics.prefix) : null
+    // the same port with another card in it
+    const same = held ?? own.find((i) => !given.has(i.id) && (i.systemName ?? i.name) === n.name)?.id
+    if (same !== undefined) { change(same, { mac: n.mac, ...(socket ? { systemName: n.name } : {}) }); continue }
+    const name = socket ? serverPortName(n.name, wired(n.device), taken) : n.name
+    taken.add(name); seenMacs.add(n.mac)
+    out.push({ key: `interface|${n.source}|${n.mac}`, type: 'new', source: n.source, summary: `${dev.name} · ${n.name}: ${n.mac}`,
+      apply: { action: 'create', entity: 'interface', data: { deviceId: dev.id, name, ...(socket ? { systemName: n.name } : {}), kind: 'ethernet', mac: n.mac, ips: [] } } })
   }
 
   // ports nobody has to type in: a switch says how many it has, everything else has what its model has
@@ -239,7 +257,8 @@ export async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]
   for (const dev of devices) {
     const told = made.switchPorts.get(dev.slug), known = new Set(ifaces.filter((i) => i.deviceId === dev.id).map((i) => i.name.toLowerCase()))
     const add = told
-      ? told.filter((p) => !known.has(p.name) && !dropped.get(dev.id)?.has(p.name)).map((p) => ({ deviceId: dev.id, ...p }))
+      ? told.map((p) => ({ deviceId: dev.id, name: portName(tplOf(dev), p.n), kind: p.kind, was: `port${p.n}` }))
+        .filter((p) => ![p.name, p.was].some((x) => known.has(x) || dropped.get(dev.id)?.has(x)))
       : portsToAdd(dev, ifaces, dropped.get(dev.id) ?? new Set(), made.reporting.has(dev.slug) || withAgent.has(dev.id))
     for (const p of add) out.push({ key: `port|${told ? 'switch' : 'template'}|${dev.slug}:${p.name}`, type: 'new', source: told ? 'switch' : 'template', summary: `${dev.name} · ${p.name}`,
       apply: { action: 'create', entity: 'interface', data: { deviceId: dev.id, name: p.name, kind: p.kind, ips: [] } } })
@@ -274,19 +293,20 @@ export async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]
     const sw = bySlug.get(f.switchKey)
     const end = ifaces.find((i) => i.mac === f.mac)
     if (!sw || !end || end.deviceId === sw.id) continue
-    const portName = `port${f.port}`
-    const swPort = ifaces.find((i) => i.deviceId === sw.id && i.name === portName)
+    const named = portName(tplOf(sw), f.port)
+    const swPort = ifaces.find((i) => i.deviceId === sw.id && i.name === named) ?? ifaces.find((i) => i.deviceId === sw.id && i.name === `port${f.port}`)
+    const at = swPort?.name ?? named
     const cable = cables.find((c) => c.aInterfaceId === end.id || c.bInterfaceId === end.id)
-    const label = `${byId.get(end.deviceId)?.name ?? '?'} · ${end.name} ↔ ${sw.name} · ${portName}`
+    const label = `${byId.get(end.deviceId)?.name ?? '?'} · ${end.name} ↔ ${sw.name} · ${at}`
     if (!cable) {
       if (swPort && cables.some((c) => c.aInterfaceId === swPort.id || c.bInterfaceId === swPort.id)) continue
       out.push({ key: `fdb|switch|${f.mac}`, type: 'new', source: 'switch', summary: label,
-        apply: { action: 'create', entity: 'cable', data: { aInterfaceId: end.id, kind: 'copper', status: 'connected', source: 'discovered', lastSeenAt: new Date() }, ensurePort: { deviceId: sw.id, name: portName } } })
+        apply: { action: 'create', entity: 'cable', data: { aInterfaceId: end.id, kind: 'copper', status: 'connected', source: 'discovered', lastSeenAt: new Date() }, ensurePort: { deviceId: sw.id, name: at } } })
     } else if (cable.source === 'discovered') {
       const other = cable.aInterfaceId === end.id ? cable.bInterfaceId : cable.aInterfaceId
       if (swPort && other === swPort.id) continue
       out.push({ key: `fdb|switch|${f.mac}`, type: 'mismatch', source: 'switch', summary: label,
-        apply: { action: 'update', entity: 'cable', id: cable.id, data: { lastSeenAt: new Date() }, ensurePort: { deviceId: sw.id, name: portName } } })
+        apply: { action: 'update', entity: 'cable', id: cable.id, data: { lastSeenAt: new Date() }, ensurePort: { deviceId: sw.id, name: at } } })
     }
     // a manual cable is never changed
   }
@@ -316,10 +336,23 @@ async function applyProposal(p: Proposal): Promise<void> {
   await prisma.discovery.updateMany({ where: { key: p.key.split('|')[2] }, data: { state: 'applied' } })
 }
 
+/** Once: the ports CMD itself had called `port5` get the names of today. Only once, so that a person who wants `port5` has it. */
+async function renameOldPorts(): Promise<void> {
+  const key = 'portNames'
+  if (await prisma.appSetting.findUnique({ where: { key } })) return
+  const devices = await prisma.device.findMany({ select: { role: true, templateId: true, interfaces: { select: { id: true, name: true, mac: true } } } })
+  for (const d of devices) for (const r of renames(d.role, d.templateId ? TEMPLATES[d.templateId] : undefined, d.interfaces)) {
+    await updateRecord('interface', r.id, { name: r.name }, 'discovery:names', { manual: false })
+      .catch((e: Error) => logger.warn({ err: e.message, interface: r.id }, 'a port could not be renamed'))
+  }
+  await prisma.appSetting.create({ data: { key, value: 'eth', updatedBy: 'CMD' } })
+}
+
 /** the collector tick: keep the site view in step with the registry, then discover (only once the registry is used) */
 export async function registryTick(): Promise<{ rack: number; devices: number; applied: number; failed: number } | { empty: true }> {
   const view = await refreshRegistrySite()
   if (await prisma.device.count() === 0) return { empty: true }
   await forgetOldTasks()
+  await renameOldPorts()
   return { ...view, ...await runDiscovery() }
 }

@@ -1,6 +1,7 @@
 // What a device is made of, recorded without anybody typing it in: its ports by its model, and the processors, memory,
 // power supplies and cards it reports itself. Pure: lib/registry/discovery.ts reads the database and writes the outcome.
-import { portsOf, TEMPLATES } from '@/lib/devices'
+import { TEMPLATES } from '@/lib/devices'
+import { modelPorts } from '@/lib/portNames'
 import { anchorsOf, type DrawIface } from '@/lib/rackDrawing'
 import type { HostSnapshot } from './snapshot'
 
@@ -17,23 +18,23 @@ export function portsToAdd(
 ): PortToAdd[] {
   const tpl = d.templateId ? TEMPLATES[d.templateId] : undefined
   if (!tpl) return []
-  const wanted: { name: string; kind: PortToAdd['kind'] }[] = [...portsOf(tpl)]
+  const wanted: { name: string; was?: string; kind: PortToAdd['kind'] }[] = [...modelPorts(tpl)]
   if (tpl.kind === 'server' || tpl.kind === 'tower') {
     const bmc = tpl.kind === 'server' ? tpl.back.bmc.label : tpl.back.bmc
-    // named the way the system will name them once an agent is there: the record then takes the real name and the MAC
-    if (!reports) for (let i = 1; i <= tpl.back.nics.count; i++) wanted.push({ name: `${tpl.back.nics.prefix || 'LAN'}${i}`, kind: 'ethernet' })
+    // once an agent is there, the record takes the MAC and the system's own name for it
+    if (!reports) for (let i = 1; i <= tpl.back.nics.count; i++) wanted.push({ name: `eth${i}`, was: `${tpl.back.nics.prefix || 'LAN'}${i}`, kind: 'ethernet' })
     if (bmc) wanted.push({ name: bmc, kind: 'bmc' })
   }
   const own = ifaces.filter((i) => i.deviceId === d.id)
   const names = new Set(own.map((i) => i.name.toLowerCase()))
-  // a port somebody called "eth1" or "25" is the same socket under another name
-  const socket = (i: { name: string; kind: string }) => anchorsOf({ id: 0, deviceId: d.id, ...i }, [], d.role)[0]
+  // a port somebody called "Port 1" or "25" is the same socket under another name
+  const socket = (i: { name: string; kind: string }) => anchorsOf({ id: 0, deviceId: d.id, ...i }, [], d.role, undefined, tpl)[0]
   const taken = new Set(own.flatMap((i) => socket(i) ?? []))
   // of a port with a jack and a cage, either end of a cable drawn to it means that port
   const number = (a: string) => a.replace(/^(nic|sfp):/, 'port:')
   const numbers = new Set([...taken].map(number))
   return wanted.filter((w) => {
-    if (names.has(w.name.toLowerCase()) || dropped.has(w.name.toLowerCase())) return false
+    if ([w.name, w.was ?? w.name].some((n) => names.has(n.toLowerCase()) || dropped.has(n.toLowerCase()))) return false
     const at = socket(w)
     return !at || !(taken.has(at) || (d.role !== 'server' && d.role !== 'pc' && d.role !== 'storage' && numbers.has(number(at))))
   }).map((w) => ({ deviceId: d.id, name: w.name, kind: w.kind }))
@@ -44,7 +45,7 @@ export function portsToAdd(
 export function placeholderFor(name: string, reported: string[], own: (DrawIface & { mac: string | null })[], prefix: string): number | null {
   const at = [...reported].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).indexOf(name)
   if (at < 0) return null
-  return own.find((i) => !i.mac && i.name.toLowerCase() === `${prefix || 'LAN'}${at + 1}`.toLowerCase())?.id ?? null
+  return own.find((i) => !i.mac && [`eth${at + 1}`, `${prefix || 'LAN'}${at + 1}`.toLowerCase()].includes(i.name.toLowerCase()))?.id ?? null
 }
 
 export interface PartSeen { kind: 'cpu' | 'ram' | 'psu' | 'nic' | 'card'; slot: string; manufacturer: string | null; model: string | null; serial: string | null; sizeBytes: number | null }

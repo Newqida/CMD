@@ -10,7 +10,7 @@ import { useAggEntry } from '@/lib/useAggEntry'
 import { call } from './api'
 import type { AlertRule, CmdAlertsSnapshot } from '@/lib/alertRules'
 
-interface Probe { job: string; target: string; ok: boolean; durationSec: number | null; avail24h: number | null }
+interface Probe { job: string; target: string; ok: boolean; durationSec: number | null; avail24h: number | null; sinceSec?: number | null }
 interface IcmpProbe { deviceId: number; device: string; target: string }
 
 const INPUT = 'bg-background border border-border rounded-sm px-2 py-1 text-body text-text-primary w-44'
@@ -22,7 +22,7 @@ const PRESETS = [
   { key: 'slow', query: 'probe_duration_seconds{job="blackbox-icmp-cmd",instance="{t}"} * 1000', op: '>', threshold: 100, forSec: 300, severity: 'warning' },
 ] as const
 
-export default function DeviceMonitoring({ device, ips, canEdit }: { device: { id: number; name: string }; ips: string[]; canEdit: boolean }) {
+export default function DeviceMonitoring({ device, ips, canEdit, onCheck }: { device: { id: number; name: string }; ips: string[]; canEdit: boolean; onCheck: () => void }) {
   const t = useTranslations('registry.mon')
   const own = useAggEntry<{ probes: Probe[] }>('normal.pings').data?.probes ?? []
   const others = useAggEntry<{ probes: Probe[] }>('normal.probes').data?.probes ?? []
@@ -47,6 +47,7 @@ export default function DeviceMonitoring({ device, ips, canEdit }: { device: { i
     if (!r.ok) { setMsg(r.error); return }
     setMine(r.data.probes.find((x) => x.deviceId === device.id) ?? null)
     setMsg(value ? t('checkSaved') : t('checkRemoved'))
+    onCheck()
   }
   const saveRules = async (next: AlertRule[]) => {
     const r = await call<{ rules: AlertRule[] }>('PUT', '/api/alerts/rules', { rules: next })
@@ -68,6 +69,13 @@ export default function DeviceMonitoring({ device, ips, canEdit }: { device: { i
   const deviceRules = rules.filter((r) => r.deviceId === device.id || (mine && r.query.includes(`"${mine.target}"`)))
   const status = (id: string) => live?.rules.find((s) => s.id === id)?.state ?? 'inactive'
 
+  // the figure is told together with the time it is for: a check of ten minutes knows nothing of a day
+  const availText = (share: number, since?: number | null) => {
+    const v = (share * 100).toFixed(1)
+    if (!since || since >= 23 * 3600) return t('avail', { v })
+    return since >= 3600 ? t('availHours', { v, n: Math.floor(since / 3600) }) : t('availMinutes', { v, n: Math.max(1, Math.round(since / 60)) })
+  }
+
   return (
     <div className="space-y-3 text-body">
       <div className="flex flex-wrap items-center gap-2">
@@ -77,7 +85,7 @@ export default function DeviceMonitoring({ device, ips, canEdit }: { device: { i
           <span className={state.ok ? 'text-emerald-400' : 'text-red-400'}>
             {state.ok ? t('up') : t('down')}
             {state.durationSec !== null && state.ok ? ` · ${(state.durationSec * 1000).toFixed(1)} ms` : ''}
-            {state.avail24h !== null ? ` · ${t('avail', { v: (state.avail24h * 100).toFixed(1) })}` : ''}
+            {state.avail24h !== null ? ` · ${availText(state.avail24h, state.sinceSec)}` : ''}
             <span className="text-text-muted"> · {state.target}{state.job !== 'blackbox-icmp-cmd' ? ` (${state.job})` : ''}</span>
           </span>
         ) : <span className="text-text-muted">{mine ? t('waiting') : t('none')}</span>}

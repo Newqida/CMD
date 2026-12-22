@@ -3,6 +3,8 @@
 // the drawn face (`nic:2`, `sfp:25`, `bmc` …). Pure — no React, no database — so it is tested on its own.
 import type { HostSnapshot, SnapCard } from '@/lib/registry/snapshot'
 import { socketStates, type Medium, type Sockets } from '@/lib/switchFace'
+import { portNumber } from '@/lib/portNames'
+import type { DeviceTemplate } from '@/lib/devices'
 import { ownDisks, type PlacedDisk } from '@/lib/shelves'
 
 export interface MachineLive {
@@ -54,16 +56,17 @@ export function disksByBay(disks: MachineLive['disks'], bayCount: number): Map<n
   return new Map(list.filter(([i]) => i < bayCount))
 }
 
-export interface DrawIface { id: number; deviceId: number; name: string; kind: string }
+export interface DrawIface { id: number; deviceId: number; name: string; kind: string; systemName?: string | null }
 
 const MGMT = /^(bmc|idrac|ilo|ipmi|imm|mgmt|oob)/i
 
 /**
  * Where an interface of a device sits on its drawn face, best guess first. A switch or router numbers its ports
  * (`25`, `Port 25`, `1/0/25`, `ge-0/0/25` → port 25); a server's ports are counted in name order
- * (eno1, eno2 … or nic0, nic1 … → nic:1, nic:2), the order the agent reports them in when it does.
+ * (eno1, eno2 … or nic0, nic1 … → nic:1, nic:2), the order the agent reports them in when it does. `wan` and `lan1`
+ * are where the model has them.
  */
-export function anchorsOf(iface: DrawIface, siblings: DrawIface[], role: string, live?: MachineLive): string[] {
+export function anchorsOf(iface: DrawIface, siblings: DrawIface[], role: string, live?: MachineLive, tpl?: DeviceTemplate): string[] {
   const n = iface.name.trim()
   const explicit = /^(nic|sfp|usb|sas):\S+$/i.exec(n)
   if (explicit) return [n.toLowerCase()]
@@ -73,13 +76,16 @@ export function anchorsOf(iface: DrawIface, siblings: DrawIface[], role: string,
   // the back of a patch panel is numbered like its front
   if (role === 'patch' && num && /^(rear|back)/i.test(n)) return [`punch:${num[1]}`]
   if (role === 'switch' || role === 'router' || role === 'ap' || role === 'patch') {
+    const known = portNumber(tpl, n)
+    if (known) return iface.kind === 'sfp' ? [`sfp:${known}`, `nic:${known}`] : [`nic:${known}`, `sfp:${known}`]
     if (num) return iface.kind === 'sfp' ? [`sfp:${num[1]}`, `nic:${num[1]}`] : [`nic:${num[1]}`, `sfp:${num[1]}`]
     return []
   }
   if (iface.kind === 'sfp' && num) return [`sfp:${Number(num[1]) + 1}`, `sfp:${num[1]}`]
   // a server: the place of this port among the device's own sockets
-  const order = live?.nics.length ? live.nics.map((x) => x.name) : siblings.filter((s) => s.kind === 'ethernet' && physicalNic(s.name)).map((s) => s.name).sort(byName)
-  const i = order.indexOf(n)
+  const real = (s: DrawIface) => s.systemName ?? s.name.trim()
+  const order = live?.nics.length ? live.nics.map((x) => x.name) : siblings.filter((s) => s.kind === 'ethernet' && physicalNic(real(s))).map(real).sort(byName)
+  const i = order.indexOf(real(iface))
   return i >= 0 ? [`nic:${i + 1}`] : []
 }
 

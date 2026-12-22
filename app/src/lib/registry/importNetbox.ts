@@ -55,7 +55,7 @@ export async function importNetbox(rawUrl: string, token: string): Promise<{ cre
     const found = e === 'location' ? await prisma.location.findUnique({ where: { slug: where.slug as string } })
       : e === 'rack' ? await prisma.rack.findUnique({ where: { locationId_name: { locationId: where.locationId as number, name: where.name as string } } })
       : e === 'device' ? await prisma.device.findUnique({ where: { slug: where.slug as string } })
-      : await prisma.interface.findUnique({ where: { deviceId_name: { deviceId: where.deviceId as number, name: where.name as string } } })
+      : await prisma.interface.findFirst({ where: { deviceId: where.deviceId as number, OR: [{ name: where.name as string }, { systemName: where.name as string }] }, orderBy: { systemName: { sort: 'asc', nulls: 'first' } } })
     if (found) { await updateRecord(e, found.id, data, ACTOR, { manual: false }); updated++; return found.id }
     created++
     return (await createRecord(e, data, ACTOR)).id

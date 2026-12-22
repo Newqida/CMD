@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { deviceCard } from '@/lib/registry/store'
+import { loadProbes } from '@/lib/probes'
 import { switchOfDevice } from '@/lib/switchPage'
 import { failure } from '../../http'
 
@@ -15,6 +16,7 @@ export async function GET(_req: Request, props: { params: Promise<{ id: string }
   if (!Number.isSafeInteger(id) || id < 1) return NextResponse.json({ error: 'not found' }, { status: 404 })
   try {
     const card = await deviceCard(id) as { role: string; slug: string; serial: string | null } | null
-    return card ? NextResponse.json({ ...card, switchId: card.role === 'switch' ? await switchOfDevice(card) : null }) : NextResponse.json({ error: 'not found' }, { status: 404 })
+    const pinged = (await loadProbes()).some((p) => p.deviceId === id)
+    return card ? NextResponse.json({ ...card, pinged, switchId: card.role === 'switch' ? await switchOfDevice(card) : null }) : NextResponse.json({ error: 'not found' }, { status: 404 })
   } catch (err) { return failure(err) }
 }

@@ -11,14 +11,15 @@ const names = (d: Parameters<typeof portsToAdd>[0], own: { name: string; kind?: 
 describe('ports of a device nobody can ask', () => {
   const router = { id: 6, role: 'router', templateId: 'tp-link-archer-vr2100v' }
   it('are those of its model', () => {
-    expect(names(router)).toEqual(['port1', 'port2', 'port3', 'port4'])
-    expect(names(router, [{ name: 'port1' }])).toEqual(['port2', 'port3', 'port4'])
+    expect(names(router)).toEqual(['lan1', 'lan2', 'lan3', 'lan4'])
+    expect(names(router, [{ name: 'port1' }])).toEqual(['lan2', 'lan3', 'lan4'])
   })
   it('a socket under another name is not recorded twice', () => {
-    expect(names(router, [{ name: 'eth1' }])).toEqual(['port2', 'port3', 'port4'])
+    expect(names(router, [{ name: 'eth1' }])).toEqual(['lan2', 'lan3', 'lan4'])
   })
   it('one a person deleted does not come back', () => {
-    expect(names(router, [], new Set(['port3']))).toEqual(['port1', 'port2', 'port4'])
+    expect(names(router, [], new Set(['port3']))).toEqual(['lan1', 'lan2', 'lan4'])
+    expect(names(router, [], new Set(['lan3']))).toEqual(['lan1', 'lan2', 'lan4'])
   })
   it('a panel has its back as well', () => {
     const list = names({ id: 7, role: 'patch', templateId: 'generic-patch-panel-24-rj45' }, [{ name: 'port24' }, { name: 'rear24' }])
@@ -28,7 +29,7 @@ describe('ports of a device nobody can ask', () => {
   it('a server names its own ports: only the controller is taken from the model', () => {
     const r630 = { id: 5, role: 'server', templateId: 'dell-poweredge-r630-10sff' }
     expect(names(r630, [], NONE, true)).toEqual(['iDRAC'])
-    expect(names(r630)).toEqual(['Gb1', 'Gb2', 'Gb3', 'Gb4', 'iDRAC'])
+    expect(names(r630)).toEqual(['eth1', 'eth2', 'eth3', 'eth4', 'iDRAC'])
   })
   it('an unknown model gives nothing', () => {
     expect(names({ id: 1, role: 'switch', templateId: null })).toEqual([])
@@ -39,6 +40,7 @@ describe('an agent on a server recorded by its model', () => {
   const own = [{ id: 11, deviceId: 5, name: 'Gb1', kind: 'ethernet', mac: null }, { id: 12, deviceId: 5, name: 'Gb2', kind: 'ethernet', mac: 'aa' }]
   it('its first port is the first socket, with its cable', () => {
     expect(placeholderFor('eno1', ['eno2', 'eno1'], own, 'Gb')).toBe(11)
+    expect(placeholderFor('eno1', ['eno1'], [{ ...own[0], name: 'eth1' }], 'Gb')).toBe(11)
     expect(placeholderFor('eno2', ['eno2', 'eno1'], own, 'Gb')).toBeNull()      // has a MAC: it is somebody
     expect(placeholderFor('eno9', ['eno1'], own, 'Gb')).toBeNull()
   })

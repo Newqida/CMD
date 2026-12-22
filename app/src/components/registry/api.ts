@@ -47,4 +47,4 @@ export interface DeviceRow {
   serial: string | null; assetTag: string | null; locationId: number | null; rackId: number | null; positionU: number | null; rackMm?: number | null; face: string | null
   monitored: boolean; notes: string | null; tags: string[]; _count?: { interfaces: number; components: number }
 }
-export interface InterfaceRow { id: number; deviceId: number; name: string; kind: string; mac: string | null; ips: string[]; vlan: number | null }
+export interface InterfaceRow { id: number; deviceId: number; name: string; systemName: string | null; kind: string; mac: string | null; ips: string[]; vlan: number | null }

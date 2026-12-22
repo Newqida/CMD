@@ -45,6 +45,10 @@ export async function pingTick(): Promise<{ probes: Probe[] }> {
   }
   // without a store of its own the hub still shows the answer of this minute
   await writeMetrics(pingMetrics(answers)).catch(() => {})
-  const day = new Map((await query(`avg_over_time(probe_success{job="${PING_JOB}"}[24h])`).catch(() => [])).map((r) => [r.metric.instance, Number(r.value[1])]))
-  return { probes: answers.map((a) => ({ job: PING_JOB, target: a.target, ok: a.sec !== null, durationSec: a.sec, httpStatus: null, sslDaysLeft: null, avail24h: day.get(a.target) ?? null })) }
+  const byTarget = async (q: string) => new Map((await query(q).catch(() => [])).map((r) => [r.metric.instance, Number(r.value[1])]))
+  const [day, since] = await Promise.all([
+    byTarget(`avg_over_time(probe_success{job="${PING_JOB}"}[24h])`),
+    byTarget(`time() - tfirst_over_time(probe_success{job="${PING_JOB}"}[24h])`),
+  ])
+  return { probes: answers.map((a) => ({ job: PING_JOB, target: a.target, ok: a.sec !== null, durationSec: a.sec, httpStatus: null, sslDaysLeft: null, avail24h: day.get(a.target) ?? null, sinceSec: since.get(a.target) ?? null })) }
 }

@@ -79,11 +79,12 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
   const endOf = (i: DrawIface) => {
     const d = devById.get(i.deviceId)
     const live = machineOf.get(`dev:${i.deviceId}`)?.live
-    const list = anchorsOf(i, siblingsOf(i.deviceId), d?.role ?? 'server', live)
+    const tpl = d?.templateId ? TEMPLATES[d.templateId] : undefined
+    const list = anchorsOf(i, siblingsOf(i.deviceId), d?.role ?? 'server', live, tpl)
     // a switch that is read knows the socket of its port better than whoever wrote the cable down
     const n = Number(/^(?:nic|sfp):(\d+)$/.exec(list[0] ?? '')?.[1])
     const port = d?.role === 'switch' && n ? live?.nics[n - 1] : undefined
-    return port ? [socketOf(n, port.medium, socketsOf(d?.templateId ? TEMPLATES[d.templateId] : undefined)), ...list] : list
+    return port ? [socketOf(n, port.medium, socketsOf(tpl)), ...list] : list
   }
   const cables: Cable[] = []
   // a cable somebody wrote down: the port has one, whether there is a link only the port itself knows

@@ -51,10 +51,41 @@ describe('cables', () => {
   const fdb = [{ mac: 'aa', switchKey: 'sw', port: 4, ip: '' }]
   beforeEach(() => { db.devices = [dev, sw]; db.interfaces = [{ id: 10, deviceId: 1, name: 'eno1', mac: 'aa' }, { id: 20, deviceId: 2, name: 'port9', mac: null }] })
   it('what a switch port hears becomes a cable', async () => {
-    expect((await propose([], fdb, []))[0].apply).toMatchObject({ action: 'create', entity: 'cable', ensurePort: { deviceId: 2, name: 'port4' } })
+    expect((await propose([], fdb, []))[0].apply).toMatchObject({ action: 'create', entity: 'cable', ensurePort: { deviceId: 2, name: 'eth4' } })
+    // a port recorded before under its old name is that port
+    db.interfaces.push({ id: 21, deviceId: 2, name: 'port4', mac: null })
+    expect((await propose([], fdb, []))[0].apply.ensurePort?.name).toBe('port4')
   })
   it('a cable a person drew is left as it is', async () => {
     db.cables = [{ id: 5, aInterfaceId: 10, bInterfaceId: 20, source: 'manual' }]
     expect(await propose([], fdb, [])).toEqual([])
+  })
+})
+
+describe('ports of a server', () => {
+  const nic = (name: string, mac: string) => ({ mac, name, device: 'r630', source: 'snapshot' })
+  const applied = async (nics: ReturnType<typeof nic>[]) => (await propose([], [], nics)).map((p) => [p.apply.id ?? 'new', p.apply.data])
+  const iface = (id: number, name: string, mac: string | null, systemName: string | null = null) => ({ id, deviceId: 1, name, mac, systemName, kind: 'ethernet' })
+  it('are eth1, eth2 …, with the name the system uses beside', async () => {
+    expect(await applied([nic('eno2', 'b'), nic('eno1', 'a')])).toEqual([
+      ['new', expect.objectContaining({ name: 'eth2', systemName: 'eno2', mac: 'b' })], ['new', expect.objectContaining({ name: 'eth1', systemName: 'eno1', mac: 'a' })]])
+  })
+  it('recorded under the system’s name get the standard one once, and then rest', async () => {
+    db.interfaces = [iface(1, 'nic0', 'a'), iface(2, 'nic1', 'b')]
+    expect(await applied([nic('nic0', 'a'), nic('nic1', 'b')])).toEqual([[1, { systemName: 'nic0', name: 'eth1' }], [2, { systemName: 'nic1', name: 'eth2' }]])
+    db.interfaces = [iface(1, 'eth1', 'a', 'nic0'), iface(2, 'nic1', 'b', 'nic1')]     // the second one a person called back
+    expect(await applied([nic('nic0', 'a'), nic('nic1', 'b')])).toEqual([])
+  })
+  it('a name a person gave stays; a system that renames its card is followed', async () => {
+    db.interfaces = [iface(1, 'uplink', 'a')]
+    expect(await applied([nic('eno1', 'a')])).toEqual([[1, { systemName: 'eno1' }]])
+    db.interfaces = [iface(1, 'eth1', 'a', 'eno1')]
+    expect(await applied([nic('enp1s0', 'a')])).toEqual([[1, { systemName: 'enp1s0' }]])
+    expect(await applied([nic('enp1s0', 'a'), nic('eno1', 'a')])).toEqual([])            // two readers, two names
+  })
+  it('a system that says eth0 itself is believed, and Wi-Fi keeps its name', async () => {
+    expect(await applied([nic('eth0', 'a'), nic('wlp0s20f3', 'w')])).toEqual([['new', expect.objectContaining({ name: 'eth0' })], ['new', expect.objectContaining({ name: 'wlp0s20f3' })]])
+    db.interfaces = [iface(1, 'eth0', 'a'), iface(2, 'wlp0s20f3', 'w')]
+    expect(await applied([nic('eth0', 'a'), nic('wlp0s20f3', 'w')])).toEqual([])
   })
 })

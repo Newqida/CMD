@@ -21,7 +21,7 @@ type Role = 'viewer' | 'editor' | 'admin'
 interface Far { id: number; name: string; device: { id: number; name: string; slug: string } }
 interface CableEnd { id: number; kind: string; label: string | null; status: string; source: string; lengthM: number | null }
 interface Iface {
-  id: number; name: string; kind: string; mac: string | null; ips: string[]; vlan: number | null
+  id: number; name: string; systemName: string | null; kind: string; mac: string | null; ips: string[]; vlan: number | null
   path?: PathPort[]
   cablesA: (CableEnd & { b: Far })[]; cablesB: (CableEnd & { a: Far })[]
 }
@@ -32,6 +32,8 @@ interface Card {
   locationId: number | null; rackId: number | null
   /** the switch a collector reads that this is: its live ports are on a page of their own */
   switchId: string | null
+  /** CMD pings it, though nothing else about it is measured */
+  pinged: boolean
   location: { id: number; name: string } | null; rack: { id: number; name: string } | null
   interfaces: Iface[]; components: Comp[]
   journal: { id: number; action: string; entityType: string; description: string; actor: string | null; createdAt: string }[]
@@ -94,7 +96,7 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
         <div className="mr-auto">
           <h1 className="text-lg font-semibold text-text-primary">{d.name}</h1>
           <p className="text-xs text-text-muted">
-            {[where ?? d.location?.name, d.face ? t(`v.${d.face}` as 'v.front') : null, d.monitored ? t('monitored') : t('notMonitored')].filter(Boolean).join(' · ')}
+            {[where ?? d.location?.name, d.face ? t(`v.${d.face}` as 'v.front') : null, d.monitored ? t('monitored') : d.pinged ? t('pinged') : t('notMonitored')].filter(Boolean).join(' · ')}
             {d.tags.length > 0 && <> · {d.tags.join(', ')}</>}
           </p>
         </div>
@@ -144,7 +146,7 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
                   <tr key={i.id} className="border-b border-border/50 align-top">
                     <td className="py-2 pr-3">
                       <div className="text-text-primary">{i.name} <span className="text-xs text-text-muted">{t(`v.${i.kind}` as 'v.ethernet')}{i.vlan !== null ? ` · VLAN ${i.vlan}` : ''}</span></div>
-                      <div className="text-xs text-text-muted font-mono">{[i.mac, ...i.ips].filter(Boolean).join(' · ') || '—'}</div>
+                      <div className="text-xs text-text-muted font-mono">{[i.systemName && i.systemName !== i.name ? t('inSystem', { name: i.systemName }) : null, i.mac, ...i.ips].filter(Boolean).join(' · ') || '—'}</div>
                     </td>
                     <td className="py-2 pr-3 text-xs">
                       {c ? (
@@ -175,7 +177,7 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
 
       {/* a patch panel has no electronics: nothing answers a ping and there are no parts */}
       {d.role !== 'patch' && <Section title={t('mon.title')}>
-        <DeviceMonitoring device={{ id: d.id, name: d.name }} ips={Array.from(new Set(d.interfaces.flatMap((i) => i.ips.map((ip) => ip.replace(/\/\d+$/, '')))))} canEdit={canEdit} />
+        <DeviceMonitoring device={{ id: d.id, name: d.name }} ips={Array.from(new Set(d.interfaces.flatMap((i) => i.ips.map((ip) => ip.replace(/\/\d+$/, '')))))} canEdit={canEdit} onCheck={reload} />
       </Section>}
 
       {d.role !== 'patch' && <Section title={t('components')} action={canEdit ? <button onClick={() => setForm({ entity: 'component' })} className="inline-flex items-center gap-1 text-xs text-accent"><Plus size={12} /> {t('addComponent')}</button> : null}>

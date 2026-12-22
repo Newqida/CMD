@@ -294,6 +294,8 @@ services:
       - -httpListenAddr=:8428
       - -retentionPeriod=${CMD_METRICS_RETENTION:-13}
       - -search.maxQueryDuration=30s
+      # the store hides the last 30 seconds by default; every figure here is written whole, so nothing is half there
+      - -search.latencyOffset=1s
       - -loggerTimezone=UTC
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8428/health"]

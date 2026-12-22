@@ -240,22 +240,60 @@ this machine is a collector.
 
 - **The hub hands over an address, a kind and a sealed password; nothing else.** There is no command among it. The
   agent knows how to read — GET on the Proxmox API and on Redfish, SNMP get/walk, IPMI sensor records at the USER
-  privilege — and has no way to write.
+  privilege. It changes only two things, and each only after root of this machine said so: see "What it may do" below.
 - **The password is sealed to this collector.** Its key is made here (`/var/lib/cmd-agent/sources.key`, mode 600) and
   never leaves; the hub has only the public half. The address and the user are part of the seal, so an altered row
   does not open. A collector enrolled afresh has another key, and CMD asks for the passwords again.
 - **The certificate of a Proxmox or a Redfish controller is pinned** at the first connection (`source-<id>.pin`). If it changes, the password
   is not sent, and the page says so.
 - **Loopback and link-local addresses are refused**, whatever the hub says.
-- What is read, and how often: state, guests and storages every 30 seconds; tasks and the host's traffic every
-  minute; the list of disks, ZFS and LVM every 5 minutes; SMART and guests' configuration (without their passwords)
-  every 30 minutes; the ports of a switch and the sensors of a controller every 30 seconds.
+- What is read, and how often: state, guests, storages and the host's traffic every 5 seconds, and so are the ports of
+  a switch and the sensors of a controller; tasks every minute; SMART every 2 minutes, two disks at a time; the list of
+  disks, ZFS and LVM every 5 minutes; guests' configuration (without their passwords) every 30 minutes. An answer goes
+  to the hub as soon as it is in. A box that takes long to answer is asked less often: it rests for twice as long as it
+  took. One that refuses the login is tried again after 30 seconds, so that its account is not locked.
 
 - **Disk shelves.** When the collector is a container on the very Proxmox it reads, it also sends which bay of which
   enclosure each disk stands in (`/sys/class/enclosure`, readable from a container). An agent on the host sends the
   same with its snapshot.
+- **The host's own figures.** Such a collector also sends what no API of Proxmox gives and the shared kernel shows to a
+  container: the load of every thread, the temperature of every core, the counters of the disks and of the ZFS datasets.
+  Disks behind a hardware RAID controller are not among them: an agent on the host reads those (below), or the
+  server's iDRAC / iLO over Redfish, asked every 5 minutes.
 
 `cmd-agent sources --check` says whether this agent has anything to do there.
+
+### What it may do: fans and backups
+
+Off until root of the collector allows it. The word is read every round, so no restart is needed; `off` takes it back.
+
+| Command | What CMD may then do | Setting it writes |
+|---|---|---|
+| `cmd-agent fans on` | set the fan speed of a server whose iDRAC / iLO / BMC this collector reads, once an admin turned it on on the Fans card | `CMD_AGENT_FANS` |
+| `cmd-agent backups on` | start the backups planned on the Backups page on a Proxmox this collector reads | `CMD_AGENT_BACKUPS` |
+
+**Fans.** At least 20 %. They go back to automatic when the switch is turned off, on overheating, when the sensors
+cannot be read three times in a row, when the hub is silent for five minutes and when the service stops. The login of
+the controller needs its administrator role.
+
+| Controller | How |
+|---|---|
+| Dell, 11th to 13th generation, iDRAC9 up to 3.30 | IPMI, a fixed speed |
+| Dell, newer iDRAC9 | Redfish, the lowest speed; the controller still raises it by itself |
+| Supermicro | IPMI, a fixed speed |
+| HPE iLO 5 and 6 | Redfish, the lowest speed |
+| Lenovo XCC, HPE iLO 4 and older | not possible |
+
+**Backups.** An ordinary `vzdump`, one guest at a time, marked `[CMD <plan>]` in its notes. Only copies with the mark of
+the plan that just ran are removed, past the number it keeps. The account needs `VM.Backup` and
+`Datastore.AllocateSpace` besides `PVEAuditor` (INSTALL.md, "Own backups").
+
+## Disks behind a RAID controller
+
+`cmd-agent disks`, every two minutes (`cmd-agent-disks.timer`; on Windows the task "CMD agent disks"), sends the health
+of the disks the system cannot see itself. It uses what is installed and installs nothing: `smartctl` (`megaraid`,
+`cciss`), `storcli` / `perccli`, `ssacli`. `CMD_RAID_TOOL` names a tool that lies elsewhere; `cmd-agent disks --check` says what was
+found. On Windows ordinary disks are read by its own cmdlets, and those behind a controller need the vendor's tool.
 
 ## Settings — `/etc/default/cmd-agent`, on Windows `C:\ProgramData\cmd-agent\cmd-agent.conf`
 
@@ -281,6 +319,9 @@ this machine is a collector.
 | `CMD_AGENT_POWER` | `0` | `on` lets this collector carry out power requests for the BMCs it reads. Without it the agent never even asks the hub whether one is waiting |
 | `CMD_AGENT_POWER_INTERVAL` | `30` | seconds between those questions in `run` mode; the `cmd-agent-power.timer` does the same without a daemon |
 | `CMD_AGENT_SOURCES` | `on` | `off` keeps this collector from reading the sources listed in CMD |
+| `CMD_AGENT_FANS` | `off` | `on` lets CMD set the fan speed of the servers this collector reads; `cmd-agent fans on` writes it |
+| `CMD_AGENT_BACKUPS` | `off` | `on` lets CMD start backups on the Proxmox hosts this collector reads; `cmd-agent backups on` writes it |
+| `CMD_RAID_TOOL` | — | the path of `storcli`, `perccli` or `ssacli` when it is not where it usually is |
 
 Every key can also be given as an environment variable or a flag; the flag wins.
 
@@ -341,7 +382,7 @@ there; the release tarball with its sha256 is the fallback), and `install.sh` se
 |---|---|
 | `/usr/local/bin/vmagent` | the binary, unchanged upstream |
 | `cmd-vmagent.service` | the service, as user `cmd-vmagent` — no root, no capabilities, read-only system |
-| `/etc/cmd-vmagent/scrape.yml` | what to scrape: `127.0.0.1` only, so nothing is opened to the network |
+| `/etc/cmd-vmagent/scrape.yml` | what to scrape, every 5 seconds: `127.0.0.1` only, so nothing is opened to the network. An update turns the 30 seconds of agents before 0.5.0 into 5 and leaves any other interval alone |
 | `/etc/default/cmd-vmagent` | hub address, token file, queue size, extra flags |
 | `/var/lib/cmd-vmagent/queue` | where metrics wait while the hub is unreachable |
 
@@ -534,7 +575,7 @@ because Windows has none. The choice is made from the OS the agent reports, in `
 
 ## Power — switching iron off at a site nobody can reach into
 
-Everything else in this agent reports. This is the one thing it does, and three separate consents have to
+Fans and backups are above. This is the heaviest thing the agent can do, and three separate consents have to
 line up before it can:
 
 1. **The machine itself.** `CMD_AGENT_POWER=on` in the settings, which `./install.sh --power` writes. Without
@@ -600,8 +641,6 @@ OpenSSH Server (Windows) or Remote Login (macOS), add the terminal key by hand a
 
 ## Not here yet
 
-- **Disks behind a hardware RAID controller.** Only the virtual disk is visible in `/sys`; the drives
-  themselves need the vendor tool (`perccli`, `storcli`, `ssacli`).
 - **A disk with no serial anywhere** is reported with its WWN in the serial field, because the registry tracks
   a disk by whatever identifies it. If such a disk is also seen by another source under a real serial, it can
   appear twice until the hub matches disks by serial *or* WWN.
@@ -611,8 +650,6 @@ OpenSSH Server (Windows) or Remote Login (macOS), add the terminal key by hand a
   (`collect.go`, `snmp.go`).
 - **Telemetry from a collected box** (a UPS's battery, a PDU's amps). Identity is reported; the numbers
   still travel the exporter road.
-- **Disks behind a Windows storage controller.** `Win32_DiskDrive` shows the virtual disk, the same blind
-  spot as a hardware RAID on Linux.
 
 ## Build
 

@@ -221,7 +221,7 @@ export default function ServerDetailView({ initial, initialDash }: { initial: Se
     if (!r.ok) return
     const data = (await r.json()) as ServerDetail
     if (alive()) setS(data)
-  }, 15000, [initial.id])
+  }, 5000, [initial.id])
 
   const memPct = s.memUsed !== null && s.memTotal ? ((s.memUsed / s.memTotal) * 100).toFixed(0) : null
   const days = s.uptimeSec === null ? null : Math.floor(s.uptimeSec / 86400)

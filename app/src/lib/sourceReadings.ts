@@ -96,7 +96,85 @@ function pvePorts(readings: StoredSource['readings'], node: string): { name: str
   }).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
 }
 
-export function pveMetrics(readings: StoredSource['readings'], node: string, now: number): MetricLine[] {
+// ── the host's own kernel, as a collector in a container of it sees it (agent/hostfigures.go) ──
+
+export interface HostFigures {
+  cpus: { cpu: number; idleUs: number }[]
+  temps: { chip: string; name: string; sensor: string; label: string; celsius: number }[]
+  disks: { name: string; reads: number; readBytes: number; writes: number; writeBytes: number; sata: string; rpm: number; form: string }[]
+  datasets: { pool: string; dataset: string; reads: number; readBytes: number; writes: number; writeBytes: number }[]
+}
+
+/** What a collector sent about the kernel under it, checked before it is used. Null — it does not sit on this host. */
+export function normalizeHostFigures(v: unknown): HostFigures | null {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return null
+  const o = obj(v)
+  const io = (d: Obj) => ({ reads: count(d.reads), readBytes: count(d.readBytes), writes: count(d.writes), writeBytes: count(d.writeBytes) })
+  return {
+    cpus: rows(o.cpus).slice(0, 1024).filter((c) => Number.isInteger(c.cpu) && num(c.cpu) >= 0 && num(c.idleUs) >= 0).map((c) => ({ cpu: num(c.cpu), idleUs: num(c.idleUs) })),
+    temps: rows(o.temps).slice(0, 256).map((t) => ({ chip: text(t.chip, 64), name: text(t.name, 32), sensor: text(t.sensor, 32), label: text(t.label, 64), celsius: num(t.celsius) }))
+      // a sensor that is not wired says -128, 0 or 255
+      .filter((t) => t.chip && t.sensor && t.celsius > 0 && t.celsius < 150),
+    disks: rows(o.disks).slice(0, 256).map((d) => ({ name: text(d.name, 32), ...io(d), sata: text(d.sata, 16), rpm: count(d.rpm, 100_000), form: text(d.form, 16) })).filter((d) => /^[a-z0-9]+$/.test(d.name)),
+    datasets: rows(o.datasets).slice(0, 500).map((d) => ({ pool: text(d.pool, 128), dataset: text(d.dataset, 256), ...io(d) })).filter((d) => d.pool && d.dataset),
+  }
+}
+
+/** The same figures under the names node_exporter gives them. */
+export function hostMetrics(h: HostFigures): MetricLine[] {
+  const out: MetricLine[] = h.cpus.map((c) => ({ name: 'node_cpu_seconds_total', labels: { cpu: String(c.cpu), mode: 'idle' }, value: c.idleUs / 1e6 }))
+  const chips = new Map<string, string>()
+  for (const t of h.temps) {
+    const labels = { chip: t.chip, sensor: t.sensor }
+    out.push({ name: 'node_hwmon_temp_celsius', labels, value: t.celsius })
+    if (t.label) out.push({ name: 'node_hwmon_sensor_label', labels: { ...labels, label: t.label }, value: 1 })
+    if (t.name) chips.set(t.chip, t.name)
+  }
+  for (const [chip, chip_name] of chips) out.push({ name: 'node_hwmon_chip_names', labels: { chip, chip_name }, value: 1 })
+  for (const d of h.disks) {
+    const labels = { device: d.name }
+    out.push(
+      { name: 'node_disk_reads_completed_total', labels, value: d.reads }, { name: 'node_disk_read_bytes_total', labels, value: d.readBytes },
+      { name: 'node_disk_writes_completed_total', labels, value: d.writes }, { name: 'node_disk_written_bytes_total', labels, value: d.writeBytes },
+    )
+  }
+  for (const d of h.datasets) {
+    const labels = { zpool: d.pool, dataset: d.dataset }
+    out.push(
+      { name: 'node_zfs_zpool_dataset_reads', labels, value: d.reads }, { name: 'node_zfs_zpool_dataset_nread', labels, value: d.readBytes },
+      { name: 'node_zfs_zpool_dataset_writes', labels, value: d.writes }, { name: 'node_zfs_zpool_dataset_nwritten', labels, value: d.writeBytes },
+    )
+  }
+  return out
+}
+
+// ── the host's network ──
+
+/** the question whose answer has it: every counter of the node and its guests, for this moment only. Used and thrown
+ *  away — a page has no use for it */
+export const PVE_EXPORT = '/cluster/metrics/export?local-only=1&history=0'
+
+export interface NetCounters { at: number; in: number; out: number }
+
+/** The bytes through the node's cards since it started, and when Proxmox counted them (seconds). */
+export function pveNetCounters(answer: unknown, node: string): NetCounters | null {
+  const list = rows(Array.isArray(answer) ? answer : obj(answer).data).filter((x) => x.id === `node/${node}`)
+  const of = (metric: string) => list.find((x) => x.metric === metric)
+  const a = of('net_in'), b = of('net_out')
+  const c = { at: num(a?.timestamp), in: num(a?.value), out: num(b?.value) }
+  return Object.values(c).every(Number.isFinite) ? c : null
+}
+
+export interface NetRate { in: number; out: number }
+
+/** Bytes a second between two counts; null when they cannot be compared: a restart, or the same count twice. */
+export function netRate(before: NetCounters | undefined, now: NetCounters): NetRate | null {
+  const s = before ? now.at - before.at : 0
+  if (!before || s <= 0 || s > 300 || now.in < before.in || now.out < before.out) return null
+  return { in: (now.in - before.in) / s, out: (now.out - before.out) / s }
+}
+
+export function pveMetrics(readings: StoredSource['readings'], node: string, now: number, host: HostFigures | null = null, net: NetRate | null = null): MetricLine[] {
   const out: MetricLine[] = []
   const add = (name: string, value: number, labels: Record<string, string> = {}) => { if (Number.isFinite(value)) out.push({ name, labels, value }) }
   const s = obj(answerOf(readings, `/nodes/${node}/status`))
@@ -110,22 +188,32 @@ export function pveMetrics(readings: StoredSource['readings'], node: string, now
   add('node_load1', num(load[0])); add('node_load5', num(load[1])); add('node_load15', num(load[2]))
   add('node_filesystem_size_bytes', num(root.total), { mountpoint: '/', fstype: 'root', device: 'rootfs' })
   add('node_filesystem_avail_bytes', num(root.avail), { mountpoint: '/', fstype: 'root', device: 'rootfs' })
-  // The host's network is only in its own history, a minute behind: the last point that is filled in. Its CPU is taken
-  // from there too: /status counts from the previous question to the same worker of Proxmox, and says 0 to the first.
+  // Without the counters above, the host's network is only in its own history, a minute behind: the last point that is
+  // filled in. Its CPU is taken from there too: /status counts from the previous question to the same worker of
+  // Proxmox, and says 0 to the first.
   const last = rows(answerOf(readings, `/nodes/${node}/rrddata`, { timeframe: 'hour' })).filter((p) => p.netin !== undefined && p.netin !== null).pop()
-  if (last) {
-    add('cmd_node_network_receive_bytes_per_second', num(last.netin))
-    add('cmd_node_network_transmit_bytes_per_second', num(last.netout))
+  if (net || last) {
+    add('cmd_node_network_receive_bytes_per_second', net ? net.in : num(last?.netin))
+    add('cmd_node_network_transmit_bytes_per_second', net ? net.out : num(last?.netout))
   }
   add('cmd_node_cpu_percent', num(last?.cpu ?? s.cpu) * 100)
   add('up', 1, { job: 'cmd-source' })
+  if (host) out.push(...hostMetrics(host))
 
   for (const d of pveDisks(readings, node)) {
     const smart = parseSmart(answerOf(readings, `/nodes/${node}/disks/smart`, { disk: d.devpath }))
     if (!smart || !d.serial) continue
     const device = short(d.devpath)
     const L = { device }
-    add('smartctl_device', 1, { ...L, model_name: (d.model ?? '').replace(/_/g, ' '), serial_number: d.serial, interface: d.type === 'nvme' ? 'nvme' : 'sat', protocol: d.type === 'nvme' ? 'NVMe' : 'ATA' })
+    const own = host?.disks.find((x) => x.name === device)
+    // smartctl prints a SAS disk as text and an ATA one as a table; which of the two it is shows by that
+    const protocol = d.type === 'nvme' ? 'NVMe' : smart.attributes.length ? 'ATA' : 'SCSI'
+    add('smartctl_device', 1, {
+      ...L, model_name: (d.model ?? '').replace(/_/g, ' '), serial_number: d.serial, interface: d.type === 'nvme' ? 'nvme' : protocol === 'ATA' ? 'sat' : 'scsi', protocol,
+      ...(own?.sata ? { sata_version: own.sata } : {}), ...(own?.form ? { form_factor: own.form } : {}),
+    })
+    const rpm = own?.rpm || num(d.rpm)
+    if (rpm > 0 && d.type !== 'ssd') add('smartctl_device_rotation_rate', rpm, L)
     add('smartctl_device_capacity_bytes', num(d.size), L)
     if (smart.ok !== null) add('smartctl_device_smart_status', smart.ok ? 1 : 0, L)
     if (smart.tempC !== null) add('smartctl_device_temperature', smart.tempC, { ...L, temperature_type: 'current' })
@@ -134,6 +222,22 @@ export function pveMetrics(readings: StoredSource['readings'], node: string, now
       const A = { ...L, attribute_id: String(a.id), attribute_name: a.name }
       add('smartctl_device_attribute', a.raw, { ...A, attribute_value_type: 'raw' })
       add('smartctl_device_attribute', a.value, { ...A, attribute_value_type: 'value' })
+    }
+  }
+  return out
+}
+
+/** The running guests of a node: their load, and the counters their network and disk rates come from. */
+export function guestMetrics(readings: StoredSource['readings'], node: string): MetricLine[] {
+  const out: MetricLine[] = []
+  for (const type of ['lxc', 'qemu']) {
+    for (const g of rows(answerOf(readings, `/nodes/${node}/${type}`))) {
+      if (g.status !== 'running' || !Number.isInteger(num(g.vmid))) continue
+      const labels = { vmid: String(num(g.vmid)) }
+      for (const [name, value] of [
+        ['cmd_guest_cpu_ratio', g.cpu], ['cmd_guest_receive_bytes_total', g.netin], ['cmd_guest_transmit_bytes_total', g.netout],
+        ['cmd_guest_disk_read_bytes_total', g.diskread], ['cmd_guest_disk_written_bytes_total', g.diskwrite],
+      ] as const) if (value !== undefined && value !== null && Number.isFinite(num(value))) out.push({ name, labels, value: num(value) })
     }
   }
   return out

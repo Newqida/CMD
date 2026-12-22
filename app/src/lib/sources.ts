@@ -15,12 +15,18 @@ import { prisma } from '@/lib/prisma'
 import { logger } from '@/lib/logger'
 import { recordCollectedHost, type AgentIdentity } from '@/lib/agents'
 import { query, writeMetrics } from '@/lib/collect/prom'
-import { normalizeSnapshot, readSnapshots, SNAPSHOTS_DIR } from '@/lib/registry/snapshot'
+import { backupWishes, takeBackupReport, type BackupWish } from '@/lib/backupPlans'
+import { fanWish, normalizeFans } from '@/lib/fanControl'
+import { diskMetrics, normalizeDisks } from '@/lib/diskReadings'
+import { bmcDisksFile, normalizeSnapshot, readSnapshots, SNAPSHOTS_DIR } from '@/lib/registry/snapshot'
 import { DEVICE_REPORTS_DIR, normalizeDevices, type ReportedDevice } from '@/lib/registry/deviceReport'
 import { safeHost } from '@/lib/serverMetrics'
 import { sealedFor, sealForCollector, sourcePublicKey } from '@/lib/sourceSeal'
 import { dropSource, mergeReadings, readSource, writeSource, type StoredSource } from '@/lib/sourceStore'
-import { bmcMetrics, exporterLines, exposition, facePorts, normalizeBmc, normalizeSwitch, pveMetrics, pveSnapshot, switchMetrics, type SourceSystem } from '@/lib/sourceReadings'
+import {
+  bmcMetrics, exporterLines, exposition, facePorts, netRate, normalizeBmc, normalizeHostFigures, normalizeSwitch, PVE_EXPORT, guestMetrics, pveMetrics, pveNetCounters, pveSnapshot, switchMetrics,
+  type NetCounters, type NetRate, type SourceSystem,
+} from '@/lib/sourceReadings'
 
 export const SOURCE_KINDS = ['proxmox', 'snmp', 'bmc', 'exporter'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
@@ -208,6 +214,13 @@ export async function deleteSource(siteId: number, id: string): Promise<boolean>
 async function forget(id: string, kind: string, hostId: string | null, siteId: number): Promise<void> {
   await dropSource(id)
   // a controller did not make the server it sits in, and does not take it along; an exporter made none either
+  if (kind === 'bmc' && hostId) {
+    const host = await prisma.agent.findUnique({ where: { id: hostId }, select: { hostname: true } })
+    if (host) {
+      await rm(join(SNAPSHOTS_DIR, bmcDisksFile(host.hostname)), { force: true })
+      written.delete(join(SNAPSHOTS_DIR, bmcDisksFile(host.hostname)))
+    }
+  }
   if (kind === 'bmc' || kind === 'exporter') return
   await prisma.source.update({ where: { id }, data: { hostId: null, node: null, lastOkAt: null } })
   if (!hostId) return
@@ -216,19 +229,24 @@ async function forget(id: string, kind: string, hostId: string | null, siteId: n
   if (others || !host || host.tokenHash || !host.collectorId || host.siteRefId !== siteId) return
   await prisma.agent.delete({ where: { id: hostId } })
   await rm(join(SNAPSHOTS_DIR, `${host.hostname}.json`), { force: true })
+  written.delete(join(SNAPSHOTS_DIR, `${host.hostname}.json`))
 }
 
 // ── the collector's end ──
 
-export interface HandedSource { id: string; kind: string; address: string; username: string; secret: string; rev: number }
+export interface HandedSource { id: string; kind: string; address: string; username: string; secret: string; rev: number; fans?: { percent: number; set: number; held: boolean }; backup?: BackupWish }
 
 /** What this collector is to read. */
 export async function sourcesFor(agentId: string): Promise<HandedSource[]> {
   const list = await prisma.source.findMany({
     where: { collectorId: agentId }, orderBy: { createdAt: 'asc' },
-    select: { id: true, kind: true, address: true, username: true, secret: true, rev: true },
+    select: { id: true, kind: true, address: true, username: true, secret: true, rev: true, fansOn: true, fansPercent: true, fansSetAt: true },
   })
-  return list.map((s) => ({ ...s, secret: s.secret ?? '' }))
+  const backups = await backupWishes(list.filter((s) => s.kind === 'proxmox').map((s) => s.id))
+  return Promise.all(list.map(async ({ fansOn, fansPercent, fansSetAt, ...s }) => {
+    const fans = s.kind === 'bmc' ? fanWish({ fansOn, fansPercent, fansSetAt }, (await readSource(s.id))?.fans) : undefined
+    return { ...s, secret: s.secret ?? '', ...(fans ? { fans } : {}), ...(backups.has(s.id) ? { backup: backups.get(s.id) } : {}) }
+  }))
 }
 
 export async function noteCollectorKey(agentId: string, publicKey: string): Promise<void> {
@@ -237,7 +255,7 @@ export async function noteCollectorKey(agentId: string, publicKey: string): Prom
 
 interface Result {
   id?: unknown; rev?: unknown; status?: unknown; detail?: unknown; fingerprint?: unknown; node?: unknown
-  readings?: unknown; system?: unknown; enclosures?: unknown; slots?: unknown; switch?: unknown; bmc?: unknown
+  readings?: unknown; system?: unknown; enclosures?: unknown; slots?: unknown; host?: unknown; switch?: unknown; bmc?: unknown; fans?: unknown; backup?: unknown
 }
 const NODE = /^[A-Za-z0-9][A-Za-z0-9.-]{0,62}$/
 
@@ -253,6 +271,28 @@ export async function takeResults(agent: AgentIdentity, results: unknown): Promi
     }
   }
   if (devices) await reportDevices(agent)
+}
+
+/** The files the rest of the hub reads are written when they say something new, and once a minute otherwise: a source
+ *  answers every five seconds, and nearly every time with the same ports and the same disks. */
+const written = new Map<string, { said: string; at: number }>()
+async function writeIfNew(dir: string, file: string, body: object, said: string): Promise<void> {
+  const path = join(dir, file), had = written.get(path)
+  if (had?.said === said && Date.now() - had.at < 60_000) return
+  await mkdir(dir, { recursive: true })
+  await writeFile(path, JSON.stringify(body), 'utf-8')
+  written.set(path, { said, at: Date.now() })
+}
+
+/** The last count of a node's network and what came of it. Proxmox counts every ten seconds: in between, the same rate. */
+const counted = new Map<string, NetCounters & { rate: NetRate | null }>()
+function rateOf(id: string, node: string, answer: unknown): NetRate | null {
+  const now = pveNetCounters(answer, node), key = `${id}|${node}`, before = counted.get(key)
+  if (!now) return null
+  if (before && now.at === before.at) return before.rate
+  const rate = netRate(before, now)
+  counted.set(key, { ...now, rate })
+  return rate
 }
 
 /** true — a switch was among them, and the device report has to be written again */
@@ -293,13 +333,19 @@ async function takeOne(agent: AgentIdentity, r: Result): Promise<boolean> {
     if (!bmc) throw new Error('not a controller report')
     // a server read by the collector is made afresh when its Proxmox is entered again: known by its name then
     const host = await prisma.agent.findFirst({ where: { ...(src.hostId ? { id: src.hostId } : { hostname: src.node ?? '', siteRefId: src.siteId }), revokedAt: null }, select: { id: true, hostname: true } })
-    await writeSource(id, { at: new Date(now).toISOString(), readings: {}, bmc })
+    await writeSource(id, { at: new Date(now).toISOString(), readings: {}, bmc, fans: normalizeFans(r.fans) })
     await prisma.source.update({ where: { id }, data: { ...note, ...(host ? { hostId: host.id, node: host.hostname } : {}) } })
     if (!host) return false
     // a server that sends the same sensors itself (ipmi_exporter) is not told them twice
     const name = safeHost(host.hostname)
     const own = await query(`count({__name__=~"ipmi_temperature_celsius|ipmi_fan_speed_rpm",cmd_host="${name}",cmd_source=""})`).catch(() => [])
     if (!(Number(own[0]?.value[1]) > 0)) await store(exposition(bmcMetrics(bmc), { cmd_host: name, cmd_source: id, cmd_agent: agent.id }, now))
+    // its disks are told in any case: a disk read by two ways is one disk, by its serial (collectors/monitoring.ts)
+    const disks = normalizeDisks((r.bmc as { disks?: unknown }).disks)
+    if (disks.length) {
+      await store(exposition(diskMetrics(disks), { cmd_host: name, cmd_source: id, cmd_agent: agent.id }, now))
+      await writeIfNew(SNAPSHOTS_DIR, bmcDisksFile(host.hostname), { at: now, disks }, JSON.stringify(disks))
+    }
     return false
   }
 
@@ -314,13 +360,16 @@ async function takeOne(agent: AgentIdentity, r: Result): Promise<boolean> {
 
   const node = str(r.node, 63)
   if (!NODE.test(node)) throw new Error('no node name')
-  const fresh = r.readings && typeof r.readings === 'object' && !Array.isArray(r.readings) ? r.readings as Record<string, unknown> : {}
+  const { [PVE_EXPORT]: counters, ...fresh } = r.readings && typeof r.readings === 'object' && !Array.isArray(r.readings) ? r.readings as Record<string, unknown> : {}
   const readings = mergeReadings(src.node === node ? old?.readings ?? {} : {}, fresh, now)
   await writeSource(id, { at: new Date(now).toISOString(), readings })
   const host = await hostOf(agent, src.siteId, node, readings, now, r.system as SourceSystem | undefined, r.enclosures, r.slots)
   await prisma.source.update({ where: { id }, data: { ...note, node, hostId: host.id } })
+  await takeBackupReport(id, r.backup)
   // a server that reports for itself has its own figures, better ones, under the same name
-  if (host.mine) await store(exposition(pveMetrics(readings, node, now), { cmd_host: safeHost(node), cmd_agent: agent.id }, now))
+  const own = host.mine ? pveMetrics(readings, node, now, normalizeHostFigures(r.host), rateOf(id, node, counters)) : []
+  // its guests it does not report: they are told in either case
+  if (host.id) await store(exposition([...own, ...guestMetrics(readings, node)], { cmd_host: safeHost(node), cmd_agent: agent.id }, now))
   return false
 }
 
@@ -334,8 +383,7 @@ async function hostOf(agent: AgentIdentity, siteId: number, node: string, readin
     const own = await prisma.agent.findUnique({ where: { hostname: snap.host.hostname }, select: { id: true, siteRefId: true } })
     return { id: own && own.siteRefId === siteId ? own.id : null, mine: false }
   }
-  await mkdir(SNAPSHOTS_DIR, { recursive: true })
-  await writeFile(join(SNAPSHOTS_DIR, `${snap.host.hostname}.json`), JSON.stringify(snap), 'utf-8')
+  await writeIfNew(SNAPSHOTS_DIR, `${snap.host.hostname}.json`, snap, JSON.stringify({ ...snap, capturedAt: '' }))
   return { id: row.id, mine: true }
 }
 
@@ -348,10 +396,8 @@ async function reportDevices(agent: { id: string; siteRefId: number | null }): P
     const d = (await readSource(s.id))?.device
     if (d) devices.push(d)
   }
-  await mkdir(DEVICE_REPORTS_DIR, { recursive: true })
-  await writeFile(join(DEVICE_REPORTS_DIR, `${agent.id}-sources.json`), JSON.stringify({
-    capturedAt: new Date().toISOString(), collector: agent.id, siteId: agent.siteRefId, devices,
-  }), 'utf-8')
+  const report = { collector: agent.id, siteId: agent.siteRefId, devices }
+  await writeIfNew(DEVICE_REPORTS_DIR, `${agent.id}-sources.json`, { capturedAt: new Date().toISOString(), ...report }, JSON.stringify(report))
 }
 
 let metricsFailed = 0

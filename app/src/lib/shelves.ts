@@ -5,7 +5,9 @@
 import { TEMPLATES } from '@/lib/devices'
 import { faceLayout } from '@/lib/face/auto'
 import { matchTemplate } from '@/lib/registry/matchTemplate'
+import { sameSerial } from '@/lib/diskReadings'
 import type { HostSnapshot } from '@/lib/registry/snapshot'
+import type { SmartDisk } from '@/lib/collect/collectors/monitoring'
 
 type Enclosure = NonNullable<HostSnapshot['enclosures']>[number]
 export type PlacedDisk = HostSnapshot['disks'][number] & {
@@ -42,16 +44,20 @@ export function shelvesOf(s: Pick<HostSnapshot, 'disks' | 'enclosures'>): Shelf[
 }
 
 /** The disks in the server itself. By serial, not by name: a shelf on two cables shows the same disk twice. */
-export function ownDisks(s: Pick<HostSnapshot, 'disks' | 'enclosures'>): PlacedDisk[] {
+export function ownDisks(s: Pick<HostSnapshot, 'disks' | 'enclosures' | 'system'>): PlacedDisk[] {
   const away = new Set(shelvesOf(s).flatMap((x) => x.disks.map((d) => d.serial)).filter(Boolean))
   // a server with two backplanes counts the bays of each from zero; the larger one is the front the drawing shows
   const own = (s.enclosures ?? []).filter((e) => !(e.id && shelfTemplate(e))).sort((a, b) => b.bays.length - a.bays.length)[0]
+  const first = baysOfTemplate(s.system ? matchTemplate(s.system.vendor, s.system.model)?.id : null).first
   const disks: PlacedDisk[] = s.disks.filter((d) => !away.has(d.serial)).map((d) => {
     const bay = own?.bays.find((b) => b.disk === d.name)
-    return bay ? { ...d, at: bay.at } : d
+    if (bay) return { ...d, at: bay.at }
+    // the RAID or the management controller says it by the number on the server
+    return d.bay !== undefined && d.bay >= first ? { ...d, at: d.bay - first } : d
   })
+  const told = new Set(disks.map((d) => d.at))
   for (const b of own?.bays ?? []) {
-    if (b.present && !b.disk) disks.push({ name: '', model: '', serial: '', wwn: '', sizeBytes: 0, at: b.at, hidden: true })
+    if (b.present && !b.disk && !told.has(b.at)) disks.push({ name: '', model: '', serial: '', wwn: '', sizeBytes: 0, at: b.at, hidden: true })
   }
   return disks
 }
@@ -63,14 +69,55 @@ export function baysOfTemplate(templateId: string | null | undefined): { first: 
   return { first: bays.length ? Math.min(...bays.map((e) => e.first ?? 0)) : 0, count: bays.reduce((n, e) => n + (e.count ?? 0), 0) }
 }
 
-/** Where each disk stands, by serial, as a person would say it: "D3710 · 7" on a shelf, "2" in the server. */
+/** What people call the server: "PowerEdge R610" is the R610. */
+const shortModel = (model = '') => model.replace(/^(PowerEdge|ProLiant|ThinkSystem|System|PRIMERGY|SuperServer)\s+/i, '').trim()
+
+/** The server's own name for its bays: only beside a shelf is there anything to tell apart. */
+const ownBox = (s: HostSnapshot) => (shelvesOf(s).length ? shortModel(s.system?.model) || s.host.hostname : '')
+const placeName = (box: string, bay: number) => [box, String(bay)].filter(Boolean).join(' · ')
+
+/** Where each disk stands, by serial, as a person would say it: "D3710 · 7" on a shelf, "R610 · 2" in the server
+ *  beside it, and plain "2" in a server on its own. */
 export function diskPlaces(s: HostSnapshot, templateId: string | null): Map<string, string> {
   const out = new Map<string, string>()
   const put = (disks: PlacedDisk[], first: number, box: string) => {
-    for (const d of disks) if (d.serial && d.at !== undefined) out.set(d.serial, [box, String(first + d.at)].filter(Boolean).join(' · '))
+    for (const d of disks) if (d.serial && d.at !== undefined) out.set(d.serial, placeName(box, first + d.at))
   }
-  put(ownDisks(s), baysOfTemplate(templateId).first, '')
+  put(ownDisks(s), baysOfTemplate(templateId).first, ownBox(s))
   for (const x of shelvesOf(s)) put(x.disks, baysOfTemplate(x.templateId).first, x.model)
+  return out
+}
+
+/**
+ * The SMART table with the bay of every disk. A disk behind a RAID controller is no disk to the operating system: when
+ * smartctl reaches it through the controller (megaraid,2) its number there is its bay; when nobody does, the box still
+ * says which bay is taken, and the table says that much rather than keeping quiet about the disk.
+ */
+export function placeDisks(disks: SmartDisk[], s: HostSnapshot, templateId: string | null, raid?: { name: string; system: boolean }): SmartDisk[] {
+  const places = diskPlaces(s, templateId)
+  const first = baysOfTemplate(templateId).first
+  const box = ownBox(s)
+  const hidden = new Set(ownDisks(s).flatMap((d) => (d.hidden && d.at !== undefined ? [d.at] : [])))
+  const out = disks.map((d): SmartDisk => {
+    const place = places.get(d.serial) ?? [...places].find(([serial]) => sameSerial(serial, d.serial))?.[1]
+    const behind = d.raid ? { role: d.role || (raid?.system ? 'system' : ''), raid: d.raid === 'RAID' && raid ? raid.name : d.raid } : {}
+    if (place) return { ...d, ...behind, place }
+    if (d.bay !== undefined) {
+      hidden.delete(d.bay - first)
+      return { ...d, ...behind, place: placeName(box, d.bay) }
+    }
+    const n = /megaraid\D*(\d+)/.exec(d.device)
+    if (!n) return { ...d, ...behind }
+    const known = hidden.delete(Number(n[1]))
+    return { ...d, ...(raid ? { raid: raid.name } : {}), ...behind, ...(known ? { place: placeName(box, first + Number(n[1])) } : {}) }
+  })
+  for (const at of [...hidden].sort((a, b) => a - b)) {
+    out.push({
+      device: `bay ${first + at}`, host: disks[0]?.host ?? '', role: raid?.system ? 'system' : '', place: placeName(box, first + at), hidden: true, ...(raid ? { raid: raid.name } : {}),
+      model: '', serial: '', smartOk: true, tempC: null, powerOnHours: null, wearLeftPct: null, loadCycles: null, loadCyclesRated: null, hddLifePct: null,
+      reallocated: null, pending: null, uncorrectable: null, crc: null, capacityBytes: null, protocol: '', exitStatus: null,
+    })
+  }
   return out
 }
 

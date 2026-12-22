@@ -2,7 +2,8 @@
 
 // Containers and VMs of the node — one row per machine, straight from Proxmox (no Prometheus needed):
 // name (link to /infrastructure/<vmid>), state, CPU with the last hour sparkline, RAM, disk, network and disk I/O.
-// Current values: normal.guests (15 s). Sparkline and rates: slow.guestRrd (Proxmox RRD, 1-minute averages).
+// Current values: normal.guests. Sparkline and rates: slow.guestRrd (Proxmox RRD, 1-minute averages; on the page of a
+// server read by a collector, its guests' own counters — lib/guestLoad.ts).
 // The Proxmox host itself is not in the list — its load is on the node card above.
 
 import { useMemo, useState } from 'react'
@@ -27,7 +28,7 @@ interface Guest {
   maxdisk?: number
   uptime?: number
 }
-interface RrdPoint { ts: number; cpu: number; mem: number; netin: number; netout: number; diskread: number; diskwrite: number }
+interface RrdPoint { ts: number; cpu: number; netin?: number; netout?: number; diskread?: number; diskwrite?: number }
 
 type SortKey = 'name' | 'cores' | 'cpu' | 'mem' | 'disk' | 'net' | 'io'
 
@@ -38,7 +39,7 @@ function bytes(b: number, digits = 1): string {
   while (b >= 1024 && i < u.length - 1) { b /= 1024; i++ }
   return `${b.toFixed(b >= 100 || i === 0 ? 0 : digits)} ${u[i]}`
 }
-const rate = (b: number) => `${bytes(b)}/s`
+const rate = (b: number | null) => (b === null ? '—' : `${bytes(b)}/s`)
 
 function uptime(sec: number): string {
   if (!sec) return ''
@@ -87,10 +88,11 @@ export default function GuestsTable() {
       cpu: on ? (g.cpu ?? 0) * 100 : 0,
       memFrac: g.maxmem ? (g.mem ?? 0) / g.maxmem : 0,
       diskFrac: g.maxdisk && g.disk ? g.disk / g.maxdisk : 0,
-      netIn: on && last ? last.netin : 0,
-      netOut: on && last ? last.netout : 0,
-      ioR: on && last ? last.diskread : 0,
-      ioW: on && last ? last.diskwrite : 0,
+      // null — nobody has counted it, which is not the same as an idle machine
+      netIn: on ? last?.netin ?? null : null,
+      netOut: on ? last?.netout ?? null : null,
+      ioR: on ? last?.diskread ?? null : null,
+      ioW: on ? last?.diskwrite ?? null : null,
       spark: pts.map(p => p.cpu * 100),
     }
   }), [guests, rrd])
@@ -103,8 +105,8 @@ export default function GuestsTable() {
         case 'cpu': return r.cpu
         case 'mem': return r.g.mem ?? 0
         case 'disk': return r.g.disk ?? 0
-        case 'net': return r.netIn + r.netOut
-        case 'io': return r.ioR + r.ioW
+        case 'net': return (r.netIn ?? 0) + (r.netOut ?? 0)
+        case 'io': return (r.ioR ?? 0) + (r.ioW ?? 0)
       }
     }
     return rows.slice().sort((a, b) => {
@@ -177,20 +179,20 @@ export default function GuestsTable() {
                 <td className="px-3 py-2 min-w-36 hidden md:table-cell">
                   <div className="font-mono text-center">
                     {g.disk ? <><span className="text-text-primary">{bytes(g.disk)}</span><span className="text-text-muted text-xs"> / {bytes(g.maxdisk ?? 0, 0)}</span></>
-                      : <span className="text-text-muted text-xs">{bytes(g.maxdisk ?? 0, 0)}</span>}
+                      : <span className="text-text-muted text-xs">{g.maxdisk ? bytes(g.maxdisk, 0) : '—'}</span>}
                   </div>
                   {g.disk ? <Bar frac={diskFrac} /> : null}
                 </td>
                 <td className="px-3 py-2 hidden lg:table-cell">
                   <div className="flex items-center justify-center gap-3 font-mono text-text-muted text-xs">
-                    <span className="flex items-center gap-0.5"><ArrowDown size={12} className="text-accent" />{on ? rate(netIn) : '—'}</span>
-                    <span className="flex items-center gap-0.5"><ArrowUp size={12} className="text-secondary" />{on ? rate(netOut) : '—'}</span>
+                    <span className="flex items-center gap-0.5"><ArrowDown size={12} className="text-accent" />{rate(netIn)}</span>
+                    <span className="flex items-center gap-0.5"><ArrowUp size={12} className="text-secondary" />{rate(netOut)}</span>
                   </div>
                 </td>
                 <td className="px-3 py-2 pr-4 hidden xl:table-cell">
                   <div className="flex items-center justify-center gap-3 font-mono text-text-muted text-xs">
-                    <span>R {on ? rate(ioR) : '—'}</span>
-                    <span>W {on ? rate(ioW) : '—'}</span>
+                    <span>R {rate(ioR)}</span>
+                    <span>W {rate(ioW)}</span>
                   </div>
                 </td>
                 {cols === 8 && override && (

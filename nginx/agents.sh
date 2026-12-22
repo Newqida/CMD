@@ -95,6 +95,7 @@ server {
     location = /api/agent/snapshot { include $OUT_DIR/agent-pass.inc; }
     location = /api/agent/devices  { include $OUT_DIR/agent-pass.inc; }
     location = /api/agent/events   { include $OUT_DIR/agent-pass.inc; }
+    location = /api/agent/disks    { include $OUT_DIR/agent-pass.inc; }
     location = /api/agent/cert     { include $OUT_DIR/agent-pass.inc; }
     # Power: the one route whose answer can carry an instruction, which is why it is served HERE and
     # nowhere else — this listener is the only place the client certificate is checked (lib/powerTasks.ts).

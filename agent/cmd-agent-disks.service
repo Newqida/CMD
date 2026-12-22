@@ -1,0 +1,18 @@
+[Unit]
+Description=CMD agent — send the health and temperature of the disks, those behind a RAID controller too
+Documentation=file:/opt/cmd-agent/README.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/cmd-agent
+ExecStart=/usr/local/bin/cmd-agent disks
+# smartctl and the controller's own tool are slow to answer on a full shelf, and must not hang for ever
+TimeoutStartSec=5min
+Nice=10
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=full
+ReadWritePaths=/var/lib/cmd-agent
+NoNewPrivileges=yes

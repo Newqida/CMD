@@ -239,6 +239,9 @@ else
   install -d -m 755 /usr/local/etc/cmd-vmagent /usr/local/var/lib/cmd-vmagent
   if [ ! -e /usr/local/etc/cmd-vmagent/scrape.yml ] || [ -n "$force" ]; then
     install -m 644 vmagent-scrape.yml /usr/local/etc/cmd-vmagent/scrape.yml
+  elif grep -qx '  scrape_interval: 30s' /usr/local/etc/cmd-vmagent/scrape.yml && grep -qx '  scrape_timeout: 10s' /usr/local/etc/cmd-vmagent/scrape.yml; then
+    # every 5 seconds since agent 0.5.0 — only the two lines this script itself used to write
+    sed -i '' 's/^  scrape_interval: 30s$/  scrape_interval: 5s/; s/^  scrape_timeout: 10s$/  scrape_timeout: 5s/' /usr/local/etc/cmd-vmagent/scrape.yml
   fi
   # Where the metrics go, and with what. The mutual-TLS flags are added only when the hub handed this
   # machine a certificate: a hub reached over plain HTTPS takes the bearer token alone.

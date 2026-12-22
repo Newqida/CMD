@@ -3,6 +3,6 @@ import type { ModuleCollector } from '../types'
 import { collectProbes } from '@/lib/collect/collectors/monitoring'
 
 const collectors: ModuleCollector[] = [
-  { name: 'probes', level: 'normal', storeKey: 'normal.probes', run: collectProbes },
+  { name: 'probes', level: 'normal', storeKey: 'normal.probes', run: collectProbes, intervalMs: 15_000 },
 ]
 export default collectors

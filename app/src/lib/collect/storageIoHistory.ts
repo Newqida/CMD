@@ -5,7 +5,8 @@
 
 import { hostInstance } from '@/lib/inventory'
 import { get } from './store'
-import { queryRange } from './prom'
+import { query, queryRange, type PromInstantResult, type PromRangeResult } from './prom'
+import { rate } from './rate'
 import type { StorageLayout } from './storageLayout'
 
 export type IoRange = '30s' | '1m' | '5m' | '15m' | '1h' | '1d' | '7d'
@@ -13,7 +14,7 @@ export type IoMetric = 'bytes' | 'iops'
 export type IoView = 'pools' | 'vdevs'
 
 const RANGES: Record<IoRange, { seconds: number; step: number }> = {
-  '30s': { seconds: 30, step: 5 }, '1m': { seconds: 60, step: 5 }, '5m': { seconds: 300, step: 15 }, '15m': { seconds: 900, step: 30 },
+  '30s': { seconds: 30, step: 5 }, '1m': { seconds: 60, step: 5 }, '5m': { seconds: 300, step: 5 }, '15m': { seconds: 900, step: 15 },
   '1h': { seconds: 3600, step: 60 }, '1d': { seconds: 86400, step: 300 }, '7d': { seconds: 7 * 86400, step: 1800 },
 }
 export const isIoRange = (x: string): x is IoRange => x in RANGES
@@ -44,7 +45,7 @@ function ioGroups(layout: StorageLayout, view: IoView): IoGroup[] {
   return groups.filter((g) => g.devices.length > 0)
 }
 
-const cache = new Map<string, { expiresAt: number; data: IoHistory }>()
+const cache = new Map<string, { expiresAt: number; data: Promise<[PromRangeResult[], PromRangeResult[]]> }>()
 
 /** other — another machine: its layout and the label matcher of its metrics; left out, this installation's host */
 export async function fetchStorageIo(range: IoRange, metric: IoMetric, view: IoView, other?: { layout: StorageLayout | null; sel: string }): Promise<IoHistory> {
@@ -52,9 +53,6 @@ export async function fetchStorageIo(range: IoRange, metric: IoMetric, view: IoV
   if (!layout) return { groups: [], data: [] }
   const groups = ioGroups(layout, view)
   const key = `${other?.sel ?? ''}:${range}:${metric}:${view}:${groups.map((g) => g.key).join(',')}`
-  const hit = cache.get(key)
-  if (hit && hit.expiresAt > Date.now()) return hit.data
-
   const { seconds, step } = RANGES[range]
   const win = Math.max(30, step * 2)
   const end = Math.floor(Date.now() / 1000)
@@ -64,15 +62,22 @@ export async function fetchStorageIo(range: IoRange, metric: IoMetric, view: IoV
   const [rd, wr] = metric === 'bytes'
     ? ['node_disk_read_bytes_total', 'node_disk_written_bytes_total']
     : ['node_disk_reads_completed_total', 'node_disk_writes_completed_total']
-  const [reads, writes] = await Promise.all([
+  // the line is kept for a while, its last point never: that one is this moment, whatever the step of the range
+  const hit = cache.get(key)
+  const past = hit && hit.expiresAt > Date.now() ? hit.data : Promise.all([
     queryRange(`rate(${rd}{${sel}}[${win}s])`, end - seconds, end, step),
     queryRange(`rate(${wr}{${sel}}[${win}s])`, end - seconds, end, step),
   ])
+  if (past !== hit?.data) {
+    cache.set(key, { expiresAt: Date.now() + Math.min(30_000, step * 800), data: past })
+    past.catch(() => cache.delete(key))
+  }
+  const [[reads, writes], readNow, writeNow] = await Promise.all([past, query(rate(`${rd}{${sel}}`, 'now')), query(rate(`${wr}{${sel}}`, 'now'))])
   // device → group keys (a disk can be in several vdev groups: a partition for log and one for special)
   const byDev = new Map<string, string[]>()
   for (const g of groups) for (const d of g.devices) byDev.set(d, [...(byDev.get(d) ?? []), g.key])
   const rows = new Map<number, Record<string, number>>()
-  const add = (series: typeof reads, dir: 'read' | 'write') => {
+  const add = (series: PromRangeResult[], dir: 'read' | 'write') => {
     for (const s of series) {
       for (const gk of byDev.get(s.metric.device ?? '') ?? []) {
         for (const [ts, v] of s.values) {
@@ -84,7 +89,8 @@ export async function fetchStorageIo(range: IoRange, metric: IoMetric, view: IoV
     }
   }
   add(reads, 'read'); add(writes, 'write')
-  const data = { groups, data: Array.from(rows.values()).sort((a, b) => a.ts - b.ts) }
-  cache.set(key, { expiresAt: Date.now() + Math.min(30_000, step * 1000), data })
-  return data
+  const at = (list: PromInstantResult[]): PromRangeResult[] => list.map((s) => ({ metric: s.metric, values: [[end, s.value[1]]] }))
+  rows.delete(end)
+  add(at(readNow), 'read'); add(at(writeNow), 'write')
+  return { groups, data: Array.from(rows.values()).sort((a, b) => a.ts - b.ts) }
 }

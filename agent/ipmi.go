@@ -3,8 +3,9 @@ package main
 // IPMI 2.0 over the network (RMCP+), as far as reading sensors needs it. By hand and on the standard library, like
 // SNMP: a management controller from 2009 has no Redfish and shows a TLS nobody accepts any more, but it speaks this.
 //
-// The session is always opened with the USER privilege, whatever the account may do. A controller refuses such a
-// session anything that changes it — power, fans, settings — so this cannot do harm even by mistake.
+// The session the sensors are read in is always opened with the USER privilege, whatever the account may do. A controller
+// refuses such a session anything that changes it — power, fans, settings — so reading cannot do harm even by mistake.
+// The fans (fans.go) open one of their own, for a moment, and only where an administrator allowed it.
 //
 // Packets are authenticated and encrypted (cipher suite 17, or 3 on older controllers). The password itself never
 // travels; both sides prove they know it, and the controller has to do so first.
@@ -30,6 +31,7 @@ const (
 	ipmiWait     = 2 * time.Second
 	ipmiTries    = 3
 	ipmiUser     = 0x02 // privilege level
+	ipmiAdmin    = 0x04 // …for the fans alone
 	ipmiNameOnly = 0x10 // look the account up by its name alone
 )
 
@@ -57,6 +59,7 @@ var ipmiSuites = []ipmiSuite{
 }
 
 type ipmiSession struct {
+	level    byte
 	conn     net.Conn
 	suite    ipmiSuite
 	own, bmc uint32
@@ -107,13 +110,17 @@ func ipmiUnpack(p []byte) (kind byte, session, seq uint32, payload []byte, ok bo
 
 // ipmiDial opens a session, with the best cipher suite the controller takes.
 func ipmiDial(address, user, password string) (*ipmiSession, error) {
+	return ipmiDialAs(address, user, password, ipmiUser)
+}
+
+func ipmiDialAs(address, user, password string, level byte) (*ipmiSession, error) {
 	if len(user) > 16 || len(password) > 20 {
 		return nil, &sourceError{"wrong-login", "IPMI takes a user name of up to 16 characters and a password of up to 20"}
 	}
 	var err error
 	for _, suite := range ipmiSuites {
 		var s *ipmiSession
-		if s, err = ipmiOpen(address, user, password, suite); err == nil {
+		if s, err = ipmiOpen(address, user, password, suite, level); err == nil {
 			return s, nil
 		}
 		if !errors.Is(err, errIpmiSuite) {
@@ -125,12 +132,12 @@ func ipmiDial(address, user, password string) (*ipmiSession, error) {
 
 var errIpmiSuite = errors.New("cipher suite not taken")
 
-func ipmiOpen(address, user, password string, suite ipmiSuite) (*ipmiSession, error) {
+func ipmiOpen(address, user, password string, suite ipmiSuite, level byte) (*ipmiSession, error) {
 	conn, err := net.Dial("udp", address)
 	if err != nil {
 		return nil, errIpmiSilent
 	}
-	s := &ipmiSession{conn: conn, suite: suite}
+	s := &ipmiSession{conn: conn, suite: suite, level: level}
 	if err := s.handshake(user, password); err != nil {
 		conn.Close()
 		return nil, err
@@ -146,7 +153,7 @@ func (s *ipmiSession) handshake(user, password string) error {
 	rc := random[:16]
 	s.own = binary.LittleEndian.Uint32(random[16:]) | 1 // never zero
 
-	open := append([]byte{0, ipmiUser, 0, 0}, le32(s.own)...)
+	open := append([]byte{0, s.level, 0, 0}, le32(s.own)...)
 	for i, alg := range []byte{s.suite.auth, s.suite.integrity, s.suite.conf} {
 		open = append(open, byte(i), 0, 0, 8, alg, 0, 0, 0)
 	}
@@ -156,7 +163,7 @@ func (s *ipmiSession) handshake(user, password string) error {
 	}
 	switch {
 	case r[1] == 0x01:
-		return &sourceError{"error", "the controller has no free session — it is tried again in half a minute"}
+		return &sourceError{"error", "the controller has no free session — it is tried again shortly"}
 	case r[1] != 0:
 		return errIpmiSuite
 	case len(r) < 12:
@@ -164,7 +171,7 @@ func (s *ipmiSession) handshake(user, password string) error {
 	}
 	s.bmc = binary.LittleEndian.Uint32(r[8:12])
 
-	const role = ipmiUser | ipmiNameOnly
+	role := s.level | ipmiNameOnly
 	who := append([]byte{role, byte(len(user))}, user...)
 	key := []byte(password)
 	r, err = s.exchange(payloadRAKP1, payloadRAKP2,

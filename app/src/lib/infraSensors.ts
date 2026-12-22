@@ -6,7 +6,9 @@
 // A server with none of these exporters gets nothing here — its drawing keeps what its snapshot says (links,
 // disks present). Never a zero for a reading nobody took.
 
+import { sameSerial } from '@/lib/diskReadings'
 import { query, type PromInstantResult } from '@/lib/collect/prom'
+import { rate } from '@/lib/collect/rate'
 import { prometheusConfigured } from '@/lib/inventory'
 import { collectSmart, type SmartDisk } from '@/lib/collect/collectors/monitoring'
 import type { HwBay, HwNic, HwServer } from '@/lib/collect/collectors/hardware'
@@ -52,15 +54,15 @@ export async function sensorsOf(hosts: SensorHost[]): Promise<Map<string, HwServ
     q(`ipmi_temperature_celsius{${sel}}`),
     q(`ipmi_power_watts{${sel}}`),
     q(`ipmi_chassis_power_state{${sel}}`),
-    q(`1 - avg by (cmd_host) (rate(node_cpu_seconds_total{${sel},mode="idle"}[2m])) or max by (cmd_host) (cmd_node_cpu_percent{${sel}}) / 100`),
+    q(`1 - avg by (cmd_host) (${rate(`node_cpu_seconds_total{${sel},mode="idle"}`, 'now')}) or max by (cmd_host) (cmd_node_cpu_percent{${sel}}) / 100`),
     q(`1 - node_memory_MemAvailable_bytes{${sel}} / node_memory_MemTotal_bytes{${sel}}`),
     q(`node_network_up{${sel}}`),
     q(`node_network_speed_bytes{${sel}}`),
-    q(`rate(node_network_receive_bytes_total{${sel}}[2m])`),
-    q(`rate(node_network_transmit_bytes_total{${sel}}[2m])`),
+    q(rate(`node_network_receive_bytes_total{${sel}}`, 'now')),
+    q(rate(`node_network_transmit_bytes_total{${sel}}`, 'now')),
     q(`node_network_info{${sel}}`),
-    q(`rate(node_disk_reads_completed_total{${sel}}[2m])`),
-    q(`rate(node_disk_writes_completed_total{${sel}}[2m])`),
+    q(rate(`node_disk_reads_completed_total{${sel}}`, 'now')),
+    q(rate(`node_disk_writes_completed_total{${sel}}`, 'now')),
     collectSmart().then((s) => s.disks).catch(() => [] as SmartDisk[]),
   ])
 
@@ -119,7 +121,7 @@ function baysWith(disks: MachineLive['disks'], first: number, count: number, sma
     const bay = first + i
     const d = at.get(i)
     if (!d || d.hidden) return { bay, disk: null }
-    const base: SmartDisk = (d.serial && smart.find((x) => x.serial === d.serial)) || smart.find((x) => x.device.replace(/^\/dev\//, '') === d.name) || {
+    const base: SmartDisk = (d.serial && smart.find((x) => sameSerial(x.serial, d.serial))) || smart.find((x) => x.device.replace(/^\/dev\//, '') === d.name) || {
       device: d.name, host, role: '', model: d.model || '?', serial: d.serial ?? '', smartOk: d.health !== 'fail', tempC: null,
       powerOnHours: null, wearLeftPct: null, loadCycles: null, loadCyclesRated: null, hddLifePct: null, reallocated: null, pending: null,
       uncorrectable: null, crc: null, capacityBytes: d.sizeBytes || null, exitStatus: null, protocol: '',

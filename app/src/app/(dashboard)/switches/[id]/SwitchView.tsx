@@ -4,7 +4,7 @@
 // a port shows that port's traffic in the chart; a second click, the whole switch again.
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { ArrowDown, ArrowLeft, ArrowUp, Network } from 'lucide-react'
@@ -18,7 +18,7 @@ import { livePorts } from '@/lib/rackDrawing'
 import { usePolling } from '@/lib/usePolling'
 import type { SwitchPage, SwitchPortRow, TrafficPoint } from '@/lib/switchPage'
 
-const REFRESH_MS = 30_000
+const REFRESH_MS = 5_000
 const NAMES_SHOWN = 3
 
 /** bytes a second as a network says it: bits */
@@ -33,14 +33,12 @@ export default function SwitchView({ initial }: { initial: SwitchPage }) {
   const t = useTranslations('switchPage')
   const [d, setD] = useState(initial)
   const [port, setPort] = useState<number | null>(null)
-  useEffect(() => {
-    let alive = true
-    const timer = setInterval(async () => {
-      const r = await fetch(`/api/switches/${initial.id}`, { cache: 'no-store' }).catch(() => null)
-      if (r?.ok && alive) setD((await r.json()) as SwitchPage)
-    }, REFRESH_MS)
-    return () => { alive = false; clearInterval(timer) }
-  }, [initial.id])
+  usePolling(async (alive) => {
+    const r = await fetch(`/api/switches/${initial.id}`, { cache: 'no-store' })
+    if (!r.ok) return
+    const j = (await r.json()) as SwitchPage
+    if (alive()) setD(j)
+  }, REFRESH_MS, [initial.id])
 
   const up = d.ports.filter((p) => p.up).length
   const sum = (key: 'rxBps' | 'txBps') => (d.ports.some((p) => p[key] !== null) ? d.ports.reduce((n, p) => n + (p[key] ?? 0), 0) : null)

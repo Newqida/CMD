@@ -45,7 +45,7 @@
       "docs": "Pliki z podłączonych folderów. Foldery tylko do odczytu edytuje się na miejscu.",
       "scripts": "Skrypty i playbooki Ansible. Uruchamia tylko admin.",
       "site": "Konfiguracja krok po kroku: źródła danych, moduły, sprzęt, sieć. Każdy krok ma własną stronę; szczegóły w Przewodniku.",
-      "metrics": "Cele Prometheus i własne wskaźniki. „down” — eksporter nie odpowiedział.",
+      "metrics": "Kto przysyła metryki oraz własne wskaźniki. „down” — eksporter nie odpowiedział.",
       "templates": "Wszystkie szablony urządzeń z przodu i z tyłu — do sprawdzenia katalogu.",
       "templateEditor": "Rozmieść porty modelu na obrazie wzorcowym: przeciągnij element, ciągnij róg, strzałki przesuwają."
     },
@@ -82,35 +82,114 @@
     "sending": "Wysyłanie…"
   },
   "backup": {
-    "runNow": "Kopia teraz",
-    "running": "Tworzenie kopii…",
-    "done": "Kopia gotowa",
-    "failed": "Kopia nie powiodła się",
+    "runNow": "Zrzut bazy teraz",
+    "running": "Trwa zrzut…",
+    "done": "Zrzut gotowy",
+    "failed": "Zrzut się nie udał",
     "postgres": "Kopia Postgres",
     "autoDaily": "Automatycznie 22:00 · ręcznie o każdej porze",
     "calendar": {
       "title": "Kalendarz kopii",
-      "hint": "Liczba w dniu — ile maszyn dostało kopię spośród wszystkich. Zielony — wszystkie, żółty — część. Kliknij dzień, aby zobaczyć jego kopie.",
-      "both": "Wszystkie maszyny",
-      "one": "Część",
-      "none": "Brak kopii",
-      "tip": "kopie: {n}, maszyny: {covered} z {total}"
+      "hint": "Cały rok: kolumna to tydzień, wiersz to dzień tygodnia. Im pełniejszy kolor, tym więcej kopii powstało tego dnia; czerwona ramka oznacza, że jakaś kopia się nie udała. Kliknij dzień, a niżej zostaną jego kopie, także już usunięte. Historia rośnie od dnia, gdy CMD zaczął je widzieć.",
+      "none": "brak kopii",
+      "tip": "{n, plural, one {# kopia} few {# kopie} many {# kopii} other {# kopii}}, maszyn: {machines}, {size}",
+      "failed": "nieudane: {n}",
+      "failedDay": "Były błędy",
+      "less": "Mniej",
+      "more": "Więcej",
+      "total": "{n, plural, one {# kopia} few {# kopie} many {# kopii} other {# kopii}} w roku"
     },
     "dbName": "Baza CMD",
-    "dayFilter": "Filtr dnia",
     "sum": {
       "last": "Ostatnia kopia",
       "copies": "Kopie i miejsce",
       "machines": "Maszyny z kopiami",
       "stale": "Kopia starsza niż 2 dni",
-      "allFresh": "Brak — wszystko świeże"
+      "allFresh": "Brak — wszystko świeże",
+      "of": "{n} z {total}"
     },
     "col": {
       "machine": "Maszyna",
       "last": "Ostatnia kopia",
       "copies": "Kopie",
       "size": "Rozmiar"
-    }
+    },
+    "own": {
+      "title": "Własne kopie",
+      "on": "włączone",
+      "off": "wyłączone",
+      "hint": "CMD sam uruchamia zwykłe kopie Proxmox (vzdump) i zrzuty swojej bazy według Twoich planów. Usuwa tylko kopie zrobione przez ten sam plan i tylko ponad podaną liczbę. Kopii zrobionych inaczej nie rusza.",
+      "offText": "Teraz CMD niczego nie kopiuje, tylko pokazuje kopie, które już są. Włącz, jeśli chcesz, żeby robił je sam: wybierzesz maszyny, magazyn, dni, godzinę i ile kopii trzymać. Twoje istniejące zadania i kopie zostaną bez zmian.",
+      "empty": "Nie ma jeszcze planów. Dodaj pierwszy, do tego czasu nic nie będzie kopiowane.",
+      "add": "Dodaj plan",
+      "edit": "Zmień plan",
+      "delete": "Usuń plan",
+      "deleteSure": "Usunąć plan? Zrobione przez niego kopie zostaną na miejscu.",
+      "runNow": "Wykonaj teraz",
+      "save": "Zapisz",
+      "cancel": "Anuluj",
+      "guests": "Kontenery i VM",
+      "database": "Baza CMD",
+      "dumpFolder": "do folderu zrzutów CMD",
+      "all": "Wszystkie maszyny",
+      "choose": "Wybierz",
+      "some": "{n, plural, one {# maszyna} few {# maszyny} many {# maszyn} other {# maszyny}}",
+      "daily": "codziennie",
+      "keepN": "trzymaj {n}",
+      "next": "następna: {at}",
+      "paused": "wstrzymany",
+      "host": "Host Proxmox",
+      "storage": "Dokąd",
+      "free": "wolne {size}",
+      "what": "Co kopiować",
+      "days": "Dni",
+      "time": "Godzina",
+      "keep": "Ile trzymać",
+      "keepHint": "kopii każdej maszyny",
+      "mode": "Tryb",
+      "enabled": "Plan działa według harmonogramu",
+      "noStorage": "Żaden magazyn tego hosta nie przyjmuje kopii: w Proxmox otwórz Datacenter → Storage i dodaj w Content „VZDump backup file”.",
+      "byCollector": "Kopie na tym hoście uruchamia kolektor {name}. Wykonaj na nim raz, jako root:",
+      "modes": {
+        "snapshot": "Migawka, bez przerwy",
+        "suspend": "Z zawieszeniem",
+        "stop": "Z zatrzymaniem"
+      },
+      "modeHint": {
+        "snapshot": "Maszyna działa cały czas. Jeśli magazyn dysku nie obsługuje migawek, Proxmox na krótko zawiesi kontener.",
+        "suspend": "Maszyna zamiera na krótką chwilę.",
+        "stop": "Maszyna jest wyłączana na czas kopii i włączana ponownie. Najpewniejsza kopia."
+      },
+      "failedAsk": "Nie udało się: hub nie przyjął żądania. Odśwież stronę i spróbuj ponownie.",
+      "last": "Ostatnio {at}: udane {ok} z {n}",
+      "running": "Kopiowana: {name}, w kolejce jeszcze {left}",
+      "queued": "W kolejce: {n}, od {at}",
+      "removed": "usunięto starych: {n}",
+      "state": {
+        "ok": "gotowe",
+        "failed": "błąd",
+        "missed": "pominięte",
+        "cancelled": "anulowane",
+        "running": "trwa",
+        "queued": "w kolejce",
+        "old": "czeka",
+        "not-allowed": "czeka"
+      },
+      "reason": {
+        "host-silent": "Proxmox nie odpowiedział, lista maszyn jest nieznana",
+        "no-guest": "tej maszyny nie ma już na hoście",
+        "no-rights": "tokenowi CMD brakuje uprawnień VM.Backup i Datastore.AllocateSpace",
+        "hub-off": "hub był wtedy wyłączony",
+        "nobody-took": "host nie odpowiadał przez 12 godzin",
+        "not-allowed": "Kolektor {name} czeka na zgodę. Wykonaj na nim jako root:",
+        "old": "Agent na {name} jeszcze nie umie robić kopii. Zaktualizuj go:"
+      }
+    },
+    "noAnswer": "Nie udało się pobrać listy kopii",
+    "noCopy": "brak kopii",
+    "gone": "usunięta",
+    "withoutCopies": "{n, plural, one {# maszyna} few {# maszyny} many {# maszyn} other {# maszyny}} bez kopii",
+    "runNowHint": "Od razu zrób zrzut bazy CMD"
   },
   "settings": {
     "title": "Ustawienia",
@@ -270,8 +349,8 @@
           "steps": "Otwórz plik, trafi do Pęku kluczy. Znajdź go tam i otwórz: Zaufanie → Podczas używania tego certyfikatu: Zawsze ufaj. Uruchom przeglądarkę ponownie."
         },
         "linux": {
-          "name": "Linux (Chrome, Chromium)",
-          "steps": "W przeglądarce: chrome://certificate-manager → Certyfikaty lokalne → Niestandardowe → Zaufane certyfikaty → Importuj i wybierz plik."
+          "name": "Linux (Chrome, Chromium, Brave)",
+          "steps": "W przeglądarce: chrome://certificate-manager → Certyfikaty lokalne → Niestandardowe → Zaufane certyfikaty → Importuj i wybierz plik. Nie w „Twoje certyfikaty”: ta sekcja jest na certyfikaty osobiste i zapyta o hasło, którego ten plik nie ma."
         },
         "firefox": {
           "name": "Firefox w każdym systemie",
@@ -320,7 +399,7 @@
       "stopped": "Zatrzymane"
     },
     "node": {
-      "perThreadAgent": "Proxmox nie podaje przez sieć obciążenia wątków, temperatur rdzeni ani szybkości dysków. Pokaże je agent na samym serwerze.",
+      "perThreadAgent": "Proxmox nie podaje przez sieć obciążenia wątków, temperatur rdzeni ani szybkości dysków. Pokaże je agent na samym serwerze albo kolektor działający w kontenerze na nim.",
       "addAgent": "Dodaj agenta",
       "title": "Węzeł",
       "unavailable": "Status hosta Proxmox niedostępny.",
@@ -366,7 +445,23 @@
       "autoTitle": "Przywróć automatyczne sterowanie wentylatorami przez BMC",
       "lockAt": "Zablokuj na {p}%",
       "lockAtRisk": "Zablokuj na {p}% (ryzyko przegrzania)",
-      "confirmSlow": "Ustawić prędkość wentylatorów na {p}%?\n\nNiskie RPM pod obciążeniem = ryzyko przegrzania. Tylko gdy serwer bezczynny."
+      "confirmSlow": "Ustawić prędkość wentylatorów na {p}%?\n\nNiskie RPM pod obciążeniem = ryzyko przegrzania. Tylko gdy serwer bezczynny.",
+      "control": "Sterowanie z CMD",
+      "controlHint": "Prędkość ustawia kolektor lokalizacji przez iDRAC / iLO / BMC serwera. „Auto” oddaje sterowanie kontrolerowi. CMD sam wraca do „Auto”, gdy czujnik temperatury wyjdzie poza normę, gdy wyłączysz przełącznik albo gdy hub milczy 5 minut. Poniżej 20% ustawić nie można. Jeśli maszyna z kolektorem nagle zgaśnie, zostanie ostatnia prędkość.",
+      "waiting": "wysyłam…",
+      "floor": "nie mniej niż {p}%",
+      "noSource": "Prędkością można sterować przez iDRAC, iLO lub BMC tego serwera: dodaj go do źródeł.",
+      "toSources": "Źródła",
+      "state": {
+        "hot": "Czujnik wyszedł poza normę, więc wentylatory wróciły do „Auto”. Wybierz prędkość ponownie, gdy ostygnie.",
+        "not-allowed": "Maszyna z kolektorem {name} jeszcze na to nie pozwala. Uruchom tam jako root:",
+        "unsupported": "Dla tego kontrolera nie ma sprawdzonego polecenia prędkości, więc CMD go nie rusza.",
+        "refused": "Kontroler odrzucił polecenie. W iDRAC 9 nowszym niż 3.30 producent zamknął te polecenia; w pozostałych potrzebny jest użytkownik z prawami administratora.",
+        "error": "Prędkość nie została zmieniona.",
+        "old": "Agent na {name} nie potrafi jeszcze sterować wentylatorami. Zaktualizuj go:",
+        "silent": "Kontroler teraz nie odpowiada; prędkość zmieni się, gdy wróci.",
+        "failed": "Żądanie nie przeszło, spróbuj ponownie."
+      }
     },
     "temperature": {
       "title": "Temperatura",
@@ -418,7 +513,11 @@
       "noLife": "Dysk nie podaje licznika żywotności",
       "hoursV": "{v} h",
       "hddLife": "Dysk twardy: {n} parkowań głowic z typowych {rated}. Dyski laptopowe w serwerze ciągle parkują głowice — to je właśnie zużywa.",
-      "place": "Zatoka"
+      "place": "Zatoka",
+      "system": "Dysk systemowy",
+      "hidden": "dysk za kontrolerem RAID",
+      "hiddenWhy": "{count, plural, one {# dysk jest} few {# dyski są} other {# dysków jest}} za kontrolerem {raid}: systemowi pokazuje on jeden wspólny wolumen, więc model i SMART nie są jeszcze znane. Odczyta je agent CMD na samym serwerze, Linux lub Windows; na serwerach z iDRAC 7, iLO 4 i nowszych wystarczy logowanie do iDRAC / iLO w „Źródłach”.",
+      "warnHint": "Dysk działa, ale jego kontroler lub Windows ostrzega o nim"
     },
     "availability": {
       "title": "Dostępność · blackbox",
@@ -502,7 +601,7 @@
       "allUp": "Wszystkie cele odpowiadają",
       "upStopped": "Reszta odpowiada · wyłączone celowo: {n}",
       "down": "Nie odpowiadają: {list}",
-      "noPrometheus": "Prometheus niedostępny",
+      "noPrometheus": "Magazyn metryk niedostępny",
       "firing": "Aktywne: {n}",
       "pending": "Oczekujące: {n}",
       "quiet": "Spokojnie",
@@ -565,14 +664,14 @@
       "ioHint": "Odczyt i zapis dysków hosta. „Pule” — każda pula w całości, „vdev” — grupy wewnątrz pul.",
       "viewPools": "Pule",
       "viewVdevs": "vdev",
-      "noIo": "Brak danych o dyskach w Prometheusie (node_exporter hosta)",
+      "noIo": "Brak metryk dysków (daje je node_exporter hosta)",
       "wholePool": "cała pula",
       "freeSpace": "Wolne",
       "rawSize": "Pojemność surowa",
       "noData": "Magazyny odczytuje platforma wirtualizacji — nie jest podłączona do tej lokalizacji."
     },
     "gwBase": {
-      "none": "Brama nie występuje w Prometheusie: ustaw gateway.vmid na stronie Podłączenie i zainstaluj na bramie node_exporter",
+      "none": "Brak metryk bramy: ustaw gateway.vmid na stronie Podłączenie i zainstaluj na bramie node_exporter",
       "hint": "Obciążenie, połączenia i ruch bramy według sieci (nazwy z site.json). Niżej — narzędzia znalezione na bramie.",
       "load": "Load 1m",
       "conntrack": "Połączenia",
@@ -1193,7 +1292,7 @@
     "fwSub": "iptables · zbanowanych: {n}",
     "direct": "Bezpośrednio: PromQL / LogQL",
     "grafanaSub": "Osobny widok tych samych danych",
-    "pipelineNote": "CMD czyta Prometheus, Loki i API Proxmox bezpośrednio. Grafana pokazuje te same dane równolegle.",
+    "pipelineNote": "CMD czyta magazyn metryk, Loki i API Proxmox bezpośrednio. Grafana pokazuje te same dane równolegle.",
     "router": "Router",
     "unknownBackend": "Cel nieopisany",
     "unknownSub": "Dodaj do site.json → services",
@@ -1644,7 +1743,6 @@
       "wsErrorTerm": "Błąd WebSocket — zobacz konsolę przeglądarki i logi cc-terminal",
       "wsError": "Błąd WebSocket",
       "apiUnreachable": "API niedostępne",
-      "retention": "Kopie Proxmox z magazynów: {storages} · zrzuty bazy: folder /backups, przechowywane są dwa ostatnie",
       "newCt": "Nowy kontener LXC",
       "dnsEdit": "Edytuj rekord DNS",
       "dnsNew": "Nowy rekord DNS",
@@ -1693,24 +1791,54 @@
       "alertmanager": "Alertmanager"
     },
     "mod": {
+      "name": {
+        "ipmi": "Czujniki i zasilanie",
+        "smart": "Zdrowie dysków",
+        "enclosure": "Półki dyskowe",
+        "switch": "Porty przełącznika",
+        "gateway": "Strony",
+        "flows": "Połączenia",
+        "probes": "Dostępność",
+        "security": "Fail2ban",
+        "cloudflare": "Cloudflare",
+        "zerotier": "ZeroTier",
+        "terminal": "Terminal",
+        "scripts": "Skrypty",
+        "firewall": "Zapora"
+      },
       "gives": {
-        "ipmi": "Temperatury, wentylatory, zasilacze, pobór mocy serwera",
-        "smart": "Stan i zużycie dysków",
-        "enclosure": "Półka dyskowa i zatoki na schemacie, łącza SAS",
-        "switch": "Porty przełącznika: link, prędkość, ruch, kto podłączony",
-        "flows": "Kto z kim rozmawia przez bramę i na jakim porcie",
-        "gateway": "Żądania do stron, błędy, ruch według sieci",
-        "security": "Bany fail2ban i zdarzenia zapory",
-        "probes": "Dostępność stron i urządzeń, ważność SSL",
-        "cloudflare": "Zakładka Domain: rekordy DNS i analityka",
-        "zerotier": "Zakładka VPN",
-        "scripts": "skrypty i playbooki uruchamiane z CMD",
-        "terminal": "konsola do maszyn lokalizacji w przeglądarce",
-        "firewall": "zapora bramy: reguły, lista banów i co odrzuciła"
+        "ipmi": "Temperatura, wentylatory, zasilacze i waty każdego serwera.",
+        "smart": "SMART, zużycie, godziny pracy i temperatura każdego dysku.",
+        "enclosure": "W której zatoce jest który dysk i dokąd idą kable SAS.",
+        "switch": "Link, prędkość i ruch portu oraz kto jest w niego wpięty.",
+        "gateway": "Ile żądań trafia na twoje strony i ile z nich kończy się błędem.",
+        "flows": "Która maszyna z kim rozmawia i na jakim porcie.",
+        "probes": "Czy strona lub urządzenie odpowiada i kiedy kończy się certyfikat.",
+        "security": "Kto dostał bana za zgadywanie haseł i ile razy.",
+        "cloudflare": "Rekordy DNS domeny i statystyki odwiedzin.",
+        "zerotier": "Kto jest w twojej sieci VPN i kto jest teraz online.",
+        "terminal": "Konsola serwerów prosto w przeglądarce.",
+        "scripts": "Skrypty i playbooki Ansible jednym przyciskiem.",
+        "firewall": "Reguły bramy: obejrzeć, zmienić i cofnąć."
+      },
+      "need": {
+        "ipmi": "Dodaj iDRAC, iLO lub inny BMC jako źródło albo zainstaluj agenta na serwerze.",
+        "smart": "Zainstaluj agenta na serwerze albo dodaj jego Proxmox jako źródło.",
+        "enclosure": "Półkę widzi serwer, do którego jest podłączona kablem: potrzebny jest na nim agent.",
+        "switch": "Dodaj przełącznik jako źródło: potrzebny jest jego adres i dostęp SNMP.",
+        "gateway": "Zainstaluj na bramie eksporter nginx:",
+        "flows": "Uruchom na bramie:",
+        "probes": "Zainstaluj eksporter testów:",
+        "security": "Zainstaluj na bramie eksporter fail2ban:",
+        "cloudflare": "Wpisz do .env huba CLOUDFLARE_API_TOKEN i CLOUDFLARE_ZONE_ID.",
+        "zerotier": "Wpisz do .env huba ZEROTIER_NETWORK_ID i ZEROTIER_API_TOKEN.",
+        "terminal": "Nic nie trzeba instalować: włącz i dodaj serwery.",
+        "scripts": "Nic nie trzeba instalować, wystarczy włączyć.",
+        "firewall": "Na bramie potrzebny jest program cc-firewall-cmd, zob. INSTALL.md."
       }
     },
-    "rackNoTemplate": "Nie znaleziono szablonu — sprawdź pole template.",
-    "rackNoData": "Brak danych: etykiety w rack[].metrics nie pasują do metryk albo eksporter nie jest zainstalowany.",
+    "rackNoTemplate": "Nie wybrano modelu: otwórz urządzenie i wskaż szablon.",
+    "rackNoData": "Nie ma jeszcze odczytów: na urządzeniu nie ma agenta i nikt go nie czyta przez sieć.",
     "kind": {
       "server": "Serwer",
       "shelf": "Półka",
@@ -1747,7 +1875,7 @@
         "modules": "Jakie źródła danych są w tej instalacji. Wyłączony moduł nie jest odpytywany, a jego bloki są ukryte.",
         "services": "Publiczne strony i dokąd każda prowadzi — dla schematu na stronie Architecture.",
         "devices": "Router, punkty dostępu itd.: porty przełącznika są podpisywane według adresów MAC.",
-        "rack": "Co jest narysowane na schemacie sprzętu: szablon urządzenia i etykiety, po których szukane są jego dane w Prometheusie.",
+        "rack": "Co jest narysowane na schemacie sprzętu: szablon urządzenia i etykiety, po których szukane są jego dane w magazynie metryk.",
         "gateway": "Kontener/VM-brama: numer, adresy, cel SSH i przypisanie interfejsów do sieci.",
         "stack": "Numery kontenerów i VM z Prometheusem, Grafaną i samym CMD — do linków i schematu.",
         "portNames": "Własne podpisy portów w tabelach przepływów: numer portu → nazwa usługi.",
@@ -1792,7 +1920,7 @@
         "price": "Cena za kWh",
         "currency": "Waluta",
         "fanControl": "Sterowanie wentylatorami z CMD",
-        "fanControlHint": "Tylko dla hosta Proxmox z cc-host-cmd (zob. INSTALL.md). Wtedy Dashboard pokaże przyciski prędkości."
+        "fanControlHint": "Działa tylko, gdy sam CMD stoi na tym Proxmoxie z cc-host-cmd (INSTALL.md). Dla pozostałych serwerów przełącznik jest na stronie serwera, w karcie „Wentylatory”."
       },
       "m": {
         "instance": "Etykieta instance (node_exporter)",
@@ -1841,7 +1969,7 @@
         "unit": "po liczbie na kafelku",
         "warn": "od jakiej wartości żółty",
         "bad": "od jakiej wartości czerwony",
-        "query": "liczba z Prometheus dla kafelka",
+        "query": "liczba z magazynu metryk dla kafelka",
         "price": "do wyliczenia kosztu",
         "currency": "znak po kwocie",
         "m": {
@@ -1875,7 +2003,7 @@
         }
       },
       "advanced": "Etykiety metryk i inne — dla wtajemniczonych (opcjonalne)",
-      "advancedHint": "Zostaw puste: CMD sam znajduje metryki serwera. Wypełnij tylko, gdy kilka serwerów dzieli jeden Prometheus i schemat pokazuje dane innego serwera; w każdym polu podpowiadane są wartości, które są w magazynie.",
+      "advancedHint": "Zostaw puste: CMD sam znajduje metryki serwera. Wypełnij tylko, gdy w magazynie metryk jest kilka serwerów i schemat pokazuje dane innego; w każdym polu podpowiadane są wartości, które tam są.",
       "autoValue": "auto: {v}",
       "autoEmpty": "auto"
     }
@@ -1892,7 +2020,7 @@
     "error": "Błąd",
     "stopped": "Wyłączony",
     "own": "Moje metryki",
-    "ownHint": "Dowolna liczba z Prometheus przez PromQL. Progi barwią wartość; kafelek na Dashboard.",
+    "ownHint": "Dowolna liczba z magazynu metryk przez PromQL. Progi barwią wartość; kafelek na Dashboard.",
     "ownEmpty": "Brak własnych metryk",
     "ownEmptyEdit": "Brak własnych metryk — kliknij „Edytuj”, aby dodać",
     "edit": "Edytuj",
@@ -2702,11 +2830,11 @@
     "step": {
       "sources": {
         "title": "Źródła danych",
-        "what": "Skąd CMD bierze dane: Proxmox, Prometheus, Loki, Alertmanager."
+        "what": "Kto opowiada CMD o lokalizacji: agenty na serwerach, źródła czytane przez kolektor i magazyn metryk."
       },
       "modules": {
         "title": "Moduły",
-        "what": "Które bloki pokazywać. Wyłączony moduł nie jest odpytywany i jest ukryty."
+        "what": "Co CMD potrafi pokazać i zrobić. Sprzęt pojawia się sam, resztę włączasz ty."
       },
       "hardware": {
         "title": "Sprzęt na schemacie",
@@ -2722,7 +2850,7 @@
       }
     },
     "sources": {
-      "title": "Połączenia",
+      "title": "Usługi",
       "guests": "Proxmox widzi maszyn: {n}",
       "state": {
         "done": "Połączone i odpowiada",
@@ -2730,17 +2858,43 @@
         "bad": "Ustawione, ale nie odpowiada — sprawdź adres i dostęp",
         "optional": "Nie ustawione"
       },
-      "where": "Na dole strony lokalizacji:",
-      "whereLink": "Lokalizacja"
+      "where": "Adresy tych usług zmienia się na dole strony",
+      "whereLink": "„Lokalizacje”",
+      "gives": {
+        "proxmox": "Proxmox, na którym działa sam CMD",
+        "prometheus": "Magazyn metryk: wykresy i historia",
+        "loki": "Logi na stronie Zdarzenia. Opcjonalnie",
+        "alertmanager": "Obce alerty na wspólnej liście. Opcjonalnie"
+      }
     },
     "modules": {
-      "title": "Co pokazywać",
       "howToGet": "Jak zdobyć dane",
       "state": {
         "ok": "działa",
-        "noData": "włączony, brak danych",
+        "noData": "włączony, danych jeszcze nie ma",
         "off": "wyłączony",
-        "available": "dane są — można włączyć"
+        "available": "dane są, można włączyć",
+        "nobody": "na razie nikt nie przysyła"
+      },
+      "from": "Przychodzi samo: {names}",
+      "open": "Otwórz",
+      "group": {
+        "iron": {
+          "title": "Sprzęt",
+          "lead": "Nic nie trzeba włączać: pojawia się, gdy tylko serwer lub przełącznik odpowie."
+        },
+        "network": {
+          "title": "Sieć i strony",
+          "lead": "Dane zbierane są na bramie, dlatego trafia tam mały program."
+        },
+        "outside": {
+          "title": "Usługi zewnętrzne",
+          "lead": "Potrzebne są klucze z twojego konta, trzymane w .env huba."
+        },
+        "actions": {
+          "title": "Działania",
+          "lead": "Tu CMD nie tylko pokazuje, ale też zmienia. Dlatego domyślnie wszystko jest wyłączone."
+        }
       }
     },
     "todo": {
@@ -2751,7 +2905,7 @@
       },
       "instance": {
         "title": "Nazwa serwera w metrykach",
-        "how": "Zwykle nic nie trzeba robić: przy jednym serwerze w Prometheusie CMD znajduje go sam. Przy kilku otwórz „Etykiety metryk” urządzenia poniżej i wybierz jego instance z listy."
+        "how": "Zwykle nic nie trzeba robić: przy jednym serwerze w magazynie metryk CMD znajduje go sam. Przy kilku otwórz „Etykiety metryk” urządzenia poniżej i wybierz jego instance z listy."
       },
       "cards": {
         "title": "Karty w slotach serwera",
@@ -2775,9 +2929,22 @@
     },
     "self": {
       "title": "Znalezione samo",
-      "lead": "Te serwery same przysłały model, numer seryjny i miejsce — nic nie trzeba wpisywać. Są już w Inwentarzu; do szafy można je wstawić tam lub w Infrastructure. Pola poniżej dotyczą tylko sprzętu tego CMD raportującego przez Prometheus.",
+      "lead": "Te serwery same przysłały model, numer seryjny i miejsce, nic nie trzeba wpisywać. Są już w Inwentarzu; do szafy można je wstawić tam lub w Infrastructure. Pola poniżej dotyczą tylko sprzętu, który CMD czyta przez osobny Prometheus.",
       "inRegistry": "w Inwentarzu",
       "notYet": "trafi do Inwentarza z następnym raportem"
+    },
+    "feeds": {
+      "title": "Kto przysyła dane",
+      "add": "Dodaj źródło",
+      "none": "Na razie nikt. Zainstaluj agenta na serwerze albo dodaj źródło: Proxmox, przełącznik, iDRAC lub iLO.",
+      "silent": "milczy",
+      "kind": {
+        "agent": "Agent",
+        "proxmox": "Proxmox",
+        "snmp": "Przełącznik przez SNMP",
+        "bmc": "iDRAC, iLO lub inny BMC",
+        "exporter": "Eksporter"
+      }
     }
   },
   "sources": {

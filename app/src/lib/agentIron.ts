@@ -7,12 +7,13 @@
 
 import { prisma } from '@/lib/prisma'
 import { TEMPLATES, templateForModel } from '@/lib/devices'
-import { diskPlaces } from '@/lib/shelves'
+import { placeDisks } from '@/lib/shelves'
 import { loadInventory } from '@/lib/inventory'
 import { query } from '@/lib/collect/prom'
 import { safeHost } from '@/lib/serverMetrics'
 import { remoteTarget } from '@/lib/pveRemote'
-import { readSnapshots } from '@/lib/registry/snapshot'
+import { readSnapshots, VIRTUAL_DISK } from '@/lib/registry/snapshot'
+import type { SmartDisk } from '@/lib/collect/collectors/monitoring'
 import { collectStorageLayout, type StorageLayout } from '@/lib/collect/storageLayout'
 import type { PowerSnapshot } from '@/lib/collect/collectors/sensors'
 import { readPower } from '@/lib/collect/collectors/sensors'
@@ -20,20 +21,24 @@ import { readPower } from '@/lib/collect/collectors/sensors'
 export const hostSel = (hostname: string) => `cmd_host="${safeHost(hostname)}"`
 
 const LAYOUT_TTL_MS = 15_000
-const layouts = new Map<string, { at: number; value: Promise<StorageLayout | null> }>()
+/** what a collector has read is in memory already: asking it costs nothing */
+const STORED_TTL_MS = 4_000
+const layouts = new Map<string, { until: number; value: Promise<StorageLayout | null> }>()
 
 export function agentStorage(agent: { id: string; hostname: string }): Promise<StorageLayout | null> {
   const hit = layouts.get(agent.id)
-  if (hit && Date.now() - hit.at < LAYOUT_TTL_MS) return hit.value
-  const value = readLayout(agent)
-  layouts.set(agent.id, { at: Date.now(), value })
+  if (hit && Date.now() < hit.until) return hit.value
+  const at = Date.now()
+  const value = readLayout(agent, () => { const x = layouts.get(agent.id); if (x?.value === value) x.until = at + STORED_TTL_MS })
+  layouts.set(agent.id, { until: at + LAYOUT_TTL_MS, value })
   // a failure is not worth remembering: the next look asks again
   value.catch(() => { if (layouts.get(agent.id)?.value === value) layouts.delete(agent.id) })
   return value
 }
 
-async function readLayout(agent: { id: string; hostname: string }): Promise<StorageLayout | null> {
+async function readLayout(agent: { id: string; hostname: string }, stored: () => void): Promise<StorageLayout | null> {
   const remote = await remoteTarget(agent.id)
+  if (remote.ok && remote.collector) stored()
   return remote.ok
     ? collectStorageLayout({ target: remote.target, sel: hostSel(agent.hostname) })
     : layoutFromMetrics(agent.hostname)
@@ -75,13 +80,18 @@ export async function layoutFromMetrics(hostname: string): Promise<StorageLayout
   }
 }
 
-/** Which bay each disk of a server stands in, by serial. */
-export async function diskPlacesOf(agentId: string, hostname: string): Promise<Map<string, string>> {
+/** Linux drops the slash out of a name: Dell's PERC 6/i answers as PERC_6_i. */
+const raidName = (model: string) => model.replace(/^(PERC \d+)[ _]([ie])$/i, '$1/$2')
+
+/** The disks of a server each with the bay it stands in, and those behind its RAID controller that it only knows are there. */
+export async function placedSmart(agentId: string, hostname: string, disks: SmartDisk[], layout: StorageLayout | null): Promise<SmartDisk[]> {
   const snap = (await readSnapshots()).find((s) => s.host.hostname === hostname)
-  if (!snap?.enclosures) return new Map()
+  if (!snap || (!snap.enclosures && !disks.some((d) => d.bay !== undefined))) return disks
   const agent = await prisma.agent.findUnique({ where: { id: agentId }, select: { deviceId: true } })
   const device = agent?.deviceId ? await prisma.device.findUnique({ where: { id: agent.deviceId }, select: { templateId: true } }) : null
-  return diskPlaces(snap, device?.templateId ?? templateForModel(snap.system?.model))
+  const volume = layout?.disks.find((d) => VIRTUAL_DISK.test(d.model))
+  return placeDisks(disks, snap, device?.templateId ?? templateForModel(snap.system?.model),
+    volume && { name: raidName(volume.model), system: layout!.root.devices.includes(volume.dev) })
 }
 
 /** What the machine draws, with the price of electricity and the rating of its power supplies for the card. */

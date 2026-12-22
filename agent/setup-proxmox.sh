@@ -3,7 +3,8 @@
 #
 # Run on the Proxmox host, as root, after the agent is enrolled with the tunnel on. Asks first, then:
 #   1. a Proxmox role CMDGuests: look at the node, its storage and guests, and start / stop / reboot them.
-#      Nothing else — no creating, no deleting, no console, no configuration;
+#      Nothing else — no creating, no deleting, no console, no configuration. With --backups also VM.Backup and
+#      Datastore.AllocateSpace, for the plans of the Backups page; run again without it, and they are gone;
 #   2. a user cmd@pve without a password, and an API token cmd@pve!cmd for it (made new on every run, so
 #      running this again is also how the token is rotated);
 #   3. one firewall rule: port 8006 from the CMD hub's tunnel address, on the tunnel interface, nothing more;
@@ -24,13 +25,14 @@ USER_NOTE="guests through the tunnel"
 PRIVS="VM.Audit VM.PowerMgmt Sys.Audit Datastore.Audit"
 MARK="# CMD hub through the tunnel (cmd-agent-setup-proxmox)"
 
-yes=""; remove=""; verbose=""
+yes=""; remove=""; verbose=""; does="start, shut down, reboot and stop them"
 for a in "$@"; do
   case "$a" in
     --yes|-y) yes=1 ;;
     --verbose) verbose=1 ;;
+    --backups) PRIVS="$PRIVS VM.Backup Datastore.AllocateSpace"; does="$does, and make backups of them" ;;
     --remove) remove=1 ;;
-    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
     *) echo "unknown option: $a" >&2; exit 1 ;;
   esac
 done
@@ -75,7 +77,7 @@ HUB="$(wg show "$IFACE" allowed-ips 2>/dev/null | awk '{print $2}' | cut -d/ -f1
 # under --yes (the installer) one line at the end says what was done; by hand, the whole plan comes first
 if [ -z "$yes" ] || [ -n "$verbose" ]; then
 cat <<EOF
-This lets CMD show this server's node and guests and start, shut down, reboot and stop them.
+This lets CMD show this server's node and guests and $does.
 On $NODE it will:
   - create the Proxmox role $ROLE ($PRIVS)
   - create the user $USER_ID (no password) and a new API token $USER_ID!$TOKEN_NAME

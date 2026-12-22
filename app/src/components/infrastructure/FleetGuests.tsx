@@ -4,27 +4,26 @@
 // racks: server by server, a card each, which opens the guest's own page. Data — GET /api/servers/guests.
 
 import Link from 'next/link'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Box, ChevronRight, Monitor, Server } from 'lucide-react'
+import { usePolling } from '@/lib/usePolling'
 import type { FleetGuest, FleetHost } from '@/lib/fleetGuests'
 import { fmtUptime, Meter, VLAN_TONE } from './guestCard'
 
-const REFRESH_MS = 20_000
+const REFRESH_MS = 5_000
 const FILTERS = ['all', 'running', 'stopped'] as const
 
 export default function FleetGuests({ initial }: { initial: FleetHost[] }) {
   const t = useTranslations('infrastructure')
   const [hosts, setHosts] = useState(initial)
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>('all')
-  useEffect(() => {
-    let alive = true
-    const timer = setInterval(async () => {
-      const r = await fetch('/api/servers/guests', { cache: 'no-store' }).catch(() => null)
-      if (r?.ok && alive) setHosts(((await r.json()) as { hosts: FleetHost[] }).hosts)
-    }, REFRESH_MS)
-    return () => { alive = false; clearInterval(timer) }
-  }, [])
+  usePolling(async (alive) => {
+    const r = await fetch('/api/servers/guests', { cache: 'no-store' })
+    if (!r.ok) return
+    const j = (await r.json()) as { hosts: FleetHost[] }
+    if (alive()) setHosts(j.hosts)
+  }, REFRESH_MS, [])
 
   const all = hosts.flatMap((h) => h.guests)
   const running = all.filter((g) => g.status === 'running').length

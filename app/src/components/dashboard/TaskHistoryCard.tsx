@@ -5,7 +5,7 @@
 // Data: normal.tasks (collectTasks); CT/VM names — from normal.guests.
 
 import Link from 'next/link'
-import { useTranslations } from 'next-intl'
+import { useLocale, useTranslations } from 'next-intl'
 import { ListChecks, Loader2 } from 'lucide-react'
 import { useAggEntry } from '@/lib/useAggEntry'
 import { useMounted } from '@/lib/useMounted'
@@ -30,14 +30,12 @@ const KNOWN = new Set([
 
 const DOT: Record<Exclude<Task['state'], 'running'>, string> = { ok: 'bg-accent', warning: 'bg-yellow-400', error: 'bg-red-400' }
 
-const pad = (n: number) => String(n).padStart(2, '0')
-function stamp(sec: number): string {
-  const d = new Date(sec * 1000)
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`
-}
+// day and time: the tile is narrow, and the year and the seconds are in the tooltip
+const stamp = (sec: number, locale: string) => new Date(sec * 1000).toLocaleString(locale, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 
 export default function TaskHistoryCard() {
   const t = useTranslations('dashboard.tasks')
+  const locale = useLocale()
   // the browser's clock and zone: a server page draws this card on the server too, in its own zone, and the
   // mismatch makes React redraw the whole page (error #418)
   const mounted = useMounted()
@@ -49,7 +47,7 @@ export default function TaskHistoryCard() {
     <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-2 min-w-0">
       <span className="text-text-primary flex items-center gap-1.5 text-sm font-medium"><ListChecks size={16} className="ic-compute" />{t('title')}</span>
       {/* 6 rows × 1.25rem visible, the rest — scroll */}
-      <div className="max-h-30 overflow-y-auto -mr-2 pr-2">
+      <div className="max-h-30 overflow-y-auto overflow-x-hidden -mr-2 pr-2">
         {tasks === null && <div className="text-text-muted text-xs">…</div>}
         {tasks?.length === 0 && <div className="text-text-muted text-xs">{t('empty')}</div>}
         <table className="w-full text-xs">
@@ -68,7 +66,7 @@ export default function TaskHistoryCard() {
                   <td className="pr-3 text-text-muted truncate max-w-0 w-full text-xs">
                     {g ? <Link href={`/infrastructure/${task.id}`} className="hover:text-accent">{target}</Link> : target}
                   </td>
-                  <td className="text-text-muted font-mono whitespace-nowrap text-right text-xs">{task.state === 'running' ? t('running') : mounted ? stamp(task.start) : ''}</td>
+                  <td className="text-text-muted font-mono whitespace-nowrap text-right text-xs" title={mounted ? new Date(task.start * 1000).toLocaleString(locale) : undefined}>{task.state === 'running' ? t('running') : mounted ? stamp(task.start, locale) : ''}</td>
                 </tr>
               )
             })}

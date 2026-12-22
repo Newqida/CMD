@@ -2,8 +2,8 @@
 # because vmagent pushes the result out to CMD itself.
 # Add a target and restart: systemctl restart cmd-vmagent
 global:
-  scrape_interval: 30s
-  scrape_timeout: 10s
+  scrape_interval: 5s
+  scrape_timeout: 5s
 
 scrape_configs:
   # node_exporter — the usual Linux metrics. Install it from your distribution's package
@@ -16,5 +16,6 @@ scrape_configs:
 
   # vmagent's own health, so a queue that keeps growing is visible in CMD and not only in the logs.
   - job_name: vmagent
+    scrape_interval: 30s
     static_configs:
       - targets: ['127.0.0.1:8429']

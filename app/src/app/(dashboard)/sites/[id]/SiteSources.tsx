@@ -68,7 +68,7 @@ export default function SiteSources({ siteId }: { siteId: number }) {
     let timer: ReturnType<typeof setTimeout>
     const tick = async () => {
       const code = await load()
-      if (alive && code !== 401 && code !== 403) timer = setTimeout(() => void tick(), waiting ? 3000 : 15000)
+      if (alive && code !== 401 && code !== 403) timer = setTimeout(() => void tick(), waiting ? 3000 : 5000)
     }
     queueMicrotask(() => { if (alive) void tick() })
     return () => { alive = false; clearTimeout(timer) }
@@ -289,7 +289,7 @@ function Ports({ siteId, id }: { siteId: number; id: string }) {
       if (r?.ok) { const j = (await r.json()) as { ports: PortRow[] }; if (alive) setRows(j.ports) }
     }
     queueMicrotask(() => void load())
-    const timer = setInterval(() => void load(), 15000)
+    const timer = setInterval(() => void load(), 5000)
     return () => { alive = false; clearInterval(timer) }
   }, [siteId, id])
   if (!rows) return null

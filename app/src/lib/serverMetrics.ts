@@ -9,6 +9,8 @@
 // family nobody recognises gets the Linux one: that is what almost every server is, and a wrong guess costs
 // an empty panel rather than a wrong number.
 
+import { rate } from '@/lib/collect/rate'
+
 /** What is scraping this server. */
 export type MetricFamily = 'node' | 'windows'
 
@@ -59,7 +61,7 @@ export function serverQueries(hostname: string, family: MetricFamily): ServerQue
   const sel = `{cmd_host="${host}"}`
   if (family === 'windows') {
     return {
-      cpuPct: `100 - avg(rate(windows_cpu_time_total{cmd_host="${host}",mode="idle"}[5m])) * 100`,
+      cpuPct: `100 - avg(${rate(`windows_cpu_time_total{cmd_host="${host}",mode="idle"}`, 'now')}) * 100`,
       // windows_exporter calls free memory "available"; total comes from the computer system collector
       memUsed: `windows_cs_physical_memory_bytes${sel} - windows_memory_available_bytes${sel}`,
       memTotal: `windows_cs_physical_memory_bytes${sel}`,
@@ -67,8 +69,8 @@ export function serverQueries(hostname: string, family: MetricFamily): ServerQue
       uptime: `time() - windows_system_system_up_time${sel}`,
       load1: null,
       threads: `count(windows_cpu_time_total{cmd_host="${host}",mode="idle"})`,
-      netIn: `sum(rate(windows_net_bytes_received_total{cmd_host="${host}",${WINDOWS_NICS}}[5m]))`,
-      netOut: `sum(rate(windows_net_bytes_sent_total{cmd_host="${host}",${WINDOWS_NICS}}[5m]))`,
+      netIn: `sum(${rate(`windows_net_bytes_received_total{cmd_host="${host}",${WINDOWS_NICS}}`, 'now')})`,
+      netOut: `sum(${rate(`windows_net_bytes_sent_total{cmd_host="${host}",${WINDOWS_NICS}}`, 'now')})`,
       fsSize: `windows_logical_disk_size_bytes{cmd_host="${host}",${WINDOWS_FS}}`,
       fsAvail: `windows_logical_disk_free_bytes{cmd_host="${host}",${WINDOWS_FS}}`,
       fsLabel: 'volume',
@@ -76,14 +78,14 @@ export function serverQueries(hostname: string, family: MetricFamily): ServerQue
   }
   return {
     // cmd_node_*: a host the site's collector reads over its API gives ready figures, not counters (lib/sourceReadings.ts)
-    cpuPct: `100 - avg(rate(node_cpu_seconds_total{cmd_host="${host}",mode="idle"}[5m])) * 100 or cmd_node_cpu_percent${sel}`,
+    cpuPct: `100 - avg(${rate(`node_cpu_seconds_total{cmd_host="${host}",mode="idle"}`, 'now')}) * 100 or cmd_node_cpu_percent${sel}`,
     memUsed: `node_memory_MemTotal_bytes${sel} - node_memory_MemAvailable_bytes${sel}`,
     memTotal: `node_memory_MemTotal_bytes${sel}`,
     uptime: `time() - node_boot_time_seconds${sel}`,
     load1: `node_load1${sel}`,
     threads: `count(node_cpu_seconds_total{cmd_host="${host}",mode="idle"})`,
-    netIn: `sum(rate(node_network_receive_bytes_total{cmd_host="${host}",${NODE_NICS}}[5m])) or cmd_node_network_receive_bytes_per_second${sel}`,
-    netOut: `sum(rate(node_network_transmit_bytes_total{cmd_host="${host}",${NODE_NICS}}[5m])) or cmd_node_network_transmit_bytes_per_second${sel}`,
+    netIn: `sum(${rate(`node_network_receive_bytes_total{cmd_host="${host}",${NODE_NICS}}`, 'now')}) or cmd_node_network_receive_bytes_per_second${sel}`,
+    netOut: `sum(${rate(`node_network_transmit_bytes_total{cmd_host="${host}",${NODE_NICS}}`, 'now')}) or cmd_node_network_transmit_bytes_per_second${sel}`,
     fsSize: `node_filesystem_size_bytes{cmd_host="${host}",${NODE_FS}}`,
     fsAvail: `node_filesystem_avail_bytes{cmd_host="${host}",${NODE_FS}}`,
     fsLabel: 'mountpoint',
@@ -99,9 +101,10 @@ export interface FleetQueries { cpuPct: string[]; memUsed: string[]; memTotal: s
 
 export const FLEET_QUERIES: FleetQueries = {
   cpuPct: [
-    '100 - avg by (cmd_host) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100',
-    '100 - avg by (cmd_host) (rate(windows_cpu_time_total{mode="idle"}[5m])) * 100',
+    // first: a host that also gives counters is known by those, and a later answer replaces an earlier one
     'max by (cmd_host) (cmd_node_cpu_percent)',
+    `100 - avg by (cmd_host) (${rate('node_cpu_seconds_total{mode="idle"}', 'now')}) * 100`,
+    `100 - avg by (cmd_host) (${rate('windows_cpu_time_total{mode="idle"}', 'now')}) * 100`,
   ],
   memUsed: [
     'sum by (cmd_host) (node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes)',

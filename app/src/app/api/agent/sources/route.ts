@@ -7,7 +7,8 @@ import { noteCollectorKey, sourcesFor, takeResults } from '@/lib/sources'
 
 // POST /api/agent/sources { publicKey, results } — a collector says what it read since last time and gets the list of
 // what to read (agent/sources.go). The list names a kind, an address and a password only this collector can open; it
-// carries no command, and the collector knows no other way to use it than to read.
+// carries no command, and the collector knows no other way to use it than to read. The one exception is the fan speed
+// of a server whose admin turned that on, and only a collector whose own machine allows it acts on it (agent/fans.go).
 //
 // Only on the client certificate as well as the token: whoever could answer here with a key of their own would be
 // the one the next password is sealed to.

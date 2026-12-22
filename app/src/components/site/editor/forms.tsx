@@ -3,7 +3,6 @@
 // Site editor section forms. Each receives the section value and returns the changed one through onChange;
 // unknown record fields (e.g. server cards and USB links) are left alone — edit them in JSON mode.
 
-import InfoHint from '@/components/InfoHint'
 import { useTranslations } from 'next-intl'
 import { BACKEND_KINDS, DEVICE_KINDS } from '@/lib/site/schema'
 import { Field, Num, Pick, Rows, Text, useFieldHelp } from './fields'
@@ -134,7 +133,7 @@ export function RackForm({ value, onChange, meta }: FormProps<RackRow[]>) {
                   {kind === 'server' && (
                     <label className="flex items-start gap-2 text-body text-text-primary sm:col-span-2 cursor-pointer">
                       <input type="checkbox" className="mt-0.5 accent-[rgb(var(--accent))]" checked={r.fanControl === true} onChange={e => set({ fanControl: e.target.checked })} />
-                      <span className="flex items-center gap-1.5">{t('f.fanControl')} <InfoHint text={t('f.fanControlHint')} /></span>
+                      <span>{t('f.fanControl')}<span className="block text-xs text-text-muted">{t('f.fanControlHint')}</span></span>
                     </label>
                   )}
                 </div>

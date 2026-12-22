@@ -13,6 +13,7 @@ import (
 	"net"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -38,6 +39,8 @@ type BMCReport struct {
 	Firmware string      `json:"firmware"`
 	Power    *bool       `json:"power,omitempty"`
 	Sensors  []BMCSensor `json:"sensors"`
+	// the disks it tells of, those behind the RAID controller too (sources_bmc_disks.go)
+	Disks []DiskReading `json:"disks,omitempty"`
 }
 
 type bmcReader struct {
@@ -48,10 +51,20 @@ type bmcReader struct {
 	client *http.Client
 	// once a controller has answered Redfish, a failure of it is a failure and not a reason to try the older way
 	redfish bool
+	// …and one that did not is asked again now and then: its firmware may have been brought up to date
+	notRedfish time.Time
+	// kept between rounds: opening a session costs a controller more than all its sensors
+	session *ipmiSession
 
 	records   []*ipmiSensor
 	recordsAt time.Time
 	about     BMCReport
+
+	fanWish atomic.Pointer[FanWish]
+	fans    fanKeeper
+
+	drives  []DiskReading
+	disksAt time.Time
 }
 
 func newBMCReader(cfg *Config, s Source, secret *sourceSecret) *bmcReader {
@@ -63,8 +76,13 @@ func newBMCReader(cfg *Config, s Source, secret *sourceSecret) *bmcReader {
 	r.web, r.ipmi = "https://"+net.JoinHostPort(host, port), net.JoinHostPort(host, ipmiPort)
 	r.client = &http.Client{
 		Timeout: bmcTimeout,
-		// a login is not carried to another address
-		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+		// a login is not carried to another address; an iLO sends a path without its last slash to the one with it
+		CheckRedirect: func(to *http.Request, via []*http.Request) error {
+			if len(via) > 2 || to.URL.Scheme != via[0].URL.Scheme || to.URL.Host != via[0].URL.Host {
+				return http.ErrUseLastResponse
+			}
+			return nil
+		},
 		Transport: &http.Transport{
 			TLSHandshakeTimeout: 8 * time.Second, IdleConnTimeout: 2 * time.Minute,
 			TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12, InsecureSkipVerify: true, VerifyConnection: r.verify}, //nolint:gosec // pinned: certPin
@@ -76,7 +94,11 @@ func newBMCReader(cfg *Config, s Source, secret *sourceSecret) *bmcReader {
 func (r *bmcReader) read(now time.Time) *SourceResult {
 	rep, err := r.gather(now)
 	res := &SourceResult{BMC: rep}
-	if rep != nil && rep.Via == "redfish" {
+	if err != nil {
+		rep = nil
+	}
+	res.Fans = r.tendFans(rep, now)
+	if res.BMC != nil && res.BMC.Via == "redfish" {
 		res.Fingerprint = r.seen
 	}
 	var known *sourceError
@@ -92,24 +114,59 @@ func (r *bmcReader) read(now time.Time) *SourceResult {
 }
 
 func (r *bmcReader) gather(now time.Time) (*BMCReport, error) {
-	has, err := r.hasRedfish()
-	if err != nil {
-		return nil, err
+	look := r.notRedfish.IsZero() || now.Sub(r.notRedfish) > bmcRecords
+	if look {
+		has, err := r.hasRedfish()
+		if err != nil {
+			return nil, err
+		}
+		if has {
+			return r.readRedfish(now)
+		}
 	}
-	if has {
-		return r.readRedfish()
+	rep, err := r.readIPMI(now)
+	switch {
+	case err != nil:
+		r.notRedfish = time.Time{} // whatever stands there next may be another controller
+	case look:
+		r.notRedfish = now
 	}
-	return r.readIPMI(now)
+	return rep, err
+}
+
+func (r *bmcReader) close() {
+	if r.fans.held > 0 {
+		_ = r.freeFans(time.Now())
+	}
+	if r.session != nil {
+		r.session.close()
+		r.session = nil
+	}
 }
 
 // ── IPMI ──
 
 func (r *bmcReader) readIPMI(now time.Time) (*BMCReport, error) {
+	if r.session != nil {
+		if rep, err := r.readSensors(r.session, now); err == nil {
+			return rep, nil
+		}
+		// the controller restarted, or gave the session to somebody else: once more from the start
+		r.close()
+	}
 	s, err := ipmiDial(r.ipmi, r.src.Username, r.secret.Password)
 	if err != nil {
 		return nil, err
 	}
-	defer s.close()
+	r.session = s
+	rep, err := r.readSensors(s, now)
+	if err != nil {
+		r.close()
+	}
+	return rep, err
+}
+
+func (r *bmcReader) readSensors(s *ipmiSession, now time.Time) (*BMCReport, error) {
 	if r.records == nil || now.Sub(r.recordsAt) > bmcRecords {
 		list, err := ipmiRecords(s)
 		if err != nil {
@@ -239,7 +296,7 @@ func (s redfishStatus) code() int {
 	return 0
 }
 
-func (r *bmcReader) readRedfish() (*BMCReport, error) {
+func (r *bmcReader) readRedfish(now time.Time) (*BMCReport, error) {
 	rep := &BMCReport{Via: "redfish", Sensors: []BMCSensor{}}
 	var systems, chassis redfishCollection
 	if found, err := r.get("/redfish/v1/Systems", true, &systems); err != nil {
@@ -283,7 +340,7 @@ func (r *bmcReader) readRedfish() (*BMCReport, error) {
 				Status                      redfishStatus
 			}
 		}
-		if _, err := r.get(m.ID+"/Thermal", true, &th); err != nil {
+		if _, err := r.get(strings.TrimSuffix(m.ID, "/")+"/Thermal", true, &th); err != nil {
 			return nil, err
 		}
 		for _, x := range th.Temperatures {
@@ -309,7 +366,7 @@ func (r *bmcReader) readRedfish() (*BMCReport, error) {
 				Status                                                  redfishStatus
 			}
 		}
-		if _, err := r.get(m.ID+"/Power", true, &pw); err != nil {
+		if _, err := r.get(strings.TrimSuffix(m.ID, "/")+"/Power", true, &pw); err != nil {
 			return nil, err
 		}
 		if len(pw.PowerControl) > 0 {
@@ -331,5 +388,6 @@ func (r *bmcReader) readRedfish() (*BMCReport, error) {
 			}
 		}
 	}
+	rep.Disks = r.disks(strings.TrimSuffix(systems.Members[0].ID, "/"), now)
 	return rep, nil
 }

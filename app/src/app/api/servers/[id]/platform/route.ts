@@ -12,6 +12,6 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params
   const gate = await agentGate(id)
   if (!gate.ok) return NextResponse.json({ error: 'not available' }, { status: gate.status })
-  const dash = await agentDashboard(gate.agent.id, gate.agent.hostname, gate.agent.os)
+  const dash = await agentDashboard(gate.agent.id, gate.agent.hostname, gate.agent.os, gate.mayControl)
   return NextResponse.json({ ...dash, mayControl: gate.mayControl && !(dash.platform.ok && dash.platform.collector) })
 }

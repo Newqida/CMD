@@ -10,6 +10,7 @@
 // metrics alone: the node card is filled from the exporter (CPU, kernel, load, memory, uptime), the guests and
 // the task log are simply not there. Same cards, same principle, whatever runs on the machine.
 
+import { fansOf } from '@/lib/fanControl'
 import type { AggEntry } from '@/lib/agg'
 import { getNodeStatus, listGuests, listTasks } from '@/lib/proxmox'
 import { collectCpuCores } from '@/lib/collect/collectors/fast'
@@ -22,7 +23,8 @@ import { collectPoolIo } from '@/lib/collect/collectors/normal'
 import { thermalOf } from '@/lib/collect/collectors/sensors'
 import { hostTempsOf } from '@/lib/collect/collectors/slow'
 import { collectSmart } from '@/lib/collect/collectors/monitoring'
-import { agentPower, agentStorage, diskPlacesOf, hostSel } from '@/lib/agentIron'
+import { guestLoadFromMetrics, guestLoadFromPve } from '@/lib/guestLoad'
+import { agentPower, agentStorage, hostSel, placedSmart } from '@/lib/agentIron'
 
 const NOISY_TASKS = new Set(['vncshell', 'vncproxy', 'termproxy', 'spiceproxy', 'spiceshell'])
 /** what a physical card is called; bridges, veths and tunnels would count every byte twice */
@@ -95,7 +97,7 @@ export async function hostStatusFromMetrics(hostname: string, os: string | null)
   }
 }
 
-export async function agentDashboard(agentId: string, hostname: string, os: string | null = null): Promise<AgentDashboard> {
+export async function agentDashboard(agentId: string, hostname: string, os: string | null = null, mayControl = false): Promise<AgentDashboard> {
   const sel = hostSel(hostname)
   const host = safeHost(hostname)
   // the cards of the "Server" section read a list of servers; this page has one
@@ -103,19 +105,23 @@ export async function agentDashboard(agentId: string, hostname: string, os: stri
   const remote = await remoteTarget(agentId)
 
   const metrics = Promise.all([
-    entry(() => collectCpuCores(sel, '1m')),
-    entry(() => collectNetIo(`${sel},${PHYSICAL}`, sel)),
-    entry(() => collectKpi(sel)),
+    entry(() => collectCpuCores(sel, 'now')),
+    entry(() => collectNetIo(`${sel},${PHYSICAL}`, sel, 'now')),
+    entry(() => collectKpi(sel, 'now')),
   ])
+  const guests = remote.ok ? listGuests(remote.target) : Promise.resolve([])
+  guests.catch(() => {})   // said by the entry that waits for it
   const pve = remote.ok
     ? Promise.all([
         entry(() => getNodeStatus(remote.target)),
-        entry(() => listGuests(remote.target)),
+        entry(() => guests),
         entry(async () => (await listTasks(60, remote.target)).filter((t) => !NOISY_TASKS.has(t.type)).slice(0, 25)),
+        entry(async () => (remote.collector ? guestLoadFromMetrics(sel) : guestLoadFromPve(agentId, await guests, remote.target))),
       ])
     // no Proxmox to read: the node from the exporter, and no guests or tasks — there are none to show
     : Promise.all([
         entry(() => hostStatusFromMetrics(hostname, os)),
+        Promise.resolve(missing(remote.reason)),
         Promise.resolve(missing(remote.reason)),
         Promise.resolve(missing(remote.reason)),
       ])
@@ -128,15 +134,18 @@ export async function agentDashboard(agentId: string, hostname: string, os: stri
     entry(() => own(hostTempsOf('cmd_host', host).then((temps) => { if (!temps.length) throw new Error('no hwmon'); return { temps, error: null } }))),
     entry(() => own(agentPower(agentId, hostname))),
     entry(async () => { const l = await layout; if (!l) throw new Error('no storage data'); return l }),
-    entry(() => collectPoolIo(sel)),
+    entry(() => collectPoolIo(sel, 'now')),
     // the disks have their figures without the roles too, when the layout cannot be read
     entry(async () => {
-      const [smart, places] = await Promise.all([collectSmart({ host, layout: await layout.catch(() => null) }), diskPlacesOf(agentId, hostname)])
-      return { ...smart, disks: smart.disks.map((d) => (places.has(d.serial) ? { ...d, place: places.get(d.serial) } : d)) }
+      const l = await layout.catch(() => null)
+      const smart = await collectSmart({ host, layout: l })
+      return { ...smart, disks: await placedSmart(agentId, hostname, smart.disks, l) }
     }),
   ])
 
-  const [[cores, net, kpi], [status, guests, tasks], [thermal, hostTemps, power, storage, poolIo, smart]] = await Promise.all([metrics, pve, iron])
+  // set through the server's controller by the collector of its site; only for one who may act on this server
+  const fans = mayControl ? await fansOf(agentId).catch(() => null) : null
+  const [[cores, net, kpi], [status, guestList, tasks, guestLoad], [thermal, hostTemps, power, storage, poolIo, smart]] = await Promise.all([metrics, pve, iron])
   return {
     platform: remote.ok ? { ok: true, address: remote.address, node: remote.target.node, ...(remote.collector ? { collector: remote.collector } : {}) } : remote,
     entries: {
@@ -144,10 +153,10 @@ export async function agentDashboard(agentId: string, hostname: string, os: stri
       'normal.netIo': net,
       'normal.kpi': kpi,
       'normal.hostStatus': status,
-      'normal.guests': guests,
+      'normal.guests': guestList,
+      'slow.guestRrd': guestLoad,
       'normal.tasks': tasks,
-      // fan speed is set over SSH from the hub, which it has only to its own host
-      'normal.servers': { ts: new Date().toISOString(), stale: false, data: [{ device: agentId, title: hostname, isHost: false, fanControl: false }] },
+      'normal.servers': { ts: new Date().toISOString(), stale: false, data: [{ device: agentId, title: hostname, isHost: false, fanControl: false, ...(fans ? { fans } : {}) }] },
       'ipmi.thermal': thermal,
       'slow.hostTemps': hostTemps,
       'slow.power': power,

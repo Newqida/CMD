@@ -45,7 +45,7 @@
       "docs": "Files from mounted folders. Read-only folders are edited in place.",
       "scripts": "Scripts and Ansible playbooks. Run — admin only.",
       "site": "Setup in steps: data sources, modules, hardware, network. Each step has its own page; the details are in the Guide.",
-      "metrics": "Prometheus targets and custom metrics. \"down\" — the exporter did not answer.",
+      "metrics": "Who sends metrics, and custom metrics. \"down\" — the exporter did not answer.",
       "templates": "Every device template, front and rear — to check the catalog by eye.",
       "templateEditor": "Place the ports of a model over its reference picture: drag an element, pull its corner, arrows nudge it."
     },
@@ -82,35 +82,114 @@
     "sending": "Sending…"
   },
   "backup": {
-    "runNow": "Backup now",
-    "running": "Backing up…",
-    "done": "Backup done",
-    "failed": "Backup failed",
+    "runNow": "Dump the database now",
+    "running": "Dumping…",
+    "done": "Dump ready",
+    "failed": "Dump failed",
     "postgres": "Postgres backup",
     "autoDaily": "Auto daily 22:00 · manual anytime",
     "calendar": {
       "title": "Backup calendar",
-      "hint": "The number in a day — how many machines got a copy out of all. Green — all, yellow — some. Click a day to show its copies.",
-      "both": "All machines",
-      "one": "Some",
-      "none": "No copies",
-      "tip": "copies: {n}, machines: {covered} of {total}"
+      "hint": "A whole year: a column is a week, a row is a day of the week. The fuller the square, the more copies were made that day; a red frame means some copy failed. Click a day to see its copies below, those already removed included. The history grows from the day CMD first saw them.",
+      "none": "no copies",
+      "tip": "{n, plural, one {# copy} other {# copies}}, machines: {machines}, {size}",
+      "failed": "failed: {n}",
+      "failedDay": "Had failures",
+      "less": "Less",
+      "more": "More",
+      "total": "{n, plural, one {# copy} other {# copies}} in a year"
     },
     "dbName": "CMD database",
-    "dayFilter": "Day filter",
     "sum": {
       "last": "Last backup",
       "copies": "Copies and space",
       "machines": "Machines with backups",
       "stale": "Copy older than 2 days",
-      "allFresh": "None — all fresh"
+      "allFresh": "None — all fresh",
+      "of": "{n} of {total}"
     },
     "col": {
       "machine": "Machine",
       "last": "Last copy",
       "copies": "Copies",
       "size": "Size"
-    }
+    },
+    "own": {
+      "title": "Own backups",
+      "on": "on",
+      "off": "off",
+      "hint": "CMD itself starts ordinary Proxmox backups (vzdump) and dumps of its own database by your plans. It only removes copies made by that same plan, and only past the number you set. Copies made any other way are left alone.",
+      "offText": "CMD copies nothing now, it only shows the backups that already exist. Turn this on if you want it to make them: you choose the machines, the storage, the days, the time and how many copies to keep. Your existing jobs and copies stay as they are.",
+      "empty": "No plans yet. Add the first one; nothing is copied until then.",
+      "add": "Add a plan",
+      "edit": "Change the plan",
+      "delete": "Delete the plan",
+      "deleteSure": "Delete the plan? The copies it made stay where they are.",
+      "runNow": "Run now",
+      "save": "Save",
+      "cancel": "Cancel",
+      "guests": "Containers and VMs",
+      "database": "CMD database",
+      "dumpFolder": "to CMD’s dump folder",
+      "all": "All machines",
+      "choose": "Choose",
+      "some": "{n, plural, one {# machine} other {# machines}}",
+      "daily": "every day",
+      "keepN": "keep {n}",
+      "next": "next: {at}",
+      "paused": "paused",
+      "host": "Proxmox host",
+      "storage": "Where to",
+      "free": "{size} free",
+      "what": "What to copy",
+      "days": "Days",
+      "time": "Time",
+      "keep": "How many to keep",
+      "keepHint": "copies of each machine",
+      "mode": "Mode",
+      "enabled": "The plan runs on schedule",
+      "noStorage": "No storage on this host may hold backups: in Proxmox open Datacenter → Storage and add “VZDump backup file” to Content.",
+      "byCollector": "Copies on this host are started by the collector {name}. Run this on it once, as root:",
+      "modes": {
+        "snapshot": "Snapshot, no downtime",
+        "suspend": "Suspend",
+        "stop": "Stop"
+      },
+      "modeHint": {
+        "snapshot": "The machine keeps running. If its disk storage has no snapshots, Proxmox suspends a container for a short while.",
+        "suspend": "The machine freezes for a short while.",
+        "stop": "The machine is shut down for the copy and started again. The most reliable copy."
+      },
+      "failedAsk": "That did not work: the hub did not take the request. Reload the page and try again.",
+      "last": "Last time {at}: {ok} of {n} succeeded",
+      "running": "Copying {name}, {left} more in the queue",
+      "queued": "In the queue: {n}, since {at}",
+      "removed": "old ones removed: {n}",
+      "state": {
+        "ok": "done",
+        "failed": "failed",
+        "missed": "missed",
+        "cancelled": "cancelled",
+        "running": "running",
+        "queued": "queued",
+        "old": "waiting",
+        "not-allowed": "waiting"
+      },
+      "reason": {
+        "host-silent": "Proxmox did not answer, its machines are not known",
+        "no-guest": "this machine is no longer on the host",
+        "no-rights": "CMD’s token lacks VM.Backup and Datastore.AllocateSpace",
+        "hub-off": "the hub was off at that time",
+        "nobody-took": "the host did not answer for 12 hours",
+        "not-allowed": "The collector {name} is waiting for permission. Run on it, as root:",
+        "old": "The agent on {name} cannot make backups yet. Update it:"
+      }
+    },
+    "noAnswer": "The list of backups could not be fetched",
+    "noCopy": "no copies",
+    "gone": "removed",
+    "withoutCopies": "{n, plural, one {# machine} other {# machines}} without copies",
+    "runNowHint": "Make a dump of CMD’s database right away"
   },
   "settings": {
     "title": "Settings",
@@ -270,8 +349,8 @@
           "steps": "Open the file: Keychain Access adds it. Find it there, open it, Trust → When using this certificate: Always Trust. Restart the browser."
         },
         "linux": {
-          "name": "Linux (Chrome, Chromium)",
-          "steps": "In the browser: chrome://certificate-manager → Local certificates → Custom → Trusted certificates → Import, and choose the file."
+          "name": "Linux (Chrome, Chromium, Brave)",
+          "steps": "In the browser: chrome://certificate-manager → Local certificates → Custom → Trusted certificates → Import, and choose the file. Not under “Your certificates”: that section is for personal certificates and asks for a password this file does not have."
         },
         "firefox": {
           "name": "Firefox, any system",
@@ -320,7 +399,7 @@
       "stopped": "Stopped"
     },
     "node": {
-      "perThreadAgent": "Proxmox does not give out per-thread load, core temperatures or disk speed over the network. An agent on the server itself shows them.",
+      "perThreadAgent": "Proxmox does not give out per-thread load, core temperatures or disk speed over the network. An agent on the server itself shows them, or a collector running in a container on it.",
       "addAgent": "Add an agent",
       "title": "Node",
       "unavailable": "Proxmox host status unavailable.",
@@ -366,7 +445,23 @@
       "autoTitle": "Restore automatic fan control by the BMC",
       "lockAt": "Lock at {p}%",
       "lockAtRisk": "Lock at {p}% (risk of overheating)",
-      "confirmSlow": "Set fan speed to {p}%?\n\nLow RPM under load = overheating risk. Only when server is idle."
+      "confirmSlow": "Set fan speed to {p}%?\n\nLow RPM under load = overheating risk. Only when server is idle.",
+      "control": "Controlled from CMD",
+      "controlHint": "The speed is set by the site's collector through the server's iDRAC / iLO / BMC. Auto gives control back to the controller. CMD returns to Auto by itself when a temperature sensor leaves its normal range, when the switch is turned off or when the hub is silent for 5 minutes. Below 20% is not possible. If the collector's machine dies suddenly, the last speed stays.",
+      "waiting": "sending…",
+      "floor": "no lower than {p}%",
+      "noSource": "The speed can be set through this server's iDRAC, iLO or BMC: add it to the sources.",
+      "toSources": "Sources",
+      "state": {
+        "hot": "A sensor left its normal range, so the fans went back to Auto. Choose a speed again once it has cooled down.",
+        "not-allowed": "The collector machine {name} does not allow this yet. Run there as root:",
+        "unsupported": "There is no proven speed command for this controller, so CMD leaves it alone.",
+        "refused": "The controller refused the command. An iDRAC 9 newer than 3.30 has these commands closed by its maker; others need a user with administrator rights.",
+        "error": "The speed was not changed.",
+        "old": "The agent on {name} cannot control fans yet. Update it:",
+        "silent": "The controller does not answer now; the speed changes when it is back.",
+        "failed": "The request did not go through, try again."
+      }
     },
     "temperature": {
       "title": "Temperature",
@@ -418,7 +513,11 @@
       "noLife": "The disk does not report a life counter",
       "hoursV": "{v} h",
       "hddLife": "Hard drive: {n} head parks of the typical {rated}. Laptop drives in a server park their heads all the time — that is what wears them out.",
-      "place": "Bay"
+      "place": "Bay",
+      "system": "System disk",
+      "hidden": "a disk behind the RAID controller",
+      "hiddenWhy": "{count, plural, one {# disk stands} other {# disks stand}} behind the {raid} controller: it shows the system one volume, so their model and SMART are not known yet. A CMD agent on the server itself reads them, on Linux or Windows; on a server with iDRAC 7, iLO 4 or newer, its iDRAC / iLO login in Sources is enough.",
+      "warnHint": "The disk works, but its controller or Windows warns about it"
     },
     "availability": {
       "title": "Availability · blackbox",
@@ -502,7 +601,7 @@
       "allUp": "All targets answer",
       "upStopped": "The rest answer · switched off on purpose: {n}",
       "down": "Not answering: {list}",
-      "noPrometheus": "Prometheus is unavailable",
+      "noPrometheus": "The metric store is unavailable",
       "firing": "Firing: {n}",
       "pending": "Pending: {n}",
       "quiet": "Quiet",
@@ -565,14 +664,14 @@
       "ioHint": "Host disk reads and writes. \"Pools\" — each pool as a whole, \"vdev\" — groups inside pools.",
       "viewPools": "Pools",
       "viewVdevs": "vdev",
-      "noIo": "No disk data in Prometheus (host node_exporter)",
+      "noIo": "No disk metrics (they come from node_exporter on the host)",
       "wholePool": "whole pool",
       "freeSpace": "Free",
       "rawSize": "Raw capacity",
       "noData": "Storage is read from a virtualisation platform — none is connected to this site."
     },
     "gwBase": {
-      "none": "The gateway is not in Prometheus: set gateway.vmid on the Setup page and install node_exporter on the gateway",
+      "none": "There are no metrics of the gateway: set gateway.vmid on the Setup page and install node_exporter on the gateway",
       "hint": "Gateway load, connections and traffic per network (names from site.json). Below — tools found on the gateway.",
       "load": "Load 1m",
       "conntrack": "Connections",
@@ -1193,7 +1292,7 @@
     "fwSub": "iptables · banned: {n}",
     "direct": "Direct: PromQL / LogQL",
     "grafanaSub": "A separate view of the same data",
-    "pipelineNote": "CMD reads Prometheus, Loki and the Proxmox API directly. Grafana shows the same data in parallel.",
+    "pipelineNote": "CMD reads the metric store, Loki and the Proxmox API directly. Grafana shows the same data in parallel.",
     "router": "Router",
     "unknownBackend": "Destination not described",
     "unknownSub": "Add it to site.json → services",
@@ -1644,7 +1743,6 @@
       "wsErrorTerm": "WebSocket error — see the browser console and the cc-terminal logs",
       "wsError": "WebSocket error",
       "apiUnreachable": "API unreachable",
-      "retention": "Proxmox backups from: {storages} · database dumps: the /backups folder, the last two are kept",
       "newCt": "New LXC container",
       "dnsEdit": "Edit DNS record",
       "dnsNew": "New DNS record",
@@ -1693,24 +1791,54 @@
       "alertmanager": "Alertmanager"
     },
     "mod": {
+      "name": {
+        "ipmi": "Sensors and power",
+        "smart": "Disk health",
+        "enclosure": "Disk shelves",
+        "switch": "Switch ports",
+        "gateway": "Sites",
+        "flows": "Connections",
+        "probes": "Availability",
+        "security": "Fail2ban",
+        "cloudflare": "Cloudflare",
+        "zerotier": "ZeroTier",
+        "terminal": "Terminal",
+        "scripts": "Scripts",
+        "firewall": "Firewall"
+      },
       "gives": {
-        "ipmi": "Server temperatures, fans, power supplies, power draw",
-        "smart": "Disk health and wear",
-        "enclosure": "Disk shelf and bays on the hardware view, SAS links",
-        "switch": "Switch ports: link, speed, traffic, who is connected",
-        "flows": "Who talks to whom through the gateway and on which port",
-        "gateway": "Site requests, errors, traffic by network",
-        "security": "fail2ban bans and firewall events",
-        "probes": "Availability of sites and devices, SSL expiry",
-        "cloudflare": "Domain tab: DNS records and analytics",
-        "zerotier": "VPN tab",
-        "scripts": "scripts and Ansible playbooks run from CMD",
-        "terminal": "a shell to this site’s machines, in the browser",
-        "firewall": "the gateway firewall: rules, ban list and what it dropped"
+        "ipmi": "Temperature, fans, power supplies and watts of every server.",
+        "smart": "SMART, wear, hours and temperature of every disk.",
+        "enclosure": "Which disk is in which bay and where the SAS cables go.",
+        "switch": "Link, speed and traffic of a port, and who is plugged into it.",
+        "gateway": "How many requests your sites get and how many fail.",
+        "flows": "Which machine talks to whom and on which port.",
+        "probes": "Whether a site or a device answers and when its certificate runs out.",
+        "security": "Who was banned for guessing passwords and how often.",
+        "cloudflare": "DNS records of the domain and visitor figures.",
+        "zerotier": "Who is in your VPN and who is online now.",
+        "terminal": "A shell on your servers, in the browser.",
+        "scripts": "Scripts and Ansible playbooks at the press of a button.",
+        "firewall": "The gateway’s rules: view, change and roll back."
+      },
+      "need": {
+        "ipmi": "Add the iDRAC, iLO or another BMC as a source, or put an agent on the server.",
+        "smart": "Put an agent on the server, or add its Proxmox as a source.",
+        "enclosure": "A shelf is seen by the server it is cabled to: that server needs an agent.",
+        "switch": "Add the switch as a source: its address and SNMP access are needed.",
+        "gateway": "Install the nginx exporter on the gateway:",
+        "flows": "Run on the gateway:",
+        "probes": "Install the probe exporter:",
+        "security": "Install the fail2ban exporter on the gateway:",
+        "cloudflare": "Put CLOUDFLARE_API_TOKEN and CLOUDFLARE_ZONE_ID into the hub’s .env.",
+        "zerotier": "Put ZEROTIER_NETWORK_ID and ZEROTIER_API_TOKEN into the hub’s .env.",
+        "terminal": "Nothing to install: switch it on and add servers.",
+        "scripts": "Nothing to install, just switch it on.",
+        "firewall": "The gateway needs the cc-firewall-cmd program, see INSTALL.md."
       }
     },
-    "rackNoTemplate": "Template not found — check the template field.",
-    "rackNoData": "No data: labels in rack[].metrics do not match the metrics, or the exporter is not installed.",
+    "rackNoTemplate": "No model chosen: open the device and pick its template.",
+    "rackNoData": "No readings yet: the device has no agent and nobody reads it over the network.",
     "kind": {
       "server": "Server",
       "shelf": "Shelf",
@@ -1747,7 +1875,7 @@
         "modules": "Which data sources exist on this site. A disabled module is not polled and its blocks are hidden.",
         "services": "Public sites and where each one leads — for the diagram on the Architecture page.",
         "devices": "Router, access points and so on: switch ports are labelled by MAC address.",
-        "rack": "What is drawn on the hardware diagram: the device template and the labels used to find its data in Prometheus.",
+        "rack": "What is drawn on the hardware diagram: the device template and the labels used to find its data in the metric store.",
         "gateway": "The gateway CT/VM: its id, addresses, SSH target and interface-to-network mapping.",
         "stack": "CT/VM ids of Prometheus, Grafana and CMD itself — for links and the diagram.",
         "portNames": "Your own port labels in the flow tables: port number → service name.",
@@ -1792,7 +1920,7 @@
         "price": "Price per kWh",
         "currency": "Currency",
         "fanControl": "Fan control from CMD",
-        "fanControlHint": "Only for a Proxmox host with cc-host-cmd (see INSTALL.md). Then Dashboard shows speed buttons."
+        "fanControlHint": "Works only when CMD itself runs on this Proxmox with cc-host-cmd (INSTALL.md). For every other server the switch is on the server’s page, on the Fans card."
       },
       "m": {
         "instance": "Instance label (node_exporter)",
@@ -1841,7 +1969,7 @@
         "unit": "after the number on the tile",
         "warn": "value where it turns yellow",
         "bad": "value where it turns red",
-        "query": "a Prometheus number for the tile",
+        "query": "a number of the metric store for the tile",
         "price": "used to estimate cost",
         "currency": "sign after the amount",
         "m": {
@@ -1875,7 +2003,7 @@
         }
       },
       "advanced": "Metric labels and extras — for those who know (optional)",
-      "advancedHint": "Leave empty: CMD finds the server's metrics by itself. Fill in only when several servers share one Prometheus and the drawing shows another server's figures; the values the store has are offered in each field.",
+      "advancedHint": "Leave empty: CMD finds the server's metrics by itself. Fill in only when the metric store holds several servers and the drawing shows another one's figures; the values it has are offered in each field.",
       "autoValue": "auto: {v}",
       "autoEmpty": "auto"
     }
@@ -1892,7 +2020,7 @@
     "error": "Error",
     "stopped": "Off",
     "own": "My metrics",
-    "ownHint": "Any Prometheus number via PromQL. Thresholds colour it; shown as a Dashboard tile.",
+    "ownHint": "Any number of the metric store via PromQL. Thresholds colour it; shown as a Dashboard tile.",
     "ownEmpty": "No own metrics yet",
     "ownEmptyEdit": "No own metrics yet — press \"Edit\" to add some",
     "edit": "Edit",
@@ -2702,11 +2830,11 @@
     "step": {
       "sources": {
         "title": "Data sources",
-        "what": "Where CMD reads from: Proxmox, Prometheus, Loki, Alertmanager."
+        "what": "Who tells CMD about the site: agents on the servers, sources a collector reads, and the metric store."
       },
       "modules": {
         "title": "Modules",
-        "what": "Which blocks to show. A module switched off is not polled and is hidden."
+        "what": "What CMD can show and do. Hardware appears by itself, the rest is up to you."
       },
       "hardware": {
         "title": "Hardware on the diagram",
@@ -2722,7 +2850,7 @@
       }
     },
     "sources": {
-      "title": "Connections",
+      "title": "Services",
       "guests": "Proxmox sees {n} machines",
       "state": {
         "done": "Connected and answering",
@@ -2730,17 +2858,43 @@
         "bad": "Set, but not answering — check the address and access",
         "optional": "Not set"
       },
-      "where": "At the foot of the site’s page:",
-      "whereLink": "Site"
+      "where": "The addresses of these services are changed at the foot of the page",
+      "whereLink": "“Sites”",
+      "gives": {
+        "proxmox": "The Proxmox CMD itself runs on",
+        "prometheus": "Metric store: charts and history",
+        "loki": "Logs on the Events page. Optional",
+        "alertmanager": "Alerts from elsewhere in the same list. Optional"
+      }
     },
     "modules": {
-      "title": "What to show",
       "howToGet": "How to get its data",
       "state": {
         "ok": "working",
-        "noData": "on, but no data",
+        "noData": "on, no data yet",
         "off": "off",
-        "available": "data is there — can be switched on"
+        "available": "data is there, can be switched on",
+        "nobody": "nobody sends it yet"
+      },
+      "from": "Comes by itself: {names}",
+      "open": "Open",
+      "group": {
+        "iron": {
+          "title": "Hardware",
+          "lead": "Nothing to switch on: it appears as soon as a server or a switch answers."
+        },
+        "network": {
+          "title": "Network and sites",
+          "lead": "Measured on the gateway, so a small program goes there."
+        },
+        "outside": {
+          "title": "Outside services",
+          "lead": "They need keys of your account, kept in the hub’s .env."
+        },
+        "actions": {
+          "title": "Actions",
+          "lead": "Here CMD does not only show, it changes things. So all of it is off by default."
+        }
       }
     },
     "todo": {
@@ -2751,7 +2905,7 @@
       },
       "instance": {
         "title": "Server name in the metrics",
-        "how": "Usually nothing to do: with one server in Prometheus CMD finds it by itself. With several, open “Metric labels” of the device below and pick its instance from the list."
+        "how": "Usually nothing to do: with one server in the metric store CMD finds it by itself. With several, open “Metric labels” of the device below and pick its instance from the list."
       },
       "cards": {
         "title": "Cards in the server's slots",
@@ -2775,9 +2929,22 @@
     },
     "self": {
       "title": "Found by itself",
-      "lead": "These servers sent their model, serial and place themselves — nothing to type in. They are in Inventory already; put them into a rack there or on Infrastructure. The fields below are only for this CMD's own hardware that reports through Prometheus.",
+      "lead": "These servers sent their model, serial and place themselves, nothing to type in. They are in Inventory already; put them into a rack there or on Infrastructure. The fields below are only for hardware CMD reads through a separate Prometheus.",
       "inRegistry": "in Inventory",
       "notYet": "enters Inventory with its next report"
+    },
+    "feeds": {
+      "title": "Who sends data",
+      "add": "Add a source",
+      "none": "Nobody yet. Put an agent on a server or add a source: Proxmox, a switch, an iDRAC or iLO.",
+      "silent": "silent",
+      "kind": {
+        "agent": "Agent",
+        "proxmox": "Proxmox",
+        "snmp": "Switch over SNMP",
+        "bmc": "iDRAC, iLO or another BMC",
+        "exporter": "Exporter"
+      }
     }
   },
   "sources": {

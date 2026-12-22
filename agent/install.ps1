@@ -59,6 +59,7 @@ Set-StrictMode -Version Latest
 
 $TaskName        = 'CMD agent'
 $CollectTaskName = 'CMD agent collector'
+$DisksTaskName   = 'CMD agent disks'
 $ExporterService = 'cmd-windows-exporter'
 $VmagentService  = 'cmd-vmagent'
 $InstallDir = Join-Path $env:ProgramFiles 'cmd-agent'
@@ -89,7 +90,7 @@ function Remove-Agent {
       Write-Host "removed the service '$svc'"
     }
   }
-  foreach ($name in @($TaskName, $CollectTaskName)) {
+  foreach ($name in @($TaskName, $CollectTaskName, $DisksTaskName)) {
     if (Get-ScheduledTask -TaskName $name -ErrorAction SilentlyContinue) {
       Unregister-ScheduledTask -TaskName $name -Confirm:$false
       Write-Host "removed the scheduled task '$name'"
@@ -194,6 +195,18 @@ Register-ScheduledTask -TaskName $TaskName -Action $action -Trigger @($atStartup
   -Force | Out-Null
 Write-Host "scheduled task '$TaskName' registered: a snapshot at startup and every $IntervalSeconds seconds"
 
+# The disks: health, temperature, hours and wear, every two minutes. Windows tells them of its own disks with nothing
+# installed; those behind a RAID controller need the controller's own tool (perccli64 or storcli64, ssacli) on this
+# machine, or its iDRAC / iLO added to CMD as a source.
+$disksAction = New-ScheduledTaskAction -Execute $Exe -Argument 'disks'
+$disksEvery  = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
+                 -RepetitionInterval (New-TimeSpan -Minutes 2) `
+                 -RepetitionDuration (New-TimeSpan -Days 3650)
+Register-ScheduledTask -TaskName $DisksTaskName -Action $disksAction -Trigger $disksEvery `
+  -Principal $principal -Settings $settings -Description 'Tells the CMD hub how the disks are (report-only).' `
+  -Force | Out-Null
+Write-Host "scheduled task '$DisksTaskName' registered: the disks every 2 minutes"
+
 # ---------------------------------------------------------------------------------------------------
 # The collector, when an account was given: this machine then also reports the machines of its site that
 # cannot report themselves (an old Windows over WMI). The hub accepts those snapshots only if an admin
@@ -262,15 +275,23 @@ function Install-Metrics {
   Write-Host "installed $ExporterExe and $VmagentExe"
 
   if ((Test-Path $ScrapeConf) -and -not $Force) {
-    Write-Host "$ScrapeConf already exists - left alone (-Force overwrites it)"
+    # every 5 seconds since agent 0.5.0: the interval this installer used to write, and nothing else in the file
+    $old = Get-Content -Path $ScrapeConf
+    $new = $old -replace '^  scrape_interval: 30s$', '  scrape_interval: 5s' -replace '^  scrape_timeout: 10s$', '  scrape_timeout: 5s'
+    if (($old -contains '  scrape_interval: 30s') -and ($old -contains '  scrape_timeout: 10s')) {
+      $new | Set-Content -Path $ScrapeConf -Encoding ASCII
+      Write-Host "$ScrapeConf - metrics are read every 5 seconds now"
+    } else {
+      Write-Host "$ScrapeConf already exists - left alone (-Force overwrites it)"
+    }
   } else {
     @(
       '# What vmagent scrapes on THIS server. Only 127.0.0.1: nothing is opened to the network,',
       '# because vmagent pushes the result out to CMD itself.',
       '# Add a target and restart the service: Restart-Service cmd-vmagent',
       'global:',
-      '  scrape_interval: 30s',
-      '  scrape_timeout: 10s',
+      '  scrape_interval: 5s',
+      '  scrape_timeout: 5s',
       '',
       'scrape_configs:',
       '  - job_name: windows',
@@ -279,6 +300,7 @@ function Install-Metrics {
       '',
       '  # vmagent own health, so a queue that keeps growing is visible in CMD and not only in the logs.',
       '  - job_name: vmagent',
+      '    scrape_interval: 30s',
       '    static_configs:',
       "      - targets: ['127.0.0.1:8429']"
     ) | Set-Content -Path $ScrapeConf -Encoding ASCII

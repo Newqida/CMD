@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest'
 import { bayStates, disksByBay, liveOf } from '@/lib/rackDrawing'
 import { normalizeSnapshot, type HostSnapshot } from '@/lib/registry/snapshot'
-import { deviceOfShelf, diskPlaces, ownDisks, shelvesOf } from '@/lib/shelves'
+import type { SmartDisk } from '@/lib/collect/collectors/monitoring'
+import { deviceOfShelf, diskPlaces, ownDisks, placeDisks, shelvesOf } from '@/lib/shelves'
 import { bmcMetrics, exposition, normalizeBmc } from '@/lib/sourceReadings'
 import { netOf } from '@/lib/fleetGuests'
 import { validSource } from '@/lib/sources'
@@ -33,6 +34,19 @@ describe('disks by the box they stand in', () => {
     expect(ownDisks(r610).map((d) => [d.at, d.hidden])).toEqual([[2, true], [3, true]])
     expect([...diskPlaces(r610, 'dell-poweredge-r610')]).toEqual([['S1', 'D3710 · 1'], ['S2', 'D3710 · 11']])
     expect(Object.keys(bayStates(0, 6, [], liveOf(r610)))).toEqual(['2', '3'])
+  })
+
+  test('the table of disks names the two in the server too, though nobody can read them', () => {
+    const row = (device: string, serial: string) => ({ device, serial, host: 'pve1', role: '', model: `M-${serial}`, smartOk: true }) as SmartDisk
+    const say = (list: SmartDisk[]) => list.map((d) => [d.serial, d.place, d.raid, d.hidden, d.role])
+    const raid = { name: 'PERC 6/i', system: true }
+    expect(say(placeDisks([row('sdb', 'S1')], r610, 'dell-poweredge-r610', raid))).toEqual([
+      ['S1', 'D3710 · 1', undefined, undefined, ''], ['', 'R610 · 2', 'PERC 6/i', true, 'system'], ['', 'R610 · 3', 'PERC 6/i', true, 'system'],
+    ])
+    // an agent on the server reaches them through the controller: the same two bays, now with their disks
+    expect(say(placeDisks([row('bus_0_megaraid_disk_02', 'K'), row('bus_0_megaraid_disk_03', 'X')], r610, 'dell-poweredge-r610', raid))).toEqual([
+      ['K', 'R610 · 2', 'PERC 6/i', undefined, ''], ['X', 'R610 · 3', 'PERC 6/i', undefined, ''],
+    ])
   })
 
   test('without the boxes everything stays with the server, in the order it is listed', () => {

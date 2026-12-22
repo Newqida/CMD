@@ -1,7 +1,7 @@
 'use client'
 
 // Client side of the registry API: lists with reload, and one call helper that turns an error answer into text.
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import type { Entity } from '@/lib/registry/fields'
 
 export async function call<T = unknown>(method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', url: string, body?: unknown): Promise<{ ok: true; data: T } | { ok: false; error: string }> {
@@ -19,14 +19,16 @@ export function useJson<T>(url: string | null): { data: T | null; error: string 
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [tick, setTick] = useState(0)
+  // a slow answer is still shown when the next question is already out, unless a newer one came first
+  const at = useRef({ url: null as string | null, shown: -1 })
   useEffect(() => {
     if (!url) return
-    let live = true
+    if (at.current.url !== url) at.current = { url, shown: -1 }
+    const mine = at.current
     fetch(url, { cache: 'no-store' })
       .then(async (r) => (r.ok ? r.json() : Promise.reject(new Error(((await r.json().catch(() => ({}))) as { error?: string }).error ?? `HTTP ${r.status}`))))
-      .then((j) => { if (live) { setData(j as T); setError(null) } })
-      .catch((e: Error) => { if (live) setError(e.message) })
-    return () => { live = false }
+      .then((j) => { if (at.current === mine && tick > mine.shown) { mine.shown = tick; setData(j as T); setError(null) } })
+      .catch((e: Error) => { if (at.current === mine && tick > mine.shown) setError(e.message) })
   }, [url, tick])
   const reload = useCallback(() => setTick((n) => n + 1), [])
   return { data, error, reload }

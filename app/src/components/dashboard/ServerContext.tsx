@@ -5,9 +5,10 @@
 // Per-server collectors (ipmi.thermal, slow.power, slow.hostTemps) return { servers: { [device]: … } }.
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import type { FanControl } from '@/lib/fanControl'
 import { useAggEntry, type AggEntryStatus } from '@/lib/useAggEntry'
 
-export interface ServerInfo { device: string; title: string; isHost: boolean; fanControl: boolean }
+export interface ServerInfo { device: string; title: string; isHost: boolean; fanControl: boolean; fans?: FanControl }
 interface Ctx { servers: ServerInfo[]; current: ServerInfo | null; select: (device: string) => void }
 
 const ServerCtx = createContext<Ctx>({ servers: [], current: null, select: () => {} })

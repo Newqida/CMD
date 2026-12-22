@@ -4,10 +4,10 @@ import { queryRange, query } from './prom'
 
 export type TempRange = '30s' | '1m' | '5m' | '15m' | '1h' | '1d' | '7d'
 export const HISTORY_RANGES: Record<TempRange, { seconds: number; step: number; ttl: number }> = {
-  '30s': { seconds: 30, step: 5, ttl: 5_000 },
-  '1m': { seconds: 60, step: 5, ttl: 5_000 },
-  '5m': { seconds: 300, step: 15, ttl: 10_000 },
-  '15m': { seconds: 900, step: 30, ttl: 15_000 },
+  '30s': { seconds: 30, step: 5, ttl: 4_000 },
+  '1m': { seconds: 60, step: 5, ttl: 4_000 },
+  '5m': { seconds: 300, step: 5, ttl: 4_000 },
+  '15m': { seconds: 900, step: 15, ttl: 15_000 },
   '1h': { seconds: 3600, step: 60, ttl: 30_000 },
   '1d': { seconds: 86400, step: 300, ttl: 30_000 },
   '7d': { seconds: 7 * 86400, step: 1800, ttl: 30_000 },

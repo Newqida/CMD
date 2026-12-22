@@ -6,12 +6,14 @@
 #   1) the button in /settings → POST /api/backup/run → child_process.spawn(this script)
 #   2) a systemd timer on the Proxmox host → docker exec cc-app /app/scripts/backup.sh
 # Files are written to /backups (on the host: CMD_BACKUP_DIR).
-# Retention: keep the last 2 (the third run deletes the oldest).
+# Retention: keep the last 2 (the third run deletes the oldest), or as many as the plan on the Backups page says —
+# it writes its number into /backups/.keep, so the button and the timer keep to it as well.
 # =============================================================
 set -eu
 
 BACKUP_DIR="${BACKUP_DIR:-/backups}"
-KEEP_LAST="${KEEP_LAST:-2}"
+KEEP_LAST="${KEEP_LAST:-$(cat "$BACKUP_DIR/.keep" 2>/dev/null || true)}"
+case "$KEEP_LAST" in ''|0*|*[!0-9]*) KEEP_LAST=2 ;; esac
 TS=$(date +%Y%m%d-%H%M%S)
 DEST="${BACKUP_DIR}/command_center-${TS}.sql.gz"
 

@@ -5,6 +5,7 @@
 //   slow.gateway   — gateway: nginx/fail2ban/conntrack (Prometheus) + 24 h logs (Loki)
 
 import { gatewayInstance } from '@/lib/inventory'
+import { sameSerial } from '@/lib/diskReadings'
 import { get } from '../store'
 import { diskRoles, type StorageLayout } from '../storageLayout'
 import { query, scalar, lokiQuery, type PromInstantResult } from '../prom'
@@ -22,17 +23,23 @@ export const diskKey = (m: Record<string, string>): string => `${hostOf(m)}|${m.
 
 /** A disk behind a RAID controller in pass-through answers twice: as sda and as megaraid_0. The same serial in the
  *  same machine is one disk, and the plain block device is the name every other metric knows it by. */
-export function uniqueDisks(info: PromInstantResult[]): PromInstantResult[] {
-  const RAID = /megaraid|cciss|areca|aacraid|3ware/
-  const best = new Map<string, PromInstantResult>()
+export const uniqueDisks = (info: PromInstantResult[]): PromInstantResult[] => diskWays(info).map((w) => w[0])
+
+/** Every disk with all the ways it is read by, the best first: as the block device it is, through its RAID controller,
+ *  by the controller's own tool (raid0-bay2), by the management controller of the server (bmc-…). */
+export function diskWays(info: PromInstantResult[]): PromInstantResult[][] {
+  const rank = (d = '') => (d.startsWith('bmc-') ? 3 : /^raid\d/.test(d) ? 2 : BEHIND_RAID.test(d) ? 1 : 0)
+  const hosts = new Map<string, PromInstantResult[][]>()
   for (const r of info) {
-    const serial = r.metric.serial_number
-    const key = serial ? `${hostOf(r.metric)}|sn:${serial}` : diskKey(r.metric)
-    const had = best.get(key)
-    if (!had || (RAID.test(had.metric.device ?? '') && !RAID.test(r.metric.device ?? ''))) best.set(key, r)
+    const host = hostOf(r.metric), ways = hosts.get(host) ?? []
+    hosts.set(host, ways)
+    const same = ways.find((w) => (r.metric.serial_number ? w.some((x) => sameSerial(x.metric.serial_number, r.metric.serial_number)) : diskKey(w[0].metric) === diskKey(r.metric)))
+    if (same) same.push(r)
+    else ways.push([r])
   }
-  return Array.from(best.values())
+  return [...hosts.values()].flat().map((w) => w.sort((a, b) => rank(a.metric.device) - rank(b.metric.device)))
 }
+const BEHIND_RAID = /megaraid|cciss|areca|aacraid|3ware|^raid\d|^bmc-/
 
 function byDevice(rows: PromInstantResult[]): Map<string, number> {
   const m = new Map<string, number>()
@@ -52,9 +59,19 @@ export interface SmartDisk {
   role: string
   /** which bay of what it stands in ("D3710 · 7"), where the hardware says so */
   place?: string
+  /** the bay by the number printed on the server, where a RAID or a management controller tells it */
+  bay?: number
+  /** nobody could say whether it is well: smartOk is then only a default */
+  unknown?: boolean
+  /** the RAID controller it stands behind, where there is one */
+  raid?: string
+  /** the box says a disk is in this bay, and nothing on the server can read it: only its place is known */
+  hidden?: boolean
   model: string
   serial: string
   smartOk: boolean
+  /** it passes, and its controller or Windows still says it is worth a look */
+  warn?: boolean
   tempC: number | null
   powerOnHours: number | null
   wearLeftPct: number | null      // normalised SSD life, 100 = new (null — no attribute / HDD)
@@ -90,7 +107,7 @@ const ATTR = (names: string, vtype = 'raw') =>
 
 /** other — one machine only, by cmd_host, with its own storage layout; left out, every disk this installation knows */
 export async function collectSmart(other?: { host: string; layout: StorageLayout | null }): Promise<SmartSnapshot> {
-  const [rows, status, temp, poh, wear, wearRaw, realloc, pending, uncorr, crc, cap, exit, cycles, rpm] = await Promise.all([
+  const [rows, status, temp, poh, wear, wearRaw, realloc, pending, uncorr, crc, cap, exit, cycles, rpm, used, media, warn] = await Promise.all([
     query('smartctl_device'),
     query('smartctl_device_smart_status'),
     query('smartctl_device_temperature{temperature_type="current"}'),
@@ -110,46 +127,60 @@ export async function collectSmart(other?: { host: string; layout: StorageLayout
     query('smartctl_device_smartctl_exit_status'),
     query(ATTR('Load_Cycle_Count')),
     query('max by (device, cmd_host, instance) (smartctl_device_rotation_rate)'),
+    // NVMe has no attributes: its life is what is left of the "percentage used" (it may pass 100), and what it
+    // could not read back is counted as media errors
+    query('max by (device, cmd_host, instance) (smartctl_device_percentage_used)'),
+    query('max by (device, cmd_host, instance) (smartctl_device_media_errors)'),
+    query('smartctl_device_warning'),
   ])
-  const info = uniqueDisks(other ? rows.filter((r) => r.metric.cmd_host === other.host) : rows)
+  const info = diskWays(other ? rows.filter((r) => r.metric.cmd_host === other.host) : rows)
   if (info.length === 0) throw new Error('smartctl_exporter: no smartctl_device in Prometheus')
   // role: a disk_role label (set by hand in prometheus.yml) wins; otherwise from the Proxmox storage layout by serial;
   // disks behind a hardware RAID controller (smartctl device megaraid/cciss/areca…) are not visible to Proxmox — "system"
   const layout = other ? other.layout : get<StorageLayout | null>('normal.storageLayout')?.data
   const roles = layout ? diskRoles(layout) : new Map<string, string>()
   const roleOf = (m: Record<string, string>) => m.disk_role || roles.get(m.serial_number ?? '')
-    || (/megaraid|cciss|areca|aacraid|3ware/.test(m.device ?? '') ? 'system' : '')
+    || (!m.raid && /megaraid|cciss|areca|aacraid|3ware/.test(m.device ?? '') ? 'system' : '')
   const m = {
     status: byDevice(status), temp: byDevice(temp), poh: byDevice(poh), wear: byDevice(wear), wearRaw: byDevice(wearRaw),
     realloc: byDevice(realloc), pending: byDevice(pending), uncorr: byDevice(uncorr), crc: byDevice(crc),
-    cap: byDevice(cap), exit: byDevice(exit), cycles: byDevice(cycles), rpm: byDevice(rpm),
+    cap: byDevice(cap), exit: byDevice(exit), cycles: byDevice(cycles), rpm: byDevice(rpm), used: byDevice(used), media: byDevice(media), warn: byDevice(warn),
   }
-  const disks: SmartDisk[] = info.map((r) => {
-    const d = diskKey(r.metric)
-    const poSec = m.poh.get(d)
-    const spinning = (m.rpm.get(d) ?? 0) > 0
-    const lc = spinning ? m.cycles.get(d) ?? null : null
+  const disks: SmartDisk[] = info.map((ways) => {
+    // the best way tells what the disk is; a figure it does not have is taken from the next one that has it
+    const r = ways[0], keys = ways.map((w) => diskKey(w.metric))
+    const of = (from: Map<string, number>) => { for (const k of keys) { const v = from.get(k); if (v !== undefined) return v } return undefined }
+    const told = (label: string) => ways.map((w) => w.metric[label]).find(Boolean)
+    // a disk the system sees itself is not behind a RAID controller, whatever the server's own controller calls its HBA
+    const raid = BEHIND_RAID.test(r.metric.device ?? '') ? told('raid') : undefined
+    const bay = Number(told('bay') ?? NaN)
+    const poSec = of(m.poh)
+    const nvme = r.metric.protocol === 'NVMe', used = nvme ? of(m.used) : undefined
+    const spinning = (of(m.rpm) ?? 0) > 0
+    const lc = spinning ? of(m.cycles) ?? null : null
     const rated = lc === null ? null : /3\.5/.test(r.metric.form_factor ?? '') ? 300_000 : 600_000
     return {
       device: r.metric.device,
       host: hostOf(r.metric),
       role: roleOf(r.metric),
+      ...(raid ? { raid } : {}), ...(Number.isInteger(bay) ? { bay } : {}), ...(of(m.status) === undefined ? { unknown: true } : {}),
       model: r.metric.model_name ?? '?',
       serial: r.metric.serial_number ?? '',
       protocol: [r.metric.protocol, r.metric.sata_version].filter(Boolean).join(' · '),
-      smartOk: (m.status.get(d) ?? 1) === 1,
-      tempC: m.temp.get(d) ?? null,
+      smartOk: (of(m.status) ?? 1) === 1,
+      ...(of(m.warn) === 1 ? { warn: true } : {}),
+      tempC: of(m.temp) ?? null,
       powerOnHours: poSec !== undefined ? Math.round(poSec / 3600) : null,
-      wearLeftPct: wearLeft(m.wear.get(d), m.wearRaw.get(d)),
+      wearLeftPct: wearLeft(of(m.wear), of(m.wearRaw)) ?? (used === undefined ? null : Math.max(0, 100 - used)),
       loadCycles: lc,
       loadCyclesRated: rated,
       hddLifePct: lc !== null && rated ? Math.max(0, Math.round(100 - (lc / rated) * 100)) : null,
-      reallocated: m.realloc.get(d) ?? null,
-      pending: m.pending.get(d) ?? null,
-      uncorrectable: m.uncorr.get(d) ?? null,
-      crc: m.crc.get(d) ?? null,
-      capacityBytes: m.cap.get(d) ?? null,
-      exitStatus: m.exit.get(d) ?? null,
+      reallocated: of(m.realloc) ?? null,
+      pending: of(m.pending) ?? null,
+      uncorrectable: of(m.uncorr) ?? (nvme ? of(m.media) : undefined) ?? null,
+      crc: of(m.crc) ?? null,
+      capacityBytes: of(m.cap) ?? null,
+      exitStatus: of(m.exit) ?? null,
     }
   }).sort((a, b) => a.role.localeCompare(b.role) || a.model.localeCompare(b.model))
 

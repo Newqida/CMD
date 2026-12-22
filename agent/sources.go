@@ -9,7 +9,9 @@ package main
 // can send a stored password somewhere else.
 //
 // What a source may be asked is fixed in this program (sources_proxmox.go, sources_snmp.go, sources_bmc.go). The hub names an
-// address and a kind; it cannot name a question, and there is no code here that changes anything on the other end.
+// address and a kind; it cannot name a question. Nothing is changed on the other end, with two exceptions, each only
+// where the administrator of this machine allowed it: the speed of a server's fans (fans.go) and a backup of a Proxmox
+// guest (backups.go).
 // CMD_AGENT_SOURCES=off keeps a collector out of this altogether.
 
 import (
@@ -28,17 +30,22 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 )
 
 const (
 	sourcesPath    = "/api/agent/sources"
-	sourcesTick    = 15 * time.Second // how often the hub is asked what to read — and so how soon a new source answers
-	sourceInterval = 30 * time.Second // how often each source is read
-	sourceAtOnce   = 4                // sources read at the same time
+	sourcesTick    = 5 * time.Second        // how often the hub is asked what to read — and so how soon a new source answers
+	sourceInterval = 5 * time.Second        // how often each source is read, unless it is slow to answer (nextRead)
+	sourceRetry    = 10 * time.Second       // …and one that failed
+	sourceRefused  = 30 * time.Second       // …or turned the login down: asking faster locks an account
+	sourceGather   = 300 * time.Millisecond // answers that come this close together go to the hub in one request
+	sourceAtOnce   = 4                      // sources read at the same time
 	sourceDeadline = 90 * time.Second
 	sourceKeyInfo  = "cmd-source-v1"
 )
@@ -52,6 +59,10 @@ type Source struct {
 	Secret   string `json:"secret"`
 	// grows each time a person saves the source: what was remembered about it (a pinned certificate) starts over
 	Rev int `json:"rev"`
+	// a server's controller: what its fans should do; absent while nobody turned that on (fans.go)
+	Fans *FanWish `json:"fans"`
+	// a Proxmox host: the copy to make now (backups.go)
+	Backup *BackupWish `json:"backup"`
 }
 
 // sourceSecret is what the seal holds.
@@ -78,9 +89,13 @@ type SourceResult struct {
 	// …and the boxes its disks stand in
 	Enclosures []Enclosure `json:"enclosures,omitempty"`
 	// …and its expansion slots
-	Slots  []Slot        `json:"slots,omitempty"`
+	Slots []Slot `json:"slots,omitempty"`
+	// …and what its kernel counts
+	Host   *HostFigures  `json:"host,omitempty"`
 	Switch *SwitchReport `json:"switch,omitempty"`
 	BMC    *BMCReport    `json:"bmc,omitempty"`
+	Fans   *FanReport    `json:"fans,omitempty"`
+	Backup *BackupReport `json:"backup,omitempty"`
 }
 
 // sourceError carries the status a person will read.
@@ -90,6 +105,53 @@ func (e *sourceError) Error() string { return e.status + ": " + e.detail }
 
 type sourceReader interface {
 	read(now time.Time) *SourceResult
+}
+
+// closeReader ends the conversation of a reader that keeps one open between rounds.
+func closeReader(r sourceReader) {
+	if c, ok := r.(interface{ close() }); ok {
+		c.close()
+	}
+}
+
+// wishFans passes on what a controller's fans should do; the other readers have none.
+func wishFans(r sourceReader, w *FanWish) {
+	if f, ok := r.(interface{ setFanWish(*FanWish) }); ok {
+		f.setFanWish(w)
+	}
+}
+
+func wishBackup(r sourceReader, w *BackupWish) {
+	if b, ok := r.(interface{ setBackupWish(*BackupWish) }); ok {
+		b.setBackupWish(w)
+	}
+}
+
+// nextRead is when a source is due again. A box that takes long to answer is left alone for twice as long as it
+// took, so that an old switch or controller does not spend its days answering this program.
+func nextRead(started, done time.Time, status string) time.Time {
+	switch status {
+	case "ok", "limited":
+	case "wrong-login", "no-rights", "cert-changed":
+		return done.Add(sourceRefused)
+	default:
+		return done.Add(sourceRetry)
+	}
+	if took := done.Sub(started); 3*took > sourceInterval {
+		return done.Add(2 * took)
+	}
+	return started.Add(sourceInterval)
+}
+
+// nextWake is how long there is nothing to do: until a source is due, or it is time to ask the hub.
+func nextWake(slots map[string]*sourceSlot, now time.Time) time.Duration {
+	wait := sourcesTick
+	for _, sl := range slots {
+		if d := sl.next.Sub(now); !sl.busy && d < wait {
+			wait = d
+		}
+	}
+	return max(wait, sourceGather)
 }
 
 type sourceSlot struct {
@@ -103,6 +165,9 @@ type sourcesReply struct {
 	Sources []Source `json:"sources"`
 	Error   string   `json:"error"`
 }
+
+// errStopped: the system asked this program to end, and it has put everything in order
+var errStopped = errors.New("stopped")
 
 var errNotCollector = errors.New("this agent is not a collector — sources are read by the collector of a site")
 
@@ -125,6 +190,26 @@ func sourcesLoop(cfg *Config) error {
 	var mu sync.Mutex
 	gate := make(chan struct{}, sourceAtOnce)
 	said := ""
+	// an answer does not wait for the next tick to reach the hub
+	ready := make(chan struct{}, 1)
+	var askedAt time.Time
+	heardAt := time.Now()
+	// fans held by this program are given back before it goes
+	defer func() {
+		for until := time.Now().Add(20 * time.Second); len(slots) > 0 && time.Now().Before(until); time.Sleep(100 * time.Millisecond) {
+			mu.Lock()
+			for id, sl := range slots {
+				if !sl.busy {
+					closeReader(sl.reader)
+					delete(slots, id)
+				}
+			}
+			mu.Unlock()
+		}
+	}()
+	stop := make(chan os.Signal, 1)
+	signal.Notify(stop, os.Interrupt, syscall.SIGTERM)
+	defer signal.Stop(stop)
 
 	for {
 		// read again every time: a re-enrolled agent has a new one
@@ -141,18 +226,32 @@ func sourcesLoop(cfg *Config) error {
 		}
 		mu.Unlock()
 
-		sources, err := exchangeSources(cfg, token, key, out)
+		var sources []Source
+		quiet := len(out) == 0 && time.Since(askedAt) < sourcesTick
+		if !quiet {
+			askedAt = time.Now()
+			sources, err = exchangeSources(cfg, token, key, out)
+		}
 		switch {
+		case quiet: // woken only to read
 		case errors.Is(err, errNotCollector):
 			return err
 		case err != nil:
-			// once per reason, not every fifteen seconds
+			// once per reason, not every few seconds
 			if err.Error() != said {
 				said = err.Error()
 				fmt.Fprintf(os.Stderr, "cmd-agent: %v\n", err)
 			}
+			if time.Since(heardAt) > fansHubGone {
+				mu.Lock()
+				for _, sl := range slots {
+					wishFans(sl.reader, nil)
+				}
+				mu.Unlock()
+			}
 		default:
 			said = ""
+			heardAt = time.Now()
 			mu.Lock()
 			for _, r := range out {
 				if waiting[r.ID] == r {
@@ -162,13 +261,26 @@ func sourcesLoop(cfg *Config) error {
 			known := map[string]bool{}
 			for _, s := range sources {
 				known[s.ID] = true
+				// what is to be done there does not make it another source
+				fans, backup := s.Fans, s.Backup
+				s.Fans, s.Backup = nil, nil
 				if cur := slots[s.ID]; cur != nil && cur.src == s {
+					wishFans(cur.reader, fans)
+					wishBackup(cur.reader, backup)
 					continue
 				}
+				if cur := slots[s.ID]; cur != nil && !cur.busy {
+					closeReader(cur.reader)
+				}
 				slots[s.ID] = &sourceSlot{src: s, reader: newSourceReader(cfg, key, s)}
+				wishFans(slots[s.ID].reader, fans)
+				wishBackup(slots[s.ID].reader, backup)
 			}
 			for id := range slots {
 				if !known[id] {
+					if !slots[id].busy {
+						closeReader(slots[id].reader)
+					}
 					delete(slots, id)
 					delete(waiting, id)
 					_ = os.Remove(pinPath(cfg, id))
@@ -184,24 +296,44 @@ func sourcesLoop(cfg *Config) error {
 				continue
 			}
 			sl.busy = true
-			sl.next = now.Add(sourceInterval)
 			go func(id string, sl *sourceSlot) {
 				gate <- struct{}{}
-				res := sl.reader.read(time.Now())
+				started := time.Now()
+				res := sl.reader.read(started)
 				<-gate
 				res.ID, res.Rev = sl.src.ID, sl.src.Rev
 				mu.Lock()
 				defer mu.Unlock()
-				sl.busy = false
+				sl.busy, sl.next = false, nextRead(started, time.Now(), res.Status)
 				// removed or changed while it was being read: what came back belongs to nobody
 				if slots[id] != sl {
+					closeReader(sl.reader)
 					return
 				}
 				waiting[id] = mergeResults(waiting[id], res)
+				select {
+				case ready <- struct{}{}:
+				default:
+				}
 			}(id, sl)
 		}
+		wait := nextWake(slots, time.Now())
 		mu.Unlock()
-		time.Sleep(sourcesTick)
+		if err != nil {
+			select { // a hub that is away is not knocked at with every answer
+			case <-stop:
+				return errStopped
+			case <-time.After(sourcesTick):
+			}
+			continue
+		}
+		select {
+		case <-stop:
+			return errStopped
+		case <-ready:
+			time.Sleep(sourceGather)
+		case <-time.After(wait):
+		}
 	}
 }
 

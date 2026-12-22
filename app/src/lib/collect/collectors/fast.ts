@@ -1,6 +1,7 @@
 import { hostInstance } from '@/lib/inventory'
 // Fast collectors (5 s): CPU and bandwidth.
 import { query } from '../prom';
+import { rate } from '../rate';
 
 export interface VmSnapshot {
   instance: string;
@@ -25,7 +26,7 @@ export interface CpuCore { cpu: number; pct: number }
 /** sel — which machine: this installation's host by default, `cmd_host="…"` for one behind an agent */
 export async function collectCpuCores(sel = `instance="${hostInstance()}"`, win = '30s'): Promise<CpuCore[]> {
   const rows = await query(
-    `100 - rate(node_cpu_seconds_total{mode="idle",${sel}}[${win}]) * 100`,
+    `100 - ${rate(`node_cpu_seconds_total{mode="idle",${sel}}`, win)} * 100`,
   );
   return rows
     .map((r) => ({ cpu: Number(r.metric.cpu), pct: Math.max(0, Math.min(100, Number(r.value[1]))) }))

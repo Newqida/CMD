@@ -3,9 +3,9 @@
 //
 // Cadence:
 //   fast   5s  — CPU / bandwidth (Prometheus)
-//   normal 15s — Proxmox API + Prometheus (guests, storages, zfs, kpi, alerts…)
-//   ipmi   30s — temperatures/fans (from Prometheus ipmi_exporter)
-//   slow   30s — Cloudflare / ZeroTier / snapshot / hostTemps / power / gateway / security
+//   normal 5s  — Proxmox API + Prometheus (guests, storages, kpi…); what asks a lot or changes rarely has 15s of its own
+//   ipmi   5s  — temperatures, fans, power (from Prometheus ipmi_exporter)
+//   slow   30s — Cloudflare / ZeroTier / snapshot / gateway / security
 //   Rule: no collector refreshes less often than every 30 seconds.
 
 import { put, putFailure } from './store'
@@ -21,6 +21,7 @@ import { collectHardware } from './collectors/hardware'
 import { collectStorageLayout } from './storageLayout'
 import { collectGatewayBase } from './collectors/gatewayBase'
 import { evaluateRules } from '@/lib/alertRules'
+import { backupTick } from '@/lib/backupPlans'
 import { registryTick } from '@/lib/registry/discovery'
 import { logger } from '@/lib/logger'
 import { observeCollector, observeCollectorSkipped } from '@/lib/metrics'
@@ -46,15 +47,17 @@ interface Collector {
 // Core collectors that take data from the Proxmox API / the disk and work without Prometheus ("level 0").
 // The others need Prometheus: if its address is not set, they are not polled. Module collectors say it in
 // their module.json (needsPrometheus).
-const NO_PROMETHEUS = new Set(['servers', 'storage-layout', 'guests', 'guest-rrd', 'storages', 'tasks', 'backups', 'host-status', 'snapshot-age', 'registry'])
+const NO_PROMETHEUS = new Set(['servers', 'storage-layout', 'guests', 'guest-rrd', 'storages', 'tasks', 'backups', 'backup-plans', 'host-status', 'snapshot-age', 'registry'])
 
 
 const INTERVALS: Record<CollectorLevel, number> = {
   fast: Number(process.env.FAST_INTERVAL_MS ?? 5_000),
-  normal: Number(process.env.NORMAL_INTERVAL_MS ?? 15_000),
-  ipmi: Number(process.env.IPMI_INTERVAL_MS ?? 30_000),
+  normal: Number(process.env.NORMAL_INTERVAL_MS ?? 5_000),
+  ipmi: Number(process.env.IPMI_INTERVAL_MS ?? 5_000),
   slow: Number(process.env.SLOW_INTERVAL_MS ?? 30_000),
 }
+
+const UNHURRIED = 15_000
 
 // Core collectors — work on any site. Module collectors live in src/modules/<id>/collect.ts.
 const CORE: Collector[] = [
@@ -64,24 +67,26 @@ const CORE: Collector[] = [
   { name: 'guests', level: 'normal', storeKey: 'normal.guests', run: collectGuests },
   { name: 'storages', level: 'normal', storeKey: 'normal.storages', run: collectStorages },
   { name: 'servers', level: 'normal', storeKey: 'normal.servers', run: collectServers },
-  { name: 'tasks', level: 'normal', storeKey: 'normal.tasks', run: collectTasks },
+  { name: 'tasks', level: 'normal', storeKey: 'normal.tasks', run: collectTasks, intervalMs: UNHURRIED },
   { name: 'guest-rrd', level: 'slow', storeKey: 'slow.guestRrd', run: collectGuestRrd },
-  { name: 'storage-layout', level: 'normal', storeKey: 'normal.storageLayout', run: collectStorageLayout },
+  { name: 'storage-layout', level: 'normal', storeKey: 'normal.storageLayout', run: collectStorageLayout, intervalMs: UNHURRIED },
   { name: 'pool-io', level: 'normal', storeKey: 'normal.poolIo', run: collectPoolIo },
   // the gateway whatever it runs: node_exporter basics + which proxy / protection / VPN tools are found
   { name: 'gateway-base', level: 'normal', storeKey: 'normal.gatewayBase', run: collectGatewayBase },
-  { name: 'targets', level: 'normal', storeKey: 'normal.targets', run: collectTargets },
-  { name: 'backups', level: 'normal', storeKey: 'normal.backups', run: collectBackups },
+  { name: 'targets', level: 'normal', storeKey: 'normal.targets', run: collectTargets, intervalMs: UNHURRIED },
+  { name: 'backups', level: 'normal', storeKey: 'normal.backups', run: collectBackups, intervalMs: UNHURRIED },
+  // CMD's own backup plans and the list of every copy (lib/backupPlans.ts); says only when there is something new to fetch
+  { name: 'backup-plans', level: 'normal', storeKey: 'normal.backupPlans', run: backupTick, intervalMs: UNHURRIED },
   { name: 'host-status', level: 'normal', storeKey: 'normal.hostStatus', run: collectHostStatus },
   { name: 'net-io', level: 'normal', storeKey: 'normal.netIo', run: collectNetIo },
   { name: 'custom-tiles', level: 'normal', storeKey: 'normal.customTiles', run: collectCustomTiles },
   { name: 'kpi', level: 'normal', storeKey: 'normal.kpi', run: collectKpi },
-  { name: 'alerts-full', level: 'normal', storeKey: 'normal.alertsFull', run: collectAlertsFull, needs: alertmanagerConfigured },
+  { name: 'alerts-full', level: 'normal', storeKey: 'normal.alertsFull', run: collectAlertsFull, intervalMs: UNHURRIED, needs: alertmanagerConfigured },
   // CMD's own alert rules (Events → Alerts): PromQL against Prometheus, the state lives in process memory
-  { name: 'cmd-alerts', level: 'normal', storeKey: 'normal.cmdAlerts', run: evaluateRules },
+  { name: 'cmd-alerts', level: 'normal', storeKey: 'normal.cmdAlerts', run: evaluateRules, intervalMs: UNHURRIED },
   { name: 'snapshot-age', level: 'slow', storeKey: 'slow.snapshot', run: collectSnapshotAge },
   // Physical hardware for the diagram on /infrastructure (server, shelf, switch; checks the enclosure and switch modules itself)
-  { name: 'hardware', level: 'normal', storeKey: 'normal.hardware', run: collectHardware },
+  { name: 'hardware', level: 'normal', storeKey: 'normal.hardware', run: collectHardware, intervalMs: UNHURRIED },
   // the equipment registry: its site view (rack diagram, port labels) and discovery of disks and cables
   { name: 'registry', level: 'slow', storeKey: 'slow.registry', run: registryTick },
 ]

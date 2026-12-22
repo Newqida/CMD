@@ -1,8 +1,8 @@
 package main
 
 // Reading a Proxmox host over its API, with the login somebody typed on the site's page: a user and password, or an
-// API token (user@realm!name and its secret). Every call is a GET except the one that exchanges the password for a
-// ticket; what is asked is the list below and nothing the hub sends can add to it.
+// API token (user@realm!name and its secret). Every call here is a GET except the one that exchanges the password for a
+// ticket; what is asked is the list below and nothing the hub sends can add to it. Making a backup is in backups.go.
 
 import (
 	"bytes"
@@ -18,6 +18,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -35,6 +36,7 @@ const (
 const (
 	everyRound  = 0
 	everyMinute = time.Minute
+	everyTwo    = 2 * time.Minute
 	everyFive   = 5 * time.Minute
 	everyHalf   = 30 * time.Minute
 )
@@ -45,7 +47,11 @@ type pveReader struct {
 	base   string
 	client *http.Client
 
+	backupWish atomic.Pointer[BackupWish]
+	backup     backupKeeper
+
 	ticket   string
+	csrf     string
 	ticketAt time.Time
 	asked    map[string]time.Time
 	denied   map[string]bool
@@ -53,7 +59,13 @@ type pveReader struct {
 	pools    []string
 	disks    []string
 	self     *bool
+	// Proxmox before 8.3 has no metrics to give out, and an account may not be let at them
+	noExport time.Time
 }
+
+// pveSmartAtOnce: asking a disk takes a good part of a second, so after the first round they take turns — a round
+// that waited for a dozen of them would leave the figures of everything else standing still.
+const pveSmartAtOnce = 2
 
 func newPveReader(cfg *Config, s Source, secret *sourceSecret) *pveReader {
 	r := &pveReader{certPin: certPin{cfg: cfg, src: s}, secret: secret, asked: map[string]time.Time{}, denied: map[string]bool{}}
@@ -96,6 +108,9 @@ func colons(b []byte) string {
 func (r *pveReader) read(now time.Time) *SourceResult {
 	res := &SourceResult{Readings: map[string]json.RawMessage{}}
 	err := r.gather(now, res)
+	if err == nil {
+		res.Backup = r.tendBackup(now)
+	}
 	res.Fingerprint, res.Node = r.seen, r.node
 	var known *sourceError
 	switch {
@@ -196,7 +211,6 @@ func (r *pveReader) gather(now time.Time, res *SourceResult) error {
 		path  string
 		every time.Duration
 	}{
-		{n + "/storage", everyRound},
 		{n + "/tasks?limit=60&source=all", everyMinute},
 		{n + "/rrddata?timeframe=hour&cf=AVERAGE", everyMinute},
 		{n + "/network", everyFive},
@@ -205,6 +219,25 @@ func (r *pveReader) gather(now time.Time, res *SourceResult) error {
 	} {
 		if _, err := ask(q.path, q.every); err != nil {
 			return err
+		}
+	}
+
+	// the copies on every storage that holds any
+	raw, err := ask(n+"/storage", everyRound)
+	if err != nil {
+		return err
+	}
+	var storages []struct {
+		Storage string `json:"storage"`
+		Content string `json:"content"`
+		Active  int    `json:"active"`
+	}
+	_ = json.Unmarshal(raw, &storages)
+	for _, s := range storages {
+		if s.Active == 1 && strings.Contains(s.Content, "backup") && storageRE.MatchString(s.Storage) {
+			if _, err := ask(r.copiesPath(s.Storage), everyFive); err != nil {
+				return err
+			}
 		}
 	}
 
@@ -241,9 +274,38 @@ func (r *pveReader) gather(now time.Time, res *SourceResult) error {
 			}
 		}
 	}
+	due := []string{}
+	known := false
 	for _, d := range r.disks {
-		if _, err := ask(n+"/disks/smart?disk="+url.QueryEscape(d), everyHalf); err != nil {
+		path := n + "/disks/smart?disk=" + url.QueryEscape(d)
+		at, asked := r.asked[path]
+		known = known || asked
+		if !asked || now.Sub(at) >= everyTwo {
+			due = append(due, path)
+		}
+	}
+	// the one that waited longest goes first
+	sort.SliceStable(due, func(i, j int) bool { return r.asked[due[i]].Before(r.asked[due[j]]) })
+	if known && len(due) > pveSmartAtOnce {
+		due = due[:pveSmartAtOnce]
+	}
+	for _, path := range due {
+		if _, err := ask(path, everyTwo); err != nil {
 			return err
+		}
+	}
+
+	// the node's network counters, ten seconds old at most; its history (rrddata) is a minute behind
+	if now.After(r.noExport) {
+		path := "/cluster/metrics/export?local-only=1&history=0"
+		data, status, err := r.get(path)
+		switch {
+		case err != nil:
+			return err
+		case status/100 == 2:
+			res.Readings[path] = data
+		default:
+			r.noExport = now.Add(everyHalf)
 		}
 	}
 
@@ -276,6 +338,7 @@ func (r *pveReader) gather(now time.Time, res *SourceResult) error {
 	if r.self != nil && *r.self {
 		res.Enclosures = enclosures()
 		res.Slots = slots()
+		res.Host = hostFigures()
 		s := systemInfo()
 		if s.Model != "" {
 			res.System = &s
@@ -357,6 +420,7 @@ func (r *pveReader) login(now time.Time) error {
 	var reply struct {
 		Data struct {
 			Ticket  string `json:"ticket"`
+			CSRF    string `json:"CSRFPreventionToken"`
 			NeedTFA any    `json:"NeedTFA"`
 		} `json:"data"`
 	}
@@ -366,7 +430,7 @@ func (r *pveReader) login(now time.Time) error {
 	if reply.Data.NeedTFA != nil || strings.HasPrefix(reply.Data.Ticket, "PVE:!tfa!") {
 		return &sourceError{"needs-token", "the account asks for a second factor — use an API token instead of the password"}
 	}
-	r.ticket, r.ticketAt = reply.Data.Ticket, now
+	r.ticket, r.csrf, r.ticketAt = reply.Data.Ticket, reply.Data.CSRF, now
 	return nil
 }
 

@@ -6,7 +6,7 @@ const guide: GuideNode[] = [
     md: `CMD to panel sterowania domowym laboratorium: Proxmox, sieć, sprzęt, kopie zapasowe i dokumentacja w jednym miejscu.
 
 **Pierwsza konfiguracja, po kolei:**
-1. **Instalacja** — sprawdź, czy CMD znalazł Proxmox, Prometheus i Loki. Czego brakuje — tam jest napisane, co doinstalować.
+1. **Instalacja** — sprawdź, czy dane przychodzą: agenty, źródła, magazyn metryk. Czego brakuje — tam jest napisane, co doinstalować.
 2. **Inwentarz** — dodaj lokalizację → szafę → urządzenia. Z inwentarza rysowany jest widok szafy i schemat w Infrastrukturze.
 3. **Ustawienia** — język, motyw, użytkownicy i role.
 4. **Dashboard** — potem wypełnia się sam.
@@ -16,7 +16,7 @@ const guide: GuideNode[] = [
 Instalacja (site.json) ── moduły, strony, sieci ──► Dashboard, Sieć, Architektura
 Inwentarz ── lokalizacja → szafa → urządzenie → interfejs → kabel
              └─ urządzenie „w monitoringu” + szablon ──► schemat Infrastruktury
-Prometheus / Loki ──► wykresy, alerty, logi
+Magazyn metryk / Loki ──► wykresy, alerty, logi
 Proxmox API ──► kontenery i VM, kopie zapasowe
 \`\`\``,
   },
@@ -78,16 +78,24 @@ Nazwy sieci pochodzą z \`site.json → gateway.zones\`.`,
   {
     id: 'events', title: 'Zdarzenia: alerty, metryki, logi',
     md: `- **Alerty** — co się teraz pali. Normalnie lista jest pusta. Można dodać własne reguły PromQL i wyciszenia.
-- **Metryki** — cele Prometheus: „down” znaczy, że eksporter nie odpowiedział.
+- **Metryki** — kto przysyła metryki: „down” znaczy, że eksporter nie odpowiedział.
 - **Logi** — strumień logów kontenerów CMD na żywo.`,
   },
   {
     id: 'backups', title: 'Kopie zapasowe',
-    md: `Kopie kontenerów i VM (vzdump Proxmox) oraz zrzuty bazy CMD.
+    md: `Kopie kontenerów i VM ze wszystkich Twoich Proxmoxów oraz zrzuty bazy CMD.
 
-**Jak czytać:** na górze — podsumowanie: ostatnia kopia, liczba kopii i miejsce, kto ma starą kopię. Kalendarz pokazuje dni: kolor = ile kopii się wykonało, czerwona ramka — był błąd. Kliknij dzień, aby zobaczyć jego kopie.
+**Kalendarz** pokazuje rok: kolumna to tydzień, wiersz to dzień tygodnia. Im pełniejszy kolor, tym więcej kopii; czerwona ramka oznacza błąd. Kliknij dzień, a niżej zostaną jego kopie. Normalnie każda maszyna ma kopię nie starszą niż doba.
 
-Normalnie każdy kontener i VM ma kopię nie starszą niż doba. **Kopia teraz** (admin) uruchamia zrzut bazy CMD. Przywracanie — ręcznie.`,
+**Własne kopie** są wyłączone, dopóki ich nie włączysz. Potem dodaj plan: maszyny, magazyn, dni, godzina, ile kopii trzymać. CMD usuwa tylko kopie tego samego planu. Innych zadań i kopii nie rusza.
+
+Konto CMD w Proxmox potrzebuje uprawnień VM.Backup i Datastore.AllocateSpace. Jeśli Proxmox czyta kolektor, wykonaj na nim raz, jako root:
+
+\`\`\`bash
+cmd-agent backups on
+\`\`\`
+
+Przywracanie — w samym Proxmox, jak zwykle. **Zrzut bazy teraz** (admin) od razu zapisuje bazę CMD.`,
   },
   {
     id: 'knowledge', title: 'Wiki i Dokumenty',
@@ -123,14 +131,14 @@ curl -fsSL {hub}/install | sh -s -- --token cmd-enrol-…
 
 W czystym Debianie nie ma curl: \`apt install curl\`.
 
-**Co dzieje się w środku.** Serwer pobiera agenta z huba, wymienia zaproszenie na własny token i certyfikat, uruchamia prywatny kanał (WireGuard) i wysyła pierwszy zrzut. Potem zrzut idzie co godzinę, a wskaźniki co 30 sekund.` },
+**Co dzieje się w środku.** Serwer pobiera agenta z huba, wymienia zaproszenie na własny token i certyfikat, uruchamia prywatny kanał (WireGuard) i wysyła pierwszy zrzut. Potem zrzut idzie co godzinę, a wskaźniki co 5 sekund.` },
       { id: 'agents-collector', title: 'Proxmox, przełącznik i iDRAC przez sieć', md: `Wystarczy jeden kolektor na lokalizację. Po instalacji otwórz **Ustawienia → Źródła → Dodaj źródło** i podaj adres, login i hasło.
 
 - **Proxmox** — użytkownik z rolą PVEAuditor.
 - **Przełącznik** — SNMP community do odczytu albo SNMPv3.
 - **iDRAC / iLO** — użytkownik tylko do odczytu; w starszych włącz IPMI over LAN.
 
-Hasło może otworzyć tylko ten kolektor. Nie umie niczego zmienić na sprzęcie.` },
+Hasło może otworzyć tylko ten kolektor. Sam niczego nie zmienia na sprzęcie. Dwie rzeczy można dopuścić osobno, poleceniem root na kolektorze: \`cmd-agent fans on\` — obroty wentylatorów, \`cmd-agent backups on\` — kopie Proxmox.` },
       { id: 'agents-update', title: 'Aktualizacja', md: `Gdy hub ma nowszego agenta, widać to w **Ustawienia → Agenci**. Na serwerze jako root:
 
 \`\`\`bash
@@ -160,23 +168,21 @@ Zmiany są zapisywane w bazie ponad \`site.json\` i działają od razu — bez r
     children: [
       { id: 'setup-sources', title: '1. Źródła danych', md: `**Proxmox API** — kontenery i VM, zasilanie, kopie, zadania. Bez niego CMD wie niewiele.
 
-**Prometheus** (lub VictoriaMetrics) — wykresy CPU, pamięci, dysków i sieci oraz alerty. Wymaga node_exporter na hoście.
+**VictoriaMetrics** — magazyn metryk, instalowany razem z CMD: wykresy CPU, pamięci, dysków i sieci oraz alerty. Zamiast niego można podać własny Prometheus.
 
 **Loki** — logi. **Alertmanager** — dokąd trafiają alerty.
 
 Adresy ustawia się na dole strony lokalizacji. „Ustawione, ale nie odpowiada” oznacza zły adres, zamknięty port lub zły klucz — otwórz adres z maszyny CMD (\`curl\`), aby zobaczyć błąd.` },
-      { id: 'setup-modules', title: '2. Moduły', md: `Moduł to blok danych: dyski, półka, przełącznik, przepływy, UPS itd.
+      { id: 'setup-modules', title: '2. Moduły', md: `Moduł to coś, co CMD potrafi pokazać lub zrobić. Są w czterech grupach:
 
-- **działa** — włączony i dane przychodzą;
-- **włączony, brak danych** — brakuje kolektora: rozwiń „Jak zdobyć dane”, tam jest gotowe polecenie;
-- **dane są — można włączyć** — przełącznik od razu włączy bloki;
-- **wyłączony** — nie jest odpytywany, bloki są ukryte.
-
-Wyłączanie zbędnych modułów to mniej zapytań i brak pustych kart.` },
+- **Sprzęt** — nic nie trzeba włączać: czujniki, dyski, półki i porty przełącznika pojawiają się, gdy odpowie agent lub źródło. Obok napisano, kto je przysyła.
+- **Sieć i strony** — dane zbierane są na bramie. Rozwiń „Jak zdobyć dane”, tam jest gotowe polecenie.
+- **Usługi zewnętrzne** — Cloudflare i ZeroTier, potrzebne są klucze.
+- **Działania** — terminal, skrypty, zapora. Domyślnie wyłączone: tu CMD zmienia coś na serwerach.` },
       { id: 'setup-hardware', title: '3. Sprzęt na schemacie', md: `Aby serwer, półka lub przełącznik zostały narysowane z dyskami, portami i wentylatorami, potrzebują **szablonu** (modelu) i **etykiety w metrykach**.
 
 1. Kliknij „Dodaj” i wybierz szablon — np. „Dell PowerEdge R630”.
-2. W polu **instance** wpisz nazwę serwera w Prometheus (jak w \`node_uname_info\`).
+2. W polu **instance** wpisz nazwę serwera w magazynie metryk (jak w \`node_uname_info\`).
 3. Dla półki dyskowej podaj slot serwera z zewnętrznym kontrolerem SAS — od niego rysowany jest kabel.
 
 Czerwona karta — brak szablonu; żółta — szablon jest, ale brak danych dla etykiety: sprawdź instance.` },
@@ -191,7 +197,7 @@ Czerwona karta — brak szablonu; żółta — szablon jest, ale brak danych dla
 
 **Własne kafelki** — kafelek na Dashboardzie z dowolnego zapytania PromQL: nazwa, zapytanie, jednostka i progi żółty i czerwony.
 
-**Kontenery i VM usługowe** — gdzie działają Prometheus, Grafana i sam CMD; do linków i schematu.` },
+**Kontenery i VM usługowe** — gdzie działają magazyn metryk, Grafana i sam CMD; do linków i schematu.` },
     ],
   },
   {
@@ -208,7 +214,7 @@ Czerwona karta — brak szablonu; żółta — szablon jest, ale brak danych dla
 - **Urządzenie jest czerwone w widoku szafy** — nachodzi na inne.
 - **Serwer widać z przodu i z tyłu** — szablony serwerów i półek są zawsze na całą głębokość.
 - **Brak przycisków zasilania przy CT 100 i CT 140** — to brama i sam CMD, nie wyłącza się ich stąd.
-- **Zniknął blok na Dashboard** — moduł wyłączony w Instalacji albo brak danych w Prometheus.
+- **Zniknął blok na Dashboard** — moduł wyłączony w Instalacji albo brak danych w magazynie metryk.
 - **„Wykryte” znowu proponuje to samo** — naciśnij „Pomiń”, inaczej wróci.
 - **Krok Setup jest żółty, choć wszystko działa** — kliknij „Sprawdź ponownie”: stan liczony jest przy otwarciu strony.
 - **Źródło „ustawione, ale nie odpowiada”** — otwórz adres z maszyny CMD przez curl: najczęściej port jest zamknięty lub klucz zły.

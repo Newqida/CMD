@@ -269,11 +269,16 @@ export async function listStorageConfig(target?: PveTarget): Promise<PveStorageC
 }
 
 // Backups (vzdump) on every active storage of the node that holds them — the storage name is not fixed in code.
-export interface BackupContent { volid: string; vmid?: number; format?: string; size: number; ctime: number; protected?: number }
-export async function listBackupContent(): Promise<BackupContent[]> {
-  if (!hasCredentials()) return []
-  const storages = ((await http.get(`/nodes/${PROXMOX_NODE}/storage`, { params: { content: 'backup', enabled: 1 } })).data?.data ?? []) as { storage: string; active?: number }[]
-  const lists = await Promise.all(storages.filter((st) => st.active !== 0).map(async (st) =>
-    ((await http.get(`/nodes/${PROXMOX_NODE}/storage/${encodeURIComponent(st.storage)}/content`, { params: { content: 'backup' } })).data?.data ?? []) as BackupContent[]))
-  return lists.flat()
+export interface BackupContent { volid: string; vmid?: number; format?: string; size: number; ctime: number; protected?: number; notes?: string }
+/** `storages` — those that did answer: a copy missing from any other is not known to be gone. */
+export async function listBackupContent(target?: PveTarget): Promise<{ copies: BackupContent[]; storages: string[] }> {
+  const t = target ?? local()
+  if (!t) return { copies: [], storages: [] }
+  const all = ((await t.http.get(`/nodes/${t.node}/storage`, { params: { content: 'backup', enabled: 1 } })).data?.data ?? []) as { storage: string; active?: number; content?: string }[]
+  const lists = await Promise.allSettled(all.filter((st) => st.active !== 0 && (!st.content || st.content.includes('backup'))).map(async (st) => ({
+    storage: st.storage,
+    copies: ((await t.http.get(`/nodes/${t.node}/storage/${encodeURIComponent(st.storage)}/content`, { params: { content: 'backup' } })).data?.data ?? []) as BackupContent[],
+  })))
+  const told = lists.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []))
+  return { copies: told.flatMap((l) => l.copies), storages: told.map((l) => l.storage) }
 }

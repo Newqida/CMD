@@ -24,8 +24,7 @@ import TemperatureCard from '@/components/dashboard/TemperatureCard'
 import FansCard from '@/components/dashboard/FansCard'
 import PowerCard from '@/components/dashboard/PowerCard'
 import StorageSection from '@/components/dashboard/StorageSection'
-import DisksCard from '@/components/dashboard/DisksCard'
-import DiskTempChart from '@/components/dashboard/DiskTempChart'
+import DisksHealth from '@/components/dashboard/DisksHealth'
 
 export interface DashResp {
   platform: { ok: true; address: string; node: string; collector?: string } | { ok: false; reason: string }
@@ -59,7 +58,7 @@ export default function AgentPlatformView({ serverId, hostname, isProxmox, initi
     if (!r || !r.ok) return
     const j = (await r.json()) as DashResp
     if (alive()) setData(j)
-  }, 10000, [serverId])
+  }, 5000, [serverId])
 
   if (!data) return null
   const pve = data.platform.ok ? data.platform : null
@@ -89,7 +88,7 @@ export default function AgentPlatformView({ serverId, hostname, isProxmox, initi
           {(thermal || temps || power) && (
             <ServerProvider>
               <DashSection id={`srv-${serverId}-host`} title={tSec('host')}>
-                <div className={`grid grid-cols-1 gap-4 ${[thermal || temps, thermal, power].filter(Boolean).length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-2'}`}>
+                <div className={`grid grid-cols-1 gap-4 ${['', '', 'lg:grid-cols-2', 'lg:grid-cols-3'][[thermal || temps, thermal, power].filter(Boolean).length]}`}>
                   {(thermal || temps) && <TemperatureCard />}
                   {thermal && <FansCard />}
                   {power && <PowerCard />}
@@ -104,10 +103,7 @@ export default function AgentPlatformView({ serverId, hostname, isProxmox, initi
           )}
           {has(data, 'normal.smart') ? (
             <DashSection id={`srv-${serverId}-health`} title={tSec('health')}>
-              <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-                <div className="xl:col-span-2"><DisksCard /></div>
-                <DiskTempChart />
-              </div>
+              <DisksHealth />
             </DashSection>
           ) : drives}
         </div>

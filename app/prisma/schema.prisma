@@ -138,6 +138,9 @@ model Agent {
   powerTasks      PowerTask[]
   vpnPeer         VpnPeer?
   platform        AgentPlatform?
+  backupPlans     BackupPlan[]
+  backupRuns      BackupRun[]
+  backupCopies    BackupCopy[]
 
   @@index([lastSeenAt])
   @@index([collectorId])
@@ -654,6 +657,11 @@ model Source {
   host        Agent?    @relation("SourceHost", fields: [hostId], references: [id], onDelete: SetNull)
   checkedAt   DateTime?
   lastOkAt    DateTime?
+  /// bmc: may CMD set the fan speed of this server, and to what (0 — automatic); lib/fanControl.ts
+  fansOn      Boolean   @default(false)
+  fansPercent Int       @default(0)
+  fansSetAt   DateTime?
+  fansBy      String?
   createdBy   String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -681,4 +689,91 @@ model AgentPlatform {
   updatedAt DateTime @updatedAt
 
   @@map("agent_platforms")
+}
+
+/// CMD's own backups (lib/backupPlans.ts): when, what and where to. Nothing is run while the switch on the Backups
+/// page is off.
+model BackupPlan {
+  id        String      @id @default(cuid())
+  /// guests — vzdump copies on a Proxmox host; database — a dump of CMD's own database
+  kind      String
+  /// guests: the Proxmox host; empty — the one this installation is connected to itself
+  hostId    String?
+  host      Agent?      @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  enabled   Boolean     @default(true)
+  /// empty — every guest the host has when the time comes
+  vmids     Int[]
+  storage   String      @default("")
+  mode      String      @default("snapshot")
+  /// 1 — Monday … 7 — Sunday, at HH:MM of the time zone of whoever wrote it
+  days      Int[]
+  at        String
+  tz        String
+  keep      Int         @default(3)
+  /// the last time on the schedule that was dealt with
+  slotAt    DateTime
+  createdBy String?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  runs      BackupRun[]
+
+  @@index([hostId])
+  @@map("backup_plans")
+}
+
+/// One copy of one guest (or one dump) a plan asked for.
+model BackupRun {
+  id         String      @id @default(cuid())
+  planId     String?
+  plan       BackupPlan? @relation(fields: [planId], references: [id], onDelete: SetNull)
+  kind       String
+  hostId     String?
+  host       Agent?      @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  /// the source whose collector carries it out; empty — the hub does
+  sourceId   String?
+  vmid       Int?
+  guest      String?
+  storage    String      @default("")
+  mode       String      @default("snapshot")
+  keep       Int
+  /// queued, running, not-allowed, old — not over yet; ok, failed, missed, cancelled — over
+  state      String      @default("queued")
+  task       String?
+  detail     String?
+  size       BigInt?
+  /// copies removed after it, as past the number to keep
+  removed    Int         @default(0)
+  by         String?
+  /// when it was handed out first
+  handedAt   DateTime?
+  createdAt  DateTime    @default(now())
+  finishedAt DateTime?
+
+  @@index([state])
+  @@index([createdAt(sort: Desc)])
+  @@index([planId])
+  @@map("backup_runs")
+}
+
+/// Every copy ever seen, whoever made it: storages forget the old ones, the calendar of a year does not.
+model BackupCopy {
+  /// of what the copy is, so the same one on a storage two hosts share is one copy
+  id        String    @id
+  kind      String
+  hostId    String?
+  host      Agent?    @relation(fields: [hostId], references: [id], onDelete: Cascade)
+  vmid      Int?
+  guest     String?
+  storage   String    @default("")
+  name      String
+  size      BigInt
+  madeAt    DateTime
+  /// made by one of CMD's plans
+  own       Boolean   @default(false)
+  protected Boolean   @default(false)
+  goneAt    DateTime?
+
+  @@index([madeAt(sort: Desc)])
+  @@index([hostId])
+  @@map("backup_copies")
 }

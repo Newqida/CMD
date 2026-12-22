@@ -80,9 +80,16 @@ func diskEvents(old, now *Snapshot, at string) []Event {
 		after[diskKey(d)] = d
 	}
 
+	// The disks behind a RAID controller come from a tool that may not have answered this once, and from an agent that
+	// did not read them before: all of them gone, or all of them new, says so and not that hands were in the server.
+	raidBefore, raidNow := behindController(old.Disks), behindController(now.Disks)
+
 	events := []Event{}
 	for key, was := range before {
 		is, still := after[key]
+		if !still && was.Raid != "" && !raidNow {
+			continue
+		}
 		if !still {
 			events = append(events, Event{
 				At: at, Kind: "disk-gone", Severity: "bad", Subject: was.Name,
@@ -100,7 +107,7 @@ func diskEvents(old, now *Snapshot, at string) []Event {
 		}
 	}
 	for key, is := range after {
-		if _, had := before[key]; !had {
+		if _, had := before[key]; !had && (is.Raid == "" || raidBefore) {
 			events = append(events, Event{
 				At: at, Kind: "disk-new", Severity: "info", Subject: is.Name,
 				Detail: diskDetail(is, nil),
@@ -108,6 +115,15 @@ func diskEvents(old, now *Snapshot, at string) []Event {
 		}
 	}
 	return events
+}
+
+func behindController(list []Disk) bool {
+	for _, d := range list {
+		if d.Raid != "" {
+			return true
+		}
+	}
+	return false
 }
 
 func diskDetail(d Disk, extra map[string]string) map[string]string {

@@ -5,7 +5,6 @@ import type { ProxmoxGuest } from '@/lib/proxmox'
 import DashSection from '@/components/dashboard/DashSection'
 import CustomTiles from '@/components/dashboard/CustomTiles'
 import ModuleTiles from '@/components/dashboard/ModuleTiles'
-import DiskTempChart from '@/components/dashboard/DiskTempChart'
 import { DashRangeProvider, RangePicker } from '@/components/dashboard/RangeContext'
 import { loadInventory, moduleOn, gatewayInstance, type ModuleName } from '@/lib/inventory'
 import GuestsTable from '@/components/dashboard/GuestsTable'
@@ -19,7 +18,7 @@ import FansCard from '@/components/dashboard/FansCard'
 import PowerCard from '@/components/dashboard/PowerCard'
 import StorageSection from '@/components/dashboard/StorageSection'
 import SectionHeader from '@/components/dashboard/SectionHeader'
-import DisksCard from '@/components/dashboard/DisksCard'
+import DisksHealth from '@/components/dashboard/DisksHealth'
 import AvailabilityCard from '@/components/dashboard/AvailabilityCard'
 import GatewayCard from '@/components/dashboard/GatewayCard'
 import GatewayOverview from '@/components/dashboard/GatewayOverview'
@@ -86,10 +85,7 @@ export default async function PlatformDashboard() {
 
       {on('smart') && (
         <DashSection id="disks" title={t('health')} grafana={[{ dashboard: 'smart', label: 'SMART' }]}>
-          <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
-            <div className="xl:col-span-2"><DisksCard /></div>
-            <DiskTempChart />
-          </div>
+          <DisksHealth />
         </DashSection>
       )}
 

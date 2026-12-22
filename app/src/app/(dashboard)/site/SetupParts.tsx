@@ -10,9 +10,11 @@ import { useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   PlugZap, Boxes, Server, Network, SlidersHorizontal, CheckCircle2, CircleDashed, XCircle, CirclePlus,
-  RefreshCw, ArrowRight, HelpCircle, LayoutGrid, Loader2,
+  RefreshCw, ArrowRight, HelpCircle, LayoutGrid, Loader2, Thermometer, HardDrive, Layers, EthernetPort, Globe, Route,
+  ShieldBan, Radar, Cloud, Waypoints, SquareTerminal, ScrollText, BrickWall, Bot, Cpu, FileText, type LucideIcon,
 } from 'lucide-react'
-import type { SiteStatus, ModuleState } from '@/lib/siteStatus'
+import type { SiteStatus } from '@/lib/siteStatus'
+import type { ModuleName } from '@/lib/modules'
 import type { Section } from '@/lib/site/schema'
 import { MODULE_DEFS } from '@/modules/defs'
 import SiteEditor from '@/components/site/editor/SiteEditor'
@@ -56,13 +58,15 @@ function stepState(step: SetupStep, d: SiteStatus): { tone: Tone; n?: number; of
   const todo = (ids: string[]) => d.todo.filter((x) => ids.includes(x.id))
   switch (step) {
     case 'sources': {
-      const set = d.connections.filter((c) => c.configured)
+      const set = [...d.connections.filter((c) => c.configured), ...d.feeds]
       const ok = set.filter((c) => c.ok === true).length
-      return { tone: ok === 0 ? 'todo' : set.some((c) => c.ok === false) ? 'bad' : 'done', n: ok, of: d.connections.length }
+      return { tone: ok === 0 ? 'todo' : set.some((c) => c.ok === false) ? 'bad' : 'done', n: ok, of: set.length }
     }
     case 'modules': {
-      const on = d.modules.filter((m) => m.state === 'ok').length
-      return { tone: d.modules.some((m) => m.state === 'noData') ? 'bad' : on > 0 ? 'done' : 'todo', n: on, of: d.modules.length }
+      // a module nobody asked for is not work left undone
+      const used = d.modules.filter((m) => m.enabled || m.from.length > 0)
+      const on = used.filter((m) => m.state === 'ok').length
+      return { tone: used.length > 0 && on === used.length ? 'done' : 'todo', n: on, of: used.length }
     }
     case 'hardware': {
       const l = todo(['rack', 'instance', 'cards'])
@@ -222,35 +226,79 @@ function Box({ title, children, right }: { title: string; children: ReactNode; r
   )
 }
 
+const FEED_ICON: Record<SiteStatus['feeds'][number]['kind'], LucideIcon> = { agent: Bot, proxmox: Server, snmp: EthernetPort, bmc: Cpu, exporter: FileText }
+
 function Sources({ d }: { d: SiteStatus }) {
   const t = useTranslations('setup')
   const ts = useTranslations('site')
+  // the hub's own Proxmox is one way among several: with servers read by agents and collectors its absence is no gap
+  const services = d.connections.filter((c) => c.id !== 'proxmox' || c.configured || d.feeds.length === 0)
   return (
-    <Box title={t('sources.title')} right={<span className="text-xs text-text-muted">{t('sources.guests', { n: d.counts.guests })}</span>}>
-      <ul className="divide-y divide-border/40">
-        {d.connections.map((c) => {
-          const tone: Tone = !c.configured ? 'optional' : c.ok === false ? 'bad' : c.ok ? 'done' : 'todo'
-          return (
-            <li key={c.id} className="flex items-center gap-3 py-2.5 text-sm">
-              <ToneIcon tone={tone} />
-              <span className="text-text-primary w-32 shrink-0">{ts(`conn.${c.id}`)}</span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-xs text-text-muted">{t(`sources.state.${tone}`)}</span>
-                {c.configured && c.detail && <span className="block font-mono text-xs text-text-muted truncate">{c.detail}</span>}
-              </span>
-            </li>
-          )
-        })}
-      </ul>
-      <p className="mt-3 text-xs text-text-muted">
-        {t('sources.where')}{' '}
-        <Link href="/sites" className="text-accent hover:underline">{t('sources.whereLink')}</Link>
-      </p>
-    </Box>
+    <>
+      <Box title={t('feeds.title')} right={<Link href="/settings?tab=sources" className="text-xs text-accent hover:underline">{t('feeds.add')}</Link>}>
+        {d.feeds.length === 0 ? <p className="text-xs text-text-muted">{t('feeds.none')}</p> : (
+          <ul className="grid gap-2 md:grid-cols-2 xl:grid-cols-3">
+            {d.feeds.map((f) => {
+              const Icon = FEED_ICON[f.kind]
+              return (
+                <li key={f.id}>
+                  <Link href={f.href} className="flex h-full items-center gap-3 rounded-lg border border-border px-3 py-2.5 hover:border-accent/50">
+                    <Icon size={18} className="shrink-0 text-text-muted" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm text-text-primary">{f.name}</span>
+                      <span className="block truncate text-xs text-text-muted">{[t(`feeds.kind.${f.kind}`), f.detail].filter(Boolean).join(' · ')}</span>
+                      {!f.ok && <span className="block text-xs text-red-400">{t('feeds.silent')}</span>}
+                    </span>
+                    <ToneIcon tone={f.ok ? 'done' : 'bad'} />
+                  </Link>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Box>
+      <Box title={t('sources.title')} right={d.counts.guests > 0 && <span className="text-xs text-text-muted">{t('sources.guests', { n: d.counts.guests })}</span>}>
+        <ul className="divide-y divide-border/40">
+          {services.map((c) => {
+            const tone: Tone = !c.configured ? 'optional' : c.ok === false ? 'bad' : c.ok ? 'done' : 'todo'
+            return (
+              <li key={c.id} className="flex items-center gap-3 py-2.5 text-sm">
+                <ToneIcon tone={tone} />
+                <span className="text-text-primary w-32 shrink-0">{c.store === 'victoria' ? 'VictoriaMetrics' : ts(`conn.${c.id}`)}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-xs text-text-primary">{t(`sources.gives.${c.id}`)}</span>
+                  <span className="block text-xs text-text-muted">{t(`sources.state.${tone}`)}{c.configured && c.detail && <> · <span className="font-mono">{c.detail}</span></>}</span>
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+        <p className="mt-3 text-xs text-text-muted">
+          {t('sources.where')}{' '}
+          <Link href="/sites" className="text-accent hover:underline">{t('sources.whereLink')}</Link>
+        </p>
+      </Box>
+    </>
   )
 }
 
-/** Each module once: what it gives, whether it works, a switch, and — folded — how to get its data. */
+/** The modules by what they are for, each with a sign of its own and the page it shows itself on. */
+const MODULE_GROUPS: { id: 'iron' | 'network' | 'outside' | 'actions'; modules: { id: ModuleName; icon: LucideIcon; href?: string }[] }[] = [
+  { id: 'iron', modules: [
+    { id: 'ipmi', icon: Thermometer }, { id: 'smart', icon: HardDrive }, { id: 'enclosure', icon: Layers }, { id: 'switch', icon: EthernetPort },
+  ] },
+  { id: 'network', modules: [
+    { id: 'gateway', icon: Globe, href: '/network?tab=flows' }, { id: 'flows', icon: Route, href: '/network?tab=flows' },
+    { id: 'probes', icon: Radar }, { id: 'security', icon: ShieldBan, href: '/network?tab=flows' },
+  ] },
+  { id: 'outside', modules: [
+    { id: 'cloudflare', icon: Cloud, href: '/network?tab=domain' }, { id: 'zerotier', icon: Waypoints, href: '/network?tab=vpn' },
+  ] },
+  { id: 'actions', modules: [
+    { id: 'terminal', icon: SquareTerminal, href: '/terminal' }, { id: 'scripts', icon: ScrollText, href: '/scripts' }, { id: 'firewall', icon: BrickWall, href: '/network?tab=firewall' },
+  ] },
+]
+
 function Modules({ d, isAdmin, onSaved }: { d: SiteStatus; isAdmin: boolean; onSaved: () => void }) {
   const t = useTranslations('setup')
   const ts = useTranslations('site')
@@ -268,37 +316,55 @@ function Modules({ d, isAdmin, onSaved }: { d: SiteStatus; isAdmin: boolean; onS
     } catch (e) { setErr(e instanceof Error ? e.message : String(e)) } finally { setBusy(null) }
   }
 
-  const TONE: Record<ModuleState, Tone> = { ok: 'done', noData: 'bad', off: 'optional', available: 'todo' }
+  const byId = new Map(d.modules.map((m) => [m.id, m]))
   return (
-    <Box title={t('modules.title')}>
-      {err && <p role="alert" className="mb-2 text-xs text-red-400">{err}</p>}
-      <ul className="divide-y divide-border/40">
-        {d.modules.map((m) => (
-          <li key={m.id} className="py-2.5">
-            <div className="flex items-center gap-3">
-              <ToneIcon tone={TONE[m.state]} />
-              <span className="min-w-0 flex-1">
-                <span className="block text-sm text-text-primary">{ts(`mod.gives.${m.id}`)}</span>
-                <span className="block text-xs text-text-muted"><code className="font-mono">{m.id}</code> · {t(`modules.state.${m.state}`)}</span>
-              </span>
-              {isAdmin && (
-                <button type="button" role="switch" aria-checked={m.enabled} disabled={busy !== null}
-                  onClick={() => void toggle(m.id, !m.enabled)} aria-label={`${ts(`mod.gives.${m.id}`)}`}
-                  className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 ${m.enabled ? 'bg-accent/70' : 'bg-border'}`}>
-                  <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${m.enabled ? 'left-4.5' : 'left-0.5'}`} />
-                </button>
-              )}
-            </div>
-            {(m.state === 'noData' || m.state === 'off') && INSTALL[m.id] && (
-              <details className="mt-1.5 ml-7 text-xs text-text-muted">
-                <summary className="cursor-pointer hover:text-text-primary">{t('modules.howToGet')}</summary>
-                <code className="mt-1 block font-mono text-text-primary whitespace-pre-wrap">{INSTALL[m.id]}</code>
-              </details>
-            )}
-          </li>
-        ))}
-      </ul>
-    </Box>
+    <>
+      {err && <p role="alert" className="text-xs text-red-400">{err}</p>}
+      {MODULE_GROUPS.map((g) => (
+        <Box key={g.id} title={t(`modules.group.${g.id}.title`)}>
+          <p className="-mt-2 mb-3 text-xs text-text-muted">{t(`modules.group.${g.id}.lead`)}</p>
+          <ul className="grid gap-2 md:grid-cols-2">
+            {g.modules.map(({ id, icon: Icon, href }) => {
+              const m = byId.get(id)
+              if (!m) return null
+              const itself = m.from.length > 0
+              const works = m.state === 'ok'
+              const name = ts(`mod.name.${id}`)
+              return (
+                <li key={id} className={`flex gap-3 rounded-lg border px-3 py-3 ${works ? 'border-accent/30' : 'border-border'}`}>
+                  <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${works ? 'bg-accent/10 text-accent' : 'bg-hover/5 text-text-muted'}`}><Icon size={18} /></span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm text-text-primary">{name}</div>
+                    <div className="text-xs text-text-muted">{ts(`mod.gives.${id}`)}</div>
+                    <div className={`mt-1.5 text-xs ${works ? 'text-accent' : m.state === 'off' ? 'text-text-muted' : 'text-yellow-400'}`}>
+                      {itself ? t('modules.from', { names: m.from.join(', ') }) : t(`modules.state.${g.id === 'iron' && !works && m.state !== 'available' ? 'nobody' : m.state}`)}
+                      {works && href && <> · <Link href={href} className="underline-offset-2 hover:underline">{t('modules.open')}</Link></>}
+                    </div>
+                    {!works && m.state !== 'available' && (
+                      <details className="mt-1 text-xs text-text-muted">
+                        <summary className="cursor-pointer hover:text-text-primary">{t('modules.howToGet')}</summary>
+                        <p className="mt-1">{ts(`mod.need.${id}`)}</p>
+                        {g.id === 'iron'
+                          ? <Link href="/settings?tab=sources" className="text-accent hover:underline">{t('feeds.add')}</Link>
+                          : g.id === 'network' && <code className="mt-1 block font-mono text-text-primary whitespace-pre-wrap">{INSTALL[id]}</code>}
+                      </details>
+                    )}
+                  </div>
+                  {/* what comes by itself has no switch: one here would change nothing on the servers' pages */}
+                  {isAdmin && !itself && (g.id !== 'iron' || m.hasData) && (
+                    <button type="button" role="switch" aria-checked={m.enabled} disabled={busy !== null}
+                      onClick={() => void toggle(id, !m.enabled)} aria-label={name}
+                      className={`relative h-5 w-9 shrink-0 rounded-full transition-colors disabled:opacity-50 ${m.enabled ? 'bg-accent/70' : 'bg-border'}`}>
+                      <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${m.enabled ? 'left-4.5' : 'left-0.5'}`} />
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </Box>
+      ))}
+    </>
   )
 }
 
@@ -358,15 +424,17 @@ function RackState({ d }: { d: SiteStatus }) {
         {d.rack.map((r) => {
           const n = Object.values(r.items).reduce((a, b) => a + b, 0)
           const tone: Tone = !r.templateFound ? 'bad' : n > 0 ? 'done' : 'todo'
-          return (
-            <li key={r.device} className="rounded-lg border border-border px-3 py-2.5 text-sm">
+          const body = (
+            <>
               <div className="flex items-center gap-2"><ToneIcon tone={tone} /><span className="text-text-primary truncate">{r.title}</span></div>
               <div className="mt-1 text-xs text-text-muted">
                 {tone === 'bad' ? ts('rackNoTemplate') : tone === 'todo' ? ts('rackNoData')
                   : Object.entries(r.items).map(([k, v]) => `${ts(`item.${k}`)} ${v}`).join(' · ')}
               </div>
-            </li>
+            </>
           )
+          const box = 'block h-full rounded-lg border border-border px-3 py-2.5 text-sm'
+          return <li key={r.device}>{r.href ? <Link href={r.href} className={`${box} hover:border-accent/50`}>{body}</Link> : <div className={box}>{body}</div>}</li>
         })}
       </ul>
     </Box>

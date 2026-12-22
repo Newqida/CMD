@@ -52,7 +52,7 @@ describe('proxy without a session', () => {
   // collector's device report had been silently refused since it was written.
   it('lets every route an agent calls through to its own check', async () => {
     const { mw } = await load(false)
-    for (const p of ['/api/agent/enrol', '/api/agent/snapshot', '/api/agent/cert', '/api/agent/events',
+    for (const p of ['/api/agent/enrol', '/api/agent/snapshot', '/api/agent/cert', '/api/agent/events', '/api/agent/disks',
                      '/api/agent/devices', '/api/agent/power']) {
       expect(passed(await mw(req(p, { method: 'POST' })))).toBe(true)
     }

@@ -12,7 +12,7 @@ import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tool
 import { HardDrive, Database, ArrowDownToLine, ArrowUpFromLine, AlertTriangle, Activity } from 'lucide-react'
 import InfoHint from '@/components/InfoHint'
 import { useAggEntry } from '@/lib/useAggEntry'
-import { useChartRange, ChartRangePicker, Segmented, fmtRangeTick, RANGE_POLL_MS } from './RangeContext'
+import { useChartRange, ChartRangePicker, Segmented, fmtRangeTick } from './RangeContext'
 import type { StorageLayout, LayoutPool } from '@/lib/collect/storageLayout'
 import { usePolling } from '@/lib/usePolling'
 import { useAggOverride } from '@/lib/aggOverride'
@@ -190,7 +190,7 @@ function IoChart() {
   usePolling(async (alive) => {
     const r = await fetch(`/api/agg/storage-io?range=${range}&metric=${metric}&view=${view}${server ? `&server=${encodeURIComponent(server)}` : ''}`)
     if (r.ok) { const j = await r.json(); if (alive()) setD(j) }
-  }, RANGE_POLL_MS[range], [range, metric, view, server])
+  }, 5_000, [range, metric, view, server])
   const pick = (v: View) => { setView(v); setD(null); try { localStorage.setItem('dash.storage.view', v) } catch { /* ignore */ } }
   const last = d?.data[d.data.length - 1] ?? {}
 
@@ -217,8 +217,9 @@ function IoChart() {
         : d.groups.length === 0 ? <div className="text-xs text-text-muted py-10 text-center">{t('noIo')}</div>
         : (
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
-            {d.groups.map(g => (
-              <div key={g.key} className="rounded-lg border border-border/60 bg-background/30 p-3">
+            {d.groups.map((g, i) => (
+              // the last of an odd number takes the whole row: half of it would stay empty
+              <div key={g.key} className={`${i === d.groups.length - 1 && i % 2 === 0 ? 'lg:col-span-2' : ''} rounded-lg border border-border/60 bg-background/30 p-3`}>
                 <div className="flex items-center gap-3 mb-1 text-body">
                   <span className="font-mono text-text-primary truncate">{g.label}</span>
                   <span className="ml-auto flex items-center gap-1 font-mono" style={{ color: READ }}><ArrowDownToLine size={12} />{rate(last[`${g.key}:read`] ?? 0, metric)}</span>
@@ -256,7 +257,8 @@ export default function StorageSection() {
   const other = l.storages.filter(s => !known(s))
   return (
     <div className="space-y-4">
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+      {/* two cards share the whole width: a third column would stay an empty hole beside them */}
+      <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${1 + l.pools.length + (other.length ? 1 : 0) > 2 ? 'xl:grid-cols-3' : ''}`}>
         <RootCard layout={l} />
         {/* the pool the system lives on has a card too: its health and its scrub are nowhere else; its storages are on the root card */}
         {l.pools.map(p => (

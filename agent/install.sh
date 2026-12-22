@@ -149,7 +149,7 @@ KEEP=/opt/cmd-agent
 if [ "$PWD" != "$KEEP" ]; then
   install -d -m 755 "$KEEP" "$KEEP/dist"
   install -m 755 "$SELF" "$KEEP/install.sh"
-  for f in cmd-agent.service cmd-agent.timer cmd-agent-power.service cmd-agent-power.timer \
+  for f in cmd-agent.service cmd-agent.timer cmd-agent-disks.service cmd-agent-disks.timer cmd-agent-power.service cmd-agent-power.timer \
            cmd-vmagent.service vmagent-scrape.yml README.md setup-terminal.sh \
            install-node-exporter.sh install-hw-exporters.sh update.sh \
            cmd-agent-update.service cmd-agent-update.timer cmd-agent-sources.service cleanup.sh setup-proxmox.sh; do
@@ -274,6 +274,12 @@ if command -v systemctl >/dev/null; then
   systemctl daemon-reload
   systemctl -q enable --now cmd-agent.timer
   detail "timer enabled: $(systemctl is-active cmd-agent.timer)"
+  # the disks, those behind a RAID controller too: read often, because a temperature an hour old is not one
+  if [ -f cmd-agent-disks.timer ]; then
+    install -m 644 cmd-agent-disks.service cmd-agent-disks.timer /etc/systemd/system/
+    systemctl daemon-reload
+    systemctl -q enable --now cmd-agent-disks.timer
+  fi
   # Updating is a command here from now on; doing it by itself is a separate yes (update.sh says why)
   if [ -f update.sh ]; then
     install -m 755 update.sh /usr/local/bin/cmd-agent-update
@@ -465,6 +471,12 @@ else
         "extra-${t%%:*}-${t##*:}" "'$t'" >> /etc/cmd-vmagent/scrape.yml
     done
     detail "wrote /etc/cmd-vmagent/scrape.yml"
+  elif grep -qx '  scrape_interval: 30s' /etc/cmd-vmagent/scrape.yml && grep -qx '  scrape_timeout: 10s' /etc/cmd-vmagent/scrape.yml; then
+    # Every 5 seconds since agent 0.5.0. Only the two lines this installer itself used to write are changed: an
+    # interval somebody chose, and every target, stay as they are.
+    sed -i 's/^  scrape_interval: 30s$/  scrape_interval: 5s/; s/^  scrape_timeout: 10s$/  scrape_timeout: 5s/' /etc/cmd-vmagent/scrape.yml
+    vmpace=1
+    detail "/etc/cmd-vmagent/scrape.yml: metrics are read every 5 seconds now"
   else
     detail "/etc/cmd-vmagent/scrape.yml already exists — left alone (--force overwrites it)"
   fi
@@ -521,7 +533,7 @@ CONF
   systemctl daemon-reload
   systemctl -q enable --now cmd-vmagent
   # enable --now leaves a running one alone, and it would go on being the old program with the old flags
-  [ -n "$vmnew" ] && systemctl restart cmd-vmagent
+  [ -n "$vmnew${vmpace:-}" ] && systemctl restart cmd-vmagent
   sleep 2
   detail "metrics: cmd-vmagent is $(systemctl is-active cmd-vmagent)"
   # And the exporter vmagent reads, without which all of the above carries nothing. It was a sentence of

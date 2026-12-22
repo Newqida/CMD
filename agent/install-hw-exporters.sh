@@ -130,6 +130,19 @@ scrape_job() {   # NAME TARGET — once, so a second run or an admin's own job i
   added=1
 }
 
+# Metrics are read every 5 seconds, and a controller that needs longer than that to answer would never be read in
+# time. Such a one gets an interval of its own, once.
+slow_job() {   # NAME TARGET
+  local took
+  [ -e "$SCRAPE" ] || return 0
+  grep -A1 "^  - job_name: $1\$" "$SCRAPE" | grep -q scrape_interval && return 0
+  took="$(curl -s -o /dev/null -m 20 -w '%{time_total}' "http://$2/metrics" 2>/dev/null || echo 20)"
+  awk -v t="$took" 'BEGIN { exit !(t > 3) }' || return 0
+  sed -i "s/^  - job_name: $1\$/&\n    scrape_interval: 30s\n    scrape_timeout: 20s/" "$SCRAPE"
+  added=1
+  detail "$1 takes ${took}s to answer — read every 30 seconds"
+}
+
 failed=""
 
 # ── IPMI ──────────────────────────────────────────────────────────────────────────────────────────
@@ -183,6 +196,8 @@ else
     failed=1
   fi
 fi
+
+slow_job ipmi "$IPMI_LISTEN"
 
 if [ -n "$added" ]; then
   systemctl restart cmd-vmagent >/dev/null 2>&1 || true

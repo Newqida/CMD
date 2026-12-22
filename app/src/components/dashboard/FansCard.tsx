@@ -1,10 +1,12 @@
 'use client'
 import { useRole } from '@/hooks/useRole'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useServer, useServerEntry } from './ServerContext'
 import InfoHint from '@/components/InfoHint'
+import type { FanControl } from '@/lib/fanControl'
 import { Wind, Gauge, AlertTriangle, Loader2, Zap } from 'lucide-react'
 
 interface FanReading { name: string; rpm: number; status: string }
@@ -73,12 +75,12 @@ function FanCell({ f, large }: { f: FanReading; large?: boolean }) {
   // the site's language, not the browser's: the server renders this too
   const locale = useLocale()
   return (
-    <div className={`flex items-center justify-between border-b border-border/40 last:border-b-0 ${large ? 'text-body py-2' : 'text-body py-1'}`}>
+    <div className={`flex items-center justify-between gap-2 border-b border-border/40 last:border-b-0 text-body ${large ? 'flex-1 py-2' : 'py-1'}`}>
       <span className={`flex items-center gap-1.5 ${rpmColor(f.rpm)}`}>
         <FanIcon rpm={f.rpm} size={large ? 15 : 12} />
         <span className="text-text-muted font-mono text-xs">{shortName(f.name)}</span>
       </span>
-      <span className={`font-mono ${rpmColor(f.rpm)}`}>
+      <span className={`font-mono whitespace-nowrap ${rpmColor(f.rpm)}`}>
         {f.rpm.toLocaleString(locale)} <span className="text-text-muted text-xs">rpm</span>
       </span>
     </div>
@@ -92,103 +94,129 @@ function FanCell({ f, large }: { f: FanReading; large?: boolean }) {
 
 const PRESETS = [20, 30, 40, 50, 60, 70, 80, 90, 100] as const
 
-function FanSpeedControl() {
+/** active — the percentage held, 0 — automatic, null — not known */
+function SpeedButtons({ active, busy, onSet }: { active: number | null; busy: number | null; onSet: (percent: number) => void }) {
+  const t = useTranslations('dashboard.fans')
+  const press = (p: number) => { if (p === 0 || p > 30 || confirm(t('confirmSlow', { p }))) onSet(p) }
+  return (
+    <div className="flex flex-wrap items-center gap-1">
+      <button type="button" onClick={() => press(0)} disabled={busy !== null} aria-pressed={active === 0} title={t('autoTitle')}
+        className={`px-2 py-1 text-body rounded-sm border disabled:opacity-50 transition-colors flex items-center gap-1 ${active === null || active === 0 ? 'border-accent/30 bg-accent/10 text-accent hover:bg-accent/20' : 'border-border text-text-muted hover:text-text-primary'}`}>
+        {busy === 0 ? <Loader2 size={12} className="animate-spin" /> : <Zap size={12} />}
+        {t('auto')}
+      </button>
+      <div className="flex rounded-sm border border-border overflow-hidden divide-x divide-border">
+        {PRESETS.map(p => {
+          const dangerous = p <= 30
+          return (
+            <button key={p} type="button" onClick={() => press(p)} disabled={busy !== null} aria-pressed={active === p} title={dangerous ? t('lockAtRisk', { p }) : t('lockAt', { p })}
+              className={`px-2 py-1 text-body font-mono transition-colors disabled:opacity-50 flex items-center gap-0.5 ${
+                active === p ? 'bg-secondary/15 text-secondary' : dangerous ? 'text-yellow-400 hover:bg-yellow-500/10' : 'text-text-primary hover:bg-hover/5'}`}>
+              {busy === p && <Loader2 size={12} className="animate-spin" />}
+              {p}
+            </button>
+          )
+        })}
+        <span className="px-1.5 py-1 text-xs text-text-muted bg-background">%</span>
+      </div>
+    </div>
+  )
+}
+
+const BOX = 'mt-3 pt-3 border-t border-border'
+
+/** The hub's own Proxmox host, over SSH (cc-host-cmd). */
+function HostFans() {
   const { isAdmin } = useRole()   // fan speed is set by admins only
   const t = useTranslations('dashboard.fans')
-  const tCommon = useTranslations('common')
-  const [busy, setBusy] = useState<'auto' | number | null>(null)
-  const [lastSet, setLastSet] = useState<{ mode: 'auto' | 'manual'; percent?: number } | null>(null)
+  const [busy, setBusy] = useState<number | null>(null)
+  const [held, setHeld] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const callAPI = async (body: { action: 'auto' } | { action: 'manual'; percent: number }) => {
+  const set = async (percent: number) => {
+    setBusy(percent)
     setError(null)
-    try {
-      const res = await fetch('/api/hardware/fan-speed', {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify(body),
-      })
-      const j = await res.json().catch(() => ({}))
-      if (!res.ok) { setError(j.error ?? res.statusText); return false }
-      if (body.action === 'auto') setLastSet({ mode: 'auto' })
-      else setLastSet({ mode: 'manual', percent: body.percent })
-      return true
-    } catch (e) {
-      setError((e as Error).message)
-      return false
-    }
-  }
-
-  const setAuto = async () => {
-    setBusy('auto')
-    try { await callAPI({ action: 'auto' }) } finally { setBusy(null) }
-  }
-
-  const setPercent = async (p: number) => {
-    if (p <= 30) {
-      const ok = confirm(t('confirmSlow', { p }))
-      if (!ok) return
-    }
-    setBusy(p)
-    try { await callAPI({ action: 'manual', percent: p }) } finally { setBusy(null) }
+    const res = await fetch('/api/hardware/fan-speed', {
+      method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(percent === 0 ? { action: 'auto' } : { action: 'manual', percent }),
+    }).catch(() => null)
+    const j = await res?.json().catch(() => ({})) as { error?: string } | undefined
+    if (res?.ok) setHeld(percent)
+    else setError(j?.error ?? t('state.error'))
+    setBusy(null)
   }
 
   return (
-    <div className="mt-3 pt-3 border-t border-border">
-      <div className="flex items-center gap-2 mb-2">
-        <Gauge size={12} className="text-text-muted text-xs" />
+    <div className={BOX}>
+      <div className="flex items-center gap-2 mb-2 flex-wrap">
+        <Gauge size={12} className="text-text-muted" />
         <span className="text-text-muted text-xs">{t('fanSpeed')}</span>
-        {lastSet && (
-          <span className="text-body text-accent">
-            · {lastSet.mode === 'auto' ? t('auto').toLowerCase() : `${lastSet.percent}%`}
-          </span>
-        )}
-        {error && (
-          <span className="text-body text-red-400 flex items-center gap-1 ml-auto">
-            <AlertTriangle size={12} /> {error}
-          </span>
-        )}
+        {held !== null && <span className="text-body text-accent">· {held === 0 ? t('auto').toLowerCase() : `${held}%`}</span>}
+        {error && <span className="text-body text-red-400 flex items-center gap-1 ml-auto"><AlertTriangle size={12} /> {error}</span>}
       </div>
+      {isAdmin && <SpeedButtons active={held} busy={busy} onSet={(p) => void set(p)} />}
+    </div>
+  )
+}
 
-      {isAdmin && <div className="flex flex-wrap items-center gap-1">
-        <button
-          type="button"
-          onClick={setAuto}
-          disabled={busy !== null}
-          className="px-2 py-1 text-body rounded-sm border border-accent/30 bg-accent/10 text-accent hover:bg-accent/20 disabled:opacity-50 transition-colors flex items-center gap-1"
-          title={t('autoTitle')}
-        >
-          {busy === 'auto' ? <Loader2 size={12} className="animate-spin" /> : <Zap size={12} />}
-          {t('auto')}
+const TROUBLE = ['hot', 'not-allowed', 'unsupported', 'refused', 'error', 'old', 'silent'] as const
+
+/** Any other server, through its iDRAC / iLO / BMC: the switch, and the speed while it is on (lib/fanControl.ts). */
+function BmcFans({ server, told }: { server: string; told: FanControl }) {
+  const t = useTranslations('dashboard.fans')
+  const [busy, setBusy] = useState<number | null>(null)
+  const [own, setOwn] = useState<FanControl | null>(null)
+  const [failed, setFailed] = useState(false)
+  // what was just asked for stands until the page has heard of it
+  const fans = own && own.set > told.set ? own : told
+  const trouble = TROUBLE.find((x) => x === fans.state)
+
+  const ask = async (body: { on: false } | { on: true; percent: number }) => {
+    setBusy(body.on ? body.percent : -1)
+    setFailed(false)
+    const res = await fetch(`/api/servers/${encodeURIComponent(server)}/fans`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)
+    const j = res?.ok ? await res.json().catch(() => null) as { fans: FanControl } | null : null
+    if (j) setOwn(j.fans)
+    else setFailed(true)
+    setBusy(null)
+  }
+
+  if (fans.state === 'no-source') return (
+    <p className={`${BOX} text-xs text-text-muted`}>{t('noSource')} <Link href="/settings?tab=sources" className="text-accent hover:underline whitespace-nowrap">{t('toSources')}</Link></p>
+  )
+  const running = fans.state === 'auto' || fans.state === 'manual' || fans.state === 'waiting'
+  return (
+    <div className={BOX}>
+      <div className="flex items-center gap-2 flex-wrap">
+        <Gauge size={12} className="text-text-muted" />
+        <span className="text-text-muted text-xs">{t('control')}</span>
+        <InfoHint text={t('controlHint')} />
+        {running && (
+          <span className={`text-xs ${fans.state === 'waiting' ? 'text-text-muted' : 'text-accent'}`}>
+            {fans.state === 'waiting' ? t('waiting') : fans.state === 'auto' ? t('auto').toLowerCase() : fans.floor ? t('floor', { p: fans.percent }) : `${fans.percent}%`}
+          </span>
+        )}
+        <button type="button" role="switch" aria-checked={fans.on} aria-label={t('control')} disabled={busy !== null}
+          onClick={() => void ask(fans.on ? { on: false } : { on: true, percent: 0 })}
+          className={`ml-auto relative h-5 w-9 shrink-0 rounded-full border transition-colors disabled:opacity-50 ${fans.on ? 'bg-accent/30 border-accent/50' : 'bg-background border-border'}`}>
+          <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all ${fans.on ? 'left-[18px] bg-accent' : 'left-0.5 bg-text-muted'}`} />
         </button>
-
-        <div className="flex rounded-sm border border-border overflow-hidden divide-x divide-border">
-          {PRESETS.map(p => {
-            const dangerous = p <= 30
-            const active = lastSet?.mode === 'manual' && lastSet.percent === p
-            return (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPercent(p)}
-                disabled={busy !== null}
-                className={`px-2 py-1 text-body font-mono transition-colors disabled:opacity-50 flex items-center gap-0.5 ${
-                  active
-                    ? 'bg-secondary/15 text-secondary'
-                    : dangerous
-                      ? 'text-yellow-400 hover:bg-yellow-500/10'
-                      : 'text-text-primary hover:bg-hover/5'
-                }`}
-                title={dangerous ? t('lockAtRisk', { p }) : t('lockAt', { p })}
-              >
-                {busy === p && <Loader2 size={12} className="animate-spin" />}
-                {p}
-              </button>
-            )
-          })}
-          <span className="px-1.5 py-1 text-xs text-text-muted bg-background">%</span>
-        </div>
-      </div>}
+      </div>
+      {fans.on && !['unsupported', 'not-allowed', 'old'].includes(fans.state) && (
+        <div className="mt-2"><SpeedButtons active={fans.percent} busy={busy} onSet={(percent) => void ask({ on: true, percent })} /></div>
+      )}
+      {trouble && (
+        <p className={`mt-2 text-xs flex items-start gap-1.5 ${trouble === 'hot' ? 'text-red-400' : 'text-warn'}`}>
+          <AlertTriangle size={12} className="mt-0.5 shrink-0" />
+          <span className="min-w-0">
+            {t(`state.${trouble}`, { name: fans.collector })}
+            {trouble === 'not-allowed' && <> <code className="font-mono text-text-primary">cmd-agent fans on</code></>}
+            {trouble === 'old' && <> <code className="font-mono text-text-primary">/usr/local/bin/cmd-agent-update</code></>}
+            {fans.detail && <span className="block text-text-muted font-mono break-words">{fans.detail}</span>}
+          </span>
+        </p>
+      )}
+      {failed && <p className="mt-2 text-xs text-red-400">{t('state.failed')}</p>}
     </div>
   )
 }
@@ -202,7 +230,11 @@ export default function FansCard() {
   }>('ipmi.thermal')
   // speed control only for the Proxmox host server with fan control set up on the Site page (rack → fanControl)
   const { current } = useServer()
-  const control = !!current?.isHost && !!current?.fanControl
+  const own = !!current?.isHost && !!current?.fanControl
+  const { isAdmin } = useRole()
+  // an agent's server: through its management controller, for an admin who may act on that server
+  const bmc = isAdmin ? current?.fans : undefined
+  const control = own || !!bmc?.on
 
   const fans = data?.fans ?? null
   const loading = status.loading
@@ -243,17 +275,17 @@ export default function FansCard() {
         <InfoHint text={tuH('hint.fans')} />
       </div>
 
-      {/* the content is centred vertically in the card */}
+      {/* the rows share the height of the card, which its neighbours decide */}
       <div className="flex-1 flex flex-col justify-center">
-      <div className="grid grid-cols-2 gap-x-6 gap-y-3">
+      <div className={`grid grid-cols-2 gap-x-6 gap-y-3 ${control ? '' : 'flex-1'}`}>
         {columns.map((list, i) => (
-          <div key={i}>
+          <div key={i} className="flex flex-col min-w-0">
             {list.map(f => <FanCell key={f.name} f={f} large={!control} />)}
           </div>
         ))}
       </div>
 
-      {control && <FanSpeedControl />}
+      {own ? <HostFans /> : bmc && current && <BmcFans server={current.device} told={bmc} />}
       </div>
     </div>
   )

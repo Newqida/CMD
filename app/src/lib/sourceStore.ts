@@ -22,12 +22,15 @@ export interface SwitchPort {
 export interface SwitchData { uptime: number; ports: SwitchPort[]; learned: Record<string, string[]> }
 export interface BmcSensor { id: number; name: string; type: 'temp' | 'fan' | 'volt' | 'amp' | 'watt'; value: number; state: number }
 export interface BmcData { via: 'redfish' | 'ipmi'; vendor: string; model: string; serial: string; firmware: string; power: boolean | null; sensors: BmcSensor[] }
+/** What the collector did about the fans (agent/fans.go). */
+export interface FanReport { state: 'auto' | 'manual' | 'hot' | 'not-allowed' | 'unsupported' | 'refused' | 'error'; percent: number; floor: boolean; detail: string }
 export interface StoredSource {
   at: string
   /** path → when it was read and what it said */
   readings: Record<string, { at: number; data: unknown }>
   switch?: SwitchData
   bmc?: BmcData
+  fans?: FanReport
   /** a switch: what it says it is */
   device?: ReportedDevice
   /** an exporter: how many of CMD's samples its last page had */
@@ -39,23 +42,58 @@ const path = (id: string) => {
   return join(DIR, `${id}.json`)
 }
 
+// The newest answers are kept in memory, where every page reads them; the file is only what a restart begins with.
+// A source answers every five seconds and a Proxmox host's answers are a megabyte: written each time, they would be
+// twenty gigabytes a day onto the hub's disk. Kept on globalThis: pages and routes are bundled apart from each other.
+interface Kept { s: StoredSource; savedAt: number; timer?: ReturnType<typeof setTimeout> }
+const G = globalThis as unknown as { __cmdSources?: Map<string, Kept> }
+const kept = (G.__cmdSources ??= new Map())
+export const SAVE_EVERY_MS = 60_000
+
+/** Shared with every other reader: not to be changed in place. */
 export async function readSource(id: string): Promise<StoredSource | null> {
+  const hit = kept.get(id)
+  if (hit) return hit.s
   try {
-    return JSON.parse(await readFile(path(id), 'utf-8')) as StoredSource
+    const s = JSON.parse(await readFile(path(id), 'utf-8')) as StoredSource
+    const newer = kept.get(id)   // one that arrived while the file was being read
+    if (newer) return newer.s
+    kept.set(id, { s, savedAt: Date.now() })
+    return s
   } catch {
     return null
   }
 }
 
-export async function writeSource(id: string, s: StoredSource): Promise<void> {
+async function save(id: string, k: Kept): Promise<void> {
+  clearTimeout(k.timer)
+  k.timer = undefined
+  k.savedAt = Date.now()
   await mkdir(DIR, { recursive: true })
-  // written aside and put in place whole: a page may be reading this very file
+  // written aside and put in place whole
   const tmp = `${path(id)}.${process.pid}.${Date.now()}.tmp`
-  await writeFile(tmp, JSON.stringify(s), 'utf-8')
-  await rename(tmp, path(id))
+  await writeFile(tmp, JSON.stringify(k.s), 'utf-8')
+  // dropped while it was being written: it must not come back
+  if (kept.get(id) !== k) await rm(tmp, { force: true })
+  else await rename(tmp, path(id))
+}
+
+export async function writeSource(id: string, s: StoredSource): Promise<void> {
+  path(id)   // refuses an id that is not one
+  const k = kept.get(id) ?? { s, savedAt: 0 }
+  k.s = s
+  kept.set(id, k)
+  const left = k.savedAt + SAVE_EVERY_MS - Date.now()
+  if (left <= 0) return save(id, k)
+  if (!k.timer) {
+    k.timer = setTimeout(() => { save(id, k).catch(() => { k.savedAt = 0 }) }, left)
+    k.timer.unref?.()
+  }
 }
 
 export async function dropSource(id: string): Promise<void> {
+  clearTimeout(kept.get(id)?.timer)
+  kept.delete(id)
   await rm(path(id), { force: true })
 }
 

@@ -86,6 +86,9 @@ type Disk struct {
 	SizeBytes  int64  `json:"sizeBytes"`
 	Rotational bool   `json:"rotational"`
 	Health     string `json:"health,omitempty"` // ok / warn / fail, from smartctl when it is installed
+	// a disk behind a RAID controller: whose, and in which bay by the number printed on the server
+	Raid string `json:"raid,omitempty"`
+	Bay  *int   `json:"bay,omitempty"`
 }
 
 // collect reads everything this server can tell about itself without touching the network.
@@ -104,6 +107,8 @@ func collect(cfg *Config) (*Snapshot, error) {
 		// A container shares its host's kernel, and /sys there is the host's: its chassis serial, its disks.
 		// Reported as they stand they made a small container a second copy of the server it runs on.
 		system, drives, boxes = SystemInfo{}, []Disk{}, nil
+	} else {
+		drives = withRaidDisks(drives, raidReadings(smartctlPath()))
 	}
 	return &Snapshot{
 		Version:    5,
@@ -155,4 +160,20 @@ func installedRevision(cfg *Config) string {
 		return ""
 	}
 	return strings.TrimSpace(string(b))
+}
+
+// withRaidDisks adds the disks that stand behind a RAID controller to those the system lists itself.
+func withRaidDisks(list []Disk, raid []DiskReading) []Disk {
+	own := len(list)
+next:
+	for _, r := range raid {
+		for i := range list[:own] {
+			if sameSerial(list[i].Serial, r.Serial) { // a controller in pass-through shows the disk as well
+				list[i].Raid, list[i].Bay = r.Raid, r.Bay
+				continue next
+			}
+		}
+		list = append(list, Disk{Name: r.Name, Model: r.Model, Serial: r.Serial, SizeBytes: r.SizeBytes, Rotational: r.Media == "hdd", Health: r.Health, Raid: r.Raid, Bay: r.Bay})
+	}
+	return list
 }

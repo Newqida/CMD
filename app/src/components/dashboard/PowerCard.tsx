@@ -41,7 +41,7 @@ export default function PowerCard() {
   ]
 
   return (
-    <div className="bg-surface border border-border rounded-xl p-4 h-full flex flex-col">
+    <div className="bg-surface border border-border rounded-xl p-4 h-full flex flex-col @container">
       <div className="flex items-center gap-2 mb-3">
         <Zap size={16} className="ic-power" />
         <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
@@ -68,11 +68,11 @@ export default function PowerCard() {
 
           {/* PSU breakdown + balance (smaller PSU / larger; ~0% — one PSU is not working) */}
           {p.psu.length > 0 && (
-            <div className="grid grid-cols-3 gap-2 mb-3">
+            <div className={`flex-1 grid gap-2 mb-3 ${p.psu.length === 1 ? '' : 'grid-cols-2 @md:grid-cols-3'}`}>
               {p.psu.map(psu => (
-                <div key={psu.name} className="rounded-lg border border-border/60 bg-background/30 px-3 py-2 text-body">
+                <div key={psu.name} className="rounded-lg border border-border/60 bg-background/30 px-3 py-2 text-body flex flex-col justify-center">
                   <div className="text-text-muted text-xs mb-0.5">{psu.name}</div>
-                  <div className="font-mono text-text-primary">{psu.amps.toFixed(2)}A · {psu.volts.toFixed(0)}V</div>
+                  <div className="font-mono text-text-primary whitespace-nowrap">{psu.amps.toFixed(2)}A · {psu.volts.toFixed(0)}V</div>
                 </div>
               ))}
               {p.psu.length === 2 && (() => {
@@ -80,7 +80,7 @@ export default function PowerCard() {
                 const bal = Math.max(...w) > 0 ? Math.min(...w) / Math.max(...w) : 0
                 const c = bal >= 0.8 ? 'text-accent' : bal >= 0.5 ? 'text-yellow-400' : 'text-red-400'
                 return (
-                  <div className="rounded-lg border border-border/60 bg-background/30 px-3 py-2 text-body" title={t('psuBalanceHint')}>
+                  <div className="rounded-lg border border-border/60 bg-background/30 px-3 py-2 text-body flex flex-col justify-center col-span-2 @md:col-span-1" title={t('psuBalanceHint')}>
                     <div className="text-text-muted text-xs mb-0.5">{t('psuBalance')}</div>
                     <div className={`font-mono ${c}`}>{Math.round(bal * 100)}%</div>
                   </div>
@@ -90,20 +90,20 @@ export default function PowerCard() {
           )}
 
           {/* Energy and cost: hour / day / month / year. No price on the Site page — only kWh. */}
-          <div className="border-t border-border/40 pt-3 mt-auto">
+          <div className="flex-1 flex flex-col border-t border-border/40 pt-3">
             <div className="text-text-muted text-xs mb-2 flex items-center justify-between gap-2">
               <span>{p.price ? t('estimatedCost') : t('energy')}</span>
               <span className="text-xs text-text-muted">{p.price ? t('perKWh', { price: money(p.price, p.currency) }) : t('noPrice')}</span>
             </div>
             {/* one value per tile: a row of energy, and with a price — a row of cost under it */}
             {[{ key: 'kwh', show: true }, { key: 'cost', show: !!p.price }].filter(x => x.show).map(row => (
-              <div key={row.key} className="grid grid-cols-4 gap-2 font-mono mb-2 last:mb-0">
+              <div key={row.key} className="flex-1 grid grid-cols-2 @md:grid-cols-4 gap-2 font-mono mb-2 last:mb-0">
                 {hours.map(r => {
                   const e = (p.watts / 1000) * r.h
                   return (
-                    <div key={r.key} className="rounded-lg border border-border/60 bg-background/30 px-3 py-2">
+                    <div key={r.key} className="rounded-lg border border-border/60 bg-background/30 px-3 py-2 flex flex-col justify-center">
                       <div className="text-text-muted text-xs mb-0.5 font-sans">{r.label}</div>
-                      <div className="text-text-primary text-body">{row.key === 'cost' ? money(e * (p.price ?? 0), p.currency) : `${kwh(e)} ${t('unit')}`}</div>
+                      <div className="text-text-primary text-body whitespace-nowrap">{row.key === 'cost' ? money(e * (p.price ?? 0), p.currency) : `${kwh(e)} ${t('unit')}`}</div>
                     </div>
                   )
                 })}

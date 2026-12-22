@@ -15,7 +15,7 @@
 #
 #   apt install ./cmd-agent_<version>_amd64.deb
 #   cmd-agent enrol --hub https://cmd.example.com --token cmd-enrol-…
-#   systemctl enable --now cmd-agent.timer
+#   systemctl enable --now cmd-agent.timer cmd-agent-disks.timer
 #
 # The binary lands in /usr/bin here, not in /usr/local/bin where install.sh puts it: /usr/local is for what
 # a package manager does not own. The units inside the package are rewritten to match, and that is the only
@@ -73,7 +73,7 @@ build_deb() { # $1 arch as dpkg names it, $2 arch as the binary is named
              "$root/usr/share/cmd-agent" "$root/usr/share/doc/cmd-agent"
 
   install -m 755 "$binary" "$root/usr/bin/cmd-agent"
-  for unit in cmd-agent.service cmd-agent.timer cmd-agent-power.service cmd-agent-power.timer cmd-agent-sources.service cmd-vmagent.service; do
+  for unit in cmd-agent.service cmd-agent.timer cmd-agent-disks.service cmd-agent-disks.timer cmd-agent-power.service cmd-agent-power.timer cmd-agent-sources.service cmd-vmagent.service; do
     unit_for_package "$unit" "$root/usr/lib/systemd/system/$unit"
   done
   install -m 644 vmagent-scrape.yml "$root/usr/share/cmd-agent/vmagent-scrape.yml"
@@ -107,7 +107,7 @@ Description: CMD agent - reports a server's inventory to a CMD hub
  from an admin:
  .
    cmd-agent enrol --hub https://cmd.example.com --token cmd-enrol-...
-   systemctl enable --now cmd-agent.timer
+   systemctl enable --now cmd-agent.timer cmd-agent-disks.timer
  .
  Metrics are a second step on this road, because the package carries no vmagent:
  .
@@ -124,7 +124,7 @@ if command -v systemctl >/dev/null; then systemctl daemon-reload || true; fi
 if [ ! -s /var/lib/cmd-agent/token ]; then
   echo "cmd-agent: installed. Next, with a token from CMD (Settings -> Agents):"
   echo "  cmd-agent enrol --hub https://<hub> --token cmd-enrol-..."
-  echo "  systemctl enable --now cmd-agent.timer"
+  echo "  systemctl enable --now cmd-agent.timer cmd-agent-disks.timer"
   echo "  /usr/share/cmd-agent/setup-metrics.sh   # and for graphs as well as iron"
 fi
 POSTINST
@@ -135,6 +135,7 @@ POSTINST
 set -e
 if command -v systemctl >/dev/null; then
   systemctl disable --now cmd-agent.timer 2>/dev/null || true
+  systemctl disable --now cmd-agent-disks.timer 2>/dev/null || true
   systemctl disable --now cmd-agent-power.timer 2>/dev/null || true
   systemctl disable --now cmd-agent-sources.service 2>/dev/null || true
 fi
@@ -168,7 +169,7 @@ build_rpm() { # $1 arch as rpm names it, $2 arch as the binary is named
   install -d "$top/BUILD" "$top/RPMS" "$top/SOURCES" "$top/SPECS" \
              "$top/files/usr/bin" "$top/files/usr/lib/systemd/system" "$top/files/usr/share/cmd-agent"
   install -m 755 "$binary" "$top/files/usr/bin/cmd-agent"
-  for unit in cmd-agent.service cmd-agent.timer cmd-agent-power.service cmd-agent-power.timer cmd-agent-sources.service cmd-vmagent.service; do
+  for unit in cmd-agent.service cmd-agent.timer cmd-agent-disks.service cmd-agent-disks.timer cmd-agent-power.service cmd-agent-power.timer cmd-agent-sources.service cmd-vmagent.service; do
     unit_for_package "$unit" "$top/files/usr/lib/systemd/system/$unit"
   done
   install -m 644 vmagent-scrape.yml "$top/files/usr/share/cmd-agent/vmagent-scrape.yml"
@@ -204,7 +205,7 @@ The package installs the files; enrolling the server needs a one-time token from
 an admin:
 
   cmd-agent enrol --hub https://cmd.example.com --token cmd-enrol-...
-  systemctl enable --now cmd-agent.timer
+  systemctl enable --now cmd-agent.timer cmd-agent-disks.timer
 
 Metrics are a second step on this road, because the package carries no vmagent:
 
@@ -224,6 +225,8 @@ install -D -m 644 %{_topdir}/files/LICENSE %{buildroot}%{_datadir}/licenses/cmd-
 %{_bindir}/cmd-agent
 /usr/lib/systemd/system/cmd-agent.service
 /usr/lib/systemd/system/cmd-agent.timer
+/usr/lib/systemd/system/cmd-agent-disks.service
+/usr/lib/systemd/system/cmd-agent-disks.timer
 /usr/lib/systemd/system/cmd-agent-power.service
 /usr/lib/systemd/system/cmd-agent-power.timer
 /usr/lib/systemd/system/cmd-agent-sources.service
@@ -239,7 +242,7 @@ systemctl daemon-reload >/dev/null 2>&1 || true
 if [ ! -s /var/lib/cmd-agent/token ]; then
   echo "cmd-agent: installed. Next, with a token from CMD (Settings -> Agents):"
   echo "  cmd-agent enrol --hub https://<hub> --token cmd-enrol-..."
-  echo "  systemctl enable --now cmd-agent.timer"
+  echo "  systemctl enable --now cmd-agent.timer cmd-agent-disks.timer"
   echo "  /usr/share/cmd-agent/setup-metrics.sh   # and for graphs as well as iron"
 fi
 
@@ -247,6 +250,7 @@ fi
 # only on removal, not on an upgrade; the token and the certificate stay either way
 if [ \$1 -eq 0 ]; then
   systemctl disable --now cmd-agent.timer >/dev/null 2>&1 || true
+  systemctl disable --now cmd-agent-disks.timer >/dev/null 2>&1 || true
   systemctl disable --now cmd-agent-power.timer >/dev/null 2>&1 || true
   systemctl disable --now cmd-agent-sources.service >/dev/null 2>&1 || true
 fi

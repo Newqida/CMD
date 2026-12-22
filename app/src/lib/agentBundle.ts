@@ -31,6 +31,9 @@ const PLAIN_FILES: Record<string, { file: string; type: string }> = {
   'install.ps1': { file: 'install.ps1', type: 'text/plain; charset=utf-8' },
   'cmd-agent.service': { file: 'cmd-agent.service', type: 'text/plain; charset=utf-8' },
   'cmd-agent.timer': { file: 'cmd-agent.timer', type: 'text/plain; charset=utf-8' },
+  // the disks, every two minutes (agent/disks.go)
+  'cmd-agent-disks.service': { file: 'cmd-agent-disks.service', type: 'text/plain; charset=utf-8' },
+  'cmd-agent-disks.timer': { file: 'cmd-agent-disks.timer', type: 'text/plain; charset=utf-8' },
   // a collector's reader of the site's sources (agent/sources.go)
   'cmd-agent-sources.service': { file: 'cmd-agent-sources.service', type: 'text/plain; charset=utf-8' },
   'cmd-vmagent.service': { file: 'cmd-vmagent.service', type: 'text/plain; charset=utf-8' },
@@ -68,7 +71,7 @@ const PLAIN_FILES: Record<string, { file: string; type: string }> = {
 
 /** What travels beside install.sh to a Linux server (the bootstrap at /install fetches exactly these). */
 export const LINUX_FILES = [
-  'cmd-agent.service', 'cmd-agent.timer', 'cmd-vmagent.service', 'vmagent-scrape.yml',
+  'cmd-agent.service', 'cmd-agent.timer', 'cmd-agent-disks.service', 'cmd-agent-disks.timer', 'cmd-vmagent.service', 'vmagent-scrape.yml',
   'install-node-exporter.sh', 'install-hw-exporters.sh', 'setup-terminal.sh',
   'cleanup.sh', 'setup-proxmox.sh', 'update.sh', 'cmd-agent-update.service', 'cmd-agent-update.timer', 'cmd-agent-sources.service',
 ] as const

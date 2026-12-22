@@ -7,8 +7,8 @@ export type KpiRange = '30s' | '1m' | '5m' | '15m' | '1h' | '1d' | '7d'
 const RANGES: Record<KpiRange, { seconds: number; step: number }> = {
   '30s': { seconds: 30, step: 5 },
   '1m': { seconds: 60, step: 5 },
-  '5m': { seconds: 300, step: 15 },
-  '15m': { seconds: 900, step: 30 },
+  '5m': { seconds: 300, step: 5 },
+  '15m': { seconds: 900, step: 15 },
   '1h': { seconds: 3600, step: 60 },
   '1d': { seconds: 86400, step: 900 },
   '7d': { seconds: 7 * 86400, step: 3600 },
@@ -41,6 +41,6 @@ export async function fetchKpiHistory(range: KpiRange, sel?: string): Promise<Kp
   }
   merge(cpu, 'cpu'); merge(mem, 'mem')
   const data = Array.from(byTs.values()).sort((a, b) => a.ts - b.ts)
-  cache.set(key, { expiresAt: Date.now() + Math.min(30_000, step * 1000), data })
+  cache.set(key, { expiresAt: Date.now() + Math.min(30_000, step * 800), data })
   return data
 }

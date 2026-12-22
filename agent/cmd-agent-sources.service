@@ -1,5 +1,5 @@
 [Unit]
-Description=CMD agent — reads this site's sources (Proxmox, switches) for the CMD hub, never writes to them
+Description=CMD agent — reads this site's sources (Proxmox, switches) for the CMD hub (and sets fans, where allowed)
 Documentation=file:/opt/cmd-agent/README.md
 After=network-online.target
 Wants=network-online.target

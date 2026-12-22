@@ -162,7 +162,7 @@ export default function GuestDetailView({ vmid, remote }: { vmid: number; remote
     } catch (e) {
       if (alive()) setErr(e instanceof Error ? e.message : String(e))
     }
-  }, 15_000, [vmid, api])
+  }, 5_000, [vmid, api])
 
   if (!d) {
     return (

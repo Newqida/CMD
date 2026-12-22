@@ -4,7 +4,7 @@
 
 import axios from 'axios'
 import { pveAgent } from '@/lib/pveTls'
-import { PVE_BASE_URL, http, instrument } from '@/lib/proxmox'
+import { PVE_BASE_URL, http, instrument, type PveTarget } from '@/lib/proxmox'
 
 // --- Power management -------------------------------------------------------
 // Separate axios client with the cc-power token (CMDPower role: VM.Audit + VM.PowerMgmt).
@@ -18,6 +18,10 @@ const powerClient = instrument(axios.create({
   httpsAgent: pveAgent(),
   timeout: 15000,
 }))
+
+/** The same Proxmox with this token, for what lib/backupPlans.ts does (needs VM.Backup and Datastore.AllocateSpace). Without
+ *  the second token it reads with the first and Proxmox refuses the rest. */
+export const powerTarget = (): PveTarget => ({ http: process.env.PROXMOX_POWER_TOKEN_ID ? powerClient : http, node: process.env.PROXMOX_NODE ?? '' })
 
 export type PowerAction = 'start' | 'shutdown' | 'reboot'
 

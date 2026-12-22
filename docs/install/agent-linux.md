@@ -121,6 +121,7 @@ installer arrives unexecutable and says `Permission denied`. `chmod +x install.s
 | token, client certificate, spool | `/var/lib/cmd-agent/` |
 | the hourly snapshot | `cmd-agent.service` + `cmd-agent.timer` |
 | the power poll, if allowed | `cmd-agent-power.service` + `.timer`, every 30 seconds |
+| the health of the disks, those behind a RAID controller too, every 2 minutes | `cmd-agent-disks.timer` |
 | the reader of the site's sources, on a collector | `cmd-agent-sources.service`; its key is `/var/lib/cmd-agent/sources.key` |
 | vmagent, when metrics were set up | `cmd-vmagent.service`, user `cmd-vmagent` |
 | what vmagent scrapes | `/etc/cmd-vmagent/scrape.yml` |

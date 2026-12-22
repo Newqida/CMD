@@ -102,6 +102,10 @@ if [ ! -e /etc/cmd-vmagent/scrape.yml ] || [ -n "$force" ]; then
       "extra-${t%%:*}-${t##*:}" "'$t'" >> /etc/cmd-vmagent/scrape.yml
   done
   echo "wrote /etc/cmd-vmagent/scrape.yml"
+elif grep -qx '  scrape_interval: 30s' /etc/cmd-vmagent/scrape.yml && grep -qx '  scrape_timeout: 10s' /etc/cmd-vmagent/scrape.yml; then
+  # every 5 seconds since agent 0.5.0 — only the two lines this script itself used to write
+  sed -i 's/^  scrape_interval: 30s$/  scrape_interval: 5s/; s/^  scrape_timeout: 10s$/  scrape_timeout: 5s/' /etc/cmd-vmagent/scrape.yml
+  echo "/etc/cmd-vmagent/scrape.yml: metrics are read every 5 seconds now"
 else
   echo "/etc/cmd-vmagent/scrape.yml already exists — left alone (--force overwrites it)"
 fi

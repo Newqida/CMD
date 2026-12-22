@@ -1,5 +1,6 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import InfoHint from '@/components/InfoHint'
 import { useTranslations } from 'next-intl'
 import { useServerEntry } from './ServerContext'
@@ -69,6 +70,34 @@ function sensorOrder(label: string): number {
   return 500
 }
 
+/** Dell's iDRAC calls the sensor of a processor just "Temp", one for each socket. */
+function airNames<T extends { name: string }>(temps: T[]): T[] {
+  const cpus = temps.filter((x) => /^temp$/i.test(x.name))
+  return temps.map((x) => (cpus.includes(x) ? { ...x, name: cpus.length > 1 ? `CPU ${cpus.indexOf(x)} Temp` : 'CPU Temp' } : x))
+}
+
+/** "Core 12" → "C12", "Package id 0" → "Package": the chip is named above. */
+const sensorName = (s: HostTemp) => (s.label || s.sensor).replace(/^Core /, 'C').replace(/^Package id \d+$/, 'Package')
+/** every bar of a chip starts at the same place, right after its longest label */
+const labelWidth = (list: HostTemp[]) => `${Math.min(12, Math.max(3, ...list.map((s) => sensorName(s).length)))}ch`
+
+function Fill({ value }: { value: number }) {
+  return <span className={`block h-1.5 rounded-full ${tempBarColor(value)} w-full origin-left transition-transform duration-300`}
+    style={{ transform: `scaleX(${Math.max(0, Math.min(1, value / 90))})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }} />
+}
+
+const ChipName = ({ children }: { children: ReactNode }) => <div className="text-text-muted text-xs mb-1.5 font-mono text-center">{children}</div>
+
+function SensorRow({ s, width }: { s: HostTemp; width: string }) {
+  return (
+    <div className="flex-1 flex items-center gap-2 max-h-9 py-[3px] font-mono text-body">
+      <span className="shrink-0 text-text-muted truncate text-xs" style={{ width }} title={s.label || s.sensor}>{sensorName(s)}</span>
+      <span className="h-1.5 flex-1 rounded-full bg-background overflow-hidden"><Fill value={s.value} /></span>
+      <span className={`w-10 shrink-0 text-right ${tempColor(s.value)}`}>{s.value.toFixed(0)}°C</span>
+    </div>
+  )
+}
+
 export default function TemperatureCard() {
   const tu = useTranslations('ui')
   const t = useTranslations('dashboard.temperature')
@@ -113,7 +142,11 @@ export default function TemperatureCard() {
   // CPU chips first (side by side), the rest after them
   const ordered = Array.from(groups.entries()).sort(([a, x], [b, y]) =>
     Number(!isCpuChip(a, x[0]?.chipName)) - Number(!isCpuChip(b, y[0]?.chipName)) || (labels.get(a) ?? a).localeCompare(labels.get(b) ?? b))
-  const cols = Math.min(2, groups.size)
+  // a processor with more cores than fit a column of the card, against the same number beside it
+  const isWide = ([chip, ss]: [string, HostTemp[]]) => isCpuChip(chip, ss[0]?.chipName) && ss.length > 9
+  const wide = ordered.filter(isWide), columns = ordered.filter((x) => !isWide(x))
+  // negative BMC readings are a margin to the threshold, not a temperature: not shown
+  const air = airNames(ipmiTemps.filter((x) => x.value >= 0))
 
   return (
     <div className="bg-surface border border-border rounded-xl p-4 h-full flex flex-col">
@@ -128,59 +161,62 @@ export default function TemperatureCard() {
         )}
       </div>
 
-      {/* the content is centred vertically in the card (the row may be taller than it) */}
-      <div className="flex-1 flex flex-col justify-center gap-4">
+      {/* the rows of the sensors share the height of the card, which its neighbours decide */}
+      <div className="flex-1 flex flex-col gap-4">
       {nothing && (
         <div className="text-xs text-text-muted py-6 text-center">
           {t('noData')}
         </div>
       )}
 
-      {/* Ambient — a large line on top (the main value for the server room) */}
-      {ipmiTemps.length > 0 && (
-        <div className="space-y-2">
-          {/* negative BMC readings are a margin to the threshold, not a temperature: not shown */}
-          {ipmiTemps.filter(x => x.value >= 0).map(t => (
-            <div key={`ipmi-${t.name}`}>
-              <div className="flex items-center justify-between mb-1">
-                <span className="text-text-muted text-xs flex items-center gap-1.5">
-                  <Thermometer size={14} /> {t.name}
+      {/* the air and what else the BMC measures: one value is a large line on top, several share a row */}
+      {air.length > 0 && (
+        <div className={air.length > 1 ? 'grid gap-x-4 gap-y-3 grid-cols-[repeat(auto-fit,minmax(5.5rem,1fr))]' : ''}>
+          {air.map((x, i) => (
+            <div key={`ipmi-${i}`} className="min-w-0">
+              <div className={air.length > 1 ? 'mb-1' : 'flex items-center justify-between mb-1'}>
+                <span className="text-text-muted text-xs flex items-center gap-1.5 min-w-0">
+                  {air.length === 1 && <Thermometer size={14} className="shrink-0" />}<span className="truncate" title={x.name}>{x.name}</span>
                 </span>
-                <span className={`text-xl font-mono font-semibold ${tempColor(t.value)}`}>
-                  {t.value}°C
-                </span>
+                <span className={`block text-xl font-mono font-semibold ${tempColor(x.value)}`}>{x.value}°C</span>
               </div>
-              <div className="w-full bg-background rounded-full h-1.5">
-                <div
-                  className={`${tempBarColor(t.value)} h-1.5 rounded-full w-full origin-left transition-transform duration-300 `}
-                  style={{ transform: `scaleX(${Math.min(1, (Math.min((t.value / 90) * 100, 100)) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }}
-                />
-              </div>
+              <div className="w-full bg-background rounded-full h-1.5 overflow-hidden"><Fill value={x.value} /></div>
             </div>
           ))}
         </div>
       )}
 
-      {/* CPU sensors — like in btop: one column per chip (one or two CPUs — as many as the server has),
-          a row is label, bar and value; the chip name is centred above its column (between the ambient bar and the cores) */}
-      {groups.size > 0 && (
-        <div className="flex items-center justify-center">
-          <div className="grid w-full max-w-xl gap-x-12 gap-y-4" style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-            {ordered.map(([chip, sensors]) => (
-              <div key={chip}>
-                <div className="text-text-muted text-xs mb-1.5 font-mono text-center">{labels.get(chip)}</div>
-                {sensors.map(s => (
-                  <div key={`${chip}-${s.sensor}`} className="flex items-center gap-2 py-[3px] font-mono text-body">
-                    <span className="w-16 shrink-0 text-text-muted truncate text-xs">{(s.label || s.sensor).replace(/^Core /, 'C')}</span>
-                    <span className="h-1.5 flex-1 rounded-full bg-background overflow-hidden">
-                      <span className={`block h-1.5 rounded-full ${tempBarColor(s.value)} w-full origin-left transition-transform duration-300 `} style={{ transform: `scaleX(${Math.min(1, (Math.min((s.value / 90) * 100, 100)) / 100)})`, transitionTimingFunction: 'cubic-bezier(0.23, 1, 0.32, 1)' }} />
-                    </span>
-                    <span className={`w-12 text-right ${tempColor(s.value)}`}>{s.value.toFixed(0)}°C</span>
-                  </div>
+      {/* one processor with many cores: across the card in two columns rather than down it in one */}
+      {wide.map(([chip, sensors]) => {
+        const pkg = sensors.filter((x) => /package|tctl|tdie/i.test(x.label)), cores = sensors.filter((x) => !pkg.includes(x))
+        return (
+          <div key={chip} className="flex-1 flex flex-col">
+            <ChipName>{labels.get(chip)}</ChipName>
+            {pkg.map((x) => <SensorRow key={x.sensor} s={x} width={labelWidth(sensors)} />)}
+            {cores.length <= 20 && wide.length === 1 ? (
+              <div className="flex-1 grid grid-flow-col grid-cols-2 gap-x-6" style={{ gridTemplateRows: `repeat(${Math.ceil(cores.length / 2)}, 1fr)` }}>
+                {cores.map((x) => <SensorRow key={x.sensor} s={x} width={labelWidth(cores)} />)}
+              </div>
+            ) : (
+              <div className="grid gap-x-3 gap-y-0.5 grid-cols-[repeat(auto-fill,minmax(5rem,1fr))] font-mono text-body">
+                {cores.map((x) => (
+                  <span key={x.sensor} className="flex justify-between gap-1"><span className="text-text-muted text-xs">{sensorName(x)}</span><span className={tempColor(x.value)}>{x.value.toFixed(0)}°</span></span>
                 ))}
               </div>
-            ))}
+            )}
           </div>
+        )
+      })}
+
+      {/* a column per chip, its name centred above it; as many side by side as the card has room for */}
+      {columns.length > 0 && (
+        <div className={`${wide.length ? '' : 'flex-1'} grid gap-x-8 gap-y-4 grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]`}>
+          {columns.map(([chip, sensors]) => (
+            <div key={chip} className="min-w-0 flex flex-col">
+              <ChipName>{labels.get(chip)}</ChipName>
+              {sensors.map((x) => <SensorRow key={x.sensor} s={x} width={labelWidth(sensors)} />)}
+            </div>
+          ))}
         </div>
       )}
 

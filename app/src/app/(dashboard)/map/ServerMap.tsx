@@ -132,7 +132,7 @@ export default function ServerMap({ initial, platform }: {
     if (!r.ok) return
     const data = (await r.json()) as { sites: ServerSite[] }
     if (alive()) setSites(data.sites)
-  }, 15000, [])
+  }, 5000, [])
 
   const zoom = useCallback((by: number) => setScale((k) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, Math.round((k + by) * 100) / 100))), [])
   const fit = useCallback(() => { setScale(1); setPan({ x: 0, y: 0 }) }, [])

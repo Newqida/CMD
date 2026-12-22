@@ -4,7 +4,7 @@ import { collectGateway } from '@/lib/collect/collectors/monitoring'
 import { collectNetLinks } from '@/lib/collect/collectors/network'
 
 const collectors: ModuleCollector[] = [
-  { name: 'netlinks', level: 'normal', storeKey: 'normal.netlinks', run: collectNetLinks },
+  { name: 'netlinks', level: 'normal', storeKey: 'normal.netlinks', run: collectNetLinks, intervalMs: 15_000 },
   { name: 'gateway', level: 'slow', storeKey: 'slow.gateway', run: collectGateway },
 ]
 export default collectors

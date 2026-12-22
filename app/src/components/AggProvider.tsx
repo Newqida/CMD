@@ -14,7 +14,7 @@ import type { AggSnapshot } from '@/lib/agg'
 const RECONNECT_MIN_MS   = 2_000
 const RECONNECT_MAX_MS   = 30_000
 const STALE_STREAM_MS    = 60_000     // no events for longer — treat as dropped
-const FALLBACK_POLL_MS   = 15_000
+const FALLBACK_POLL_MS   = 5_000
 
 export default function AggProvider() {
   useEffect(() => {

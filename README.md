@@ -8,7 +8,7 @@ plenty. Servers attach to it themselves: a one-time invitation, and from then on
 is and pushes its metrics with its own token (**Settings → Agents**). A virtualisation platform is a *source*
 CMD can read on top of that, not a requirement: Proxmox today, others through the same agent.
 
-- **Dashboard** — node summary (per-thread CPU load, network), containers and VMs, server sensors, ZFS, disks, gateway, site availability; one shared chart range from 30 seconds to a week, everything refreshes at least every 30 seconds.
+- **Dashboard** — node summary (per-thread CPU load, network), containers and VMs, server sensors, ZFS, disks, gateway, site availability; one shared chart range from 30 seconds to a week, live figures refresh every 5 seconds.
 - **Hardware diagram** — server, disk shelf and switch drawn from device templates: bays, ports, power supplies, fans, RAID state and rebuild progress. An unplugged cable or a missing module stays on the diagram in red with the time it was lost; devices behind switch ports are identified automatically (Proxmox containers and VMs, DNS names, vendor by MAC).
 - **Containers and VMs** — load, history, who talks to whom, start and stop.
 - **Network** — flows "who → whom → which port", bans, DNS, VPN (live ZeroTier members from the Central API); the request path to every public site (domains are found automatically from Cloudflare and the nginx log).

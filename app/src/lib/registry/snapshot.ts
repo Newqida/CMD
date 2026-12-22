@@ -5,6 +5,7 @@
 // The latest one per host lives in SNAPSHOTS_DIR; discovery reads it (lib/registry/discovery.ts).
 import { readdir, readFile } from 'fs/promises'
 import { join } from 'path'
+import { normalizeDisks, sameSerial, type DiskReading } from '@/lib/diskReadings'
 
 export const SNAPSHOTS_DIR = process.env.SNAPSHOTS_DIR ?? '/backups/snapshots'
 const MAX_ITEMS = 256
@@ -23,7 +24,7 @@ export interface HostSnapshot {
   /** which agent sent it (v5) */
   agent?: { version: string; revision?: string }
   interfaces: { name: string; mac: string; state: string }[]
-  disks: { name: string; model: string; serial: string; wwn: string; sizeBytes: number; health?: string }[]
+  disks: { name: string; model: string; serial: string; wwn: string; sizeBytes: number; health?: string; raid?: string; bay?: number }[]
   /** the boxes the disks stand in — the server's backplane, a shelf on a cable — bay by bay (agent ≥ 0.4.0) */
   enclosures?: { id: string; vendor: string; model: string; bays: { at: number; present: boolean; disk?: string }[] }[]
   /** the expansion slots as the firmware lists them, and the card in each (agents after 0.4.0) */
@@ -104,6 +105,9 @@ export function normalizeSnapshot(body: unknown): HostSnapshot | null {
       name: str(x.name, 32), model: str(x.model, 120), serial: str(x.serial, 120), wwn: str(x.wwn, 64),
       sizeBytes: sizeOf(x.sizeBytes ?? x.size),
       ...(HEALTH.includes(str(x.health, 8)) ? { health: str(x.health, 8) } : {}),
+      // behind a RAID controller (agent ≥ 0.6.0): whose, and the bay by the number printed on the server
+      ...(str(x.raid, 64) ? { raid: str(x.raid, 64) } : {}),
+      ...(Number.isInteger(x.bay) && Number(x.bay) >= 0 && Number(x.bay) < MAX_ITEMS ? { bay: Number(x.bay) } : {}),
     }))
   const sys = (s.system ?? {}) as Record<string, unknown>
   const system = str(sys.serial, 120) || str(sys.model, 120)
@@ -130,13 +134,39 @@ export function normalizeSnapshot(body: unknown): HostSnapshot | null {
   }
 }
 
+/** The disks a server's management controller tells of, beside its snapshot: nothing on the server has to see them. */
+export const bmcDisksFile = (hostname: string) => `${hostname}.disks`
+const BMC_DISKS_GOOD_MS = 24 * 3600_000
+
+/** A snapshot with the disks its management controller knows: those the system does not see are added, and the others
+ *  learn which bay they are in. */
+export function withBmcDisks(s: HostSnapshot, list: DiskReading[]): HostSnapshot {
+  if (s.host.virt || !list.length) return s
+  const disks = s.disks.map((d) => {
+    const told = list.find((x) => sameSerial(x.serial, d.serial))
+    return told && told.bay !== null && d.bay === undefined ? { ...d, bay: told.bay } : d
+  })
+  for (const x of list) {
+    if (s.disks.some((d) => sameSerial(d.serial, x.serial))) continue
+    disks.push({
+      name: x.name, model: x.model, serial: x.serial, wwn: '', sizeBytes: x.sizeBytes,
+      ...(x.health ? { health: x.health } : {}), ...(x.raid ? { raid: x.raid } : {}), ...(x.bay !== null ? { bay: x.bay } : {}),
+    })
+  }
+  return { ...s, disks }
+}
+
 /** the latest snapshot of every host */
 export async function readSnapshots(): Promise<HostSnapshot[]> {
   const files = await readdir(SNAPSHOTS_DIR).catch(() => [] as string[])
   const out: HostSnapshot[] = []
   for (const f of files.filter((x) => x.endsWith('.json'))) {
     const s = normalizeSnapshot(JSON.parse(await readFile(join(SNAPSHOTS_DIR, f), 'utf-8').catch(() => 'null')) as unknown)
-    if (s) out.push(s)
+    if (!s) continue
+    const beside = files.includes(bmcDisksFile(s.host.hostname))
+      ? JSON.parse(await readFile(join(SNAPSHOTS_DIR, bmcDisksFile(s.host.hostname)), 'utf-8').catch(() => 'null')) as { at?: number; disks?: unknown } | null
+      : null
+    out.push(beside && Date.now() - Number(beside.at) < BMC_DISKS_GOOD_MS ? withBmcDisks(s, normalizeDisks(beside.disks)) : s)
   }
   return out
 }

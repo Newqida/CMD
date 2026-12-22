@@ -25,6 +25,7 @@ const PUBLIC_WRITE_RE = /^\/(?:login|invite|api\/invite|api\/auth)(?:\/|$)/
 //   POST /api/agent/snapshot — Bearer the agent's own token (agent/)
 //   POST /api/agent/cert     — Bearer the agent's own token AND its current client certificate (agent/)
 //   POST /api/agent/events   — Bearer the agent's own token (agent/): what changed on that server, and when
+//   POST /api/agent/disks    — Bearer the agent's own token (agent/): health and temperature of its disks
 //   POST /api/agent/devices  — Bearer the agent's own token (agent/): the BMCs, switches and UPSes a
 //                              collector saw at its site
 //   GET  /api/agent/power    — Bearer the agent's own token AND its client certificate: is a power request
@@ -36,7 +37,7 @@ const PUBLIC_WRITE_RE = /^\/(?:login|invite|api\/invite|api\/auth)(?:\/|$)/
 //   POST /api/agent/terminal — Bearer the agent's own token (and its certificate, when it has one): the server
 //                              lets the web terminal in (lib/terminal/agentHost.ts)
 const MACHINE_POST = new Set([
-  '/api/sync/snapshot', '/api/agent/enrol', '/api/agent/snapshot', '/api/agent/cert', '/api/agent/events',
+  '/api/sync/snapshot', '/api/agent/enrol', '/api/agent/snapshot', '/api/agent/cert', '/api/agent/events', '/api/agent/disks',
   '/api/agent/devices', '/api/agent/power', '/api/agent/platform', '/api/agent/terminal', '/api/agent/sources',
 ])
 const MACHINE_GET = new Set(['/api/sync/probes', '/api/agent/authz', '/api/agent/power'])

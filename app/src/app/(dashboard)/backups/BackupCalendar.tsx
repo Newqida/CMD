@@ -1,72 +1,72 @@
 'use client'
 
-// Backup calendar for the last 5 weeks, Monday first: each day shows how many copies were made and how many of the
-// machines that have backups were covered. Click a day to filter the list below to it.
+// A year of backups the way GitHub draws a year of commits: a column is a week, a row is a day of the week, Monday
+// first; the more copies were made that day, the fuller the colour. A day with a failed copy has a red frame.
+import { useEffect, useMemo, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { CalendarDays } from 'lucide-react'
 import InfoHint from '@/components/InfoHint'
-import type { UnifiedBackup } from '@/lib/collect/collectors/normal'
+import type { DayRow } from '@/lib/backupPage'
+import { calendarWeeks, levelOf } from '@/lib/backupCalendar'
+import { formatBytes } from './bytes'
 
-const WEEKS = 5
-export const dayKey = (d: Date) => `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`
+const FILL = ['bg-hover/[0.06]', 'bg-accent/25', 'bg-accent/50', 'bg-accent/75', 'bg-accent']
 
-export default function BackupCalendar({ backups, machines, picked, onPick }: {
-  backups: UnifiedBackup[]; machines: number; picked: string | null; onPick: (day: string | null) => void
+export default function BackupCalendar({ days, today, picked, onPick }: {
+  days: Record<string, DayRow>; today: string; picked: string | null; onPick: (day: string | null) => void
 }) {
   const t = useTranslations('backup.calendar')
   const locale = useLocale()
-  const byDay = new Map<string, { n: number; who: Set<string> }>()
-  for (const b of backups) {
-    const k = dayKey(new Date(b.ctime * 1000))
-    const e = byDay.get(k) ?? { n: 0, who: new Set<string>() }
-    e.n++
-    e.who.add(b.kind === 'pg-dump' ? 'db' : String(b.vmid))
-    byDay.set(k, e)
-  }
-  const today = new Date(); today.setHours(0, 0, 0, 0)
-  const start = new Date(today); start.setDate(start.getDate() - ((start.getDay() + 6) % 7) - (WEEKS - 1) * 7)
-  const days = Array.from({ length: WEEKS * 7 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return d })
-  const weekday = (i: number) => new Date(2024, 0, 1 + i).toLocaleDateString(locale, { weekday: 'short' }) // 2024-01-01 is a Monday
+  const weeks = useMemo(() => calendarWeeks(today), [today])
+  const most = useMemo(() => Math.max(0, ...Object.values(days).map((d) => d.copies)), [days])
+  const total = weeks.flat().reduce((n, d) => n + (d ? days[d]?.copies ?? 0 : 0), 0)
+  // on a phone the year is wider than the screen: it opens on today, not on last year
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (box.current) box.current.scrollLeft = box.current.scrollWidth }, [])
 
-  const tone = (e?: { who: Set<string> }) =>
-    !e ? 'border-border bg-background text-text-muted'
-      : e.who.size >= machines ? 'border-accent/60 bg-accent/15 text-accent'
-        : 'border-yellow-400/60 bg-yellow-400/10 text-yellow-300'
+  const date = (d: string, o: Intl.DateTimeFormatOptions) => new Date(`${d}T12:00:00Z`).toLocaleDateString(locale, { timeZone: 'UTC', ...o })
+  // a month is named over the first week that begins in it; the first column only if the month lasts there
+  const month = (i: number) => {
+    const d = weeks[i][0], next = weeks[i + 1]?.[0], before = weeks[i - 1]?.[0]
+    if (!d || (before && before.slice(0, 7) === d.slice(0, 7))) return null
+    if (i === 0 && [next, weeks[i + 2]?.[0]].some((x) => x?.slice(0, 7) !== d.slice(0, 7))) return null
+    return date(d, { month: 'short' }).replace('.', '')
+  }
 
   return (
     <section className="bg-surface border border-border rounded-xl p-4">
       <header className="flex flex-wrap items-center gap-2 mb-3">
         <CalendarDays size={16} className="ic-storage" />
-        <h2 className="text-text-primary  text-sm font-medium">{t('title')}</h2>
+        <h2 className="text-text-primary text-sm font-medium">{t('title')}</h2>
         <InfoHint text={t('hint')} guide="backups" />
-        <span className="ml-auto flex flex-wrap items-center gap-3 text-xs text-text-muted">
-          <Legend cls="border-accent/60 bg-accent/15" label={t('both')} />
-          <Legend cls="border-yellow-400/60 bg-yellow-400/10" label={t('one')} />
-          <Legend cls="border-border bg-background" label={t('none')} />
-        </span>
+        <span className="ml-auto text-xs text-text-muted">{t('total', { n: total })}</span>
       </header>
-      <div className="grid grid-cols-7 gap-1.5 max-w-xl">
-        {Array.from({ length: 7 }, (_, i) => <div key={i} className="text-center text-[11px] text-text-muted capitalize">{weekday(i)}</div>)}
-        {days.map((day) => {
-          const k = dayKey(day)
-          const e = byDay.get(k)
-          const future = day > today
-          const isToday = day.getTime() === today.getTime()
-          const label = `${day.toLocaleDateString(locale)} — ${e ? t('tip', { n: e.n, covered: e.who.size, total: machines }) : t('none')}`
-          if (future) return <span key={k} />
-          return (
-            <button key={k} type="button" title={label} aria-label={label} aria-pressed={picked === k} onClick={() => onPick(picked === k ? null : k)}
-              className={`h-12 rounded-md border px-1.5 py-1 flex flex-col items-start justify-between text-left transition-colors hover:brightness-125 ${tone(e)} ${picked === k ? 'ring-2 ring-accent' : isToday ? 'ring-1 ring-text-muted' : ''}`}>
-              <span className="text-[10px] tabular-nums opacity-80">{day.getDate() === 1 || day.getTime() === start.getTime() ? day.toLocaleDateString(locale, { day: 'numeric', month: 'short' }) : day.getDate()}</span>
-              {e && <span className="text-xs font-medium tabular-nums">{e.who.size}/{machines}</span>}
-            </button>
-          )
-        })}
+      <div ref={box} className="overflow-x-auto pb-1">
+        <div className="grid gap-[3px] min-w-[46rem] p-0.5" style={{ gridTemplateColumns: `auto repeat(${weeks.length}, minmax(0, 1fr))`, gridTemplateRows: 'auto repeat(7, auto)', gridAutoFlow: 'column' }}>
+          <span />
+          {Array.from({ length: 7 }, (_, i) => (
+            <span key={i} className="pr-2 text-[11px] leading-none text-text-muted capitalize self-center">
+              {i % 2 === 0 && i < 6 ? date(`2024-01-0${i + 1}`, { weekday: 'short' }) : ''}
+            </span>
+          ))}
+          {weeks.map((week, i) => [
+            <span key={`m${i}`} className="relative h-4 text-[11px] leading-none text-text-muted capitalize"><span className="absolute left-0 top-0 whitespace-nowrap">{month(i)}</span></span>,
+            ...week.map((d, j) => {
+              if (!d) return <span key={`${i}-${j}`} />
+              const e = days[d]
+              const label = `${date(d, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })} — ${e?.copies ? t('tip', { n: e.copies, machines: e.machines, size: formatBytes(e.size) }) : t('none')}${e?.failed ? ` · ${t('failed', { n: e.failed })}` : ''}`
+              return (
+                <button key={d} type="button" title={label} aria-label={label} aria-pressed={picked === d} onClick={() => onPick(picked === d ? null : d)}
+                  className={`aspect-square w-full rounded-[3px] transition-shadow hover:ring-1 hover:ring-text-primary focus-visible:ring-2 focus-visible:ring-text-primary focus-visible:outline-none ${FILL[levelOf(e?.copies ?? 0, most)]} ${picked === d ? 'ring-2 ring-text-primary' : e?.failed ? 'ring-1 ring-bad' : d === today ? 'ring-1 ring-text-muted' : ''}`} />
+              )
+            }),
+          ])}
+        </div>
       </div>
+      <footer className="mt-2 flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-[11px] text-text-muted">
+        <span className="flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-[3px] bg-hover/[0.06] ring-1 ring-bad" />{t('failedDay')}</span>
+        <span className="flex items-center gap-1">{t('less')}{FILL.map((c) => <span key={c} className={`h-2.5 w-2.5 rounded-[3px] ${c}`} />)}{t('more')}</span>
+      </footer>
     </section>
   )
 }
-
-const Legend = ({ cls, label }: { cls: string; label: string }) => (
-  <span className="flex items-center gap-1"><span className={`h-2.5 w-2.5 rounded-xs border ${cls}`} />{label}</span>
-)

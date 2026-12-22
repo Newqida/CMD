@@ -258,3 +258,84 @@ func TestExporterReaderStatuses(t *testing.T) {
 		t.Fatalf("got %+v", res)
 	}
 }
+
+func TestSourcesAreReadEveryFiveSecondsButNotHammered(t *testing.T) {
+	at := time.Now()
+	for _, c := range []struct {
+		took   time.Duration
+		status string
+		want   time.Duration
+	}{
+		{time.Second, "ok", 5 * time.Second},
+		{4 * time.Second, "limited", 12 * time.Second},
+		{time.Second, "no-answer", 11 * time.Second},
+		{time.Second, "wrong-login", 31 * time.Second},
+	} {
+		if got := nextRead(at, at.Add(c.took), c.status).Sub(at); got != c.want {
+			t.Errorf("%v %s: again after %v, want %v", c.took, c.status, got, c.want)
+		}
+	}
+	slots := map[string]*sourceSlot{"a": {next: at.Add(2 * time.Second)}, "b": {busy: true}}
+	if got := nextWake(slots, at); got != 2*time.Second {
+		t.Errorf("woken after %v", got)
+	}
+}
+
+func TestDisksTakeTurnsAfterTheFirstRound(t *testing.T) {
+	srv := fakePve(t, "right", "")
+	defer srv.Close()
+	r := pveFor(t, testConfig(t), srv, "right")
+	now := time.Now()
+	r.read(now)
+	r.disks = []string{"/dev/sda", "/dev/sdb", "/dev/sdc", "/dev/sdd"}
+	seen := map[string]bool{}
+	for i := 1; i <= 2; i++ {
+		n := 0
+		for p := range r.read(now.Add(everyTwo + time.Duration(i)*time.Second)).Readings {
+			if strings.Contains(p, "/disks/smart") {
+				n++
+				seen[p] = true
+			}
+		}
+		if n != pveSmartAtOnce {
+			t.Errorf("round %d asked %d disks", i, n)
+		}
+	}
+	if len(seen) != 4 {
+		t.Errorf("disks asked: %v", seen)
+	}
+}
+
+// The whole loop against a hub: an answer is sent when it is there, not at the next tick.
+func TestAnswersReachTheHubAtOnce(t *testing.T) {
+	var calls int
+	var took time.Duration
+	start := time.Now()
+	hub := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var body struct {
+			Results []SourceResult `json:"results"`
+		}
+		_ = json.NewDecoder(r.Body).Decode(&body)
+		calls++
+		if len(body.Results) > 0 {
+			took = time.Since(start)
+			w.WriteHeader(http.StatusForbidden) // enough: the loop ends
+			_, _ = w.Write([]byte(`{"error":"not a collector"}`))
+			return
+		}
+		// an address the agent refuses is answered without a network
+		_, _ = w.Write([]byte(`{"sources":[{"id":"s1","kind":"proxmox","address":"127.0.0.1","username":"u","secret":"","rev":1}]}`))
+	}))
+	defer hub.Close()
+	cfg := testConfig(t)
+	cfg.HubURL = hub.URL
+	if err := os.WriteFile(cfg.TokenFile, []byte("cmda_test\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := sourcesLoop(cfg); err != errNotCollector {
+		t.Fatal(err)
+	}
+	if calls != 2 || took > 3*time.Second {
+		t.Errorf("%d calls, the answer came after %v", calls, took)
+	}
+}

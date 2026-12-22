@@ -1,7 +1,8 @@
-// Normal-tier collectors (15 s): Proxmox API + Prometheus.
+// Normal-tier collectors (5 s): Proxmox API + Prometheus.
 import axios from 'axios';
 import { listGuests, listStorages, listTasks, getGuestRrd, type GuestRrdPoint, hasCredentials as hasProxmox, type ProxmoxGuest, type ProxmoxStorage, type ProxmoxTask } from '@/lib/proxmox';
 import { query, queryRange } from '../prom';
+import { rate } from '../rate';
 import { loadInventory, hostInstance, prometheusAuth, setNodeInstances } from '@/lib/inventory';
 import { serverTargets } from '@/lib/servers';
 import { getNodeStatus, listBackupContent, hasCredentials as hasProxmoxAlt } from '@/lib/proxmox';
@@ -53,13 +54,13 @@ export async function collectServers() {
 
 // Live I/O of every ZFS pool of the host (node_exporter zpool kstats): bytes and operations per second.
 export interface PoolIo { readBps: number; writeBps: number; readIops: number; writeIops: number }
-export async function collectPoolIo(other?: string): Promise<Record<string, PoolIo>> {
+export async function collectPoolIo(other?: string, win = '2m'): Promise<Record<string, PoolIo>> {
   const sel = other ?? `instance="${hostInstance()}"`;
   const [r, w, ri, wi] = await Promise.all([
-    query(`sum by (zpool) (rate(node_zfs_zpool_dataset_nread{${sel}}[2m]))`),
-    query(`sum by (zpool) (rate(node_zfs_zpool_dataset_nwritten{${sel}}[2m]))`),
-    query(`sum by (zpool) (rate(node_zfs_zpool_dataset_reads{${sel}}[2m]))`),
-    query(`sum by (zpool) (rate(node_zfs_zpool_dataset_writes{${sel}}[2m]))`),
+    query(`sum by (zpool) (${rate(`node_zfs_zpool_dataset_nread{${sel}}`, win)})`),
+    query(`sum by (zpool) (${rate(`node_zfs_zpool_dataset_nwritten{${sel}}`, win)})`),
+    query(`sum by (zpool) (${rate(`node_zfs_zpool_dataset_reads{${sel}}`, win)})`),
+    query(`sum by (zpool) (${rate(`node_zfs_zpool_dataset_writes{${sel}}`, win)})`),
   ]);
   const out: Record<string, PoolIo> = {};
   const put = (rows: typeof r, k: keyof PoolIo) => {
@@ -143,8 +144,8 @@ async function targetsFromPushedMetrics(): Promise<Target[]> {
     // so the address alone would name them all the same. It stays as the row's tooltip.
     const host = s.metric.cmd_host || s.metric.instance || '?';
     const age = ageSec.get(key(s.metric));
-    // Pushed metrics go stale by silence rather than by a failed scrape. vmagent sends every 30 seconds,
-    // so five minutes is ten sends: late enough that a slow network does not flap the state, early
+    // Pushed metrics go stale by silence rather than by a failed scrape. vmagent sends every few seconds,
+    // an older one every 30, so five minutes is ten sends: late enough that a slow network does not flap the state, early
     // enough that a server which stopped is not called healthy for long.
     const fresh = age === undefined || age < 5 * 60;
     return {
@@ -240,7 +241,7 @@ const PG_BACKUP_DIR = process.env.PG_BACKUP_DIR ?? '/backups';
 
 
 async function listVzdumps(): Promise<UnifiedBackup[]> {
-  return (await listBackupContent()).map((v) => ({
+  return (await listBackupContent()).copies.map((v) => ({
     kind: 'vzdump' as const,
     name: v.volid.split('/').pop() ?? v.volid,
     volid: v.volid,
@@ -297,20 +298,20 @@ export interface NetIoSnapshot {
 
 /** sel — which machine and which cards: by default this installation's host and its uplink from site.json */
 /** ready — the matcher of a host whose network comes as rates and not counters, tried when there are no counters */
-export async function collectNetIo(sel?: string, ready?: string): Promise<NetIoSnapshot> {
+export async function collectNetIo(sel?: string, ready?: string, win = '5m'): Promise<NetIoSnapshot> {
   if (!sel) {
     const uplinkNic = loadInventory().rack.find((r) => r.metrics?.nics?.length)?.metrics?.nics?.[0] ?? 'eth0';
     sel = `instance="${hostInstance()}",device="${uplinkNic}"`;
   }
-  const rxQ = `sum(rate(node_network_receive_bytes_total{${sel}}[5m]))${ready ? ` or avg(cmd_node_network_receive_bytes_per_second{${ready}})` : ''}`;
-  const txQ = `sum(rate(node_network_transmit_bytes_total{${sel}}[5m]))${ready ? ` or avg(cmd_node_network_transmit_bytes_per_second{${ready}})` : ''}`;
+  const rxQ = (w: string) => `sum(${rate(`node_network_receive_bytes_total{${sel}}`, w)})${ready ? ` or avg(cmd_node_network_receive_bytes_per_second{${ready}})` : ''}`;
+  const txQ = (w: string) => `sum(${rate(`node_network_transmit_bytes_total{${sel}}`, w)})${ready ? ` or avg(cmd_node_network_transmit_bytes_per_second{${ready}})` : ''}`;
   const end = Math.floor(Date.now() / 1000);
   const start = end - 3600;
   const [rxRange, txRange, rxNowRows, txNowRows] = await Promise.all([
-    queryRange(rxQ, start, end, 60),
-    queryRange(txQ, start, end, 60),
-    query(rxQ),
-    query(txQ),
+    queryRange(rxQ('5m'), start, end, 60),
+    queryRange(txQ('5m'), start, end, 60),
+    query(rxQ(win)),
+    query(txQ(win)),
   ]);
   const toSamples = (rows: Awaited<ReturnType<typeof queryRange>>): PromSample[] =>
     rows[0]?.values?.map(([ts, v]) => ({ ts, value: Number(v) || 0 })) ?? [];
@@ -334,7 +335,7 @@ export interface KpiData {
 
 const hostSel = () => `instance="${hostInstance()}"`;
 // a host the site's collector reads gives a ready percentage instead of counters (lib/sourceReadings.ts)
-export const KPI_CPU = (win = '5m', sel = hostSel()) => `100 - avg(rate(node_cpu_seconds_total{mode="idle",${sel}}[${win}])) * 100 or avg(cmd_node_cpu_percent{${sel}})`;
+export const KPI_CPU = (win = '5m', sel = hostSel()) => `100 - avg(${rate(`node_cpu_seconds_total{mode="idle",${sel}}`, win)}) * 100 or avg(cmd_node_cpu_percent{${sel}})`;
 export const KPI_MEM_USED = (sel = hostSel()) => `node_memory_MemTotal_bytes{${sel}} - node_memory_MemAvailable_bytes{${sel}}`;
 const KPI_MEM_TOTAL = (sel = hostSel()) => `node_memory_MemTotal_bytes{${sel}}`;
 
@@ -347,12 +348,13 @@ async function scalarOrNull(promql: string): Promise<number | null> {
   return Number.isFinite(v) ? v : null;
 }
 
-export async function collectKpi(sel = hostSel()): Promise<KpiData | null> {
+/** win — over how long the load of this moment is taken */
+export async function collectKpi(sel = hostSel(), win = '5m'): Promise<KpiData | null> {
   const end = Math.floor(Date.now() / 1000);
   const start = end - 24 * 60 * 60;
   const step = 15 * 60;
   const [cpu, memUsed, memTotal, cpuRange, memRange] = await Promise.all([
-    scalarOrNull(KPI_CPU('5m', sel)),
+    scalarOrNull(KPI_CPU(win, sel)),
     scalarOrNull(KPI_MEM_USED(sel)),
     scalarOrNull(KPI_MEM_TOTAL(sel)),
     queryRange(KPI_CPU('5m', sel), start, end, step),

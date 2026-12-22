@@ -1011,7 +1011,9 @@ site's page. An iDRAC, iLO, XCC or Supermicro controller adds temperatures, fans
 Redfish where it has it, over IPMI 2.0 (UDP 623) where it does not — iDRAC6, iLO3. For IPMI, switch on *IPMI over LAN* in
 the controller and keep the password within 20 characters; IPMI is weak by design (whoever can reach the controller can
 obtain a hash of a user's password to guess at), so give CMD a user and a password used nowhere else and keep
-controllers in a network of their own. CMD only reads them: there are no buttons to start or stop anything on a host connected this way.
+controllers in a network of their own. CMD reads them and nothing more, with two exceptions that
+stay off until root of the collector allows them there: fan speed (`cmd-agent fans on`, then the switch on the server's
+Fans card; the controller's login must be an administrator) and backups (`cmd-agent backups on`, see "Own backups").
 
 The password is encrypted for that one collector the moment it is saved (X25519, AES-256-GCM). The hub cannot open it,
 does not show it again, and a copy of its database does not give it away. The certificate of a Proxmox or a controller is remembered at
@@ -1142,8 +1144,8 @@ are not visible to the OS — the bay data (SMART, enclosure) covers them; the c
 
 ## Database backup
 
-The Backup button in Settings and a daily timer on the Proxmox host run the same script (`app/scripts/backup.sh`):
-a verified `pg_dump` into `CMD_BACKUP_DIR`, the last two kept. Install the timer on the host:
+The Backup button in Settings (and on the Backups page) and a daily timer on the Proxmox host run the same script (`app/scripts/backup.sh`):
+a verified `pg_dump` into `CMD_BACKUP_DIR`, the last two kept (or as many as a database plan on the Backups page says). Install the timer on the host:
 
 ```bash
 install -m 755 deploy/host/cmd-backup/cmd-backup /usr/local/bin/cmd-backup
@@ -1154,6 +1156,26 @@ systemctl daemon-reload && systemctl enable --now cmd-backup.timer
 ```
 
 A run missed while the host was off happens at the next boot; the script waits until cc-app is healthy.
+
+## Own backups
+
+**Backups → Own backups** makes copies by plans of your own: which containers and VMs (or CMD's database), to which
+storage, on which days, at what time and how many to keep. It is off until an admin turns it on. The copies are ordinary
+Proxmox backups, restored in Proxmox as usual. CMD removes only copies made by the same plan, past the number it keeps;
+other jobs and their copies are left alone. A plan more than two hours late (the hub was off) is skipped and marked.
+
+The account CMD uses needs two rights more than `PVEAuditor`, `VM.Backup` and `Datastore.AllocateSpace`. On the Proxmox host:
+
+```bash
+pveum role add CMDBackup -privs "VM.Backup Datastore.AllocateSpace"
+pveum acl modify / --users cmd@pve --roles CMDBackup
+```
+
+| How CMD reaches this Proxmox | What else |
+|---|---|
+| through a collector (Settings → Sources) | on the collector, as root: `cmd-agent backups on` |
+| through the agent's tunnel | instead of the two commands above, on the host: `cmd-agent-setup-proxmox --backups` |
+| itself, by `PROXMOX_HOST` in `.env` | give the role to the user of `PROXMOX_POWER_TOKEN_ID`, or of `PROXMOX_TOKEN_ID` when there is no second token |
 
 ## Access
 

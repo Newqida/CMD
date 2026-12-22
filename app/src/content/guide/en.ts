@@ -6,7 +6,7 @@ const guide: GuideNode[] = [
     md: `CMD is the control panel for a home lab: Proxmox, network, hardware, backups and documentation in one place.
 
 **First setup, in order:**
-1. **Site** — check that CMD found Proxmox, Prometheus and Loki. Anything missing is listed there with what to install.
+1. **Site** — check that data arrives: agents, sources, the metric store. Anything missing is listed there with what to install.
 2. **Inventory** — add a location → rack → devices. The rack view and the Infrastructure diagram are drawn from it.
 3. **Settings** — language, theme, users and roles.
 4. **Dashboard** — fills itself after that.
@@ -16,7 +16,7 @@ const guide: GuideNode[] = [
 Site (site.json) ── modules, sites, networks ──► Dashboard, Network, Architecture
 Inventory ── location → rack → device → interface → cable
                └─ device "monitored" + template ──► Infrastructure diagram
-Prometheus / Loki ──► charts, alerts, logs
+Metric store / Loki ──► charts, alerts, logs
 Proxmox API ──► containers and VMs, backups
 \`\`\``,
   },
@@ -78,16 +78,24 @@ Network names come from \`site.json → gateway.zones\`.`,
   {
     id: 'events', title: 'Events: alerts, metrics, logs',
     md: `- **Alerts** — what is firing now. Normally the list is empty. You can add your own PromQL rules and silences.
-- **Metrics** — Prometheus targets: "down" means the exporter did not answer.
+- **Metrics** — who sends metrics: "down" means the exporter did not answer.
 - **Logs** — the live log stream of CMD containers.`,
   },
   {
     id: 'backups', title: 'Backups',
-    md: `Backups of containers and VMs (Proxmox vzdump) and CMD database dumps.
+    md: `Copies of containers and VMs from every Proxmox of yours, and dumps of CMD's database.
 
-**How to read it:** at the top — a summary: last backup, number of copies and space, who has an old copy. The calendar is per day: colour = how many backups ran, red border — there was an error. Click a day for its copies.
+**The calendar** shows a year: a column is a week, a row is a day of the week. The fuller the square, the more copies were made; a red frame means something failed. Click a day to see its copies below. Normally every machine has a copy no older than a day.
 
-Normally every container and VM has a copy no older than a day. **Back up now** (admin) runs a CMD database dump. Restore is manual.`,
+**Own backups** are off until you turn them on. Then add a plan: machines, storage, days, time, how many copies to keep. CMD removes only copies of that same plan. Other jobs and copies are left alone.
+
+CMD's account in Proxmox needs VM.Backup and Datastore.AllocateSpace. If a collector reads that Proxmox, run this on it once, as root:
+
+\`\`\`bash
+cmd-agent backups on
+\`\`\`
+
+Restoring is done in Proxmox itself, as usual. **Dump the database now** (admin) saves CMD's database right away.`,
   },
   {
     id: 'knowledge', title: 'Wiki and Docs',
@@ -123,14 +131,14 @@ curl -fsSL {hub}/install | sh -s -- --token cmd-enrol-…
 
 A bare Debian has no curl: \`apt install curl\`.
 
-**What happens inside.** The server fetches the agent from the hub, trades the invitation for its own token and certificate, brings up the private link (WireGuard) and sends the first snapshot. After that a snapshot goes out every hour, and figures every 30 seconds.` },
+**What happens inside.** The server fetches the agent from the hub, trades the invitation for its own token and certificate, brings up the private link (WireGuard) and sends the first snapshot. After that a snapshot goes out every hour, and figures every 5 seconds.` },
       { id: 'agents-collector', title: 'Proxmox, a switch and iDRAC over the network', md: `One collector a site is enough. Once it is installed, open **Settings → Sources → Add a source** and enter an address, a user and a password.
 
 - **Proxmox** — a user with the PVEAuditor role.
 - **Switch** — an SNMP community for reading, or SNMPv3.
 - **iDRAC / iLO** — a read-only user; on old ones switch on IPMI over LAN.
 
-Only that collector can open the password. It has no way to change anything on the iron.` },
+Only that collector can open the password. By itself it changes nothing on the iron. Two things can be allowed apart, by a command as root on the collector: \`cmd-agent fans on\` — fan speed, \`cmd-agent backups on\` — Proxmox backups.` },
       { id: 'agents-update', title: 'Update', md: `When the hub has a newer agent, **Settings → Agents** says so. On the server, as root:
 
 \`\`\`bash
@@ -160,23 +168,21 @@ Changes are stored in the database on top of \`site.json\` and apply at once —
     children: [
       { id: 'setup-sources', title: '1. Data sources', md: `**Proxmox API** — containers and VMs, power, backups, tasks. Without it CMD knows next to nothing.
 
-**Prometheus** (or VictoriaMetrics) — CPU, memory, disk and network charts and the alerts. Needs node_exporter on the host.
+**VictoriaMetrics** — the metric store, installed with CMD: CPU, memory, disk and network charts and the alerts. A Prometheus of your own can stand in for it.
 
 **Loki** — logs. **Alertmanager** — where fired alerts go.
 
 Addresses are set at the foot of the site’s page. "Set, but not answering" means a wrong address, a closed port or a wrong key — open the address from the CMD machine (\`curl\`) to see the error.` },
-      { id: 'setup-modules', title: '2. Modules', md: `A module is a block of data: disks, a shelf, a switch, flows, a UPS and so on.
+      { id: 'setup-modules', title: '2. Modules', md: `A module is something CMD can show or do. They stand in four groups:
 
-- **working** — on, and data comes in;
-- **on, but no data** — a collector is missing: open "How to get its data" for the ready command;
-- **data is there — can be switched on** — the switch turns its blocks on at once;
-- **off** — not polled, its blocks are hidden.
-
-Switching off what you do not have means fewer queries and no empty cards.` },
+- **Hardware** — nothing to switch on: sensors, disks, shelves and switch ports appear as soon as an agent or a source answers. Beside each it says who sends it.
+- **Network and sites** — measured on the gateway. Open "How to get its data" for the command.
+- **Outside services** — Cloudflare and ZeroTier, they need keys.
+- **Actions** — terminal, scripts, firewall. Off by default: here CMD changes things on servers.` },
       { id: 'setup-hardware', title: '3. Hardware on the diagram', md: `For a server, shelf or switch to be drawn with its disks, ports and fans it needs a **template** (model) and a **label in the metrics**.
 
 1. Press "Add" and pick a template — say "Dell PowerEdge R630".
-2. In **instance** put the server's name in Prometheus (as in \`node_uname_info\`).
+2. In **instance** put the server's name in the metric store (as in \`node_uname_info\`).
 3. For a disk shelf name the server slot holding the external SAS controller — the cable is drawn from it.
 
 A red card — no template; a yellow one — template found, but no data for that label: check instance.` },
@@ -191,7 +197,7 @@ A red card — no template; a yellow one — template found, but no data for tha
 
 **Your own tiles** — a Dashboard tile from any PromQL query: title, query, unit and the yellow and red thresholds.
 
-**Service containers and VMs** — where Prometheus, Grafana and CMD itself live; used for links and the diagram.` },
+**Service containers and VMs** — where the metric store, Grafana and CMD itself live; used for links and the diagram.` },
     ],
   },
   {
@@ -208,7 +214,7 @@ A red card — no template; a yellow one — template found, but no data for tha
 - **A device is red on the rack view** — it overlaps another one.
 - **A server shows front and rear** — server and shelf templates are always full depth.
 - **No power buttons on CT 100 and CT 140** — the gateway and CMD itself can't be switched off from here.
-- **A Dashboard block disappeared** — the module is off on the Site page or Prometheus has no data.
+- **A Dashboard block disappeared** — the module is off on the Site page or the metric store has no data.
 - **"Discovered" suggests the same again** — press "Ignore", otherwise it returns.
 - **A Setup step is yellow though everything works** — press “Check again”: the state is worked out when the page opens.
 - **A source is “set, but not answering”** — open the address from the CMD machine with curl: most often the port is closed or the key is wrong.

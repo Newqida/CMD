@@ -3,7 +3,7 @@ import { createDecipheriv, createPublicKey, diffieHellman, generateKeyPairSync, 
 import { sealForCollector, sealedFor, sourceKeyId, sourcePublicKey } from '@/lib/sourceSeal'
 import { cleanAddress, validSource } from '@/lib/sources'
 import { answerOf, mergeReadings, READING_LIFE_MS, storedTarget } from '@/lib/sourceStore'
-import { exposition, facePorts, normalizeSwitch, parseSmart, pveMetrics, pveSnapshot } from '@/lib/sourceReadings'
+import { guestMetrics, netRate, normalizeHostFigures, exposition, facePorts, normalizeSwitch, parseSmart, pveMetrics, pveNetCounters, pveSnapshot } from '@/lib/sourceReadings'
 import { getGuestRrd, getNodeStatus, listGuests, listPhysicalDisks } from '@/lib/proxmox'
 import { normalizeSnapshot } from '@/lib/registry/snapshot'
 
@@ -101,6 +101,16 @@ describe('a Proxmox somebody else read', () => {
     const kept = mergeReadings({ old: { at: NOW - READING_LIFE_MS - 1, data: 1 }, recent: { at: NOW - 1000, data: 2 } }, { fresh: 3 }, NOW)
     expect(Object.keys(kept).sort()).toEqual(['fresh', 'recent'])
   })
+  it('counts the running guests, and says nothing of what Proxmox did not', () => {
+    const m = guestMetrics(at({
+      '/nodes/pve1/lxc': [{ vmid: 101, status: 'running', cpu: 0.5, netin: 7, netout: 0, diskread: 9 }, { vmid: 102, status: 'stopped', netin: 5 }],
+      '/nodes/pve1/qemu': [{ vmid: '200', status: 'running', cpu: 0.1 }],
+    }), 'pve1')
+    expect(m.map((x) => `${x.labels.vmid} ${x.name} ${x.value}`)).toEqual([
+      '101 cmd_guest_cpu_ratio 0.5', '101 cmd_guest_receive_bytes_total 7', '101 cmd_guest_transmit_bytes_total 0', '101 cmd_guest_disk_read_bytes_total 9',
+      '200 cmd_guest_cpu_ratio 0.1',
+    ])
+  })
   it('gives the figures an exporter would have given', () => {
     const m = pveMetrics(READ, 'pve1', NOW)
     const v = (name: string, labels: Record<string, string> = {}) => m.find((x) => x.name === name && Object.entries(labels).every(([k, y]) => x.labels[k] === y))?.value
@@ -128,6 +138,36 @@ describe('a Proxmox somebody else read', () => {
     const slots = [{ number: 1, name: 'PCIe Slot 1', inUse: true, card: { name: 'SAS2308', class: 'sas' } }, { number: 2, name: 'PCIe Slot 2', inUse: false }]
     const s = normalizeSnapshot(pveSnapshot(READ, 'pve1', NOW, { vendor: 'Dell Inc.', model: 'PowerEdge R610' }, undefined, slots))
     expect(s?.slots).toMatchObject([{ number: 1, card: { name: 'SAS2308', class: 'sas' } }, { number: 2, inUse: false }])
+  })
+})
+
+describe('a host whose collector runs in a container of it', () => {
+  const host = normalizeHostFigures({
+    cpus: [{ cpu: 0, idleUs: 5e6 }, { cpu: 1.5, idleUs: 1 }, 'x'],
+    temps: [{ chip: 'platform_coretemp_1', name: 'coretemp', sensor: 'temp2', label: 'Core 0', celsius: 41 }, { chip: 'x', sensor: 'temp1', celsius: -128 }],
+    disks: [{ name: 'sda', reads: 1, readBytes: 512, writes: 2, writeBytes: 1024, sata: 'SATA 3.1', rpm: 5400, form: '2.5 inches' }, { name: '../x', reads: 1 }],
+    datasets: [{ pool: 'tank', dataset: 'tank/data', reads: 1, readBytes: 2, writes: 3, writeBytes: 4 }],
+  })
+  it('gives the load of every thread, the cores, the disks and the pools', () => {
+    const m = pveMetrics(READ, 'pve1', NOW, host, { in: 7, out: 8 })
+    const all = (name: string) => m.filter((x) => x.name === name).map((x) => [x.labels, x.value])
+    expect(all('node_cpu_seconds_total')).toEqual([[{ cpu: '0', mode: 'idle' }, 5]])
+    expect(all('node_hwmon_temp_celsius')).toEqual([[{ chip: 'platform_coretemp_1', sensor: 'temp2' }, 41]])
+    expect(all('node_hwmon_chip_names')).toEqual([[{ chip: 'platform_coretemp_1', chip_name: 'coretemp' }, 1]])
+    expect(all('node_disk_written_bytes_total')).toEqual([[{ device: 'sda' }, 1024]])
+    expect(all('node_zfs_zpool_dataset_nread')).toEqual([[{ zpool: 'tank', dataset: 'tank/data' }, 2]])
+    expect(all('cmd_node_network_receive_bytes_per_second')).toEqual([[{}, 7]])
+    expect(all('smartctl_device_rotation_rate')).toEqual([[{ device: 'sda' }, 5400]])
+    expect(m.filter((x) => x.name === 'smartctl_device').map((x) => [x.labels.protocol, x.labels.sata_version, x.labels.form_factor])).toEqual([['ATA', 'SATA 3.1', '2.5 inches'], ['SCSI', undefined, undefined]])
+    expect(normalizeHostFigures(undefined)).toBeNull()
+  })
+  it('takes the network from two counts of Proxmox', () => {
+    const answer = (timestamp: number, a: number, b: number) => ({ data: [{ id: 'node/pve1', metric: 'net_in', timestamp, value: a }, { id: 'node/pve1', metric: 'net_out', timestamp, value: b }, { id: 'node/other', metric: 'net_in', timestamp, value: 1 }] })
+    const one = pveNetCounters(answer(100, 1000, 500), 'pve1')!, two = pveNetCounters(answer(110, 3000, 600), 'pve1')!
+    expect(netRate(one, two)).toEqual({ in: 200, out: 10 })
+    expect(netRate(two, one)).toBeNull()                          // the host was restarted
+    expect(netRate(undefined, one)).toBeNull()
+    expect(pveNetCounters({}, 'pve1')).toBeNull()
   })
 })
 

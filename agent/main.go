@@ -9,6 +9,9 @@
 //	cmd-agent once                                  collect and send one snapshot (spools it when offline)
 //	cmd-agent collect                               read the machines of this site that cannot report themselves
 //	cmd-agent sources                               read the sources of this site, until stopped (a collector)
+//	cmd-agent fans on|off                           let CMD set the fan speed of the servers this machine reads
+//	cmd-agent backups on|off                        let CMD start backups on the Proxmox hosts this machine reads
+//	cmd-agent disks                                 send health and temperature of the disks, RAID ones too (once)
 //	cmd-agent run                                   the same on a timer, until stopped
 //	cmd-agent show                                  print what would be sent, send nothing
 //	cmd-agent version
@@ -24,7 +27,7 @@ import (
 	"time"
 )
 
-const version = "0.4.0"
+const version = "0.6.0"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -47,7 +50,7 @@ func run(args []string) error {
 	case "help", "--help", "-h":
 		usage()
 		return nil
-	case "enrol", "once", "run", "show", "collect", "sample", "power", "sources":
+	case "enrol", "once", "run", "show", "collect", "sample", "power", "sources", "disks", "fans", "backups":
 		// handled below, after the flags are parsed
 	default:
 		usage()
@@ -63,7 +66,7 @@ func run(args []string) error {
 	insecure := fs.Bool("insecure", false, "accept a hub certificate that cannot be verified")
 	conf := fs.String("config", defaultConfigFile, "settings file")
 	out := fs.String("out", "", "file to write the sample to (sample only)")
-	check := fs.Bool("check", false, "say whether this agent has sources to read, and stop (sources only)")
+	check := fs.Bool("check", false, "sources: say whether this agent has any to read, and stop; disks: print them instead of sending")
 	raw := fs.Bool("raw", false, "keep serial numbers, addresses and names in the sample (sample only; do not send such a file on)")
 	// Flags may come before or after the target. Go's flag package stops at the first word that is not a
 	// flag, so `sample snmp://10.0.0.2 public --out x.json` would otherwise hand --out to the target as a
@@ -104,7 +107,17 @@ func run(args []string) error {
 		if *check {
 			return checkCollector(cfg)
 		}
-		return sourcesLoop(cfg)
+		if err := sourcesLoop(cfg); !errors.Is(err, errStopped) {
+			return err
+		}
+		return nil
+	case "disks":
+		if *check { // what would be sent, on the screen
+			return printJSON(diskReadings())
+		}
+		return sendDisks(cfg)
+	case "fans", "backups":
+		return setAllowed(cfg, cmd, rest)
 	case "power":
 		// one round, for a machine driven by cron and for seeing with your own eyes that it works
 		if _, err := powerOnce(cfg); err != nil {
@@ -126,8 +139,20 @@ func loop(cfg *Config) error {
 	}
 	// quiet on an agent that is no collector: the hub says so once and the loop ends
 	go func() {
-		if err := sourcesLoop(cfg); err != nil && !errors.Is(err, errNotCollector) {
+		err := sourcesLoop(cfg)
+		if errors.Is(err, errStopped) {
+			os.Exit(0) // it took the signal, and with it the ending of all of this
+		}
+		if err != nil && !errors.Is(err, errNotCollector) {
 			fmt.Fprintf(os.Stderr, "cmd-agent: %v\n", err)
+		}
+	}()
+	go func() {
+		for {
+			if err := sendDisks(cfg); err != nil {
+				fmt.Fprintf(os.Stderr, "cmd-agent: %v\n", err)
+			}
+			time.Sleep(diskInterval)
 		}
 	}()
 	for {
@@ -162,6 +187,9 @@ func usage() {
   cmd-agent run
   cmd-agent collect
   cmd-agent sources                           read what the site's page in CMD lists (a collector)
+  cmd-agent fans on|off                       a collector: may CMD set the fan speed of the servers it reads
+  cmd-agent backups on|off                    a collector: may CMD start backups on the Proxmox hosts it reads
+  cmd-agent disks                             the disks, those behind a RAID controller too (--check prints them)
   cmd-agent power                             one round of "is any power request waiting for this site"
   cmd-agent show
   cmd-agent sample                            this machine's own sources, into a file

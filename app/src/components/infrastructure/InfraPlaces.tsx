@@ -13,6 +13,7 @@ import { Building2, CircleHelp } from 'lucide-react'
 import StatusDot from '@/components/StatusDot'
 import { Segmented } from '@/components/dashboard/RangeContext'
 import { call, listUrl, useJson, type DeviceRow, type InterfaceRow } from '@/components/registry/api'
+import { usePolling } from '@/lib/usePolling'
 import { useInventory } from '@/hooks/useInventory'
 import { TEMPLATES } from '@/lib/devices'
 import type { InfraLocation } from '@/lib/infraLocations'
@@ -21,7 +22,7 @@ import PlaceHardware, { Fold, type CableRow, type HwSide } from './PlaceHardware
 import { createTipStore, RackTooltip, type Hover, type TipStore } from './HardwareRackParts'
 
 const FOLD_KEY = 'infra.folded'
-const REFRESH_MS = 60_000
+const REFRESH_MS = 5_000
 
 export default function InfraPlaces({ canEdit }: { canEdit: boolean }) {
   const t = useTranslations('infrastructure.places')
@@ -33,7 +34,7 @@ export default function InfraPlaces({ canEdit }: { canEdit: boolean }) {
   const cables = useJson<CableRow[]>(listUrl('cable'))
   const comps = useJson<DrawComponent[]>(listUrl('component'))
   // what the agents see changes on its own: links come and go, disks fail
-  useEffect(() => { const id = setInterval(() => places.reload(), REFRESH_MS); return () => clearInterval(id) }, [places.reload]) // eslint-disable-line react-hooks/exhaustive-deps
+  usePolling(() => places.reload(), REFRESH_MS, [])
 
   const [side, setSide] = useState<HwSide>('front')
   // a fold is open unless it was closed here; the set holds what differs from its default

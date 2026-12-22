@@ -5,7 +5,7 @@ import { collectHostTemps } from '@/lib/collect/collectors/slow'
 
 const collectors: ModuleCollector[] = [
   { name: 'thermal', level: 'ipmi', storeKey: 'ipmi.thermal', run: collectThermal },
-  { name: 'host-temps', level: 'slow', storeKey: 'slow.hostTemps', run: collectHostTemps },
-  { name: 'power', level: 'slow', storeKey: 'slow.power', run: collectPower },
+  { name: 'host-temps', level: 'ipmi', storeKey: 'slow.hostTemps', run: collectHostTemps },
+  { name: 'power', level: 'ipmi', storeKey: 'slow.power', run: collectPower },
 ]
 export default collectors

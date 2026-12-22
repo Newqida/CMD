@@ -142,6 +142,11 @@ if [[ -z "$STAY_HERE" && -z "${CMD_RELOCATED:-}" && "$ROOT" != "$CMD_HOME" ]]; t
             --exclude=./terminal-keys --exclude=./firewall-key --exclude=./host-shutdown-key \
             . | $RELOC_SUDO tar -xf - -C "$CMD_HOME" \
     || die "could not copy the tree into $CMD_HOME"
+  # tar adds and replaces, it never takes away: what the new version dropped goes here
+  if [[ -n "$UPDATE" ]]; then
+    DROPPED="$($RELOC_SUDO bash "$ROOT/scripts/drop-removed.sh" "$ROOT" "$CMD_HOME")" || die "could not remove the files of the old version from $CMD_HOME"
+    [[ -z "$DROPPED" ]] || note "removed, no longer part of CMD: $(printf '%s' "$DROPPED" | tr '\n' ' ')"
+  fi
   # The code becomes the user's; what the site keeps is left with whoever owns it. A blanket chown -R here
   # used to take data/vpn from root (scripts/vpn.sh) and its peers/ from the application's uid on every
   # --update: the running tunnel carried on, and the next restart of cc-vpn found keys it may not read

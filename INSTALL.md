@@ -220,6 +220,8 @@ Run it from the clone, the same folder the install was made from. Without `--upd
 update would do and asks; with it, it goes ahead — that is the form for a script. A run with no terminal
 to ask at stops rather than guesses.
 
+Code files the new version no longer has are removed from the installation, and the run names them.
+
 **The site is not touched.** `.env`, `site.json`, `inventory.json`, the generated keys, `data/` and the
 database and metric volumes are excluded from the copy, so the update cannot reach them: the same
 exclusions that keep an installation's secrets out of a new one. The database and the metric store are

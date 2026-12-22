@@ -91,6 +91,15 @@ step "2. Scripts, templates, translations"
 ( cd "$TREE" && for f in $(find . -name '*.sh' -not -path './node_modules/*' -not -path './app/node_modules/*') deploy/host/cmd-backup/cmd-backup; do
     [ -e "$f" ] || continue; bash -n "$f" || exit 1; done ) \
   && pass "shell syntax" || fail "shell syntax"
+# An update is copied over the version before it: what the new one dropped has to go, what the site keeps has to stay.
+run "an update removes the files a version dropped" bash -c '
+  set -e; T="$(mktemp -d)"; trap "rm -rf \"$T\"" EXIT; cd "$T"
+  mkdir -p new/app/src new/agent old/app/src/gone old/agent/dist old/data
+  touch new/install.sh new/app/src/kept.ts new/agent/main.go
+  touch old/install.sh old/app/src/kept.ts "old/app/src/gone/a (b).ts" old/agent/main.go old/agent/old.go old/agent/dist/built old/data/x old/.env
+  bash "$0/scripts/drop-removed.sh" new old
+  for f in "old/app/src/gone/a (b).ts" old/agent/old.go; do if [ -e "$f" ]; then echo "still there: $f"; exit 1; fi; done
+  for f in old/app/src/kept.ts old/agent/main.go old/agent/dist/built old/data/x old/.env; do if [ ! -e "$f" ]; then echo "lost: $f"; exit 1; fi; done' "$TREE"
 run "python syntax" bash -c "cd '$TREE' && python3 -m py_compile scripts/*.py deploy/exporters/*/*.py app/scripts/check-i18n.py"
 run "device templates and example configs" python3 "$TREE/scripts/check-templates.py"
 run "every UI string exists in ru / en / pl" bash -c "cd '$TREE/app' && python3 scripts/check-i18n.py --strict"

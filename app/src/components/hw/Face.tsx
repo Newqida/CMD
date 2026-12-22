@@ -11,6 +11,7 @@ import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, 
 import { useTranslations } from 'next-intl'
 import { Fan, Power, Disc3 } from 'lucide-react'
 import type { FaceElement } from '@/lib/face/types'
+import { supplyOf } from '@/lib/face/supplies'
 
 export type Health = 'ok' | 'warn' | 'bad' | 'empty'
 /** a port with live data; a plain boolean is "link up" (the preview page) */
@@ -39,6 +40,8 @@ const Units = createContext(1)
 const Model = createContext<string | undefined>(undefined)
 const FanCount = createContext(0)
 const HasPower = createContext(false)
+/** the supply an element is a part of, where the supply is drawn from separate parts */
+const Supplies = createContext<Map<FaceElement, string>>(new Map())
 /** how wide the panel is, mm: a full 19-inch panel, or a part of it (a mini-PC taking a quarter of a shelf) */
 const PanelW = createContext(482.6)
 /** width / height of an element in real proportions (a 19-inch panel is 482.6 mm wide, 44.45 mm per unit) */
@@ -496,6 +499,25 @@ function Psu({ e }: { e: FaceElement }) {
   )
 }
 
+/** the body of a supply drawn from separate parts: the parts let the pointer through, so all of it is one target */
+function SupplyTile({ e, psu }: { e: FaceElement; psu: string }) {
+  const part = useContext(State)?.parts?.[psu]
+  const { live, hc } = useLive(`psu:${psu}`)
+  return <div {...live} className={`${BOX} ${hc} bg-hw-panel ${part?.h === 'bad' ? 'border-red-500/80' : ''} ${hc ? 'hover:border-accent/60 transition-colors' : ''}`} style={at(e)} />
+}
+function SupplyLabel({ e, psu }: { e: FaceElement; psu: string }) {
+  const part = useContext(State)?.parts?.[psu]
+  return (
+    <div className="absolute flex items-center pointer-events-none" style={at(e)}>
+      <span className="flex items-center gap-[0.35em] w-full min-w-0 font-mono leading-none whitespace-nowrap" style={fs(0.13)}>
+        {part && <span className={`h-[0.5em] w-[0.5em] rounded-full shrink-0 ${LED_H[part.h]}`} />}
+        <span className="text-text-primary truncate">{e.label}</span>
+        {part?.value && <span className={`ml-auto shrink-0 font-medium ${part.h === 'bad' ? 'text-red-400' : part.h === 'warn' ? 'text-yellow-400' : 'text-accent'}`}>{part.value}</span>}
+      </span>
+    </div>
+  )
+}
+
 /** one fan cell: a dotted grille with the fan icon, its name and speed under it */
 function FanCell({ label, single }: { label?: string; single: boolean }) {
   const t = useTranslations('infrastructure.hw')
@@ -647,6 +669,8 @@ const Rocker = () => (
 function Element({ e }: { e: FaceElement }) {
   const panelMm = useContext(PanelW)
   const up = upright(e, useContext(Units), panelMm)
+  const psu = useContext(Supplies).get(e)
+  const fed = useContext(State)?.parts?.[psu ?? '']
   // a part may be replaced by a picture of your own, and may carry a caption of your own
   if (e.image) return (
     <div className="absolute" style={at(e)}>
@@ -666,7 +690,7 @@ function Element({ e }: { e: FaceElement }) {
             <span className="rounded-full border-2 border-hw-border bg-black/80 flex items-center justify-center shrink-0" style={{ width: MM(8), height: MM(8), maxWidth: '100%', maxHeight: '100%' }}><span className="rounded-full bg-hw-border" style={{ width: '34%', aspectRatio: '1' }} /></span>
           </span>
         </div>
-      : <div className="absolute flex flex-col items-center justify-center gap-[0.12em]" style={at(e)}>{e.label && <Caption k={0.1}>{e.label}</Caption>}<span className="w-full flex-1 min-h-0 flex items-center justify-center" style={SIZED}><Inlet flat={(e.variant?.replace('flat-', '') as Flat) || 'top'} /></span></div>
+      : <div className={`absolute flex flex-col items-center justify-center gap-[0.12em] ${psu ? 'pointer-events-none' : ''}`} style={at(e)}>{e.label && <Caption k={0.1}>{e.label}</Caption>}<span className="w-full flex-1 min-h-0 flex items-center justify-center" style={SIZED}><Inlet fed={fed ? fed.h !== 'bad' : undefined} flat={(e.variant?.replace('flat-', '') as Flat) || 'top'} /></span></div>
     case 'nic': case 'sfp': return <Ports e={e} />
     case 'bmc': return <Mgmt e={e} anchor="bmc" />
     case 'mgmt': return <Mgmt e={e} anchor="mgmt" />
@@ -680,7 +704,7 @@ function Element({ e }: { e: FaceElement }) {
       const names = e.names?.length ? e.names : Array.from({ length: e.count ?? 1 }, (_, i) => `${i + 1}`)
       return <div className="absolute flex items-end justify-center gap-[6%]" style={at(e)}>{names.map((n, i) => e.type === 'scsi' ? <ScsiPort key={i} name={n} anchor={`scsi:${n}`} /> : <SasPort key={i} name={n} anchor={`sas:${n}`} kind={e.variant} below={capBelow(e)} />)}</div>
     }
-    case 'tile': return <div className={`${BOX} bg-hw-panel`} style={at(e)} />
+    case 'tile': return psu ? <SupplyTile e={e} psu={psu} /> : <div className={`${BOX} bg-hw-panel`} style={at(e)} />
     case 'ps2': {
       const names = e.names?.length ? e.names : Array.from({ length: e.count ?? 2 }, (_, i) => (i ? 'MS' : 'KB'))
       return (
@@ -719,13 +743,13 @@ function Element({ e }: { e: FaceElement }) {
     case 'leds': return null // small indicator holes are not drawn (drawing spec)
     // `round` — the air outlet of a supply: a circle of holes with a rim, as the unit has it; otherwise a plain grille
     case 'vent': return e.variant === 'round'
-      ? <div className={`absolute ${CENTER}`} style={{ ...at(e), ...SIZED }}><span className={`rounded-full border border-hw-border flex ${CENTER}`} style={{ ...GRILLE, ...SHAPE_IN(1, 1) }}><Fan className="w-[62%] h-[62%] text-text-muted/70" strokeWidth={1.5} /></span></div>
-      : <div className="absolute rounded-[2px] opacity-40" style={{ ...at(e), backgroundImage: 'radial-gradient(circle, rgb(var(--hw-border)) 1.2px, transparent 1.5px)', backgroundSize: '5px 5px' }} />
+      ? <div className={`absolute ${CENTER} ${psu ? 'pointer-events-none' : ''}`} style={{ ...at(e), ...SIZED }}><span className={`rounded-full border border-hw-border flex ${CENTER}`} style={{ ...GRILLE, ...SHAPE_IN(1, 1) }}><Fan className="w-[62%] h-[62%] text-text-muted/70" strokeWidth={1.5} /></span></div>
+      : <div className={`absolute rounded-[2px] opacity-40 ${psu ? 'pointer-events-none' : ''}`} style={{ ...at(e), backgroundImage: 'radial-gradient(circle, rgb(var(--hw-border)) 1.2px, transparent 1.5px)', backgroundSize: '5px 5px' }} />
     case 'panel': return <Panel e={e} />
     case 'optical': return <Optical e={e} />
     case 'io': return <Io e={e} />
     case 'antenna': return <div className="absolute flex items-center justify-center" style={{ ...at(e), ...SIZED }}><span className="rounded-full border-2 border-amber-300/70 bg-amber-500/20" style={SHAPE_IN(1, 1)} /></div>
-    case 'label': return <div className="absolute flex items-center" style={at(e)}><Caption k={0.13} className="text-text-primary">{e.label}</Caption></div>
+    case 'label': return psu ? <SupplyLabel e={e} psu={psu} /> : <div className="absolute flex items-center" style={at(e)}><Caption k={0.13} className="text-text-primary">{e.label}</Caption></div>
     case 'button': return <Button e={e} />
   }
 }
@@ -976,6 +1000,7 @@ export function RackEar() {
 export default function Face({ elements, units, children, className = '', state = null, model, panelMm = 482.6 }: { elements: FaceElement[]; units: number; children?: ReactNode; className?: string; state?: FaceState | null; model?: string; panelMm?: number }) {
   const layer = useRef<HTMLDivElement>(null)
   const zones = useMemo(() => portPlates(elements, Math.max(0.1, units), panelMm), [elements, units, panelMm])
+  const supplies = useMemo(() => supplyOf(elements), [elements])
   const [fitted, setFitted] = useState<Rect[] | null>(null)
   useLayoutEffect(() => {
     const host = layer.current
@@ -987,7 +1012,7 @@ export default function Face({ elements, units, children, className = '', state 
     return () => ro.disconnect()
   }, [zones, units])
   return (
-    <PanelW.Provider value={panelMm}><State.Provider value={state}><Units.Provider value={Math.max(0.1, units)}><Model.Provider value={model}><HasPower.Provider value={elements.some((e) => e.type === 'button' && /power|pwr/i.test(e.label ?? ''))}><FanCount.Provider value={elements.filter((e) => e.type === 'fan').reduce((n, e) => n + Math.max(1, e.fans ?? 1), 0)}>
+    <PanelW.Provider value={panelMm}><State.Provider value={state}><Units.Provider value={Math.max(0.1, units)}><Model.Provider value={model}><Supplies.Provider value={supplies}><HasPower.Provider value={elements.some((e) => e.type === 'button' && /power|pwr/i.test(e.label ?? ''))}><FanCount.Provider value={elements.filter((e) => e.type === 'fan').reduce((n, e) => n + Math.max(1, e.fans ?? 1), 0)}>
     <div className={`relative w-full h-full ${className}`} style={{ containerType: 'size' }}>
       {/* the panel's scale lives on this inner layer: `cqh` here measures the panel above it (an element cannot
           measure itself), and both are registered lengths, so they are computed once and inherited as pixels */}
@@ -1006,6 +1031,6 @@ export default function Face({ elements, units, children, className = '', state 
         {children}
       </div>
     </div>
-    </FanCount.Provider></HasPower.Provider></Model.Provider></Units.Provider></State.Provider></PanelW.Provider>
+    </FanCount.Provider></HasPower.Provider></Supplies.Provider></Model.Provider></Units.Provider></State.Provider></PanelW.Provider>
   )
 }

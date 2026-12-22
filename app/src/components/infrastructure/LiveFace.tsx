@@ -8,6 +8,7 @@ import { faceAspect, faceLayout, standaloneSize } from '@/lib/face/auto'
 import { quartersOf, type DeviceTemplate } from '@/lib/devices'
 import { CHASSIS, ROLE_COLOR, DevHeader } from './HardwareRackParts'
 import type { FaceElement } from '@/lib/face/types'
+import { supplyOf } from '@/lib/face/supplies'
 
 /** can this template be drawn by LiveFace (it has a face for that side) */
 export function hasFace(tpl: DeviceTemplate | undefined, side: 'front' | 'rear'): boolean {
@@ -19,6 +20,7 @@ export function hasFace(tpl: DeviceTemplate | undefined, side: 'front' | 'rear')
 export function sampleState(elements: FaceElement[]): FaceState {
   const bays: FaceState['bays'] = {}, ports: FaceState['ports'] = {}, parts: FaceState['parts'] = {}, codes: FaceState['codes'] = {}
   const roles = ['raidz', 'raidz', 'raidz', 'special', 'system'] as const
+  const supplies = supplyOf(elements)
   for (const e of elements) {
     const first = e.first ?? (e.type === 'bays' ? 0 : 1)
     const n = e.count ?? 1
@@ -35,7 +37,8 @@ export function sampleState(elements: FaceElement[]): FaceState {
       for (const p of e.names ?? []) ports[`${e.label}:${p}`] = !/^(2|p2|dp-2|out)$/i.test(p)
       codes[e.label] = null
     }
-    if (e.type === 'psu' && e.label) parts[e.label] = { h: e.label.endsWith('2') ? 'warn' : 'ok', value: e.label.endsWith('2') ? '—' : '180 W' }
+    const psu = e.type === 'psu' ? e.label : supplies.get(e)
+    if (psu) parts[psu] = { h: psu.endsWith('2') ? 'warn' : 'ok', value: psu.endsWith('2') ? '—' : '180 W' }
     if (e.type === 'fan' && e.label) parts[e.label] = { h: 'ok', rpm: 6900, value: '6 900' }
   }
   return { bays, ports, parts, codes, lcd: { left: '196 W', right: '21 °C' } }

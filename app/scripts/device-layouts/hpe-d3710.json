@@ -9,6 +9,5 @@
     {"type": "fan", "x": 64, "y": 3, "w": 14, "h": 94, "label": "Fan 2"},
     {"type": "psu", "x": 78.5, "y": 3, "w": 20, "h": 46, "label": "PSU 1", "variant": "flat-right", "side": "right"},
     {"type": "psu", "x": 78.5, "y": 51, "w": 20, "h": 46, "label": "PSU 2", "variant": "flat-right", "side": "right"}
-  ],
-  "ears": ["front"]
+  ]
 }

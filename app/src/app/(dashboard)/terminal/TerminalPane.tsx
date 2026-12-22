@@ -9,26 +9,29 @@ import '@xterm/xterm/css/xterm.css'
 import { Loader2, Wifi, WifiOff, Play } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-interface HostOption { alias: string; label: string; ip: string }
+/** path — what the bridge is asked for under /ws/ */
+export interface TerminalWay { key: string; label: string; path: string }
 type ConnState = 'idle' | 'connecting' | 'open' | 'closed' | 'error'
 
 interface Props {
-  hosts: HostOption[]
+  hosts: TerminalWay[]
+  /** the greeting; without it — how the machines of the terminal get here */
+  intro?: string
 }
 
-export default function TerminalPane({ hosts }: Props) {
+export default function TerminalPane({ hosts, intro }: Props) {
   const tu = useTranslations('ui')
   const containerRef = useRef<HTMLDivElement>(null)
   const termRef = useRef<Terminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
   const wsRef = useRef<WebSocket | null>(null)
 
-  const [host, setHost] = useState(hosts[0]?.alias ?? '')
+  const [host, setHost] = useState(hosts[0]?.key ?? '')
   const [state, setState] = useState<ConnState>('idle')
   const [error, setError] = useState<string | null>(null)
 
   // the greeting is written once, when xterm starts
-  const introRef = useRef(tu('msg.termIntro'))
+  const introRef = useRef(intro ?? tu('msg.termIntro'))
 
   // Init xterm exactly once on mount.
   useEffect(() => {
@@ -107,7 +110,8 @@ export default function TerminalPane({ hosts }: Props) {
 
   const connect = () => {
     const term = termRef.current
-    if (!term || !host) return
+    const way = hosts.find((h) => h.key === host)
+    if (!term || !way) return
 
     // Close the previous WS if any
     if (wsRef.current) {
@@ -115,14 +119,14 @@ export default function TerminalPane({ hosts }: Props) {
       wsRef.current = null
     }
     term.clear()
-    term.writeln(`\x1b[90mconnecting to ${host}…\x1b[0m`)
+    term.writeln(`\x1b[90mconnecting to ${way.label}…\x1b[0m`)
     setState('connecting')
     setError(null)
 
     // Cookie auth — the WS sends the NextAuth session cookie automatically (same origin).
     // wss:// on an HTTPS domain, ws:// in dev.
     const proto = location.protocol === 'https:' ? 'wss' : 'ws'
-    const url = `${proto}://${location.host}/ws/shell?host=${encodeURIComponent(host)}`
+    const url = `${proto}://${location.host}/ws/${way.path}`
     const ws = new WebSocket(url)
     ws.binaryType = 'arraybuffer'
     wsRef.current = ws
@@ -184,7 +188,7 @@ export default function TerminalPane({ hosts }: Props) {
           className="bg-background border border-border rounded-sm px-2 py-1.5 text-body text-text-primary disabled:opacity-50"
         >
           {hosts.map(h => (
-            <option key={h.alias} value={h.alias}>{h.label}</option>
+            <option key={h.key} value={h.key}>{h.label}</option>
           ))}
         </select>
 
@@ -194,7 +198,7 @@ export default function TerminalPane({ hosts }: Props) {
             onClick={disconnect}
             className="px-3 py-1.5 text-body rounded-sm border border-red-500/30 bg-red-500/10 text-red-400 hover:bg-red-500/20 transition-colors flex items-center gap-1.5"
           >
-            <WifiOff size={14} /> Disconnect
+            <WifiOff size={14} /> {tu('msg.disconnect')}
           </button>
         ) : (
           <button
@@ -208,7 +212,7 @@ export default function TerminalPane({ hosts }: Props) {
 
         <span className="flex items-center gap-1.5 text-xs text-text-muted">
           {stateIcon}
-          <span>{state}</span>
+          <span>{tu(`msg.termState.${state}`)}</span>
         </span>
 
         {error && (

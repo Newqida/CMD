@@ -31,7 +31,10 @@ export interface HostSnapshot {
     paths?: { bus: string; port: number }[] }[]
   /** the expansion slots as the firmware lists them, and the card in each (agents after 0.4.0) */
   slots?: SnapSlot[]
+  /** processors, memory modules, power supplies (agent ≥ 0.8.0) */
+  parts?: SnapPart[]
 }
+export interface SnapPart { kind: 'cpu' | 'ram' | 'psu'; slot: string; manufacturer?: string; model?: string; serial?: string; sizeBytes?: number }
 export interface SnapCard { name: string; class: string; ports: { name: string; up: boolean }[]; bus?: string }
 /** number 0 — a card somebody put in, whose slot the machine cannot tell (its firmware could not be read) */
 export interface SnapSlot { number: number; name: string; inUse: boolean; card?: SnapCard }
@@ -62,6 +65,18 @@ function enclosuresOf(v: unknown): NonNullable<HostSnapshot['enclosures']> {
       .map((b) => ({ at: Number(b.at), present: b.present === true, ...(str(b.disk, 32) ? { disk: str(b.disk, 32) } : {}) })),
     ...pathsOf(e.paths),
   })).filter((e) => e.bays.length > 0)
+}
+
+const PART_KINDS = ['cpu', 'ram', 'psu'] as const
+export function normalizeParts(v: unknown): SnapPart[] {
+  return (Array.isArray(v) ? v : []).slice(0, MAX_ITEMS).map((x) => (x ?? {}) as Record<string, unknown>).flatMap((p) => {
+    const kind = PART_KINDS.find((k) => k === p.kind), slot = str(p.slot, 40)
+    if (!kind || !slot) return []
+    const out: SnapPart = { kind, slot }
+    for (const k of ['manufacturer', 'model', 'serial'] as const) if (str(p[k], 120)) out[k] = str(p[k], 120)
+    if (sizeOf(p.sizeBytes) > 0) out.sizeBytes = sizeOf(p.sizeBytes)
+    return [out]
+  })
 }
 
 function pathsOf(v: unknown): { paths?: { bus: string; port: number }[] } {
@@ -137,6 +152,7 @@ export function normalizeSnapshot(body: unknown): HostSnapshot | null {
   const container = virt !== null && CONTAINERS.includes(virt)
   const enclosures = container ? [] : enclosuresOf(s.enclosures)
   const slots = container ? [] : slotsOf(s.slots)
+  const parts = virt ? [] : normalizeParts(s.parts)
   return {
     capturedAt,
     host: { hostname, device: str(host.device, 64), ...(virt ? { virt } : {}), ...(str(host.os, 64) ? { os: str(host.os, 64) } : {}) },
@@ -146,6 +162,7 @@ export function normalizeSnapshot(body: unknown): HostSnapshot | null {
     disks: container ? [] : disks,
     ...(enclosures.length ? { enclosures } : {}),
     ...(slots.length ? { slots } : {}),
+    ...(parts.length ? { parts } : {}),
   }
 }
 
@@ -179,9 +196,13 @@ export async function readSnapshots(): Promise<HostSnapshot[]> {
     const s = normalizeSnapshot(JSON.parse(await readFile(join(SNAPSHOTS_DIR, f), 'utf-8').catch(() => 'null')) as unknown)
     if (!s) continue
     const beside = files.includes(bmcDisksFile(s.host.hostname))
-      ? JSON.parse(await readFile(join(SNAPSHOTS_DIR, bmcDisksFile(s.host.hostname)), 'utf-8').catch(() => 'null')) as { at?: number; disks?: unknown } | null
+      ? JSON.parse(await readFile(join(SNAPSHOTS_DIR, bmcDisksFile(s.host.hostname)), 'utf-8').catch(() => 'null')) as { at?: number; disks?: unknown; parts?: unknown } | null
       : null
-    out.push(beside && Date.now() - Number(beside.at) < BMC_DISKS_GOOD_MS ? withBmcDisks(s, normalizeDisks(beside.disks)) : s)
+    if (!beside || Date.now() - Number(beside.at) >= BMC_DISKS_GOOD_MS) { out.push(s); continue }
+    const whole = withBmcDisks(s, normalizeDisks(beside.disks)), told = s.host.virt ? [] : normalizeParts(beside.parts)
+    // of each kind one teller: the system on the machine where it knows, its controller where it does not
+    const more = told.filter((p) => !(s.parts ?? []).some((x) => x.kind === p.kind))
+    out.push(more.length ? { ...whole, parts: [...(s.parts ?? []), ...more] } : whole)
   }
   return out
 }

@@ -91,6 +91,8 @@ export interface SmartDisk {
 
 export interface SmartSnapshot {
   disks: SmartDisk[]
+  /** the management controller of this server is read, and it told nothing of its disks */
+  controller?: { host: string; via: string }
   summary: { total: number; failed: number; minWearLeftPct: number | null; uncorrectable: number; reallocated: number; crc: number }
 }
 

@@ -15,6 +15,8 @@ import type { ServerDetail } from '@/lib/agentServers'
 import ServerIron, { Chassis, Drives } from './ServerIron'
 import AgentPlatformView, { type DashResp } from './AgentPlatformView'
 import { useMounted } from '@/lib/useMounted'
+import ServerPower from '@/components/dashboard/ServerPower'
+import type { PowerControl } from '@/lib/serverPower'
 
 function bytes(b: number | null, dec = 1): string {
   if (b === null || !Number.isFinite(b)) return '—'
@@ -203,7 +205,7 @@ function Events({ events }: { events: ServerDetail['events'] }) {
   )
 }
 
-export default function ServerDetailView({ initial, initialDash }: { initial: ServerDetail; initialDash: DashResp | null }) {
+export default function ServerDetailView({ initial, initialDash, power }: { initial: ServerDetail; initialDash: DashResp | null; /** null for whoever may not act on this server */ power: PowerControl | null }) {
   const t = useTranslations('servers')
   const [s, setS] = useState(initial)
   // Every server with metrics gets the cards of /platform (AgentPlatformView); a Proxmox host gets them even
@@ -233,6 +235,9 @@ export default function ServerDetailView({ initial, initialDash }: { initial: Se
       </Link>
 
       <Identity s={s} onSaved={(p) => setS({ ...s, name: p.name?.trim() || s.hostname, named: Boolean(p.name?.trim()), location: p.site?.trim() || null })} />
+
+      {/* above everything that goes silent with the server: this is what is needed then */}
+      {power && <ServerPower id={s.id} name={s.name} initial={power} />}
 
       {!s.metricsSeen && (
         <div className="bg-surface border border-border rounded-xl p-4 text-xs text-text-muted">

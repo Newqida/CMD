@@ -751,7 +751,8 @@ cards) and cables between interfaces. Every change is journaled and can be rolle
 `agent/` is one static binary that reports a server to CMD: the chassis as the firmware describes it
 (vendor, model, serial, SMBIOS UUID), the network cards with their MACs, the disks with serials, WWNs and
 SMART health. It needs nothing installed on the host, gets a token of its own instead of sharing one, and
-keeps a snapshot on disk while CMD is unreachable. It reports only — it has no code that receives a command.
+keeps a snapshot on disk while CMD is unreachable. It runs no command
+the hub sends; a collector can carry out a short list of named requests, each of which root there can forbid (below).
 
 In CMD, **Settings → Agents** (admin) is the whole management side: the invitation form, the token shown once
 with the ready command beside it, and the list of servers — version, system, site, when each last reported,
@@ -1000,7 +1001,7 @@ container on that very Proxmox is enough.
    | What | Login |
    |---|---|
    | Proxmox | a user with the role **PVEAuditor** on `/` — `cmd@pve` and its password, or an API token as `cmd@pve!name` and its secret. `root@pam` works too, but gives more than is needed |
-   | Switch | an SNMP community for reading (SNMPv2c), or an SNMPv3 user with authentication and AES-128 encryption |
+   | Switch | an SNMP community for reading (SNMPv2c), or an SNMPv3 user with authentication and AES-128 encryption; to change ports from CMD, a community for writing as well, or a user that may write |
    | iDRAC / iLO | a user of the controller that may only read, made for CMD alone; and which of the site's servers the controller sits in |
 
    A user for Proxmox, made on its own shell:
@@ -1018,10 +1019,20 @@ site's page. An iDRAC, iLO, XCC or Supermicro controller adds temperatures, fans
 Redfish where it has it, over IPMI 2.0 (UDP 623) where it does not — iDRAC6, iLO3. For IPMI, switch on *IPMI over LAN* in
 the controller and keep the password within 20 characters; IPMI is weak by design (whoever can reach the controller can
 obtain a hash of a user's password to guess at), so give CMD a user and a password used nowhere else and keep
-controllers in a network of their own. CMD reads them and nothing more, with two exceptions that
-stay off until an admin turns them on in CMD: fan speed (Setup → Modules, a switch for each server; the controller's login must
-be an administrator) and backups (see "Own backups"). Nothing has to be typed on the collector; root there can forbid either:
-`/usr/local/bin/cmd-agent fans off`, `/usr/local/bin/cmd-agent backups off`.
+controllers in a network of their own. CMD reads them and changes only what an admin asks for in CMD:
+
+| What | Where it is asked for | What the login must be | Forbidden on the collector by |
+|---|---|---|---|
+| fan speed | Setup → Modules, a switch for each server | an administrator of the controller | `/usr/local/bin/cmd-agent fans off` |
+| turn a server on, off or restart it | the server's page; *turn on by itself* there does it after five minutes of silence, at most once an hour | an administrator of the controller | `/usr/local/bin/cmd-agent bmc-power off` |
+| a port of a switch: name, VLAN, on/off, PoE | the switch's page | one that may write | `/usr/local/bin/cmd-agent ports off` |
+| backups | the Backups page (see "Own backups") | see there | `/usr/local/bin/cmd-agent backups off` |
+
+To raise a server that fell, its controller has to be read by a collector on another machine: the agent on the server falls with it.
+A controller with a public address should accept logins from that collector's address only (*IP filtering* in iDRAC).
+
+**The console of a switch** opens from its page, over SSH or telnet, for admins, when the `terminal` module is on. The login is typed in
+the window and is not kept. For a switch at another site the connection goes through that site's collector, which has to let the terminal in.
 
 **Where a figure comes from when a server has both a controller and an agent.** Every figure has one source. Temperatures, fans and
 power: the controller over the network (it answers with the system off), else the sensors inside the system. Disks: whoever sees

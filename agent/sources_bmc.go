@@ -5,9 +5,11 @@ package main
 // HTTPS; one too old for it over IPMI (ipmi.go). A person does not have to know which.
 
 import (
+	"bytes"
 	"crypto/tls"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"math"
 	"net"
@@ -18,7 +20,7 @@ import (
 )
 
 const (
-	bmcTimeout  = 15 * time.Second
+	bmcTimeout  = 40 * time.Second // a busy controller at the end of a long line does take that
 	bmcMaxReply = 2 << 20
 	bmcRecords  = time.Hour // how long the description of the sensors is kept; the readings are asked every round
 )
@@ -41,6 +43,8 @@ type BMCReport struct {
 	Sensors  []BMCSensor `json:"sensors"`
 	// the disks it tells of, those behind the RAID controller too (sources_bmc_disks.go)
 	Disks []DiskReading `json:"disks,omitempty"`
+	// processors, memory modules, power supplies (parts.go)
+	Parts []Part `json:"parts,omitempty"`
 }
 
 type bmcReader struct {
@@ -67,6 +71,18 @@ type bmcReader struct {
 
 	drives  []DiskReading
 	disksAt time.Time
+
+	partList []Part
+	partsAt  time.Time
+
+	// the Redfish session, and until when the password is sent instead
+	token, tokenAt string
+	basicUntil     time.Time
+	systemPath     string
+
+	rest      atomic.Bool
+	powerWish atomic.Pointer[BMCPowerWish]
+	powerDone *BMCPowerReport
 }
 
 // newLocalBMCReader reads the controller of the machine this runs on.
@@ -99,12 +115,15 @@ func newBMCReader(cfg *Config, s Source, secret *sourceSecret) *bmcReader {
 }
 
 func (r *bmcReader) read(now time.Time) *SourceResult {
+	power := r.tendPower()
 	rep, err := r.gather(now)
-	res := &SourceResult{BMC: rep}
+	res := &SourceResult{BMC: rep, Power: power}
 	if err != nil {
 		rep = nil
 	}
-	res.Fans = r.tendFans(rep, now)
+	if !r.rest.Load() {
+		res.Fans = r.tendFans(rep, now)
+	}
 	if res.BMC != nil && res.BMC.Via == "redfish" {
 		res.Fingerprint = r.seen
 	}
@@ -152,6 +171,7 @@ func (r *bmcReader) close() {
 		r.session.close()
 		r.session = nil
 	}
+	r.signOut()
 }
 
 // ── IPMI ──
@@ -261,22 +281,124 @@ func bcdVersion(major, minor byte) string {
 
 // ── Redfish ──
 
-// get asks for one resource; found is false when this firmware does not have it.
-func (r *bmcReader) get(path string, login bool, into any) (found bool, err error) {
-	req, err := http.NewRequest(http.MethodGet, r.web+path, nil)
+// A controller is slow to check a password: an iDRAC 8 takes a second or two over each. So it is checked once, for a
+// session, and every question after that carries the session's token. A controller without sessions gets the password
+// with each request, as before.
+var redfishSessions = "/redfish/v1/SessionService/Sessions"
+
+func (r *bmcReader) signIn() error {
+	raw, _ := json.Marshal(map[string]string{"UserName": r.src.Username, "Password": r.secret.Password})
+	req, err := http.NewRequest(http.MethodPost, r.web+redfishSessions, bytes.NewReader(raw))
 	if err != nil {
-		return false, err
+		return err
 	}
+	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
-	if login {
-		req.SetBasicAuth(r.src.Username, r.secret.Password)
-	}
 	resp, err := r.client.Do(req)
 	if err != nil {
-		if r.changed {
-			return false, r.problem()
+		return r.unheard()
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, bmcMaxReply))
+	token := resp.Header.Get("X-Auth-Token")
+	switch {
+	case resp.StatusCode/100 == 2 && token != "":
+		r.token, r.tokenAt = token, resp.Header.Get("Location")
+	default:
+		// no sessions here, or none free, or the login is wrong: the password itself will tell which
+		r.basicUntil = time.Now().Add(bmcRecords)
+	}
+	return nil
+}
+
+// signOut gives the session back: a controller has a handful of them for everybody.
+func (r *bmcReader) signOut() {
+	if r.token == "" {
+		return
+	}
+	at := r.tokenAt
+	if i := strings.Index(at, "/redfish/"); i > 0 {
+		at = at[i:] // some give the whole address, and by a name only they know
+	}
+	if strings.HasPrefix(at, "/redfish/") {
+		if req, err := http.NewRequest(http.MethodDelete, r.web+at, nil); err == nil {
+			req.Header.Set("X-Auth-Token", r.token)
+			if resp, err := r.client.Do(req); err == nil {
+				resp.Body.Close()
+			}
 		}
-		return false, &sourceError{"no-answer", "no answer over HTTPS"}
+	}
+	r.token, r.tokenAt = "", ""
+}
+
+func (r *bmcReader) unheard() error {
+	if r.changed {
+		return r.problem()
+	}
+	return &sourceError{"no-answer", "no answer over HTTPS"}
+}
+
+// ask sends one request, signed in when `login` says so, and signs in again when the session has run out.
+func (r *bmcReader) ask(method, path string, body []byte, login bool) (*http.Response, error) {
+	for again := false; ; again = true {
+		if login && r.token == "" && time.Now().After(r.basicUntil) {
+			if err := r.signIn(); err != nil {
+				return nil, err
+			}
+		}
+		req, err := http.NewRequest(method, r.web+path, bytes.NewReader(body))
+		if err != nil {
+			return nil, err
+		}
+		req.Header.Set("Accept", "application/json")
+		if body != nil {
+			req.Header.Set("Content-Type", "application/json")
+		}
+		session := login && r.token != ""
+		if session {
+			req.Header.Set("X-Auth-Token", r.token)
+		} else if login {
+			req.SetBasicAuth(r.src.Username, r.secret.Password)
+		}
+		resp, err := r.client.Do(req)
+		if err != nil {
+			return nil, r.unheard()
+		}
+		if session && !again && resp.StatusCode == http.StatusUnauthorized {
+			resp.Body.Close()
+			r.token, r.tokenAt = "", ""
+			continue
+		}
+		return resp, nil
+	}
+}
+
+// change sets something on the controller: the fans (fans.go) and the power (bmcpower.go), nothing else.
+func (r *bmcReader) change(method, path string, body any, denied string) error {
+	raw, err := json.Marshal(body)
+	if err != nil {
+		return err
+	}
+	resp, err := r.ask(method, path, raw, true)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, bmcMaxReply))
+	switch {
+	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
+		return &sourceError{"no-rights", denied}
+	case resp.StatusCode/100 != 2:
+		return &sourceError{"error", fmt.Sprintf("the controller did not take it (HTTP %d)", resp.StatusCode)}
+	}
+	return nil
+}
+
+// get asks for one resource; found is false when this firmware does not have it.
+func (r *bmcReader) get(path string, login bool, into any) (found bool, err error) {
+	resp, err := r.ask(http.MethodGet, path, nil, login)
+	if err != nil {
+		return false, err
 	}
 	defer resp.Body.Close()
 	switch {
@@ -322,14 +444,9 @@ func (s redfishStatus) code() int {
 
 func (r *bmcReader) readRedfish(now time.Time) (*BMCReport, error) {
 	rep := &BMCReport{Via: "redfish", Sensors: []BMCSensor{}}
-	var systems, chassis redfishCollection
-	if found, err := r.get("/redfish/v1/Systems", true, &systems); err != nil {
-		return nil, err
-	} else if !found || len(systems.Members) == 0 {
-		return nil, &sourceError{"error", "the controller lists no server"}
-	}
-	var sys redfishSystem
-	if _, err := r.get(systems.Members[0].ID, true, &sys); err != nil {
+	var chassis redfishCollection
+	path, sys, err := r.system()
+	if err != nil {
 		return nil, err
 	}
 	rep.Vendor, rep.Model, rep.Serial = strings.TrimSpace(sys.Manufacturer), strings.TrimSpace(sys.Model), strings.TrimSpace(sys.SerialNumber)
@@ -340,9 +457,15 @@ func (r *bmcReader) readRedfish(now time.Time) (*BMCReport, error) {
 		on := sys.PowerState == "On"
 		rep.Power = &on
 	}
+	if r.rest.Load() {
+		// kept in reserve: that it answers, lets in and says whether the server is on is all there is to know
+		r.signOut()
+		return rep, nil
+	}
 	if _, err := r.get("/redfish/v1/Chassis", true, &chassis); err != nil {
 		return nil, err
 	}
+	supplies := []Part{}
 	add := func(name, kind string, v *float64, st redfishStatus) {
 		if v != nil && !math.IsNaN(*v) && st.State != "Absent" && len(rep.Sensors) < 512 {
 			rep.Sensors = append(rep.Sensors, BMCSensor{ID: len(rep.Sensors) + 1, Name: strings.TrimSpace(name), Type: kind, Value: *v, State: st.code()})
@@ -386,8 +509,8 @@ func (r *bmcReader) readRedfish(now time.Time) (*BMCReport, error) {
 				PowerConsumedWatts *float64
 			}
 			PowerSupplies []struct {
+				redfishPart
 				LineInputVoltage, PowerInputWatts, LastPowerOutputWatts *float64
-				Status                                                  redfishStatus
 			}
 		}
 		if _, err := r.get(strings.TrimSuffix(m.ID, "/")+"/Power", true, &pw); err != nil {
@@ -397,6 +520,9 @@ func (r *bmcReader) readRedfish(now time.Time) (*BMCReport, error) {
 			add("Total Power", "watt", pw.PowerControl[0].PowerConsumedWatts, redfishStatus{})
 		}
 		for n, p := range pw.PowerSupplies {
+			if x, ok := p.part("psu"); ok {
+				supplies = append(supplies, x)
+			}
 			w := p.PowerInputWatts
 			if w == nil {
 				w = p.LastPowerOutputWatts
@@ -412,6 +538,7 @@ func (r *bmcReader) readRedfish(now time.Time) (*BMCReport, error) {
 			}
 		}
 	}
-	rep.Disks = r.disks(strings.TrimSuffix(systems.Members[0].ID, "/"), now)
+	rep.Disks = r.disks(path, now)
+	rep.Parts = append(append([]Part{}, r.parts(path, now)...), supplies...)
 	return rep, nil
 }

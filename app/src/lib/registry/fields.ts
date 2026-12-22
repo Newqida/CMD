@@ -9,7 +9,7 @@ export const DEVICE_ROLES = ['server', 'storage', 'switch', 'router', 'ap', 'ups
 export const DEVICE_STATUSES = ['planned', 'active', 'offline', 'decommissioned'] as const
 const FACES = ['front', 'rear'] as const
 const IFACE_KINDS = ['ethernet', 'bmc', 'sfp', 'wifi', 'usb', 'sas', 'power', 'virtual'] as const
-const COMPONENT_KINDS = ['disk', 'psu', 'nic', 'card', 'ram', 'fan', 'other'] as const
+const COMPONENT_KINDS = ['disk', 'cpu', 'ram', 'psu', 'nic', 'card', 'fan', 'other'] as const
 const COMPONENT_STATUSES = ['active', 'spare', 'failed', 'removed'] as const
 export const CABLE_KINDS = ['copper', 'fiber', 'sas', 'usb', 'power', 'other'] as const
 export const CABLE_STATUSES = ['planned', 'connected'] as const
@@ -57,7 +57,7 @@ export const FIELDS: Record<Entity, Field[]> = {
     { name: 'locationId', type: 'ref', entity: 'location' },
     { name: 'rackId', type: 'ref', entity: 'rack' },
     { name: 'positionU', type: 'int', min: 1, max: 48 },
-    { name: 'rackSlot', type: 'int', min: 0, max: 3 },
+    { name: 'rackMm', type: 'int', min: 0, max: 440 },
     { name: 'face', type: 'enum', values: ['', ...FACES], default: '' },
     { name: 'monitored', type: 'bool', default: false },
     { name: 'metrics', type: 'json' },

@@ -511,10 +511,12 @@
       "place": "Bay",
       "system": "System disk",
       "hidden": "a disk behind the RAID controller",
-      "hiddenWhy": "{count, plural, one {# disk stands} other {# disks stand}} behind the {raid} controller: it shows the system one volume, so their model and SMART are not known yet. A CMD agent on the server itself reads them, on Linux or Windows; on a server with iDRAC 7, iLO 4 or newer, its iDRAC / iLO login in Sources is enough.",
+      "hiddenWhy": "{count, plural, one {# disk is} other {# disks are}} behind the {raid} controller: it shows the system one common volume, so the model and SMART are not known yet.",
       "warnHint": "The disk works, but its controller or Windows warns about it",
       "errors": "Errors",
-      "errorsHint": "Remapped: {realloc} · unreadable: {uncorr} · cable errors (CRC): {crc}"
+      "errorsHint": "Remapped: {realloc} · unreadable: {uncorr} · cable errors (CRC): {crc}",
+      "hiddenBmc": "The management controller of {host} is connected, but over {via} it says nothing about disks. They are read by the CMD agent installed on {host} itself: a container or a virtual machine does not see them.",
+      "hiddenNoBmc": "They are read by the CMD agent on the server itself, Linux or Windows; on servers with iDRAC 7, iLO 4 and newer a login to iDRAC / iLO in Sources is enough."
     },
     "availability": {
       "title": "Availability · blackbox",
@@ -865,7 +867,8 @@
       "previewTitle": "How templates look on Infrastructure",
       "fanOne": "Fan",
       "none": "Nothing to draw yet: no device is in a rack. Add a rack and devices in Inventory and the diagram appears by itself.",
-      "failed": "The drawing could not be read: the hardware collector did not answer. The rack itself may be full — this is about the data, not about an empty rack."
+      "failed": "The drawing could not be read: the hardware collector did not answer. The rack itself may be full — this is about the data, not about an empty rack.",
+      "noReport": "The device does not report this"
     },
     "guest": {
       "loading": "Loading…",
@@ -971,7 +974,11 @@
       "guestsSilent": "does not answer now",
       "slotGuessed": "The server does not say which slot: the card is drawn in a free one. The exact slot can be set in Inventory",
       "wireSas": "The server itself sees this cable; which module of the shelf it goes into it cannot tell",
-      "wireNet": "The switch hears this server on this port"
+      "wireNet": "The switch hears this server on this port",
+      "silentNow": "silent now, this is the last thing it said",
+      "socketUnknown": "The port has two sockets, copper and fibre. The switch does not say which one the cable is in",
+      "otherSocket": "The second socket of the same port: the link runs through the other one",
+      "dualPort": "One port with two sockets, only one of them works at a time"
     }
   },
   "alerts": {
@@ -1740,6 +1747,14 @@
       "networkError": "Network error: {e}",
       "termIntro": "cc-terminal — pick a host and press Connect.",
       "connect": "Connect",
+      "disconnect": "Disconnect",
+      "termState": {
+        "idle": "not connected",
+        "connecting": "connecting…",
+        "open": "connected",
+        "closed": "disconnected",
+        "error": "error"
+      },
       "wsErrorTerm": "WebSocket error — see the browser console and the cc-terminal logs",
       "wsError": "WebSocket error",
       "apiUnreachable": "API unreachable",
@@ -2130,7 +2145,6 @@
       "assetTag": "Asset tag",
       "rackId": "Rack",
       "positionU": "Position, U",
-      "rackSlot": "Place on the shelf",
       "face": "Face",
       "monitored": "In monitoring",
       "metrics": "Metrics",
@@ -2146,7 +2160,8 @@
       "aInterfaceId": "From",
       "bInterfaceId": "To",
       "label": "Label",
-      "lengthM": "Length, m"
+      "lengthM": "Length, m",
+      "rackMm": "Place on the shelf"
     },
     "e": {
       "location": "location",
@@ -2202,7 +2217,8 @@
       "update": "changed",
       "delete": "deleted",
       "kvm": "KVM",
-      "patch": "patch panel"
+      "patch": "patch panel",
+      "cpu": "processor"
     },
     "h": {
       "location": {
@@ -2371,7 +2387,8 @@
     "panelEmpty": "No cables yet. Pick a port to connect it",
     "portFront": "Port {n}, front",
     "portBack": "Port {n}, back",
-    "unplug": "Unplug the cable"
+    "unplug": "Unplug the cable",
+    "switchDashboard": "Ports and traffic"
   },
   "account": {
     "open": "My account",
@@ -2717,7 +2734,7 @@
     "cancel": "Cancel",
     "saveFailed": "Not saved — try again",
     "locationPlaceholder": "location",
-    "noMetrics": "No metrics from this server yet. Install node_exporter and make sure vmagent reads it: /etc/cmd-vmagent/scrape.yml, then systemctl restart cmd-vmagent.",
+    "noMetrics": "Nothing comes from this server now. The CMD agent sends it: if the server is on, check there that the agent runs: systemctl status cmd-vmagent.",
     "threads": "{n} threads",
     "of": "of",
     "load": "Load",
@@ -2987,7 +3004,7 @@
   },
   "sources": {
     "title": "Sources",
-    "intro": "Equipment nothing gets installed on: this site's collector reads it over the network. It only reads — it has no way to change anything.",
+    "intro": "Hardware nothing is installed on: this site's collector reads it over the network. It changes only what you ask for yourself: a switch port, fans, power.",
     "add": "Add a source",
     "edit": "Enter the login again",
     "remove": "Remove the source",
@@ -3071,7 +3088,10 @@
     "hintBmc": "Temperatures, fans and power straight from the management controller: iDRAC, iLO, XCC, Supermicro. A read-only user is enough. An older one (iDRAC6, iLO3) is read over IPMI: “IPMI over LAN” has to be on, and the password is at most 20 characters.",
     "removeExporter": "Remove the exporter",
     "hintExporter": "CMD's metrics (cmd_*) from a machine where CMD's textfile collector writes them: a gateway with flow-exporter, for one — a CT/VM page shows its incoming and outgoing connections from them. Only the node_exporter address is needed, port 9100 by default. That machine's other metrics are not taken.",
-    "exporterRead": "CMD metrics: {n}"
+    "exporterRead": "CMD metrics: {n}",
+    "writeCommunity": "Write community",
+    "writeHint": "Optional. Needed only to change ports from CMD.",
+    "writeAgain": "Enter it again, or the ports can only be looked at."
   },
   "switchPage": {
     "back": "To infrastructure",
@@ -3090,7 +3110,48 @@
     "noLink": "no link",
     "off": "port switched off",
     "inInventory": "Card in Inventory",
-    "addToInventory": "Place it in a rack"
+    "addToInventory": "Place it in a rack",
+    "console": "Console",
+    "pickPort": "Click a port to see its traffic and change it.",
+    "poe": {
+      "off": "off",
+      "on": "ready",
+      "feeding": "powering"
+    },
+    "change": {
+      "title": "Port {port}",
+      "name": "Name",
+      "vlan": "Untagged VLAN",
+      "on": "Port is on",
+      "noVlans": "the switch did not name its VLANs",
+      "tagged": "Tagged through this port: VLAN {list}. They stay.",
+      "own": "CMD reaches the switch through this port, so it cannot be turned off or moved to another VLAN from here: the connection would go with it. It can be renamed.",
+      "apply": "Apply",
+      "undo": "Undo",
+      "failed": "The request did not get through, try again.",
+      "nobody": "nobody seen",
+      "confirm": "Port {port}. Behind it now: {who}. The connection may break. Continue?",
+      "saveHint": "The change works at once. Some switches forget what is not saved after a restart: open the console there and save the configuration (write memory on HP).",
+      "readOnly": "This switch is connected for reading only. To change ports, enter it again with its write community:",
+      "toSources": "Sources of the site",
+      "old": "The agent on the collector {name} cannot change ports yet. Update it:",
+      "toAgents": "Settings → Agents",
+      "state": {
+        "waiting": "on its way to the switch…",
+        "late": "the collector did not take it in time, it is dropped",
+        "done": "applied by the switch",
+        "refused": "the switch refused: this login may not write, or the value does not suit it",
+        "not-allowed": "changing ports is forbidden on the collector (cmd-agent ports off)",
+        "own-port": "CMD reaches the switch through this port, so it was left alone",
+        "unsupported": "the switch cannot do this",
+        "error": "it did not work, the port is as it was"
+      }
+    },
+    "terminal": {
+      "title": "Console · {name}",
+      "hint": "The command line of the switch itself. The login and password are typed right into the window and stored nowhere; the terminal journal keeps only who connected and when. Choose SSH: telnet sends the password over the network in clear text and is for old switches that have no SSH or have it turned off.",
+      "intro": "Choose SSH or Telnet and press Connect."
+    }
   },
   "guide": {
     "basics": {
@@ -3100,6 +3161,42 @@
       "load": "Load and services",
       "pages": "The pages of CMD",
       "work": "Tables and settings"
+    }
+  },
+  "serverPower": {
+    "title": "Server power",
+    "on": "on",
+    "off": "off",
+    "unknown": "unknown",
+    "through": "{address} · read by {collector}",
+    "act": {
+      "on": "Turn on",
+      "off": "Shut down",
+      "restart": "Restart",
+      "force": "Force restart"
+    },
+    "what": {
+      "off": "The operating system is asked to shut down and closes everything itself. If it hangs, the server stays on.",
+      "restart": "The operating system is asked to restart and closes everything itself.",
+      "force": "Like the Reset button: the server restarts at once and unsaved work is lost. For a server that hangs."
+    },
+    "typeName": "To confirm, type the name of the server: {name}",
+    "cancel": "Cancel",
+    "auto": "Turn it on by itself when it is found off.",
+    "autoHint": "After 5 minutes of silence, at most once an hour. If you shut it down here, it stays off.",
+    "silent": "The controller does not answer now. While it is silent, the server cannot be turned on from here.",
+    "old": "The agent on the collector {name} cannot control power yet. Update it:",
+    "toAgents": "Settings → Agents",
+    "resting": "The server tells about itself from inside, so its controller is only checked now and then over the network. If the server falls silent, CMD switches to the controller.",
+    "failed": "The request did not get through, try again.",
+    "state": {
+      "waiting": "on its way…",
+      "late": "the collector did not take it in time, it is dropped",
+      "done": "carried out by the controller",
+      "refused": "the controller refused: this user may not control power",
+      "not-allowed": "this is forbidden on the collector (cmd-agent bmc-power off)",
+      "unsupported": "the controller cannot do this",
+      "error": "it did not work"
     }
   }
 }

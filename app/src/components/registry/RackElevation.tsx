@@ -9,8 +9,9 @@ import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { TEMPLATES } from '@/lib/devices'
-import { mountable, onSide, quarters, slotOf, takenBy, topOf as top, unitsOf, type RackSide, type Standing } from '@/lib/registry/rackSpace'
+import { across, GAP_MM, leftOf, mountable, narrow, onSide, snap, takenBy, topOf as top, unitsOf, widthOf, type RackSide, type Standing } from '@/lib/registry/rackSpace'
 import { call } from './api'
+import { CASE_MM } from '@/lib/face/auto'
 import DeviceFace, { TowerFace, U_PX } from './DeviceFace'
 
 export interface RackDevice extends Standing { role: string }
@@ -22,16 +23,10 @@ interface Props {
   hrefOf?: (id: number) => string
 }
 type Side = RackSide
-interface Drag { dev: RackDevice; grabU: number; overU: number | null; overSlot: number; overPlatform: boolean; x: number; y: number }
+/** grabMm — where along the box it was taken */
+interface Drag { dev: RackDevice; grabU: number; grabMm: number; overU: number | null; overMm: number; overPlatform: boolean; x: number; y: number }
 
-/** left edge and width of a device in its unit, percent, on that side */
-const across = (d: RackDevice, side: Side, slot = slotOf(d)) => {
-  const q = quarters(d)
-  const first = side === 'front' ? slot : 4 - slot - q
-  return { left: `${first * 25}%`, width: `${q * 25}%` }
-}
-
-const clashes = (all: RackDevice[], d: RackDevice, bottom: number, slot = slotOf(d)) => takenBy(all, d, bottom, slot) !== null
+const clashes = (all: RackDevice[], d: RackDevice, bottom: number, left = leftOf(d)) => takenBy(all, d, bottom, left) !== null
 
 export default function RackElevation({ rack, devices, canEdit, onChanged, hrefOf }: Props) {
   const href = (id: number) => hrefOf?.(id) ?? `/inventory/${id}`
@@ -58,30 +53,33 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, hrefO
     const bottom = underPointer - dr.grabU
     return Math.max(1, Math.min(rack.heightU - unitsOf(dr.dev) + 1, bottom))
   }, [rack.heightU])
-  // which quarter of the unit a narrow box goes to: the one under the pointer (front column)
-  const hitSlot = useCallback((x: number, dr: Drag): number => {
-    const q = quarters(dr.dev)
+  // where along the shelf a narrow box goes: under the pointer, drawn to its neighbours and the ends (front column)
+  const hitMm = useCallback((x: number, dr: Drag, u: number | null): number => {
     const el = colRef.current
-    if (q >= 4 || !el) return 0
+    if (!narrow(dr.dev) || !el || u === null) return 0
     const r = el.getBoundingClientRect()
-    return Math.max(0, Math.min(4 - q, Math.floor(((x - r.left) / r.width) * 4 - (q - 1) / 2)))
-  }, [])
+    return snap(placed, dr.dev, u, ((x - r.left) / r.width) * CASE_MM - dr.grabMm)
+  }, [placed])
 
   useEffect(() => {
     if (!drag) return
     const move = (e: PointerEvent) => {
       const p = platRef.current?.getBoundingClientRect()
       const overPlatform = !!p && e.clientX >= p.left && e.clientX <= p.right && e.clientY >= p.top && e.clientY <= p.bottom
-      setDrag((d) => d && { ...d, x: e.clientX, y: e.clientY, overPlatform, overU: overPlatform ? null : hitU(e.clientY, e.clientX, d), overSlot: hitSlot(e.clientX, d) })
+      setDrag((d) => {
+        if (!d) return d
+        const overU = overPlatform ? null : hitU(e.clientY, e.clientX, d)
+        return { ...d, x: e.clientX, y: e.clientY, overPlatform, overU, overMm: hitMm(e.clientX, d, overU) }
+      })
     }
     const up = async () => {
       const d = drag
       setDrag(null)
       let body: Record<string, unknown> | null = null
-      const narrow = quarters(d.dev) < 4
-      if (d.overU !== null && (d.overU !== d.dev.positionU || d.dev.rackId !== rack.id || (narrow && d.overSlot !== slotOf(d.dev)))) {
-        if (clashes(placed, d.dev, d.overU, d.overSlot)) { setErr(t('rackClash')); return }
-        body = { rackId: rack.id, positionU: d.overU, rackSlot: narrow ? d.overSlot : null }
+      const box = narrow(d.dev)
+      if (d.overU !== null && (d.overU !== d.dev.positionU || d.dev.rackId !== rack.id || (box && d.overMm !== leftOf(d.dev)))) {
+        if (clashes(placed, d.dev, d.overU, d.overMm)) { setErr(t('rackClash')); return }
+        body = { rackId: rack.id, positionU: d.overU, rackMm: box ? d.overMm : null }
       } else if (d.overPlatform && d.dev.positionU !== null) body = { positionU: null }
       if (!body) return
       setBusy(true)
@@ -93,16 +91,16 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, hrefO
     window.addEventListener('pointermove', move)
     window.addEventListener('pointerup', up, { once: true })
     return () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up) }
-  }, [drag, placed, hitU, hitSlot, rack.id, router, t, onChanged])
+  }, [drag, placed, hitU, hitMm, rack.id, router, t, onChanged])
 
-  const start = (dev: RackDevice, e: React.PointerEvent, grabU: number) => {
+  const start = (dev: RackDevice, e: React.PointerEvent, grabU: number, grabMm = widthOf(dev) / 2) => {
     if (!canEdit || busy || e.button !== 0) return
     e.preventDefault()
-    setDrag({ dev, grabU, overU: dev.positionU, overSlot: slotOf(dev), overPlatform: false, x: e.clientX, y: e.clientY })
+    setDrag({ dev, grabU, grabMm, overU: dev.positionU, overMm: leftOf(dev), overPlatform: false, x: e.clientX, y: e.clientY })
   }
 
   const column = (side: Side, withRef: boolean) => {
-    const preview = drag && drag.overU !== null ? { bottom: drag.overU, units: unitsOf(drag.dev), bad: clashes(placed, drag.dev, drag.overU, drag.overSlot), x: across(drag.dev, side, drag.overSlot) } : null
+    const preview = drag && drag.overU !== null ? { bottom: drag.overU, units: unitsOf(drag.dev), bad: clashes(placed, drag.dev, drag.overU, drag.overMm), x: across(drag.dev, side, drag.overMm, GAP_MM / 2) } : null
     return (
       <figure className="flex-1 min-w-[300px] max-w-[560px]">
         <figcaption className="text-sm font-medium text-text-primary mb-2">{t(side)}</figcaption>
@@ -113,6 +111,7 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, hrefO
             <Post n={rack.heightU} />
             <div ref={withRef ? colRef : undefined} className="relative flex-1 bg-black/25" style={{ height: rack.heightU * U_PX }}>
               {Array.from({ length: rack.heightU }, (_, i) => <div key={i} className="border-b border-white/4" style={{ height: U_PX }} />)}
+              {shelves(placed.filter((d) => onSide(d, side))).map((s) => <Shelf key={s.u} style={{ top: (rack.heightU - s.u) * U_PX }} />)}
               {placed.map((d) => {
                 const visible = onSide(d, side)
                 const style = { top: (rack.heightU - top(d)) * U_PX, height: unitsOf(d) * U_PX, ...across(d, side) }
@@ -121,11 +120,12 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, hrefO
                   <div key={d.id} style={style} className={`absolute px-px py-px ${dragging ? 'opacity-30' : ''} ${canEdit ? 'cursor-grab active:cursor-grabbing' : ''}`}
                     onPointerDown={(e) => {
                       const r = e.currentTarget.getBoundingClientRect()
-                      start(d, e, unitsOf(d) - 1 - Math.floor((e.clientY - r.top) / U_PX))
+                      const along = ((e.clientX - r.left) / r.width) * widthOf(d)
+                      start(d, e, unitsOf(d) - 1 - Math.floor((e.clientY - r.top) / U_PX), side === 'front' ? along : widthOf(d) - along)
                     }}>
                     {visible
                       ? <Link href={href(d.id)} draggable={false} onClick={(e) => { if (canEdit) e.preventDefault() }} onDoubleClick={() => router.push(href(d.id))} className="block h-full" title={t('rackDragHint')}>
-                          <DeviceFace templateId={d.templateId} role={d.role} side={side} name={d.name} sub={sub(d)} tone={clashes(placed, d, d.positionU as number) ? 'clash' : undefined} />
+                          <DeviceFace slot templateId={d.templateId} role={d.role} side={side} name={d.name} sub={sub(d)} tone={clashes(placed, d, d.positionU as number) ? 'clash' : undefined} />
                         </Link>
                       : <DeviceFace templateId={d.templateId} side={side} name={d.name} sub="" tone="ghost" />}
                   </div>
@@ -152,7 +152,7 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, hrefO
         {column('front', true)}
         {column('rear', false)}
         <section ref={platRef} aria-label={t('platform')}
-          className={`min-w-0 sm:min-w-[200px] flex-1 max-w-[360px] self-stretch rounded-lg border p-3 transition-colors ${drag?.overPlatform ? 'border-accent bg-accent/5' : 'border-dashed border-border'}`}>
+          className={`min-w-0 basis-full sm:min-w-[200px] sm:max-w-[360px] sm:flex-1 self-stretch rounded-lg border p-3 transition-colors ${drag?.overPlatform ? 'border-accent bg-accent/5' : 'border-dashed border-border'}`}>
           <h2 className="mb-3 flex items-center gap-1.5 text-sm font-medium text-text-primary">{t('platform')}</h2>
           {platform.length === 0 ? <p className="text-xs text-text-muted">—</p> : (
             <ul className="flex flex-wrap gap-3">
@@ -163,7 +163,7 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, hrefO
                     <Link href={href(d.id)} draggable={false} onClick={(e) => { if (canEdit) e.preventDefault() }} onDoubleClick={() => router.push(href(d.id))}>
                       {tower
                         ? <TowerFace name={d.name} sub={sub(d)} templateId={d.templateId} tone={drag?.dev.id === d.id ? 'drag' : undefined} />
-                        : <div style={{ width: 220 * quarters(d) / 4, height: unitsOf(d) * U_PX }}><DeviceFace templateId={d.templateId} role={d.role} side="front" name={d.name} sub={sub(d)} /></div>}
+                        : <div style={{ width: 220 * widthOf(d) / CASE_MM, height: unitsOf(d) * U_PX }}><DeviceFace slot templateId={d.templateId} role={d.role} side="front" name={d.name} sub={sub(d)} /></div>}
                     </Link>
                   </li>
                 )
@@ -178,6 +178,19 @@ export default function RackElevation({ rack, devices, canEdit, onChanged, hrefO
           {drag.dev.name}{drag.overU !== null ? ` → U${drag.overU}` : drag.overPlatform ? ` → ${t('platform')}` : ''}
         </div>
       )}
+    </div>
+  )
+}
+
+/** the units where boxes stand that are screwed to nothing: each has a shelf under it */
+const shelves = (list: RackDevice[]) => [...new Set(list.filter(narrow).map((d) => d.positionU as number))].map((u) => ({ u }))
+
+/** A 1U shelf: an ear at each post, a floor the boxes stand on and the lip in front of it. */
+function Shelf({ style }: { style: React.CSSProperties }) {
+  return (
+    <div className="absolute inset-x-0 pointer-events-none" style={{ ...style, height: U_PX }} aria-hidden data-shelf>
+      <span className="absolute inset-y-px left-0 w-[2px] rounded-xs bg-hw-edge" /><span className="absolute inset-y-px right-0 w-[2px] rounded-xs bg-hw-edge" />
+      <span className="absolute inset-x-0 -bottom-px h-[3px] rounded-xs bg-hw-edge border-t border-white/15 shadow-[0_1px_2px_rgba(0,0,0,0.5)]" />
     </div>
   )
 }

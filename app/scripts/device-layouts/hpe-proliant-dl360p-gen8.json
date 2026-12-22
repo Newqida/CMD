@@ -1,6 +1,6 @@
 {
   "front": [
-    {"type": "bays", "x": 0.5, "y": 5, "w": 53, "h": 92, "count": 6, "cols": 3, "rows": 2, "first": 1, "orientation": "horizontal", "order": "column"},
+    {"type": "bays", "x": 5, "y": 5, "w": 48.5, "h": 92, "count": 6, "cols": 3, "rows": 2, "first": 1, "orientation": "horizontal", "order": "column"},
     {"type": "optical", "x": 56, "y": 5, "w": 16, "h": 14, "label": "DVD"},
     {"type": "usb", "x": 73, "y": 5, "w": 12, "h": 14, "count": 3},
     {"type": "button", "x": 90, "y": 5, "w": 2.5, "h": 14, "label": "power"},

@@ -44,7 +44,7 @@ export interface LocationRow { id: number; name: string; slug: string; kind: str
 export interface RackRow { id: number; name: string; locationId: number; heightU: number; notes: string | null; _count: { devices: number } }
 export interface DeviceRow {
   id: number; slug: string; name: string; role: string; status: string; templateId: string | null; manufacturer: string | null; model: string | null
-  serial: string | null; assetTag: string | null; locationId: number | null; rackId: number | null; positionU: number | null; rackSlot?: number | null; face: string | null
+  serial: string | null; assetTag: string | null; locationId: number | null; rackId: number | null; positionU: number | null; rackMm?: number | null; face: string | null
   monitored: boolean; notes: string | null; tags: string[]; _count?: { interfaces: number; components: number }
 }
 export interface InterfaceRow { id: number; deviceId: number; name: string; kind: string; mac: string | null; ips: string[]; vlan: number | null }

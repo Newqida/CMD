@@ -1,7 +1,7 @@
 {
   "front": [
     {"type": "panel", "x": 0.5, "y": 2, "w": 4, "h": 30, "variant": "status"},
-    {"type": "bays", "x": 6, "y": 2.2, "w": 92, "h": 96, "count": 24, "cols": 4, "rows": 6, "first": 0, "orientation": "horizontal"}
+    {"type": "bays", "x": 5.2, "y": 2.2, "w": 89.6, "h": 96, "count": 24, "cols": 4, "rows": 6, "first": 0, "orientation": "horizontal"}
   ],
   "rear": [
     {"type": "tile", "x": 0.3, "y": 1, "w": 27, "h": 48},

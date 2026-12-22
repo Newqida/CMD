@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -25,9 +26,17 @@ type SwitchPort struct {
 	Admin bool   `json:"admin"`
 	Up    bool   `json:"up"`
 	Mbps  uint64 `json:"mbps"`
+	// which socket carries the link, on a port that has two: rj45 / sfp; empty — the switch does not say
+	Medium string `json:"medium,omitempty"`
 	// since the box started, in octets
 	In  uint64 `json:"in"`
 	Out uint64 `json:"out"`
+	// its settings (switchset.go): the untagged VLAN, the tagged ones, power over Ethernet — off / on / feeding
+	VLAN   int    `json:"vlan,omitempty"`
+	Tagged []int  `json:"tagged,omitempty"`
+	PoE    string `json:"poe,omitempty"`
+	// this machine is connected through it
+	Own bool `json:"own,omitempty"`
 }
 
 // SwitchReport is what the hub stores about a switch.
@@ -35,11 +44,13 @@ type SwitchReport struct {
 	Device ReportedDevice `json:"device"`
 	Uptime uint64         `json:"uptime"` // seconds
 	Ports  []SwitchPort   `json:"ports"`
+	VLANs  []SwitchVLAN   `json:"vlans,omitempty"`
 	// learned addresses, by the index of the port: left out when this round did not ask
 	Learned map[int][]string `json:"learned,omitempty"`
 }
 
 type switchReader struct {
+	cfg     *Config
 	src     Source
 	secret  *sourceSecret
 	session *snmpSession
@@ -47,16 +58,31 @@ type switchReader struct {
 	device    *ReportedDevice
 	deviceAt  time.Time
 	learnedAt time.Time
+	noMau     bool // it has no table of what is plugged in: not asked again
+
+	settings   portSettings
+	settingsAt time.Time
+	own        map[int]bool
+	portWish   atomic.Pointer[PortWish]
+	portDone   *PortReport
 }
 
-func newSwitchReader(s Source, secret *sourceSecret) *switchReader {
-	return &switchReader{src: s, secret: secret}
+func newSwitchReader(cfg *Config, s Source, secret *sourceSecret) *switchReader {
+	return &switchReader{cfg: cfg, src: s, secret: secret}
 }
 
 func (r *switchReader) read(now time.Time) *SourceResult {
 	report, err := r.gather(now)
 	if err == nil {
-		return &SourceResult{Status: "ok", Switch: report}
+		before := r.portDone
+		port := r.tendPort(report, now)
+		// changed just now: what is sent with the answer is the port as it became, not as it was
+		if port != before && port != nil && port.State == "done" {
+			if again, err := r.gather(now); err == nil {
+				report = again
+			}
+		}
+		return &SourceResult{Status: "ok", Switch: report, Port: port}
 	}
 	// a broken conversation is started afresh next time: the box may have restarted, or changed its keys
 	if r.session != nil {
@@ -76,6 +102,7 @@ var (
 	oidIfX       = []int{1, 3, 6, 1, 2, 1, 31, 1, 1, 1}
 	oidEntity    = []int{1, 3, 6, 1, 2, 1, 47, 1, 1, 1, 1}
 	oidBridgeIf  = []int{1, 3, 6, 1, 2, 1, 17, 1, 4, 1, 2}
+	oidMauType   = []int{1, 3, 6, 1, 2, 1, 26, 2, 1, 1, 3}
 	oidFdb       = []int{1, 3, 6, 1, 2, 1, 17, 4, 3, 1, 2}
 	oidFdbVlan   = []int{1, 3, 6, 1, 2, 1, 17, 7, 1, 2, 2, 1, 2}
 )
@@ -171,6 +198,15 @@ func (r *switchReader) gather(now time.Time) (*SwitchReport, error) {
 			return nil, err
 		}
 	}
+	if !r.noMau {
+		media, err := mediaInUse(s)
+		r.noMau = err == nil && len(media) == 0
+		for i, m := range media {
+			if p := ports[i]; p != nil && p.Up {
+				p.Medium = m
+			}
+		}
+	}
 	for _, i := range order {
 		report.Ports = append(report.Ports, *ports[i])
 	}
@@ -178,10 +214,63 @@ func (r *switchReader) gather(now time.Time) (*SwitchReport, error) {
 	if now.Sub(r.learnedAt) >= everyFive {
 		if learned := learnedAddresses(s); learned != nil {
 			report.Learned = learned
+			r.own = ownPorts(learned)
 		}
 		r.learnedAt = now
 	}
+	if now.Sub(r.settingsAt) >= switchSettingsEvery {
+		r.settings, r.settingsAt = readPortSettings(s, ports), now
+	}
+	r.fillSettings(report)
 	return report, nil
+}
+
+// copperMau and fibreMau are the numbers of dot3MauType (IANA-MAU-MIB) that go into a jack and into a cage. The rest,
+// and what a maker numbers its own way, says nothing.
+var (
+	copperMau = map[int]bool{5: true, 10: true, 11: true, 14: true, 15: true, 16: true, 19: true, 20: true, 29: true, 30: true, 54: true}
+	fibreMau  = map[int]bool{12: true, 13: true, 17: true, 18: true, 21: true, 22: true, 23: true, 24: true, 25: true, 26: true, 27: true, 28: true,
+		31: true, 32: true, 33: true, 34: true, 35: true, 36: true, 37: true, 38: true, 39: true, 40: true, 41: true,
+		44: true, 45: true, 46: true, 47: true, 48: true, 49: true, 50: true, 51: true, 52: true, 53: true, 55: true}
+	mauType = []int{1, 3, 6, 1, 2, 1, 26, 4}
+)
+
+func mediumOf(v snmpVar) string {
+	if v.tag != berOID {
+		return ""
+	}
+	t := readOid(v.val)
+	if !under(mauType, t) || len(t) != len(mauType)+1 {
+		return ""
+	}
+	switch n := t[len(mauType)]; {
+	case copperMau[n]:
+		return "rj45"
+	case fibreMau[n]:
+		return "sfp"
+	}
+	return ""
+}
+
+// mediaInUse says what each port is connected with, by the index of the port. A row is named port.unit; a port with two
+// units of different kinds has said nothing.
+func mediaInUse(s *snmpSession) (map[int]string, error) {
+	rows, err := s.table(oidMauType)
+	if err != nil {
+		return nil, err
+	}
+	out := map[int]string{}
+	for _, v := range rows {
+		if len(v.oid) != len(oidMauType)+2 {
+			continue
+		}
+		i, m := v.oid[len(oidMauType)], mediumOf(v)
+		if had, ok := out[i]; ok && had != m {
+			m = ""
+		}
+		out[i] = m
+	}
+	return out, nil
 }
 
 func macText(b []byte) string {

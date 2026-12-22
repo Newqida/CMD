@@ -72,7 +72,7 @@ export function ServerRear({ tpl, srv, hover, cards, sas, usbLink, nicTip, usbTa
               {/* column 1 */}
               <div className="flex flex-col gap-1.5">
                 <SlotBox n={tpl.back.slots[0]} cards={cards} sas={sas} hover={hover} />
-                <div className="flex-1 rounded-xs bg-hw-deep border border-hw-edge-dim px-3 py-2 flex items-end justify-around gap-3">
+                <div className="flex-1 rounded-xs bg-hw-panel border border-hw-edge-dim px-3 py-2 flex items-end justify-around gap-3">
                   <Jack big wide up={srv.bmc ? srv.bmc.reachable : null} activity={0} label={tpl.back.bmc.label} hover={hover} tone="bg-pink-400"
                     tip={<TipBody title={t('bmc', { name: tpl.back.bmc.name })} sub={srv.bmc ? `${srv.bmc.ip} · ${srv.bmc.nicMode}` : undefined}
                       health={srv.bmc?.reachable ? 'ok' : 'warn'} healthLabel={t(srv.bmc?.reachable ? 'online' : 'offline')}>
@@ -88,7 +88,7 @@ export function ServerRear({ tpl, srv, hover, cards, sas, usbLink, nicTip, usbTa
               {/* column 2 */}
               <div className="flex flex-col gap-1.5">
                 <SlotBox n={tpl.back.slots[1]} cards={cards} sas={sas} hover={hover} />
-                <div className="flex-1 rounded-xs bg-hw-deep border border-hw-edge-dim px-3 py-2 flex items-end justify-around gap-3">
+                <div className="flex-1 rounded-xs bg-hw-panel border border-hw-edge-dim px-3 py-2 flex items-end justify-around gap-3">
                   <div className="flex flex-col items-center gap-[3px]">
                   <div className="flex gap-[6px]">
                     {Array.from({ length: tpl.back.usb }, (_, i) => i + 1).map(n => {

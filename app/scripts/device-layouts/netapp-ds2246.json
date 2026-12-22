@@ -1,7 +1,7 @@
 {
   "front": [
     {"type": "panel", "x": 3.6, "y": 8, "w": 3.4, "h": 88, "variant": "status"},
-    {"type": "bays", "x": 7.3, "y": 5, "w": 88.5, "h": 92, "count": 24, "cols": 24, "rows": 1, "first": 0, "orientation": "vertical"}
+    {"type": "bays", "x": 7.3, "y": 5, "w": 88.2, "h": 92, "count": 24, "cols": 24, "rows": 1, "first": 0, "orientation": "vertical"}
   ],
   "rear": [
     {"type": "io", "x": 4.7, "y": 6, "w": 42.9, "h": 36, "label": "I/O A", "names": ["ACP1", "ACP2", "■", "●"], "variant": "8088", "spread": true},

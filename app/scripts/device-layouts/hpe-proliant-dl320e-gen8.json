@@ -1,10 +1,10 @@
 {
   "front": [
-    {"type": "vent", "x": 0.5, "y": 3, "w": 45, "h": 14},
+    {"type": "vent", "x": 5, "y": 3, "w": 45, "h": 14},
     {"type": "optical", "x": 55, "y": 3, "w": 17, "h": 14, "label": "DVD"},
     {"type": "usb", "x": 73, "y": 3, "w": 12, "h": 14, "count": 3},
     {"type": "button", "x": 90, "y": 3, "w": 2.5, "h": 14, "label": "power"},
-    {"type": "bays", "x": 1.5, "y": 22, "w": 92, "h": 76, "count": 4, "cols": 4, "rows": 1, "first": 1, "orientation": "horizontal"},
+    {"type": "bays", "x": 5, "y": 22, "w": 88.5, "h": 76, "count": 4, "cols": 4, "rows": 1, "first": 1, "orientation": "horizontal"},
     {"type": "button", "x": 86, "y": 3, "w": 2.5, "h": 14, "label": "UID"},
     {"type": "panel", "x": 94.5, "y": 28, "w": 2, "h": 36}
   ],

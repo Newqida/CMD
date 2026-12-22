@@ -24,7 +24,7 @@ import { thermalOf } from '@/lib/collect/collectors/sensors'
 import { hostTempsOf } from '@/lib/collect/collectors/slow'
 import { collectSmart } from '@/lib/collect/collectors/monitoring'
 import { guestLoadFromMetrics, guestLoadFromPve } from '@/lib/guestLoad'
-import { agentPower, agentStorage, hostSel, placedSmart } from '@/lib/agentIron'
+import { agentPower, agentStorage, controllerOf, hostSel, placedSmart } from '@/lib/agentIron'
 
 const NOISY_TASKS = new Set(['vncshell', 'vncproxy', 'termproxy', 'spiceproxy', 'spiceshell'])
 /** what a physical card is called; bridges, veths and tunnels would count every byte twice */
@@ -139,7 +139,8 @@ export async function agentDashboard(agentId: string, hostname: string, os: stri
     entry(async () => {
       const l = await layout.catch(() => null)
       const smart = await collectSmart({ host, layout: l })
-      return { ...smart, disks: await placedSmart(agentId, hostname, smart.disks, l) }
+      const disks = await placedSmart(agentId, hostname, smart.disks, l)
+      return { ...smart, disks, ...(disks.some((d) => d.hidden) ? { controller: await controllerOf(agentId, hostname) } : {}) }
     }),
   ])
 

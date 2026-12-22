@@ -24,11 +24,8 @@ package main
 //	everything else                    said to be unsupported, and left alone
 
 import (
-	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net/http"
 	"strconv"
 	"strings"
@@ -400,7 +397,7 @@ func (d *dellFloorDriver) read() (own, least int, err error) {
 }
 
 func (d *dellFloorDriver) write(v int) error {
-	return d.r.patch(dellSettings, map[string]any{"Attributes": map[string]any{dellFloor: v}})
+	return d.r.change(http.MethodPatch, dellSettings, map[string]any{"Attributes": map[string]any{dellFloor: v}}, "this user may not change the controller's settings")
 }
 
 func (d *dellFloorDriver) set(p int) error {
@@ -466,7 +463,7 @@ func (d *hpeFloorDriver) write(p int) error {
 	if d.before == nil {
 		d.before = &own
 	}
-	return d.r.patch(hpeThermal, map[string]any{"Oem": map[string]any{"Hpe": map[string]any{"FanPercentMinimum": p}}})
+	return d.r.change(http.MethodPatch, hpeThermal, map[string]any{"Oem": map[string]any{"Hpe": map[string]any{"FanPercentMinimum": p}}}, "this user may not change the controller's settings")
 }
 
 func (d *hpeFloorDriver) set(p int) error { return d.write(p) }
@@ -475,35 +472,4 @@ func (d *hpeFloorDriver) auto() error {
 		return d.write(*d.before)
 	}
 	return d.write(0)
-}
-
-// patch changes one setting. Used by the fans alone.
-func (r *bmcReader) patch(path string, body any) error {
-	raw, err := json.Marshal(body)
-	if err != nil {
-		return err
-	}
-	req, err := http.NewRequest(http.MethodPatch, r.web+path, bytes.NewReader(raw))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	req.Header.Set("Accept", "application/json")
-	req.SetBasicAuth(r.src.Username, r.secret.Password)
-	resp, err := r.client.Do(req)
-	if err != nil {
-		if r.changed {
-			return r.problem()
-		}
-		return &sourceError{"no-answer", "no answer over HTTPS"}
-	}
-	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, bmcMaxReply))
-	switch {
-	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden:
-		return &sourceError{"no-rights", "this user may not change the controller's settings"}
-	case resp.StatusCode/100 != 2:
-		return &sourceError{"error", fmt.Sprintf("the controller did not take the setting (HTTP %d)", resp.StatusCode)}
-	}
-	return nil
 }

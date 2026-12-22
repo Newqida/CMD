@@ -18,8 +18,16 @@ const ID = /^[a-z0-9]{8,40}$/
 export interface SwitchPort {
   index: number; name: string; alias: string; mac: string; type: number
   admin: boolean; up: boolean; mbps: number; in: number; out: number
+  /** the socket in use of a port that has a jack and a cage; absent — the switch does not say */
+  medium?: 'rj45' | 'sfp'
+  /** the VLAN of untagged traffic, and those that come with a tag */
+  vlan?: number; tagged?: number[]
+  /** power over Ethernet: off, on with nothing that takes it, feeding a device; absent — the port has none */
+  poe?: 'off' | 'on' | 'feeding'
+  /** the collector itself is behind this port: turned off, it would cut CMD off */
+  own?: boolean
 }
-export interface SwitchData { uptime: number; ports: SwitchPort[]; learned: Record<string, string[]> }
+export interface SwitchData { uptime: number; ports: SwitchPort[]; learned: Record<string, string[]>; vlans?: { id: number; name: string }[] }
 export interface BmcSensor { id: number; name: string; type: 'temp' | 'fan' | 'volt' | 'amp' | 'watt'; value: number; state: number }
 export interface BmcData { via: 'redfish' | 'ipmi'; vendor: string; model: string; serial: string; firmware: string; power: boolean | null; sensors: BmcSensor[] }
 /** What the collector did about the fans (agent/fans.go). */

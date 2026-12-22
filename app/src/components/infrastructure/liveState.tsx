@@ -9,6 +9,7 @@ import { roleKey } from '@/lib/disk-role'
 import type { FaceState, Health as FaceHealth } from '@/components/hw/Face'
 import type { rackOfKind } from '@/lib/devices'
 import type { HwBay, HwNic, HwSas, HwServer, HwShelf, HwSwitch } from '@/lib/collect/collectors/hardware'
+import { socketsOf, socketStates, isDual, socketOf, type SaidPort } from '@/lib/switchFace'
 import { type Health, type Hover, DiskTip, diskHealth, ROLE_COLOR, Row, TipBody, fmtRate, sinceShort } from './HardwareRackParts'
 import { SwitchPortTip } from './RackSwitch'
 
@@ -64,7 +65,8 @@ export interface ServerCtx {
 export function liveServer(srv: HwServer, ctx: ServerCtx, side: Side, t: T, hover: Hover): FaceState {
   const tpl = ctx.entry.tpl
   const tips: Record<string, ReactNode> = {}
-  const empty = (title: string) => <TipBody title={title} sub={t('notConnected')} health="empty" healthLabel={t('empty')} />
+  // a video or serial port has nobody who watches it: the drawing says so instead of calling it empty
+  const silent = (title: string) => <TipBody title={title} sub={t('noReport')} health="unknown" healthLabel={t('unknown')} />
   const st: FaceState = { tips, hover, ports: {}, parts: {} }
   const ports = st.ports!, parts = st.parts!
   const powerH: FaceHealth = srv.powerOn === false ? 'bad' : 'ok'
@@ -83,9 +85,9 @@ export function liveServer(srv: HwServer, ctx: ServerCtx, side: Side, t: T, hove
         <Row k={t('mem')} v={srv.memPct === null ? '—' : `${srv.memPct}%`} />
       </TipBody>
     )
-    if (tpl.front.optical) tips.optical = <TipBody title={t('dvd')} sub={tpl.front.optical} health="ok" healthLabel={t('ok')} />
-    for (let n = 1; n <= tpl.front.usb; n++) tips[`usb:${n}`] = <TipBody title={t('usbN', { n, total: tpl.front.usb })} health="empty" healthLabel={t('empty')} />
-    tips.vga = empty(t('portVga'))
+    if (tpl.front.optical) tips.optical = <TipBody title={t('dvd')} sub={tpl.front.optical} health="unknown" healthLabel={t('unknown')} />
+    for (let n = 1; n <= tpl.front.usb; n++) tips[`usb:${n}`] = silent(t('usbN', { n, total: tpl.front.usb }))
+    tips.vga = silent(t('portVga'))
     return st
   }
 
@@ -101,12 +103,13 @@ export function liveServer(srv: HwServer, ctx: ServerCtx, side: Side, t: T, hove
       <div className="text-xs text-text-muted">{t(srv.bmc?.reachable ? 'bmcUp' : 'bmcDown')}</div>
     </TipBody>
   )
-  tips.serial = empty(t('portCom'))
-  tips.vga = empty(t('portVga'))
+  tips.serial = silent(t('portCom'))
+  tips.vga = silent(t('portVga'))
   for (let n = 1; n <= tpl.back.usb; n++) {
     const l = ctx.entry.entry.usbLinks?.find(x => x.port === n)
     ports[`usb:${n}`] = { up: !!l }
-    tips[`usb:${n}`] = <TipBody title={l ? `${t('usbN', { n, total: tpl.back.usb })} → ${ctx.usbTarget(l.to)}` : t('usbN', { n, total: tpl.back.usb })} sub={l?.note} health={l ? 'ok' : 'empty'} healthLabel={t(l ? 'ok' : 'empty')} />
+    const usb = t('usbN', { n, total: tpl.back.usb })
+    tips[`usb:${n}`] = l ? <TipBody title={`${usb} → ${ctx.usbTarget(l.to)}`} sub={l.note} health="ok" healthLabel={t('ok')} /> : silent(usb)
   }
   // expansion slots: the card from site.json → rack → cards; its SAS ports carry the live link of the HBA
   st.slots = {}
@@ -196,13 +199,15 @@ export function liveShelf(sh: HwShelf, ctx: ShelfCtx, side: Side, t: T, hover: H
 
 export function liveSwitch(sw: HwSwitch, entry: SwitchEntry, peerName: (p: string) => string, hover: Hover): FaceState {
   const tips: Record<string, ReactNode> = {}
-  const ports: NonNullable<FaceState['ports']> = {}
+  const sockets = socketsOf(entry.tpl)
+  const said: { n: number; port: SaidPort }[] = []
   for (const p of sw.ports) {
     const cap = portCap(entry.tpl.uplinks.ports.includes(p.port) ? entry.tpl.uplinks.label : entry.tpl.ports.label)
     const live = { up: p.up, lost: !p.up && !!p.lostSince, activity: p.rxBps + p.txBps, warn: p.errors > 0 || (p.up && p.speedMbps > 0 && p.speedMbps < cap) }
     const tip = <SwitchPortTip p={p} tpl={entry.tpl} peerName={peerName} />
-    ports[`nic:${p.port}`] = live; ports[`sfp:${p.port}`] = live
-    tips[`nic:${p.port}`] = tip; tips[`sfp:${p.port}`] = tip
+    said.push({ n: p.port, port: live })
+    tips[socketOf(p.port, undefined, sockets)] = tip
+    if (isDual(p.port, sockets)) tips[`sfp:${p.port}`] = tip
   }
-  return { ports, tips, hover }
+  return { ports: socketStates(said, sockets), tips, hover }
 }

@@ -182,6 +182,7 @@ function SourceForm({ siteId, editing, collectors, hosts, onDone, onCancel }: {
   const [username, setUsername] = useState(editing?.username ?? '')
   const [password, setPassword] = useState('')
   const [privPassword, setPrivPassword] = useState('')
+  const [writePassword, setWritePassword] = useState('')
   const [authProtocol, setAuthProtocol] = useState('sha')
   const [collectorId, setCollectorId] = useState(collectors[0]?.id ?? '')
   const [hostId, setHostId] = useState(editing?.hostId ?? (hosts.length === 1 ? hosts[0].id : ''))
@@ -201,7 +202,7 @@ function SourceForm({ siteId, editing, collectors, hosts, onDone, onCancel }: {
     try {
       const r = await fetch(`/api/sites/${siteId}/sources${editing ? `/${editing.id}` : ''}`, {
         method: editing ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ kind, address, username: community ? '' : username, password, privPassword: v3 ? privPassword : '', authProtocol, collectorId, hostId }),
+        body: JSON.stringify({ kind, address, username: community ? '' : username, password, privPassword: v3 ? privPassword : '', writePassword: community ? writePassword : '', authProtocol, collectorId, hostId }),
       })
       if (r.ok) { onDone(); return }
       const j = (await r.json().catch(() => ({}))) as { error?: string }
@@ -256,6 +257,7 @@ function SourceForm({ siteId, editing, collectors, hosts, onDone, onCancel }: {
         {!community && !open && field(t('username'), <input {...NO_VAULT} required value={username} onChange={(e) => setUsername(e.target.value)} placeholder={kind === 'proxmox' ? 'cmd@pve' : ''} spellCheck={false} autoComplete="off" className={`${INPUT} font-mono`} />)}
         {!open && field(t(community ? 'community' : token ? 'tokenSecret' : v3 ? 'authPassword' : 'password'),
           <input {...NO_VAULT} required type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" className={INPUT} />)}
+        {community && field(t('writeCommunity'), <input {...NO_VAULT} type="password" value={writePassword} onChange={(e) => setWritePassword(e.target.value)} autoComplete="new-password" className={INPUT} />, t(editing?.canWrite ? 'writeAgain' : 'writeHint'))}
         {kind === 'snmp' && v3 && <>
           {field(t('authProtocol'), (
             <select value={authProtocol} onChange={(e) => setAuthProtocol(e.target.value)} className={INPUT}>

@@ -27,6 +27,8 @@ type Snapshot struct {
 	Enclosures []Enclosure `json:"enclosures,omitempty"`
 	// the expansion slots and the card in each, where the firmware lists them
 	Slots []Slot `json:"slots,omitempty"`
+	// processors, memory modules, power supplies
+	Parts []Part `json:"parts,omitempty"`
 }
 
 type AgentInfo struct {
@@ -120,6 +122,7 @@ func collect(cfg *Config) (*Snapshot, error) {
 		Disks:      drives,
 		Enclosures: boxes,
 		Slots:      slots(),
+		Parts:      parts(),
 	}, nil
 }
 

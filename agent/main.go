@@ -10,6 +10,8 @@
 //	cmd-agent collect                               read the machines of this site that cannot report themselves
 //	cmd-agent sources                               read the sources of this site, until stopped (a collector)
 //	cmd-agent fans off|on                           forbid CMD to set the fan speed of the servers this machine reads
+//	cmd-agent ports off|on                          forbid CMD to change the ports of the switches this machine reads
+//	cmd-agent bmc-power off|on                      forbid CMD to turn servers on and off through their iDRAC / iLO
 //	cmd-agent backups off|on                        forbid CMD to start backups on the Proxmox hosts this machine reads
 //	cmd-agent update off|on                         forbid CMD to update this agent from the hub
 //	cmd-agent disks                                 send health and temperature of the disks, RAID ones too (once)
@@ -28,7 +30,7 @@ import (
 	"time"
 )
 
-const version = "0.7.0"
+const version = "0.8.0"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -51,7 +53,7 @@ func run(args []string) error {
 	case "help", "--help", "-h":
 		usage()
 		return nil
-	case "enrol", "once", "run", "show", "collect", "sample", "power", "sources", "disks", "fans", "backups", "update":
+	case "enrol", "once", "run", "show", "collect", "sample", "power", "sources", "disks", "fans", "ports", "bmc-power", "backups", "update":
 		// handled below, after the flags are parsed
 	default:
 		usage()
@@ -117,7 +119,7 @@ func run(args []string) error {
 			return printJSON(diskReadings())
 		}
 		return sendDisks(cfg)
-	case "fans", "backups", "update":
+	case "fans", "ports", "bmc-power", "backups", "update":
 		return setAllowed(cfg, cmd, rest)
 	case "power":
 		// one round, for a machine driven by cron and for seeing with your own eyes that it works
@@ -189,6 +191,8 @@ func usage() {
   cmd-agent collect
   cmd-agent sources                           read what the site's page in CMD lists (a collector)
   cmd-agent fans off|on                       forbid CMD to set the fan speed of the servers read from here
+  cmd-agent ports off|on                      forbid CMD to change the ports of the switches read from here
+  cmd-agent bmc-power off|on                  forbid CMD to turn servers on and off through their iDRAC / iLO
   cmd-agent backups off|on                    forbid CMD to start backups on the Proxmox hosts read from here
   cmd-agent update off|on                     forbid CMD to update this agent from the hub
   cmd-agent disks                             the disks, those behind a RAID controller too (--check prints them)

@@ -35,7 +35,7 @@ export default function RackSwitch({ entry: swR, sw, net, hover, peerName }: Pro
               <Row k={t('portsUp')} v={`${sw.ports.filter(p => p.up).length} / ${sw.ports.length}`} />
             </TipBody>,
           )}
-          className="shrink-0 w-[104px] rounded-xs bg-hw-deep border border-hw-edge-dim px-2 py-1.5 flex flex-col items-center justify-center gap-1.5 text-center cursor-default"
+          className="shrink-0 w-[104px] rounded-xs bg-hw-panel border border-hw-edge-dim px-2 py-1.5 flex flex-col items-center justify-center gap-1.5 text-center cursor-default"
         >
           <span className="text-xs text-text-primary leading-tight">{swT.vendor}<br /><span className="font-normal text-text-muted text-xs">{swT.model}</span></span>
           <div className="flex items-center gap-2 text-[9px] font-mono text-text-muted">
@@ -46,14 +46,14 @@ export default function RackSwitch({ entry: swR, sw, net, hover, peerName }: Pro
         {/* 24 10/100 ports: two blocks of 6 columns, odd ports on top; the blocks span the full width */}
         <div className="flex-1 flex items-stretch justify-end gap-2 overflow-x-auto">
           {Array.from({ length: Math.ceil(swT.ports.count / swT.ports.block) }, (_, block) => (
-            <div key={block} className="shrink-0 grid grid-flow-col gap-x-[8px] gap-y-[6px] rounded-xs bg-hw-deep border border-hw-edge-dim px-2.5 py-2" style={{ gridTemplateRows: `repeat(${swT.ports.rows ?? 2}, auto)` }}>
+            <div key={block} className="shrink-0 grid grid-flow-col gap-x-[8px] gap-y-[6px] rounded-xs bg-hw-panel border border-hw-edge-dim px-2.5 py-2" style={{ gridTemplateRows: `repeat(${swT.ports.rows ?? 2}, auto)` }}>
               {sw.ports.filter(p => p.port <= swT.ports.count && !swT.uplinks.ports.includes(p.port) && Math.floor((p.port - 1) / swT.ports.block) === block).map(p => (
                 <Jack key={p.port} big up={p.up} activity={p.rxBps + p.txBps} label={String(p.port)} tip={portTip(p)} hover={hover} tone={p.errors > 0 ? 'bg-yellow-400' : undefined} lost={!p.up && !!p.lostSince} anchor={`nic:${p.port}`} />
               ))}
             </div>
           ))}
           {/* uplinks: RJ-45 on top, SFP/mini-GBIC slots below */}
-          {swT.uplinks.ports.length > 0 && <div className="shrink-0 rounded-xs bg-hw-deep border border-hw-edge-dim px-2.5 py-2 flex flex-col justify-between gap-[6px]">
+          {swT.uplinks.ports.length > 0 && <div className="shrink-0 rounded-xs bg-hw-panel border border-hw-edge-dim px-2.5 py-2 flex flex-col justify-between gap-[6px]">
             <div className="flex gap-[10px]">
               {sw.ports.filter(p => swT.uplinks.ports.includes(p.port)).map(p => (
                 <Jack key={p.port} big up={p.up} activity={p.rxBps + p.txBps} label={String(p.port)} tip={portTip(p)} hover={hover} wide lost={!p.up && !!p.lostSince} anchor={`nic:${p.port}`} />

@@ -2,7 +2,8 @@ package main
 
 // What CMD may do from this machine besides reading. Everything here is off in CMD itself until an admin turns it on for
 // a server or makes a plan; nothing has to be typed on the machine for that. The machine's own administrator has the last
-// word all the same: `cmd-agent fans off`, `cmd-agent backups off`, `cmd-agent update off` forbid it, whatever CMD asks.
+// word all the same: `cmd-agent fans off`, `cmd-agent ports off`, `cmd-agent bmc-power off`,
+// `cmd-agent backups off`, `cmd-agent update off` forbid it, whatever CMD asks.
 
 import (
 	"fmt"
@@ -22,6 +23,16 @@ var allowances = map[string]allowance{
 		backupsSetting, "CMD may start backups on the Proxmox hosts this machine reads (agent/backups.go)",
 		"allowed: CMD may start the backups planned on its Backups page on the Proxmox hosts this machine reads.",
 		"no longer allowed: CMD starts no more backups from here; the copies already made stay",
+	},
+	"ports": {
+		portsSetting, "CMD may change the settings of the ports of the switches this machine reads (agent/switchset.go)",
+		"allowed: an admin may change the settings of a switch's ports in CMD, on the page of that switch.",
+		"no longer allowed: CMD only reads the switches this machine reaches",
+	},
+	"bmc-power": {
+		bmcPowerSetting, "CMD may turn on and restart the servers whose controllers this machine reads (agent/bmcpower.go)",
+		"allowed: an admin may turn on, turn off and restart in CMD the servers whose iDRAC / iLO this machine reads.",
+		"no longer allowed: CMD only reads the controllers this machine reaches",
 	},
 	"update": {
 		updateSetting, "CMD may have this machine fetch a newer agent from its hub (agent/selfupdate.go)",

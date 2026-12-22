@@ -247,6 +247,12 @@ export function guestMetrics(readings: StoredSource['readings'], node: string): 
 export interface SourceSystem { vendor?: unknown; model?: unknown; serial?: unknown; uuid?: unknown; kind?: unknown }
 
 /** The snapshot this host would have sent, had an agent been on it (lib/registry/snapshot.ts, version 5). */
+/** Proxmox says which processors and how many sockets of them; of the memory it knows only the sum, which is no part. */
+function pveProcessors(v: unknown): unknown[] {
+  const c = obj(v), n = count(c.sockets, 16), model = text(c.model, 120)
+  return model ? Array.from({ length: n }, (_, i) => ({ kind: 'cpu', slot: `CPU${i + 1}`, model })) : []
+}
+
 export function pveSnapshot(readings: StoredSource['readings'], node: string, now: number, system?: SourceSystem, enclosures?: unknown, slots?: unknown): unknown {
   const s = obj(answerOf(readings, `/nodes/${node}/status`))
   const version = String(s.pveversion ?? '').replace(/^pve-manager\//, '').split('/')[0]
@@ -258,6 +264,7 @@ export function pveSnapshot(readings: StoredSource['readings'], node: string, no
     ...(system ? { system } : {}),
     ...(enclosures ? { enclosures } : {}),
     ...(slots ? { slots } : {}),
+    parts: pveProcessors(s.cpuinfo),
     interfaces: pvePorts(readings, node),
     disks: pveDisks(readings, node).filter((d) => d.serial && d.serial !== 'unknown' && !VIRTUAL_DISK.test(d.model ?? '')).map((d) => {
       const smart = parseSmart(answerOf(readings, `/nodes/${node}/disks/smart`, { disk: d.devpath }))
@@ -299,12 +306,19 @@ const text = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slic
 const count = (v: unknown, max = Number.MAX_SAFE_INTEGER) => { const n = Number(v); return Number.isFinite(n) && n > 0 ? Math.min(n, max) : 0 }
 
 /** What a collector sent about a switch, checked before it is kept. */
-export function normalizeSwitch(v: unknown): { uptime: number; ports: SwitchPort[]; learned: Record<string, string[]> | null } | null {
+const vlanId = (v: unknown) => { const n = num(v); return Number.isInteger(n) && n > 0 && n < 4095 ? n : null }
+
+export function normalizeSwitch(v: unknown): { uptime: number; ports: SwitchPort[]; learned: Record<string, string[]> | null; vlans?: { id: number; name: string }[] } | null {
   const o = obj(v)
   if (!Array.isArray(o.ports)) return null
   const ports = rows(o.ports).slice(0, 1024).map((p) => ({
     index: count(p.index), name: text(p.name, 64), alias: text(p.alias, 64), mac: MAC.test(text(p.mac, 17)) ? text(p.mac, 17) : '',
     type: count(p.type), admin: p.admin === true, up: p.up === true, mbps: count(p.mbps, 1e6), in: count(p.in), out: count(p.out),
+    ...(p.medium === 'rj45' || p.medium === 'sfp' ? { medium: p.medium as 'rj45' | 'sfp' } : {}),
+    ...(vlanId(p.vlan) ? { vlan: vlanId(p.vlan) as number } : {}),
+    ...(Array.isArray(p.tagged) && p.tagged.length ? { tagged: p.tagged.flatMap((x) => vlanId(x) ?? []).slice(0, 4094).sort((a, b) => a - b) } : {}),
+    ...(p.poe === 'off' || p.poe === 'on' || p.poe === 'feeding' ? { poe: p.poe as SwitchPort['poe'] } : {}),
+    ...(p.own === true ? { own: true } : {}),
   })).filter((p) => p.index > 0)
   let learned: Record<string, string[]> | null = null
   if (o.learned && typeof o.learned === 'object') {
@@ -313,7 +327,8 @@ export function normalizeSwitch(v: unknown): { uptime: number; ports: SwitchPort
       if (/^\d+$/.test(k) && Array.isArray(list)) learned[k] = list.filter((m): m is string => typeof m === 'string' && MAC.test(m)).slice(0, 4096)
     }
   }
-  return { uptime: count(o.uptime), ports, learned }
+  const vlans = rows(o.vlans).slice(0, 4094).flatMap((x) => { const id = vlanId(x.id); return id ? [{ id, name: text(x.name, 64) }] : [] })
+  return { uptime: count(o.uptime), ports, learned, ...(vlans.length ? { vlans } : {}) }
 }
 
 // ── a management controller ──

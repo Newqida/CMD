@@ -511,10 +511,12 @@
       "place": "Zatoka",
       "system": "Dysk systemowy",
       "hidden": "dysk za kontrolerem RAID",
-      "hiddenWhy": "{count, plural, one {# dysk jest} few {# dyski są} other {# dysków jest}} za kontrolerem {raid}: systemowi pokazuje on jeden wspólny wolumen, więc model i SMART nie są jeszcze znane. Odczyta je agent CMD na samym serwerze, Linux lub Windows; na serwerach z iDRAC 7, iLO 4 i nowszych wystarczy logowanie do iDRAC / iLO w „Źródłach”.",
+      "hiddenWhy": "{count, plural, one {# dysk stoi} few {# dyski stoją} other {# dysków stoi}} za kontrolerem {raid}: systemowi pokazuje on jeden wspólny wolumin, więc model i SMART są na razie nieznane.",
       "warnHint": "Dysk działa, ale jego kontroler lub Windows ostrzega o nim",
       "errors": "Błędy",
-      "errorsHint": "Przeniesione: {realloc} · nieczytelne: {uncorr} · błędy kabla (CRC): {crc}"
+      "errorsHint": "Przeniesione: {realloc} · nieczytelne: {uncorr} · błędy kabla (CRC): {crc}",
+      "hiddenBmc": "Kontroler zarządzania {host} jest podłączony, ale przez {via} nic nie mówi o dyskach. Odczyta je agent CMD zainstalowany na samym {host}: kontener ani maszyna wirtualna tych dysków nie widzą.",
+      "hiddenNoBmc": "Odczyta je agent CMD na samym serwerze, Linux albo Windows; na serwerach z iDRAC 7, iLO 4 i nowszych wystarczy logowanie do iDRAC / iLO w „Źródłach”."
     },
     "availability": {
       "title": "Dostępność · blackbox",
@@ -865,7 +867,8 @@
       "previewTitle": "Jak szablony wyglądają w Infrastrukturze",
       "fanOne": "Wentylator",
       "none": "Nie ma jeszcze czego rysować: żadne urządzenie nie stoi w szafie. Dodaj szafę i urządzenia w Inwentarzu, a schemat pojawi się sam.",
-      "failed": "Nie udało się odczytać schematu: kolektor sprzętu nie odpowiedział. W szafie może stać cokolwiek — to kwestia danych, a nie pustej szafy."
+      "failed": "Nie udało się odczytać schematu: kolektor sprzętu nie odpowiedział. W szafie może stać cokolwiek — to kwestia danych, a nie pustej szafy.",
+      "noReport": "Urządzenie tego nie podaje"
     },
     "guest": {
       "loading": "Ładowanie…",
@@ -971,7 +974,11 @@
       "guestsSilent": "teraz nie odpowiada",
       "slotGuessed": "Serwer nie podaje numeru slotu — karta narysowana w wolnym. Dokładny slot można ustawić w Inwentarzu",
       "wireSas": "Kabel widzi sam serwer; do którego modułu półki jest włożony, serwer nie wie",
-      "wireNet": "Switch słyszy ten serwer na tym porcie"
+      "wireNet": "Switch słyszy ten serwer na tym porcie",
+      "silentNow": "teraz milczy, to ostatnie, co podało",
+      "socketUnknown": "Port ma dwa gniazda, miedziane i optyczne. Przełącznik nie podaje, w którym jest kabel",
+      "otherSocket": "Drugie gniazdo tego samego portu: łącze działa przez sąsiednie",
+      "dualPort": "Jeden port z dwoma gniazdami, działa tylko jedno z nich"
     }
   },
   "alerts": {
@@ -1740,6 +1747,14 @@
       "networkError": "Błąd sieci: {e}",
       "termIntro": "cc-terminal — wybierz maszynę i naciśnij „Połącz”.",
       "connect": "Połącz",
+      "disconnect": "Rozłącz",
+      "termState": {
+        "idle": "nie połączono",
+        "connecting": "łączenie…",
+        "open": "połączono",
+        "closed": "rozłączono",
+        "error": "błąd"
+      },
       "wsErrorTerm": "Błąd WebSocket — zobacz konsolę przeglądarki i logi cc-terminal",
       "wsError": "Błąd WebSocket",
       "apiUnreachable": "API niedostępne",
@@ -2130,7 +2145,6 @@
       "assetTag": "Numer inwentarzowy",
       "rackId": "Szafa",
       "positionU": "Pozycja, U",
-      "rackSlot": "Miejsce na półce",
       "face": "Strona",
       "monitored": "W monitoringu",
       "metrics": "Metryki",
@@ -2146,7 +2160,8 @@
       "aInterfaceId": "Skąd",
       "bInterfaceId": "Dokąd",
       "label": "Etykieta",
-      "lengthM": "Długość, m"
+      "lengthM": "Długość, m",
+      "rackMm": "Miejsce na półce"
     },
     "e": {
       "location": "lokalizację",
@@ -2202,7 +2217,8 @@
       "update": "zmieniono",
       "delete": "usunięto",
       "kvm": "KVM",
-      "patch": "patch panel"
+      "patch": "patch panel",
+      "cpu": "procesor"
     },
     "h": {
       "location": {
@@ -2371,7 +2387,8 @@
     "panelEmpty": "Brak kabli. Kliknij port, aby podłączyć",
     "portFront": "Port {n}, przód",
     "portBack": "Port {n}, tył",
-    "unplug": "Odłącz kabel"
+    "unplug": "Odłącz kabel",
+    "switchDashboard": "Porty i ruch"
   },
   "account": {
     "open": "Moje konto",
@@ -2717,7 +2734,7 @@
     "cancel": "Anuluj",
     "saveFailed": "Nie zapisano — spróbuj ponownie",
     "locationPlaceholder": "lokalizacja",
-    "noMetrics": "Brak metryk z tego serwera. Zainstaluj node_exporter i sprawdź, czy vmagent go czyta: /etc/cmd-vmagent/scrape.yml, potem systemctl restart cmd-vmagent.",
+    "noMetrics": "Ten serwer nic teraz nie przysyła. Dane wysyła agent CMD: jeśli serwer jest włączony, sprawdź na nim, czy agent działa: systemctl status cmd-vmagent.",
     "threads": "{n} wątków",
     "of": "z",
     "load": "Obciążenie",
@@ -2987,7 +3004,7 @@
   },
   "sources": {
     "title": "Źródła",
-    "intro": "Sprzęt, na którym nic się nie instaluje: kolektor tej lokalizacji czyta go przez sieć. Tylko czyta — niczego nie potrafi zmienić.",
+    "intro": "Sprzęt, na którym niczego się nie instaluje: kolektor tej lokalizacji czyta go przez sieć. Zmienia tylko to, o co sam poprosisz: port switcha, wentylatory, zasilanie.",
     "add": "Dodaj źródło",
     "edit": "Wpisz login ponownie",
     "remove": "Usuń źródło",
@@ -3071,7 +3088,10 @@
     "hintBmc": "Temperatury, wentylatory i zasilanie prosto z kontrolera zarządzania: iDRAC, iLO, XCC, Supermicro. Wystarczy użytkownik tylko do odczytu. Starsze (iDRAC6, iLO3) są czytane przez IPMI: musi być włączone „IPMI over LAN”, a hasło może mieć najwyżej 20 znaków.",
     "removeExporter": "Usuń eksporter",
     "hintExporter": "Metryki CMD (cmd_*) z maszyny, na której zapisuje je kolektor tekstowy CMD: np. brama z flow-exporter — z nich strona CT/VM pokazuje połączenia przychodzące i wychodzące. Potrzebny jest tylko adres node_exporter, domyślnie port 9100. Pozostałe metryki tej maszyny nie są pobierane.",
-    "exporterRead": "metryk CMD: {n}"
+    "exporterRead": "metryk CMD: {n}",
+    "writeCommunity": "Community do zapisu",
+    "writeHint": "Nieobowiązkowe. Potrzebne tylko do zmiany portów z CMD.",
+    "writeAgain": "Wpisz ponownie, inaczej porty będzie można tylko oglądać."
   },
   "switchPage": {
     "back": "Do infrastruktury",
@@ -3090,7 +3110,48 @@
     "noLink": "brak linku",
     "off": "port wyłączony",
     "inInventory": "Karta w Inwentarzu",
-    "addToInventory": "Umieść w szafie"
+    "addToInventory": "Umieść w szafie",
+    "console": "Konsola",
+    "pickPort": "Kliknij port, aby zobaczyć jego ruch i go zmienić.",
+    "poe": {
+      "off": "wyłączone",
+      "on": "gotowe",
+      "feeding": "zasila"
+    },
+    "change": {
+      "title": "Ustawienia portu {port}",
+      "name": "Nazwa",
+      "vlan": "VLAN bez znacznika",
+      "on": "Port włączony",
+      "noVlans": "switch nie podał swoich VLAN",
+      "tagged": "Ze znacznikiem przez ten port idą VLAN {list}. Zostaną bez zmian.",
+      "own": "Przez ten port CMD widzi sam switch, więc nie można go stąd wyłączyć ani zmienić mu VLAN: połączenie zniknęłoby razem z nim. Nazwę można zmienić.",
+      "apply": "Zastosuj",
+      "undo": "Cofnij zmiany",
+      "failed": "Żądanie nie przeszło, spróbuj jeszcze raz.",
+      "nobody": "nikogo nie widać",
+      "confirm": "Port {port}. Teraz za nim: {who}. Połączenie może się przerwać. Kontynuować?",
+      "saveHint": "Zmiana działa od razu. Niektóre switche po restarcie zapominają to, co nie zostało zapisane: otwórz na nich konsolę i zapisz konfigurację (na HP — write memory).",
+      "readOnly": "Switch jest podłączony tylko do odczytu. Aby zmieniać porty, wpisz go ponownie razem z community do zapisu:",
+      "toSources": "Źródła lokalizacji",
+      "old": "Agent na kolektorze {name} nie umie jeszcze zmieniać portów. Zaktualizuj go:",
+      "toAgents": "Ustawienia → Agenci",
+      "state": {
+        "waiting": "przekazuję do switcha…",
+        "late": "kolektor nie odebrał zadania na czas, anulowano je",
+        "done": "switch zastosował",
+        "refused": "switch odmówił: to konto nie ma prawa zapisu albo wartość mu nie pasuje",
+        "not-allowed": "na kolektorze zmiana portów jest zabroniona (cmd-agent ports off)",
+        "own-port": "przez ten port CMD widzi switch, więc nie został ruszony",
+        "unsupported": "switch tego nie umie",
+        "error": "nie udało się, port został bez zmian"
+      }
+    },
+    "terminal": {
+      "title": "Konsola · {name}",
+      "hint": "Wiersz poleceń samego switcha. Login i hasło wpisuje się wprost w oknie i nigdzie nie są zapisywane; w dzienniku terminala zostaje tylko, kto i kiedy się łączył. Wybieraj SSH: telnet wysyła hasło przez sieć otwartym tekstem i jest dla starych switchy, które nie mają SSH albo mają go wyłączonego.",
+      "intro": "Wybierz SSH lub Telnet i naciśnij Połącz."
+    }
   },
   "guide": {
     "basics": {
@@ -3100,6 +3161,42 @@
       "load": "Obciążenie i usługi",
       "pages": "Strony CMD",
       "work": "Tabele i ustawienia"
+    }
+  },
+  "serverPower": {
+    "title": "Zasilanie serwera",
+    "on": "włączony",
+    "off": "wyłączony",
+    "unknown": "nieznane",
+    "through": "{address} · odczytuje {collector}",
+    "act": {
+      "on": "Włącz",
+      "off": "Wyłącz",
+      "restart": "Uruchom ponownie",
+      "force": "Wymuś restart"
+    },
+    "what": {
+      "off": "System operacyjny dostanie prośbę o wyłączenie i sam wszystko zamknie. Jeśli się zawiesił, serwer zostanie włączony.",
+      "restart": "System operacyjny dostanie prośbę o restart i sam wszystko zamknie.",
+      "force": "Jak przycisk Reset: serwer uruchomi się ponownie od razu, niezapisane dane przepadną. Dla zawieszonego serwera."
+    },
+    "typeName": "Aby potwierdzić, wpisz nazwę serwera: {name}",
+    "cancel": "Anuluj",
+    "auto": "Włączaj sam, gdy serwer się wyłączy.",
+    "autoHint": "Po 5 minutach ciszy, nie częściej niż raz na godzinę. Jeśli wyłączysz go tutaj, pozostanie wyłączony.",
+    "silent": "Kontroler teraz nie odpowiada. Dopóki milczy, nie da się stąd włączyć serwera.",
+    "old": "Agent na kolektorze {name} nie umie jeszcze sterować zasilaniem. Zaktualizuj go:",
+    "toAgents": "Ustawienia → Agenci",
+    "resting": "Serwer sam mówi o sobie od środka, więc kontroler jest teraz rzadko sprawdzany przez sieć. Jeśli serwer zamilknie, CMD przełączy się na kontroler.",
+    "failed": "Żądanie nie przeszło, spróbuj jeszcze raz.",
+    "state": {
+      "waiting": "przekazuję…",
+      "late": "kolektor nie odebrał zadania na czas, anulowano je",
+      "done": "kontroler wykonał",
+      "refused": "kontroler odmówił: ten użytkownik nie może sterować zasilaniem",
+      "not-allowed": "na kolektorze jest to zabronione (cmd-agent bmc-power off)",
+      "unsupported": "kontroler tego nie umie",
+      "error": "nie udało się"
     }
   }
 }

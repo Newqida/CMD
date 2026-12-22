@@ -12,9 +12,10 @@ import { readSnapshots, type ChassisKind } from '@/lib/registry/snapshot'
 import { liveDisks, liveOf, type MachineLive } from '@/lib/rackDrawing'
 import { TEMPLATES, templateForModel as templateFor, templatesForModel } from '@/lib/devices'
 import { baysOfTemplate, deviceOfShelf, ownDisks, shelvesOf } from '@/lib/shelves'
-import { sensorsOf, shelfBays, type SensorHost } from '@/lib/infraSensors'
+import { linksNow, sensorsOf, shelfBays, type SensorHost } from '@/lib/infraSensors'
 import type { HwBay, HwServer } from '@/lib/collect/collectors/hardware'
 import { readSource } from '@/lib/sourceStore'
+import { SILENT_MS } from '@/lib/serverPower'
 import type { ReportedDevice } from '@/lib/registry/deviceReport'
 import { facePorts } from '@/lib/sourceReadings'
 import { deviceSlug } from '@/lib/registry/discovery'
@@ -77,7 +78,7 @@ const AGENT_FRESH_MS = 2 * 3600_000
 
 const norm = (s: string) => s.trim().toLowerCase()
 
-interface ReadSwitch { id: string; siteId: number; place: string; device: ReportedDevice; live: MachineLive; heard: { macs: string[] }[]; fresh: boolean }
+interface ReadSwitch { id: string; siteId: number; place: string; device: ReportedDevice; live: MachineLive; heard: { macs: string[]; medium?: 'rj45' | 'sfp' }[]; fresh: boolean }
 
 /** The switches the sites' collectors read, by the slug and by the serial their device is recorded under: which ports
  *  have a link, in the order they are numbered on the front. */
@@ -88,8 +89,8 @@ async function readSwitches(): Promise<Map<string, ReadSwitch>> {
     if (!d?.switch || !d.device) continue
     const one = {
       id: s.id, siteId: s.siteId, place: s.collector.site?.trim() ?? '', device: d.device,
-      live: { nics: facePorts(d.switch.ports).map((p) => ({ name: [p.name, p.alias].filter(Boolean).join(' · '), up: p.up })), disks: [], at: d.at },
-      heard: facePorts(d.switch.ports).map((p) => ({ macs: d.switch?.learned[String(p.index)] ?? [] })),
+      live: { nics: facePorts(d.switch.ports).map((p) => ({ name: [p.name, p.alias].filter(Boolean).join(' · '), up: p.up, ...(p.medium ? { medium: p.medium } : {}) })), disks: [], at: d.at },
+      heard: facePorts(d.switch.ports).map((p) => ({ macs: d.switch?.learned[String(p.index)] ?? [], medium: p.medium })),
       fresh: Date.now() - (s.lastOkAt?.getTime() ?? 0) < 10 * 60_000,
     }
     out.set(`slug:${deviceSlug(d.device)}`, one)
@@ -116,7 +117,7 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     readSnapshots(),
     prisma.site.findMany({ select: { id: true, name: true } }),
     readSwitches(),
-    prisma.source.findMany({ where: { kind: 'bmc', hostId: { not: null }, address: { not: { startsWith: 'local:' } } }, select: { hostId: true, address: true, status: true, checkedAt: true } }),
+    prisma.source.findMany({ where: { kind: 'bmc', hostId: { not: null }, address: { not: { startsWith: 'local:' } } }, select: { id: true, hostId: true, address: true, status: true, checkedAt: true } }),
     readDeviceReports(),
   ])
   const siteName = new Map(sites.map((x) => [x.id, x.name]))
@@ -278,6 +279,22 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     if (at) for (const x of switchWires({ key: at.key, name: at.name, ports: sw.heard }, reported)) wire(x.from, [x.wire])
   }
 
+  // a snapshot is an hour old at worst; what the machine counts all the time says which cables are in now
+  const links = await linksNow([...hostOfKey.values()])
+  for (const l of out.values()) for (const m of l.machines) {
+    const now = links.get(hostOfKey.get(m.key) ?? '')
+    if (now && m.live) m.live = { ...m.live, nics: m.live.nics.map((x) => ({ ...x, up: now.get(x.name) ?? x.up })) }
+  }
+
+  // a server that fell reports nothing about it, its controller does: what is off is not drawn as running
+  const off = new Set<string>()
+  await Promise.all(bmcs.map(async (b) => {
+    if (b.status !== 'ok' || Date.now() - (b.checkedAt?.getTime() ?? 0) > SILENT_MS || (await readSource(b.id))?.bmc?.power !== false) return
+    const host = agents.find((a) => a.id === b.hostId)?.hostname
+    if (host) off.add(host)
+  }))
+  for (const l of out.values()) for (const m of l.machines) if (off.has(hostOfKey.get(m.key) ?? '')) m.reporting = false
+
   // the sensors of the servers that report, asked for all of them at once
   const asked: SensorHost[] = []
   const machineOfHost = new Map<string, InfraMachine>()
@@ -294,9 +311,10 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     const m = machineOfHost.get(host)
     if (!m) continue
     m.hw = hw
+    if (off.has(host)) hw.powerOn = false
     // its management controller, when the collector reads it
     const bmc = bmcs.find((b) => b.hostId === agents.find((a) => a.hostname === host)?.id)
-    if (bmc) hw.bmc = { ip: bmc.address, reachable: bmc.status === 'ok' && Date.now() - (bmc.checkedAt?.getTime() ?? 0) < 10 * 60_000, nicMode: '' }
+    if (bmc) hw.bmc = { ip: bmc.address, reachable: bmc.status === 'ok' && Date.now() - (bmc.checkedAt?.getTime() ?? 0) < 25 * 60_000, nicMode: '' }
   }
   for (const [m, key] of shelfMachines) m.bays = bays.get(key)
   await fillRoles([...[...sensors.values()].flatMap((hw) => hw.bays), ...[...bays.values()].flat()], agents)

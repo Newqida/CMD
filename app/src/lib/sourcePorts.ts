@@ -3,7 +3,7 @@ import { query } from '@/lib/collect/prom'
 import { readSource } from '@/lib/sourceStore'
 import { facePorts } from '@/lib/sourceReadings'
 
-export interface PortRow { index: number; name: string; alias: string; up: boolean; off: boolean; mbps: number; rxBps: number | null; txBps: number | null; learned: number }
+export interface PortRow { index: number; name: string; alias: string; up: boolean; off: boolean; mbps: number; rxBps: number | null; txBps: number | null; learned: number; medium?: 'rj45' | 'sfp'; vlan?: number; tagged?: number[]; poe?: 'off' | 'on' | 'feeding'; own?: boolean }
 
 export async function switchPorts(id: string): Promise<PortRow[]> {
   const s = await readSource(id)
@@ -14,6 +14,7 @@ export async function switchPorts(id: string): Promise<PortRow[]> {
   return facePorts(s.switch.ports).map((p) => ({
     index: p.index, name: p.name || String(p.index), alias: p.alias, up: p.up, off: !p.admin, mbps: p.up ? p.mbps : 0,
     rxBps: rx.get(String(p.index)) ?? null, txBps: tx.get(String(p.index)) ?? null,
-    learned: s.switch?.learned[String(p.index)]?.length ?? 0,
+    learned: s.switch?.learned[String(p.index)]?.length ?? 0, ...(p.medium ? { medium: p.medium } : {}),
+    ...(p.vlan ? { vlan: p.vlan } : {}), ...(p.tagged ? { tagged: p.tagged } : {}), ...(p.poe ? { poe: p.poe } : {}), ...(p.own ? { own: true } : {}),
   }))
 }

@@ -151,10 +151,30 @@ W czystym Debianie nie ma curl: \`apt install curl\`.
       { id: 'agents-collector', title: 'Proxmox, przełącznik i iDRAC przez sieć', md: `Wystarczy jeden kolektor na lokalizację. Po instalacji otwórz **Ustawienia → Źródła → Dodaj źródło** i podaj adres, login i hasło.
 
 - **Proxmox** — użytkownik z rolą PVEAuditor.
-- **Przełącznik** — SNMP community do odczytu albo SNMPv3.
-- **iDRAC / iLO** — użytkownik tylko do odczytu; w starszych włącz IPMI over LAN.
+- **Przełącznik** — SNMP community do odczytu albo SNMPv3. Aby zmieniać porty z CMD, dodaj community do zapisu.
+- **iDRAC / iLO** — użytkownik tylko do odczytu; aby włączać serwer i sterować wentylatorami, administrator. W starszych włącz IPMI over LAN.
 
-Hasło może otworzyć tylko ten kolektor. Niczego nie zmienia na sprzęcie, dopóki administrator CMD tego nie włączy: obroty wentylatorów w **Podłączenie → Moduły**, kopie na stronie **Kopie zapasowe**. Zakaz z samej maszyny: \`/usr/local/bin/cmd-agent fans off\` lub \`backups off\`.` },
+Hasło może otworzyć tylko ten kolektor. Niczego nie zmienia na sprzęcie, dopóki administrator CMD o to nie poprosi: wentylatory w **Podłączenie → Moduły**, kopie na stronie **Kopie zapasowe**, port na stronie przełącznika, zasilanie na stronie serwera. Zakaz z samej maszyny: \`/usr/local/bin/cmd-agent fans off\`, tak samo \`backups\`, \`ports\` i \`bmc-power\`.` },
+      { id: 'agents-switch', title: 'Przełącznik: porty i konsola', md: `Otwórz przełącznik w **Infrastrukturze** i kliknij port w tabeli.
+
+**Ustawienia portu:** nazwa, VLAN, włączony lub nie, zasilanie PoE. Kliknij **Zastosuj**: kolektor przekaże to przełącznikowi w kilka sekund, a CMD pokaże odpowiedź. Potrzebne są community do zapisu i agent kolektora 0.8.0 lub nowszy.
+
+Portu, przez który sam CMD widzi przełącznik, nie da się wyłączyć: przełącznik byłby nieosiągalny.
+
+**Konsola** otwiera wiersz poleceń przełącznika przez SSH lub telnet. Ma ją administrator, gdy włączony jest moduł „Terminal”. Login i hasło wpisuje się w oknie, nigdzie nie są zapisywane. Wybieraj SSH; telnet wysyła hasło otwartym tekstem i jest tylko dla starych modeli.
+
+Niektóre przełączniki zapominają zmiany po restarcie. Zapisz je w konsoli, na HP poleceniem \`write memory\`.` },
+      { id: 'agents-power', title: 'Serwer padł: włącz go z CMD', md: `Gdy pada serwer, pada też agent na nim. iDRAC / iLO to osobny komputer na płycie i działa, dopóki jest prąd.
+
+1. Dodaj iDRAC / iLO w **Ustawienia → Źródła** i wskaż, w którym jest serwerze.
+2. Musi go czytać kolektor **na innej maszynie**, która widzi ten iDRAC.
+3. Na stronie serwera pojawi się **Zasilanie serwera**: włącz, uruchom ponownie, wyłącz.
+
+**Włączaj samodzielnie** — CMD włączy serwer po 5 minutach ciszy, jeśli iDRAC mówi, że jest wyłączony, nie częściej niż raz na godzinę. Serwer wyłączony w CMD pozostanie wyłączony.
+
+Dopóki agent odpowiada, iDRAC odpoczywa: CMD tylko od czasu do czasu sprawdza, czy login działa.
+
+**Jeśli iDRAC jest widoczny z internetu,** zezwól w jego ustawieniach na logowanie tylko z adresu kolektora (IP filtering). W sieci centrum danych nic nie trzeba zmieniać.` },
       { id: 'agents-update', title: 'Aktualizacja', md: `Gdy hub ma nowszego agenta, widać to w **Ustawienia → Agenci**. Kliknij **Aktualizuj**: serwer sam pobierze nową wersję z huba, zwykle w minutę. Token i ustawienia zostają.
 
 Agent starszy niż 0.7.0 nie zna jeszcze tego przycisku. Zaktualizuj go raz na samym serwerze, jako root:

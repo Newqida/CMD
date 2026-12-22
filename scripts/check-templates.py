@@ -45,6 +45,20 @@ for path in files:
     if 'id' in template:
         ids.add(template['id'])
 
+# A drawing that covers the mounting ears (layout.ears) keeps them free of what cannot be there: the screws are. The width
+# of an ear — app/src/lib/face/auto.ts, EAR_PCT. A lamp, a button or a USB socket on an ear is real (Dell, HPE).
+EAR_PCT = (482.6 - 440) / 2 / 482.6 * 100
+for path in sorted(glob.glob(os.path.join(ROOT, 'app/src/devices/*/**/*.json'), recursive=True)):
+    template = json.load(open(path, encoding='utf-8'))
+    layout = template.get('layout') if isinstance(template, dict) else None
+    # a tower or a desktop box has no ears, whatever its layout says
+    if not layout or template.get('desktop') or template.get('width') or template.get('kind') == 'tower' or layout.get('aspect'):
+        continue
+    for side in layout.get('ears', []):
+        for e in layout.get(side) or []:
+            if e.get('type') in ('bays', 'nic', 'sfp', 'fan', 'psu') and (e['x'] < EAR_PCT - 0.1 or e['x'] + e['w'] > 100 - EAR_PCT + 0.1):
+                fail(f"{template.get('id')}: {e['type']} at {e['x']}…{e['x'] + e['w']:g} % stands on a mounting ear ({side})")
+
 devices = open(os.path.join(ROOT, 'app/src/lib/devices.ts'), encoding='utf-8').read()
 for i in sorted(ids):
     if f'templates/{i}.json' not in devices:

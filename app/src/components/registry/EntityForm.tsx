@@ -72,7 +72,7 @@ export default function EntityForm({ entity, record, preset, options = {}, fixed
 }) {
   const t = useTranslations('registry')
   // the place on a shelf is not asked: the first free one is taken, and the box is moved along it on the rack drawing
-  const fields = FIELDS[entity].filter((f) => f.type !== 'json' && f.name !== 'rackSlot' && !(f.name in fixed))
+  const fields = FIELDS[entity].filter((f) => f.type !== 'json' && f.name !== 'rackMm' && !(f.name in fixed))
   const [form, setForm] = useState<Record<string, string | boolean>>(() => {
     const start = Object.fromEntries(fields.map((f) => [f.name, initialValue(f, record ?? preset)]))
     // a rack named with no place: it stands where the rack does
@@ -110,7 +110,7 @@ export default function EntityForm({ entity, record, preset, options = {}, fixed
   // ── a device's place: only the racks of the chosen location, only the units nobody stands in ──
   const standing = (rackId: number) => devices.filter((d) => d.rackId === rackId)
   const placing = (s: typeof form): Standing => ({
-    id: record?.id ?? 0, name: String(s.name ?? ''), templateId: String(s.templateId ?? '') || null, positionU: null, rackSlot: (record?.rackSlot as number | null | undefined) ?? null,
+    id: record?.id ?? 0, name: String(s.name ?? ''), templateId: String(s.templateId ?? '') || null, positionU: null, rackMm: (record?.rackMm as number | null | undefined) ?? null,
     face: String(s.face ?? '') || null, rackId: s.rackId ? Number(s.rackId) : null,
   })
   const racksOf = (locationId: string | boolean | undefined) => {

@@ -179,17 +179,14 @@ export function templatesForModel(model: string | null | undefined): string[] {
   }).map(([id]) => id)
 }
 
-/** how many of the four quarter-width places in a rack unit a template takes (4 — the full width) */
-export function quartersOf(templateId: string | null | undefined): number {
+/** The width in mm of a box narrower than the rack — a home router, a five-port switch, a mini-PC — that stands on a shelf;
+ *  null for everything that is screwed to the posts. */
+export function boxMm(templateId: string | null | undefined): number | null {
   const tpl = templateId ? TEMPLATES[templateId] : undefined
-  const w = tpl?.width
-  if (w && w > 0 && w < 1) return Math.max(1, Math.min(4, Math.round(w * 4)))
-  // a desktop box (a home router, a five-port switch) stands on a shelf and takes only what it is wide
-  if (tpl && 'desktop' in tpl && tpl.desktop) {
-    const mm = tpl.layout?.widthMm ?? (tpl.layout?.aspect ? tpl.layout.aspect * 44 : 440)
-    return Math.max(1, Math.min(4, Math.ceil((mm - 10) / 110)))
-  }
-  return 4
+  const part = tpl?.width && tpl.width > 0 && tpl.width < 1 ? tpl.width : null
+  if (!tpl || (!part && !('desktop' in tpl && tpl.desktop))) return null
+  const mm = tpl.layout?.widthMm ?? (part ? part * 440 : tpl.layout?.aspect ? tpl.layout.aspect * 44 : 440)
+  return Math.min(440, Math.round(mm))
 }
 
 /** The ports of a model as Inventory names them, with the kind of each: `port1`, `port2` …; a patch panel has the same

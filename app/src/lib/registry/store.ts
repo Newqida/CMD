@@ -6,7 +6,7 @@ import { prisma } from '@/lib/prisma'
 import type { Entity } from './fields'
 import { refreshRegistrySite } from './siteView'
 import { pathFrom } from './cablePath'
-import { freeSlot, mountable, quarters, slotOf, takenBy, topOf, unitsOf, type Standing } from './rackSpace'
+import { freeSlot, leftOf, mountable, narrow, takenBy, topOf, unitsOf, type Standing } from './rackSpace'
 import { logger } from '@/lib/logger'
 
 type Tx = Prisma.TransactionClient
@@ -32,7 +32,7 @@ export class RegistryError extends Error {
 
 // fields a person edited are not overwritten by discovery later
 const TRACK_MANUAL: Partial<Record<Entity, string[]>> = {
-  device: ['name', 'role', 'status', 'templateId', 'manufacturer', 'model', 'serial', 'assetTag', 'locationId', 'rackId', 'positionU', 'rackSlot', 'face', 'notes', 'tags'],
+  device: ['name', 'role', 'status', 'templateId', 'manufacturer', 'model', 'serial', 'assetTag', 'locationId', 'rackId', 'positionU', 'rackMm', 'face', 'notes', 'tags'],
   component: ['slot', 'manufacturer', 'model', 'serial', 'status', 'notes'],
 }
 
@@ -43,29 +43,29 @@ function describe(e: Entity, r: Row): string {
   return `${e} ${String(r.name ?? r.slug ?? r.serial ?? r.label ?? `#${r.id}`)}`
 }
 
-const PLACE = ['rackId', 'positionU', 'rackSlot', 'face', 'templateId'] as const
-const STANDING = { id: true, name: true, templateId: true, positionU: true, rackSlot: true, face: true, rackId: true } as const
+const PLACE = ['rackId', 'positionU', 'rackMm', 'face', 'templateId'] as const
+const STANDING = { id: true, name: true, templateId: true, positionU: true, rackMm: true, face: true, rackId: true } as const
 
 /** Two devices never stand in one place: a unit already taken is refused, and a box narrower than the rack that names
  *  no place on its shelf gets the first free one. Only asked when the place itself changes. */
 async function checkPlace(tx: Tx, data: Record<string, unknown>, before: Row | null): Promise<void> {
   if (before && !PLACE.some((k) => data[k] !== undefined && (data[k] ?? null) !== (before[k] ?? null))) return
-  const now = { id: before?.id ?? 0, name: '', templateId: null, positionU: null, rackSlot: null, face: null, rackId: null,
+  const now = { id: before?.id ?? 0, name: '', templateId: null, positionU: null, rackMm: null, face: null, rackId: null,
     ...Object.fromEntries(PLACE.flatMap((k) => { const v = data[k] !== undefined ? data[k] : before?.[k]; return v === undefined ? [] : [[k, v]] })) } as Standing
-  if (now.rackId === null || now.positionU === null) { if (data.positionU !== undefined || !before) data.rackSlot = null; return }
+  if (now.rackId === null || now.positionU === null) { if (data.positionU !== undefined || !before) data.rackMm = null; return }
   if (!mountable(now.templateId)) throw new RegistryError('a tower stands beside the rack, not in it: leave the position empty', 400)
   const rack = await tx.rack.findUnique({ where: { id: now.rackId }, select: { heightU: true } })
   if (!rack) return
   if (topOf(now) > rack.heightU) throw new RegistryError(`it takes U${now.positionU}–${topOf(now)}, the rack ends at U${rack.heightU}`, 400)
   const others: Standing[] = await tx.device.findMany({ where: { rackId: now.rackId, positionU: { not: null }, ...(before ? { id: { not: before.id } } : {}) }, select: STANDING })
-  const narrow = quarters(now) < 4
+  const box = narrow(now)
   // a place on the shelf somebody named is kept to; one nobody named is found
-  const slot = narrow && data.rackSlot == null ? freeSlot(others, now, now.positionU, rack.heightU) : takenBy(others, now, now.positionU) ? null : slotOf(now)
-  if (slot === null) {
+  const left = box && data.rackMm == null ? freeSlot(others, now, now.positionU, rack.heightU) : takenBy(others, now, now.positionU) ? null : leftOf(now)
+  if (left === null) {
     const who = takenBy(others, now, now.positionU)
     throw new RegistryError(`U${now.positionU} is already taken by ${who?.name ?? 'another device'}`, 409)
   }
-  data.rackSlot = narrow ? slot : null
+  data.rackMm = box ? left : null
 }
 
 async function check(tx: Tx, e: Entity, data: Record<string, unknown>, id: number | null, before: Row | null = null): Promise<void> {
@@ -230,7 +230,8 @@ export async function deviceCard(id: number) {
     where: { id: { in: [...new Set([...panel.map((x) => x.id), ...cables.flatMap((c) => [c.aInterfaceId, c.bInterfaceId])])] } },
     select: { id: true, name: true, device: { select: { id: true, name: true, role: true } } },
   })
-  const interfaces = d.interfaces.map((i) => ({ ...i, path: pathFrom(i.id, ports, cables) }))
+  // port2 before port10
+  const interfaces = d.interfaces.map((i) => ({ ...i, path: pathFrom(i.id, ports, cables) })).sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
   const journal = await prisma.changeLog.findMany({
     where: { OR: [{ entityType: 'device', entityId: id }, { entityType: { in: ['interface', 'component'] }, after: { path: ['deviceId'], equals: id } }] },
     orderBy: { createdAt: 'desc' }, take: 50,
@@ -249,7 +250,9 @@ export async function journalPage(limit = 100) {
 
 // fields of a record that a rollback writes back (not the id or the timestamps, not the counters of a list)
 const SKIP_ON_RESTORE = new Set(['id', 'createdAt', 'updatedAt', '_count'])
-const restorable = (r: Record<string, unknown>) => Object.fromEntries(Object.entries(r).filter(([k]) => !SKIP_ON_RESTORE.has(k)))
+const restorable = (r: Record<string, unknown>) => Object.fromEntries(Object.entries(r).filter(([k]) => !SKIP_ON_RESTORE.has(k))
+  // places on a shelf were counted in quarters of it before 1.9
+  .map(([k, v]) => (k === 'rackSlot' ? ['rackMm', typeof v === 'number' ? v * 110 : null] : k === 'manualFields' && Array.isArray(v) ? [k, v.map((x: unknown) => (x === 'rackSlot' ? 'rackMm' : x))] : [k, v])))
 
 /**
  * Undoes one journal entry: a create is deleted, an update gets its `before` values back, a delete is recreated

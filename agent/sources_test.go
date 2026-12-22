@@ -271,7 +271,7 @@ func TestSourcesAreReadEveryFiveSecondsButNotHammered(t *testing.T) {
 		{time.Second, "no-answer", 11 * time.Second},
 		{time.Second, "wrong-login", 31 * time.Second},
 	} {
-		if got := nextRead(at, at.Add(c.took), c.status).Sub(at); got != c.want {
+		if got := (&sourceSlot{}).after(at, at.Add(c.took), c.status).Sub(at); got != c.want {
 			t.Errorf("%v %s: again after %v, want %v", c.took, c.status, got, c.want)
 		}
 	}

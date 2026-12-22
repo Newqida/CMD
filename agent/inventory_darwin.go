@@ -155,3 +155,11 @@ func darwinSize(value string) int64 {
 
 // virtKind is answered on Linux only: elsewhere the hub knows a virtual machine by the maker its firmware names.
 func virtKind() string { return "" }
+
+// parts of a Mac are soldered together: the chip is the one worth naming.
+func parts() []Part {
+	if chip := partText(darwinRun("sysctl", "-n", "machdep.cpu.brand_string")); chip != "" {
+		return []Part{{Kind: "cpu", Slot: "CPU", Model: chip}}
+	}
+	return nil
+}

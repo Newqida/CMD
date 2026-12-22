@@ -18,10 +18,12 @@ import { query, writeMetrics } from '@/lib/collect/prom'
 import { backupWishes, takeBackupReport, type BackupWish } from '@/lib/backupPlans'
 import { fanWish, normalizeFans } from '@/lib/fanControl'
 import { diskMetrics, normalizeDisks } from '@/lib/diskReadings'
-import { bmcDisksFile, normalizeSnapshot, readSnapshots, SNAPSHOTS_DIR } from '@/lib/registry/snapshot'
+import { bmcDisksFile, normalizeParts, normalizeSnapshot, readSnapshots, SNAPSHOTS_DIR } from '@/lib/registry/snapshot'
 import { DEVICE_REPORTS_DIR, normalizeDevices, type ReportedDevice } from '@/lib/registry/deviceReport'
 import { safeHost } from '@/lib/serverMetrics'
 import { sealedFor, sealForCollector, sourcePublicKey } from '@/lib/sourceSeal'
+import { mayRest, turnOnIfOff } from '@/lib/serverPower'
+import { takeTaskReport, taskWishes, type Wishes } from '@/lib/sourceTasks'
 import { dropSource, mergeReadings, readSource, writeSource, type StoredSource } from '@/lib/sourceStore'
 import {
   bmcMetrics, exporterLines, exposition, facePorts, netRate, normalizeBmc, normalizeHostFigures, normalizeSwitch, PVE_EXPORT, guestMetrics, pveMetrics, pveNetCounters, pveSnapshot, switchMetrics,
@@ -43,6 +45,8 @@ export interface SourceInput {
   password: string; privPassword: string; authProtocol: string
   /** bmc: the server it sits in */
   hostId: string
+  /** snmp v2c: a community that may change ports; empty — CMD only reads */
+  writePassword: string
 }
 
 const HOST = /^(?=.{1,253}$)[A-Za-z0-9](?:[A-Za-z0-9.-]*[A-Za-z0-9])?$/
@@ -78,9 +82,11 @@ export function validSource(body: unknown): SourceInput | { problem: InputProble
   const a = cleanAddress(str(o.address, 300))
   if ('problem' in a) return a
   // an exporter is read without a login: its address is all there is to it
-  if (kind === 'exporter') return { kind, name: str(o.name, 64), address: a.address, username: '', password: '', privPassword: '', authProtocol: 'sha', hostId: '' }
+  if (kind === 'exporter') return { kind, name: str(o.name, 64), address: a.address, username: '', password: '', privPassword: '', authProtocol: 'sha', hostId: '', writePassword: '' }
   const username = str(o.username, 128)
   const password = asTyped(o.password), privPassword = asTyped(o.privPassword)
+  // SNMPv3 has one user for both; without one the community for writing stands beside the one for reading
+  const writePassword = kind === 'snmp' && !username ? asTyped(o.writePassword) : ''
   if (kind === 'proxmox' && !PVE_USER.test(username)) return { problem: 'username' }
   if (kind === 'snmp' && username && !/^[\x21-\x7e]{1,32}$/.test(username)) return { problem: 'username' }
   if (kind === 'bmc' && !/^[\x21-\x7e]{1,64}$/.test(username)) return { problem: 'username' }
@@ -91,7 +97,7 @@ export function validSource(body: unknown): SourceInput | { problem: InputProble
   // nothing in a controller's answer says for certain which of the site's servers it sits in: a person does
   const hostId = kind === 'bmc' ? str(o.hostId, 40) : ''
   if (kind === 'bmc' && !hostId) return { problem: 'host' }
-  return { kind, name: str(o.name, 64), address: a.address, username, password, privPassword, authProtocol, hostId }
+  return { kind, name: str(o.name, 64), address: a.address, username, password, privPassword, authProtocol, hostId, writePassword }
 }
 
 // ── the person's end ──
@@ -134,6 +140,8 @@ export interface SourceRow {
   bmc: { via: 'redfish' | 'ipmi'; sensors: number } | null
   device: { name: string; vendor: string; model: string; serial: string; firmware: string } | null
   ports: { up: number; total: number } | null
+  /** snmp: its ports may be changed from CMD */
+  canWrite: boolean
 }
 
 export async function listSources(siteId: number): Promise<SourceRow[]> {
@@ -158,7 +166,7 @@ export async function listSources(siteId: number): Promise<SourceRow[]> {
       href: s.hostId ? `/servers/${s.hostId}` : s.kind === 'snmp' && stored?.switch ? `/switches/${s.id}` : null, hostId: s.hostId, bmc: bmc && { via: bmc.via, sensors: bmc.sensors.length },
       device: device && { name: device.name, vendor: device.vendor, model: device.model, serial: device.serial, firmware: device.firmware },
       ports: face && { up: face.filter((p) => p.up).length, total: face.length },
-      metrics: stored?.metrics ?? null,
+      metrics: stored?.metrics ?? null, canWrite: s.canWrite,
     }
   }))
 }
@@ -186,10 +194,11 @@ export async function saveSource(siteId: number, input: SourceInput, opts: { id?
 
   // the id is part of the seal, so it has to exist before the row does
   const id = existing?.id ?? `s${randomBytes(12).toString('hex')}`
-  const secret = sealForCollector({ password: input.password, privPassword: input.privPassword, authProtocol: input.authProtocol }, collector.sourceKey,
+  const secret = sealForCollector({ password: input.password, privPassword: input.privPassword, authProtocol: input.authProtocol, ...(input.writePassword ? { writePassword: input.writePassword } : {}) }, collector.sourceKey,
     { id, kind: input.kind, address: input.address, username: input.username })
   const data = {
     collectorId: collector.id, kind: input.kind, name: input.name || null, address: input.address, username: input.username, secret,
+    canWrite: input.kind === 'snmp' && Boolean(input.writePassword || input.username),
     status: 'waiting', detail: null, fingerprint: null, ...(host ? { hostId: host.id, node: host.hostname } : {}),
   }
   if (existing) {
@@ -237,18 +246,24 @@ async function forget(id: string, kind: string, hostId: string | null, siteId: n
 
 // ── the collector's end ──
 
-export interface HandedSource { id: string; kind: string; address: string; username: string; secret: string; rev: number; fans?: { percent: number; set: number; held: boolean }; backup?: BackupWish }
+export interface HandedSource { id: string; kind: string; address: string; username: string; secret: string; rev: number; fans?: { percent: number; set: number; held: boolean }; backup?: BackupWish; rest?: boolean; port?: Wishes['port']; power?: Wishes['power'] }
 
 /** What this collector is to read. */
 export async function sourcesFor(agentId: string, ownOnly = false): Promise<HandedSource[]> {
   const list = await prisma.source.findMany({
     where: { collectorId: agentId, ...(ownOnly ? { address: { startsWith: LOCAL } } : {}) }, orderBy: { createdAt: 'asc' },
-    select: { id: true, kind: true, address: true, username: true, secret: true, rev: true, fansOn: true, fansPercent: true, fansSetAt: true },
+    select: { id: true, kind: true, address: true, username: true, secret: true, rev: true, fansOn: true, fansPercent: true, fansSetAt: true, hostId: true },
   })
+  const hosts = list.flatMap((s) => (s.kind === 'bmc' && s.hostId && !s.address.startsWith(LOCAL) ? [s.hostId] : []))
+  const [wishes, inside] = await Promise.all([
+    taskWishes(list.filter((s) => s.kind === 'snmp' || s.kind === 'bmc').map((s) => s.id)),
+    hosts.length ? prisma.source.findMany({ where: { kind: 'bmc', hostId: { in: hosts }, address: { startsWith: LOCAL } }, select: { hostId: true, lastOkAt: true } }) : [],
+  ])
   const backups = await backupWishes(list.filter((s) => s.kind === 'proxmox').map((s) => s.id))
-  return Promise.all(list.map(async ({ fansOn, fansPercent, fansSetAt, ...s }) => {
+  return Promise.all(list.map(async ({ fansOn, fansPercent, fansSetAt, hostId, ...s }) => {
+    const rest = s.kind === 'bmc' && mayRest({ address: s.address, fansOn, hostId }, inside)
     const fans = s.kind === 'bmc' ? fanWish({ fansOn, fansPercent, fansSetAt }, (await readSource(s.id))?.fans) : undefined
-    return { ...s, address: s.address.startsWith(LOCAL) ? 'local' : s.address, secret: s.secret ?? '', ...(fans ? { fans } : {}), ...(backups.has(s.id) ? { backup: backups.get(s.id) } : {}) }
+    return { ...s, address: s.address.startsWith(LOCAL) ? 'local' : s.address, secret: s.secret ?? '', ...(fans ? { fans } : {}), ...(backups.has(s.id) ? { backup: backups.get(s.id) } : {}), ...(rest ? { rest } : {}), ...wishes.get(s.id) }
   }))
 }
 
@@ -272,7 +287,7 @@ export async function noteCollectorKey(agentId: string, publicKey: string): Prom
 
 interface Result {
   id?: unknown; rev?: unknown; status?: unknown; detail?: unknown; fingerprint?: unknown; node?: unknown
-  readings?: unknown; system?: unknown; enclosures?: unknown; slots?: unknown; host?: unknown; switch?: unknown; bmc?: unknown; fans?: unknown; backup?: unknown
+  readings?: unknown; system?: unknown; enclosures?: unknown; slots?: unknown; host?: unknown; switch?: unknown; bmc?: unknown; fans?: unknown; backup?: unknown; port?: unknown; power?: unknown
 }
 const NODE = /^[A-Za-z0-9][A-Za-z0-9.-]{0,62}$/
 
@@ -326,6 +341,9 @@ async function takeOne(agent: AgentIdentity, r: Result): Promise<boolean> {
     ...(good ? { lastOkAt: new Date(now) } : {}),
     ...(/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(str(r.fingerprint, 95)) ? { fingerprint: str(r.fingerprint, 95) } : {}),
   }
+  // what became of something asked for is said whatever else went wrong
+  if (src.kind === 'snmp') await takeTaskReport(id, 'port', r.port)
+  if (src.kind === 'bmc') await takeTaskReport(id, 'power', r.power)
   if (!good) {
     await prisma.source.update({ where: { id }, data: note })
     return false
@@ -338,7 +356,7 @@ async function takeOne(agent: AgentIdentity, r: Result): Promise<boolean> {
     device.address = src.address
     await writeSource(id, {
       at: new Date(now).toISOString(), readings: {}, device,
-      switch: { uptime: sw.uptime, ports: sw.ports, learned: sw.learned ?? old?.switch?.learned ?? {} },
+      switch: { uptime: sw.uptime, ports: sw.ports, learned: sw.learned ?? old?.switch?.learned ?? {}, ...(sw.vlans ? { vlans: sw.vlans } : {}) },
     })
     await prisma.source.update({ where: { id }, data: note })
     await store(exposition(switchMetrics(sw.ports, sw.uptime), { cmd_source: id, cmd_agent: agent.id }, now))
@@ -353,17 +371,18 @@ async function takeOne(agent: AgentIdentity, r: Result): Promise<boolean> {
     await writeSource(id, { at: new Date(now).toISOString(), readings: {}, bmc, fans: normalizeFans(r.fans) })
     await prisma.source.update({ where: { id }, data: { ...note, ...(host ? { hostId: host.id, node: host.hostname } : {}) } })
     if (!host) return false
+    if (!src.address.startsWith(LOCAL) && await turnOnIfOff(id, bmc.power)) logger.warn({ audit: 'server-power', user: 'CMD', server: host.hostname, action: 'on' }, 'the server was found switched off and is turned on')
     // Which of two tellers is shown is decided where the figures are read (lib/ironVoice.ts). What the machine asks its
     // own controller is kept only while nobody else tells it: the same sensors twice would be twice the room for nothing
     const name = safeHost(host.hostname), inside = src.address.startsWith(LOCAL)
     const told = inside ? await query(`count({__name__=~"ipmi_temperature_celsius|ipmi_fan_speed_rpm",cmd_host="${name}",cmd_source!="${id}"})`).catch(() => []) : []
-    if (!(Number(told[0]?.value[1]) > 0)) await store(exposition(bmcMetrics(bmc), { cmd_host: name, cmd_source: id, cmd_agent: agent.id, cmd_via: inside ? 'local' : bmc.via }, now))
+    // one kept in reserve said only that it is there: no figures
+    if ((bmc.sensors.length || bmc.power === false) && !(Number(told[0]?.value[1]) > 0)) await store(exposition(bmcMetrics(bmc), { cmd_host: name, cmd_source: id, cmd_agent: agent.id, cmd_via: inside ? 'local' : bmc.via }, now))
     // its disks are told in any case: a disk read by two ways is one disk, by its serial (collectors/monitoring.ts)
     const disks = normalizeDisks((r.bmc as { disks?: unknown }).disks)
-    if (disks.length) {
-      await store(exposition(diskMetrics(disks), { cmd_host: name, cmd_source: id, cmd_agent: agent.id }, now))
-      await writeIfNew(SNAPSHOTS_DIR, bmcDisksFile(host.hostname), { at: now, disks }, JSON.stringify(disks))
-    }
+    const parts = normalizeParts((r.bmc as { parts?: unknown }).parts)
+    if (disks.length) await store(exposition(diskMetrics(disks), { cmd_host: name, cmd_source: id, cmd_agent: agent.id }, now))
+    if (disks.length || parts.length) await writeIfNew(SNAPSHOTS_DIR, bmcDisksFile(host.hostname), { at: now, disks, parts }, JSON.stringify([disks, parts]))
     return false
   }
 

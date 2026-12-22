@@ -8,6 +8,7 @@
 import { prisma } from '@/lib/prisma'
 import { TEMPLATES, templateForModel } from '@/lib/devices'
 import { placeDisks } from '@/lib/shelves'
+import { readSource } from '@/lib/sourceStore'
 import { loadInventory } from '@/lib/inventory'
 import { query } from '@/lib/collect/prom'
 import { safeHost } from '@/lib/serverMetrics'
@@ -92,6 +93,13 @@ export async function placedSmart(agentId: string, hostname: string, disks: Smar
   const volume = layout?.disks.find((d) => VIRTUAL_DISK.test(d.model))
   return placeDisks(disks, snap, device?.templateId ?? templateForModel(snap.system?.model),
     volume && { name: raidName(volume.model), system: layout!.root.devices.includes(volume.dev) })
+}
+
+/** The controller CMD reads on this server, for the words beside the disks nobody can read: is it connected, and how. */
+export async function controllerOf(agentId: string, hostname: string): Promise<{ host: string; via: string } | undefined> {
+  const s = await prisma.source.findFirst({ where: { kind: 'bmc', hostId: agentId, status: 'ok' }, select: { id: true } })
+  const bmc = s && (await readSource(s.id))?.bmc
+  return bmc ? { host: hostname, via: bmc.via === 'ipmi' ? 'IPMI' : 'Redfish' } : undefined
 }
 
 /** What the machine draws, with the price of electricity and the rating of its power supplies for the card. */

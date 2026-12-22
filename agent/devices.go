@@ -50,6 +50,12 @@ type redfishSystem struct {
 	PowerState      string `json:"PowerState"`
 	HostName        string `json:"HostName"`
 	FirmwareVersion string `json:"FirmwareVersion"`
+	Actions         struct {
+		Reset struct {
+			Target string   `json:"target"`
+			Types  []string `json:"ResetType@Redfish.AllowableValues"`
+		} `json:"#ComputerSystem.Reset"`
+	} `json:"Actions"`
 }
 
 // redfishDevice reads the first system a BMC lists. A BMC is the management side of a server, so what it

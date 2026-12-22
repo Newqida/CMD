@@ -88,7 +88,7 @@ const mac = (m: string) => m.trim().toLowerCase()
  * The network cables of one switch: a port that hears the socket of exactly one of our machines has that machine on
  * it (its virtual machines are heard there as well). A port that hears several is a way to another switch.
  */
-export function switchWires(sw: { key: string; name: string; ports: { macs: string[] }[] }, machines: { key: string; snap: HostSnapshot }[]): { from: string; wire: LiveWire }[] {
+export function switchWires(sw: { key: string; name: string; ports: { macs: string[]; medium?: 'rj45' | 'sfp' }[] }, machines: { key: string; snap: HostSnapshot }[]): { from: string; wire: LiveWire }[] {
   const owner = new Map<string, { key: string; nic: number }>()
   for (const m of machines) {
     const nics = m.snap.interfaces.filter((i) => physicalNic(i.name)).sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
@@ -97,6 +97,6 @@ export function switchWires(sw: { key: string; name: string; ports: { macs: stri
   return sw.ports.flatMap((p, i) => {
     const heard = p.macs.flatMap((m) => owner.get(mac(m)) ?? [])
     if (!heard.length || new Set(heard.map((h) => h.key)).size > 1) return []
-    return [{ from: heard[0].key, wire: { kind: 'copper' as const, anchor: `nic:${heard[0].nic}`, to: sw.key, toName: sw.name, toAnchors: [`nic:${i + 1}`, `sfp:${i + 1}`], toPort: String(i + 1) } }]
+    return [{ from: heard[0].key, wire: { kind: 'copper' as const, anchor: `nic:${heard[0].nic}`, to: sw.key, toName: sw.name, toAnchors: p.medium === 'sfp' ? [`sfp:${i + 1}`, `nic:${i + 1}`] : [`nic:${i + 1}`, `sfp:${i + 1}`], toPort: String(i + 1) } }]
   })
 }

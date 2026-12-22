@@ -39,6 +39,18 @@ export const fanName = (name: string) => name.replace(/^fan\s*(mod(ule)?)?\s*/i,
 const AMBIENT = /ambient|inlet|intake|system board inlet/i
 const TOTAL_POWER = /system level|total|pwr consumption|power meter/i
 
+/** Which network ports have a link this minute, by host and by the port's name. */
+export async function linksNow(hosts: string[]): Promise<Map<string, Map<string, boolean>>> {
+  const out = new Map<string, Map<string, boolean>>()
+  if (!hosts.length || !prometheusConfigured()) return out
+  for (const r of await query(`node_network_up{cmd_host=~"${hosts.map(esc).join('|')}"}`).catch(() => [])) {
+    const { cmd_host: host, device } = r.metric
+    if (!host || !device) continue
+    out.set(host, (out.get(host) ?? new Map<string, boolean>()).set(device, r.value[1] === '1'))
+  }
+  return out
+}
+
 /**
  * HwServer of each host that has any of the readings, each disk joined to its SMART by serial, then by device name.
  */

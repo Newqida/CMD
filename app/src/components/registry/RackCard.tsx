@@ -16,7 +16,7 @@ export default function RackCard({ rack, location, devices, places, canEdit, onC
   // a device an agent answers for opens that server's page
   const hrefs = new Map(places.flatMap((l) => l.machines).filter((m) => m.key.startsWith('dev:')).map((m) => [Number(m.key.slice(4)), m.href]))
   const list: RackDevice[] = devices.filter((d) => d.status !== 'decommissioned' && (d.rackId === rack.id || (d.rackId === null && d.locationId === rack.locationId)))
-    .map(({ id, name, role, templateId, positionU, rackSlot, face, rackId }) => ({ id, name, role, templateId, positionU, rackSlot: rackSlot ?? null, face, rackId }))
+    .map(({ id, name, role, templateId, positionU, rackMm, face, rackId }) => ({ id, name, role, templateId, positionU, rackMm: rackMm ?? null, face, rackId }))
   return (
     <section className="rounded-xl border border-border bg-surface min-w-0 overflow-hidden" aria-label={rack.name}>
       <header className="flex flex-wrap items-center gap-3 px-4 py-3 border-b border-border bg-linear-to-r from-accent/10 to-transparent">

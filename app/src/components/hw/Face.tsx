@@ -16,10 +16,11 @@ import { EAR_PCT } from '@/lib/face/auto'
 
 export type Health = 'ok' | 'warn' | 'bad' | 'empty'
 /** a port with live data; a plain boolean is "link up" (the preview page) */
-export interface PortLive { up: boolean | null; lost?: boolean; activity?: number; warn?: boolean }
+export interface PortLive { up: boolean | null; lost?: boolean; activity?: number; warn?: boolean; /** a cable is recorded there, and the port itself says nothing: outlined, not lit */ cabled?: boolean }
 type HoverFn = (node: ReactNode) => { onMouseEnter: (e: MouseEvent) => void; onMouseMove: (e: MouseEvent) => void; onMouseLeave: () => void }
 
-/** Live state drawn over a face (Infrastructure). Missing entries — no data, drawn neutral. */
+/** Live state drawn over a face (Infrastructure). Missing entries — no data: the light is off. A lamp on the drawing is
+ *  always somebody's word: nothing glows green because it usually does. */
 export interface FaceState {
   /** by bay number: state, a colour stripe (disk role), activity (IOPS — the blue LED blinks), rebuild % */
   bays?: Record<number, { h: Health; color?: string; title?: string; activity?: number; rebuild?: number | null }>
@@ -48,6 +49,9 @@ const PanelW = createContext(482.6)
 /** width / height of an element in real proportions (a 19-inch panel is 482.6 mm wide, 44.45 mm per unit) */
 const realAspect = (e: FaceElement, units: number, panelMm = 482.6) => (e.w * panelMm) / (e.h * 44.45 * units)
 const LED_H: Record<Health, string> = { ok: 'bg-emerald-400', warn: 'bg-amber-400', bad: 'bg-red-500 hw-led-fault', empty: 'bg-white/15' }
+
+/** a lamp nobody has said anything about */
+const DARK = 'bg-white/15'
 
 const BOX = 'absolute rounded-[0.06em] border border-hw-border'
 const at = (e: FaceElement): CSSProperties => ({
@@ -116,6 +120,7 @@ const portOf = (st: FaceState | null, key: string): PortLive | undefined => {
 /** port state → 'ok' | 'warn' | 'bad' | null (plain) */
 const tone = (p: PortLive | undefined): Exclude<Health, 'empty'> | null => (!p ? null : p.up ? (p.warn ? 'warn' : 'ok') : p.lost ? 'bad' : null)
 const BORDER = { ok: 'border-emerald-400', warn: 'border-amber-400', bad: 'border-red-400' } as const
+const WIRED = 'border-accent/70 border-dashed'
 const Glow = ({ t }: { t: Exclude<Health, 'empty'> | null }) => (t ? <span className={`hw-glow hw-glow-${t}`} /> : null)
 
 /** the name of a part: sits just outside its box, above by default, and never shrinks it */
@@ -144,12 +149,12 @@ function Caddy({ n, vertical, size }: { n: number; vertical: boolean; size?: CSS
   return (
     <span {...live} className={`${hc} relative min-w-0 min-h-0 rounded-[2px] border ${ring} bg-linear-to-b from-hw-edge-mid to-hw-slot-2 overflow-hidden flex ${vertical ? 'flex-col-reverse' : ''} ${hc ? 'hover:brightness-125 transition-[filter]' : ''}`} style={size}>
       <span className={`${vertical ? 'h-[22%] w-full flex-row justify-center' : 'w-[16%] max-w-[1.6em] h-full flex-col justify-center'} shrink-0 flex items-center gap-[0.12em] bg-hw-edge border-hw-border ${vertical ? 'border-t' : 'border-r'}`} style={fs(0.11)}>
-        <span className={`h-[0.42em] w-[0.42em] rounded-full ${st ? LED_H[st.h] : 'bg-emerald-400'}`} />
-        <span className={`h-[0.42em] w-[0.42em] rounded-full ${st ? (busy ? 'bg-sky-300 hw-led-activity' : 'bg-sky-300/20') : 'bg-sky-300/50'}`} style={busy ? blink(st?.activity) : undefined} />
+        <span className={`h-[0.42em] w-[0.42em] rounded-full ${st ? LED_H[st.h] : DARK}`} />
+        <span className={`h-[0.42em] w-[0.42em] rounded-full ${busy ? 'bg-sky-300 hw-led-activity' : 'bg-sky-300/20'}`} style={busy ? blink(st?.activity) : undefined} />
       </span>
       {/* the status stripe, the whole height of the caddy: the disk's role colour, or amber and pulsing while the array
           rebuilds onto it (how far it got is in the tip, not on the drive) */}
-      <span className={`shrink-0 self-stretch ${st?.rebuild != null ? 'bg-yellow-400 motion-safe:animate-pulse' : ''}`} style={{ width: U(0.03), ...(st?.rebuild != null ? {} : { background: st ? st.color ?? 'transparent' : 'rgb(52 211 153 / 0.85)' }) }} />
+      <span className={`shrink-0 self-stretch ${st?.rebuild != null ? 'bg-yellow-400 motion-safe:animate-pulse' : ''}`} style={{ width: U(0.03), ...(st?.rebuild != null ? {} : { background: st?.color ?? 'transparent' }) }} />
       <span className={`flex-1 min-w-0 min-h-0 flex ${vertical ? 'items-start justify-center pt-[8%]' : 'items-center pl-[4%]'}`}><Caption k={0.12}>{n}</Caption></span>
       <span className="absolute inset-0 opacity-30 pointer-events-none" style={{ ...DOTS, left: vertical ? 0 : '30%', bottom: vertical ? '30%' : 0 }} />
     </span>
@@ -190,7 +195,7 @@ function Rj45({ label, anchor, mgmt, flip, fitIn, below, turned }: { label?: str
   const led = t === 'ok' ? (mgmt ? 'bg-pink-400' : 'bg-emerald-400') : t === 'warn' ? 'bg-amber-400' : t === 'bad' ? 'bg-red-500' : mgmt ? 'bg-pink-400/40' : 'bg-white/10'
   return (
     <span {...live} className={`${hc} relative ${CENTER} group`} style={{ ...fs(1), ...FILL }}>
-      <span className={`relative block rounded-[3px] border ${t ? BORDER[t] : 'border-hw-port-up'} bg-hw-port ${hc ? 'group-hover:brightness-125' : ''}`} style={turned ? REAL(SZ.rj45[1], SZ.rj45[0]) : REAL(...SZ.rj45)}>
+      <span className={`relative block rounded-[3px] border ${t ? BORDER[t] : p?.cabled ? WIRED : 'border-hw-port-up'} bg-hw-port ${hc ? 'group-hover:brightness-125' : ''}`} style={turned ? REAL(SZ.rj45[1], SZ.rj45[0]) : REAL(...SZ.rj45)}>
         {label && <Tag on={!!p?.up} below={below}>{label}</Tag>}
         <Glow t={t} />
         {/* the latch slot: below the opening, or at its side on a jack turned upright (a tower's rear panel) */}
@@ -230,8 +235,8 @@ function Punch({ label, anchor, below }: { label?: string; anchor: string; below
   const t = tone(p)
   return (
     <span {...live} className={`${hc} relative ${CENTER}`} style={{ ...fs(1), ...FILL }}>
-      <span className={`relative flex items-stretch justify-between rounded-[2px] border px-[8%] py-[10%] ${t ? BORDER[t] : 'border-zinc-500/60'} bg-hw-port`} style={REAL(0.31, 0.3)}>
-        {['bg-sky-400', 'bg-orange-400', 'bg-emerald-400', 'bg-amber-700'].map((c) => <span key={c} className={`w-[14%] rounded-[1px] ${c} ${p?.up ? 'opacity-90' : 'opacity-35'}`} />)}
+      <span className={`relative flex items-stretch justify-between rounded-[2px] border px-[8%] py-[10%] ${t ? BORDER[t] : p?.cabled ? WIRED : 'border-zinc-500/60'} bg-hw-port`} style={REAL(0.31, 0.3)}>
+        {['bg-sky-400', 'bg-orange-400', 'bg-emerald-400', 'bg-amber-700'].map((c) => <span key={c} className={`w-[14%] rounded-[1px] ${c} ${p?.up || p?.cabled ? 'opacity-90' : 'opacity-35'}`} />)}
         {label && <Tag on={!!p?.up} below={below}>{label}</Tag>}<Glow t={t} />
       </span>
     </span>
@@ -244,7 +249,7 @@ function Sfp({ label, anchor, below }: { label?: string; anchor: string; below?:
   const t = tone(p)
   return (
     <span {...live} className={`${hc} relative ${CENTER}`} style={{ ...fs(1), ...FILL }}>
-      <span className={`relative block rounded-[2px] border-2 bg-black ${t ? BORDER[t] : 'border-zinc-500/70'}`} style={REAL(...SZ.sfp)}>{label && <Tag on={!!p?.up} below={below}>{label}</Tag>}<Glow t={t} /></span>
+      <span className={`relative block rounded-[2px] border-2 bg-black ${t ? BORDER[t] : p?.cabled ? WIRED : 'border-zinc-500/70'}`} style={REAL(...SZ.sfp)}>{label && <Tag on={!!p?.up} below={below}>{label}</Tag>}<Glow t={t} /></span>
     </span>
   )
 }
@@ -373,7 +378,7 @@ function SasPort({ name, anchor, kind = 'hd', below }: { name?: string; anchor?:
   const p = anchor ? portOf(st, anchor) : undefined
   const { live, hc } = useLive(anchor ?? '')
   const t = tone(p)
-  const border = !p ? 'border-zinc-300/50' : p.up ? (p.warn ? 'border-amber-400' : 'border-amber-400/90') : p.lost ? 'border-red-400' : 'border-zinc-600'
+  const border = !p ? 'border-zinc-300/50' : p.up ? (p.warn ? 'border-amber-400' : 'border-amber-400/90') : p.lost ? 'border-red-400' : p.cabled ? WIRED : 'border-zinc-600'
   const hd = kind !== '8088'
   return (
     <span {...live} className={`${hc} relative ${CENTER} w-full h-full`} style={fs(1)}>
@@ -448,7 +453,7 @@ function Io({ e }: { e: FaceElement }) {
   )
   return (
     <div {...live} className={`${BOX} ${hc} bg-hw-panel flex ${tall ? 'flex-col items-center gap-[0.12em] py-[0.08em]' : 'items-center gap-[3%] pl-[2%] pr-[0.5em]'} overflow-hidden ${part?.h === 'bad' ? 'border-red-500/70' : ''} ${hc ? 'hover:border-accent/60 transition-colors' : ''}`} style={at(e)}>
-      <span className={`h-[0.5em] w-[0.5em] rounded-full ${part ? LED_H[part.h] : 'bg-accent'} shrink-0`} style={fs(0.13)} />
+      <span className={`h-[0.5em] w-[0.5em] rounded-full ${part ? LED_H[part.h] : DARK} shrink-0`} style={fs(0.13)} />
       <Caption k={tall ? 0.1 : 0.13} className="text-text-primary shrink-0">{label}</Caption>
       <span className={tall ? 'grid grid-cols-1 justify-items-center items-stretch' : `${e.spread ? 'flex-1 justify-evenly' : 'ml-auto'} flex items-stretch h-[60%] self-center`} style={{ ...fs(1), gap: U(0.12) }}>
         {names.map((raw, i) => {
@@ -506,7 +511,7 @@ function Psu({ e }: { e: FaceElement }) {
   return (
     <div {...live} className={`${BOX} ${hc} bg-hw-panel flex flex-col gap-[0.1em] overflow-hidden ${part?.h === 'bad' ? 'border-red-500/80' : ''} ${hc ? 'hover:border-accent/60 transition-colors' : ''}`} style={{ ...at(e), ...fs(1), padding: U(0.09) }}>
       <span className="flex items-center gap-[0.05em] min-w-0 whitespace-nowrap shrink-0 px-[0.35em] pt-[0.2em]" style={fs(0.13)}>
-        <span className={`h-[0.5em] w-[0.5em] rounded-full shrink-0 ${part ? LED_H[part.h] : 'bg-emerald-400/70'}`} />
+        <span className={`h-[0.5em] w-[0.5em] rounded-full shrink-0 ${part ? LED_H[part.h] : DARK}`} />
         <span className="text-text-primary truncate leading-none ml-[0.3em]">{name}</span>
         {part?.value && <span className={`ml-auto pl-[0.4em] font-mono font-medium leading-none ${part.h === 'bad' ? 'text-red-400' : part.h === 'warn' ? 'text-yellow-400' : 'text-accent'}`}>{part.value}</span>}
       </span>
@@ -585,7 +590,7 @@ function Panel({ e }: { e: FaceElement }) {
   if (e.variant === 'status') return (
     // an enclosure's ear with status lights only — no power button (a disk shelf is switched at its supplies)
     <div {...live} className={`${BOX} ${hc} bg-hw-panel flex flex-col items-center justify-start gap-[6%] pt-[10%]`} style={at(e)}>
-      {['bg-sky-400/90', 'bg-emerald-400/90', 'bg-hw-border'].map((c, i) => <span key={i} className={`shrink-0 rounded-full ${c}`} style={{ width: MM(3), height: MM(3) }} />)}
+      {[0, 1, 2].map((i) => <span key={i} className={`shrink-0 rounded-full ${i === 1 && st?.parts?.power ? LED_H[st.parts.power.h] : DARK}`} style={{ width: MM(3), height: MM(3) }} />)}
     </div>
   )
   if (!e.lcd) {
@@ -594,8 +599,8 @@ function Panel({ e }: { e: FaceElement }) {
     const tall = realAspect(e, units, panelMm) < 1
     return (
       <div {...live} className={`${BOX} ${hc} bg-hw-panel flex ${tall ? 'flex-col' : 'flex-row'} items-center justify-center gap-[0.12em]`} style={{ ...at(e), ...fs(1) }}>
-        {!hasPower && <Power className={`shrink-0 ${power?.h === 'bad' ? 'text-text-muted' : 'text-emerald-400'}`} strokeWidth={2.4} style={{ width: MM(7), height: MM(7), maxWidth: '58%', maxHeight: '58%' }} />}
-        <span className={`shrink-0 rounded-full ${power ? LED_H[power.h] : 'bg-emerald-400/80'}`} style={{ aspectRatio: '1', ...(tall ? { width: '22%', maxHeight: '22%' } : { height: '22%', maxWidth: '22%' }) }} />
+        {!hasPower && <Power className={`shrink-0 ${power?.h === 'ok' ? 'text-emerald-400' : 'text-text-muted'}`} strokeWidth={2.4} style={{ width: MM(7), height: MM(7), maxWidth: '58%', maxHeight: '58%' }} />}
+        <span className={`shrink-0 rounded-full ${power ? LED_H[power.h] : DARK}`} style={{ aspectRatio: '1', ...(tall ? { width: '22%', maxHeight: '22%' } : { height: '22%', maxWidth: '22%' }) }} />
       </div>
     )
   }
@@ -614,7 +619,7 @@ function Button({ e }: { e: FaceElement }) {
   const part = useContext(State)?.parts?.[key]
   const { live, hc } = useLive(`button:${key}`)
   if (/power|pwr/i.test(key)) {
-    const c = part?.h === 'bad' ? 'text-text-muted' : 'text-emerald-400'
+    const c = part?.h === 'ok' ? 'text-emerald-400' : 'text-text-muted'
     return <div {...live} className={`${hc} absolute flex items-center justify-center`} style={at(e)}><Power className={c} strokeWidth={2.4} style={{ width: MM(7), height: MM(7), maxWidth: '100%', maxHeight: '100%' }} /></div>
   }
   return <div {...live} className={`${hc} absolute flex items-center justify-center`} style={{ ...at(e), ...SIZED }}><span className="rounded-full border border-sky-300/60 bg-sky-500/20" style={SHAPE_IN(1, 1)} /></div>
@@ -779,7 +784,7 @@ function Element({ e }: { e: FaceElement }) {
 // Ports standing together sit on a plate of their own, as on the old rear-panel scheme: a dark rounded box with a thin
 // edge around the group. Drawn automatically for every template, so no layout has to carry it; a group the layout
 // already put on its own plate (tile, I/O module, supply, slot, panel) is left alone.
-const PLATE = 'absolute rounded-xs bg-hw-deep border border-hw-edge-dim pointer-events-none'
+const PLATE = 'absolute rounded-xs bg-hw-panel border border-hw-edge-dim pointer-events-none'
 const PORTISH = new Set(['plate', 'nic', 'sfp', 'bmc', 'mgmt', 'console', 'usb', 'vga', 'serial', 'sas', 'scsi', 'ps2', 'esata', 'display'])
 const HOLDERS = new Set(['tile', 'io', 'psu', 'slot'])
 const BLOCKERS = new Set(['bays', 'fan', 'tile', 'psu', 'io', 'optical'])

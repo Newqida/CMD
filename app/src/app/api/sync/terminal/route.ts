@@ -1,14 +1,18 @@
 import { NextResponse } from 'next/server'
 import { prisma } from '@/lib/prisma'
 import { isInternal, listHosts } from '@/lib/terminal/hosts'
+import { consoleTarget } from '@/lib/terminal/console'
 
 // Internal exchange with the cc-terminal bridge (x-cmd-internal header, see lib/terminal/hosts.ts):
 //   GET  — list of allowed machines
+//   GET ?console=<source id>&user=<user id> — where the console of that switch is, if this person may use it
 //   POST — { event: 'start', username, alias, target } → { id }   |   { event: 'end', id }
 export const dynamic = 'force-dynamic'
 
 export async function GET(req: Request) {
   if (!isInternal(req)) return NextResponse.json({ error: 'forbidden' }, { status: 403 })
+  const q = new URL(req.url).searchParams, source = q.get('console')
+  if (source !== null) return NextResponse.json(await consoleTarget(source, q.get('user') ?? ''))
   return NextResponse.json({ hosts: (await listHosts()).map(({ alias, host, port, user, keyFile }) => ({ alias, host, port, user, keyFile })) })
 }
 

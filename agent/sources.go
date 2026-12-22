@@ -12,9 +12,10 @@ package main
 // can send a stored password somewhere else.
 //
 // What a source may be asked is fixed in this program (sources_proxmox.go, sources_snmp.go, sources_bmc.go). The hub names an
-// address and a kind; it cannot name a question. Nothing is changed on the other end, with two exceptions, each off in
-// CMD until an admin turns it on there, and refused where this machine forbids it (allow.go): the speed of a server's
-// fans (fans.go) and a backup of a Proxmox guest (backups.go).
+// address and a kind; it cannot name a question. Nothing is changed on the other end, with four exceptions, each done only
+// when an admin asks for it in CMD and refused where this machine forbids it (allow.go): the speed of a server's fans
+// (fans.go), a backup of a Proxmox guest (backups.go), a setting of a switch's port (switchset.go) and turning a server
+// on or restarting it through its controller (bmcpower.go).
 // CMD_AGENT_SOURCES=off keeps a collector out of this altogether.
 
 import (
@@ -44,8 +45,8 @@ import (
 const (
 	sourcesPath    = "/api/agent/sources"
 	sourcesTick    = 5 * time.Second        // how often the hub is asked what to read — and so how soon a new source answers
-	sourceInterval = 5 * time.Second        // how often each source is read, unless it is slow to answer (nextRead)
-	sourceRetry    = 10 * time.Second       // …and one that failed
+	sourceInterval = 5 * time.Second        // how often each source is read, unless it is slow to answer (after)
+	sourceRetry    = 10 * time.Second       // …and one that failed; the pause grows with every failure (pauseAfter)
 	sourceRefused  = 30 * time.Second       // …or turned the login down: asking faster locks an account
 	sourceGather   = 300 * time.Millisecond // answers that come this close together go to the hub in one request
 	sourceAtOnce   = 4                      // sources read at the same time
@@ -67,6 +68,12 @@ type Source struct {
 	Fans *FanWish `json:"fans"`
 	// a Proxmox host: the copy to make now (backups.go)
 	Backup *BackupWish `json:"backup"`
+	// a switch: the change of a port to make now (switchset.go)
+	Port *PortWish `json:"port"`
+	// a controller of a server that tells of itself from inside: looked at now and then, in full once it is needed
+	Rest bool `json:"rest"`
+	// …and what to do with the power of that server (bmcpower.go)
+	Power *BMCPowerWish `json:"power"`
 }
 
 // sourceSecret is what the seal holds.
@@ -75,6 +82,8 @@ type sourceSecret struct {
 	// SNMPv3 only: a separate pass phrase for encryption; empty means the password serves for both
 	PrivPassword string `json:"privPassword"`
 	AuthProtocol string `json:"authProtocol"` // sha / sha256 / md5
+	// SNMPv2c only: the community that may change things; empty — the one above is all there is
+	WritePassword string `json:"writePassword"`
 }
 
 // SourceResult is what is said back about one source. Readings are kept as the box gave them: what they mean is
@@ -95,11 +104,13 @@ type SourceResult struct {
 	// …and its expansion slots
 	Slots []Slot `json:"slots,omitempty"`
 	// …and what its kernel counts
-	Host   *HostFigures  `json:"host,omitempty"`
-	Switch *SwitchReport `json:"switch,omitempty"`
-	BMC    *BMCReport    `json:"bmc,omitempty"`
-	Fans   *FanReport    `json:"fans,omitempty"`
-	Backup *BackupReport `json:"backup,omitempty"`
+	Host   *HostFigures    `json:"host,omitempty"`
+	Switch *SwitchReport   `json:"switch,omitempty"`
+	BMC    *BMCReport      `json:"bmc,omitempty"`
+	Fans   *FanReport      `json:"fans,omitempty"`
+	Backup *BackupReport   `json:"backup,omitempty"`
+	Port   *PortReport     `json:"port,omitempty"`
+	Power  *BMCPowerReport `json:"power,omitempty"`
 }
 
 // sourceError carries the status a person will read.
@@ -131,15 +142,26 @@ func wishBackup(r sourceReader, w *BackupWish) {
 	}
 }
 
-// nextRead is when a source is due again. A box that takes long to answer is left alone for twice as long as it
+func wishPort(r sourceReader, w *PortWish) {
+	if p, ok := r.(interface{ setPortWish(*PortWish) }); ok {
+		p.setPortWish(w)
+	}
+}
+
+// after is when a source is due again. A box that takes long to answer is left alone for twice as long as it
 // took, so that an old switch or controller does not spend its days answering this program.
-func nextRead(started, done time.Time, status string) time.Time {
+func (sl *sourceSlot) after(started, done time.Time, status string) time.Time {
 	switch status {
 	case "ok", "limited":
+		sl.failed = 0
+		if sl.rest {
+			return done.Add(restInterval)
+		}
 	case "wrong-login", "no-rights", "cert-changed":
 		return done.Add(sourceRefused)
 	default:
-		return done.Add(sourceRetry)
+		sl.failed++
+		return done.Add(pauseAfter(sl.failed, sl.rest))
 	}
 	if took := done.Sub(started); 3*took > sourceInterval {
 		return done.Add(2 * took)
@@ -163,6 +185,31 @@ type sourceSlot struct {
 	reader sourceReader
 	next   time.Time
 	busy   bool
+	rest   bool
+	failed int    // in a row
+	asked  string // the last thing a person asked for there
+}
+
+// wants passes on everything that is to be done at a source beside reading it, and hurries when somebody waits for it.
+func (sl *sourceSlot) wants(s Source) {
+	wishFans(sl.reader, s.Fans)
+	wishBackup(sl.reader, s.Backup)
+	wishPort(sl.reader, s.Port)
+	if b, ok := sl.reader.(*bmcReader); ok {
+		b.setRest(s.Rest)
+		b.setPowerWish(s.Power)
+	}
+	id := ""
+	if s.Port != nil {
+		id = s.Port.ID
+	}
+	if s.Power != nil {
+		id = s.Power.ID
+	}
+	if sl.rest && !s.Rest || id != "" && id != sl.asked {
+		sl.next, sl.failed = time.Time{}, 0
+	}
+	sl.rest, sl.asked = s.Rest, id
 }
 
 type sourcesReply struct {
@@ -267,19 +314,17 @@ func sourcesLoop(cfg *Config) error {
 			for _, s := range sources {
 				known[s.ID] = true
 				// what is to be done there does not make it another source
-				fans, backup := s.Fans, s.Backup
-				s.Fans, s.Backup = nil, nil
+				wants := s
+				s.Fans, s.Backup, s.Port, s.Power, s.Rest = nil, nil, nil, nil, false
 				if cur := slots[s.ID]; cur != nil && cur.src == s {
-					wishFans(cur.reader, fans)
-					wishBackup(cur.reader, backup)
+					cur.wants(wants)
 					continue
 				}
 				if cur := slots[s.ID]; cur != nil && !cur.busy {
 					closeReader(cur.reader)
 				}
 				slots[s.ID] = &sourceSlot{src: s, reader: newSourceReader(cfg, key, s)}
-				wishFans(slots[s.ID].reader, fans)
-				wishBackup(slots[s.ID].reader, backup)
+				slots[s.ID].wants(wants)
 			}
 			for id := range slots {
 				if !known[id] {
@@ -309,7 +354,7 @@ func sourcesLoop(cfg *Config) error {
 				res.ID, res.Rev = sl.src.ID, sl.src.Rev
 				mu.Lock()
 				defer mu.Unlock()
-				sl.busy, sl.next = false, nextRead(started, time.Now(), res.Status)
+				sl.busy, sl.next = false, sl.after(started, time.Now(), res.Status)
 				// removed or changed while it was being read: what came back belongs to nobody
 				if slots[id] != sl {
 					closeReader(sl.reader)
@@ -387,7 +432,7 @@ func newSourceReader(cfg *Config, key *ecdh.PrivateKey, s Source) sourceReader {
 	case "proxmox":
 		return newPveReader(cfg, s, secret)
 	case "snmp":
-		return newSwitchReader(s, secret)
+		return newSwitchReader(cfg, s, secret)
 	case "bmc":
 		return newBMCReader(cfg, s, secret)
 	}

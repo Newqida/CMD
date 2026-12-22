@@ -80,6 +80,11 @@ $disks = @(Get-CmdCim Win32_DiskDrive | ForEach-Object { [pscustomobject]@{
     size   = [string]$_.Size
     media  = $_.MediaType
   } })
+$parts = @(Get-CmdCim Win32_Processor | ForEach-Object { [pscustomobject]@{
+    kind = 'cpu'; slot = $_.SocketDesignation; maker = $_.Manufacturer; model = $_.Name; serial = ''; size = ''
+  } }) + @(Get-CmdCim Win32_PhysicalMemory | ForEach-Object { [pscustomobject]@{
+    kind = 'ram'; slot = $_.DeviceLocator; maker = $_.Manufacturer; model = $_.PartNumber; serial = $_.SerialNumber; size = [string]$_.Capacity
+  } })
 $out = [pscustomobject]@{
   name       = if ($cs.DNSHostName) { $cs.DNSHostName } else { $cs.Name }
   vendor     = $cs.Manufacturer
@@ -89,6 +94,7 @@ $out = [pscustomobject]@{
   os         = (@($os.Caption, $os.Version) | Where-Object { $_ } ) -join ' '
   interfaces = $nics
   disks      = $disks
+  parts      = $parts
 }
 if ($cmdSession) { Remove-CimSession $cmdSession -ErrorAction SilentlyContinue }
 $out | ConvertTo-Json -Depth 5 -Compress
@@ -104,12 +110,22 @@ type cimAnswer struct {
 	OS         string             `json:"os"`
 	Interfaces oneOrMany[cimNIC]  `json:"interfaces"`
 	Disks      oneOrMany[cimDisk] `json:"disks"`
+	Parts      oneOrMany[cimPart] `json:"parts"`
 }
 
 type cimNIC struct {
 	Name  string `json:"name"`
 	MAC   string `json:"mac"`
 	State string `json:"state"`
+}
+
+type cimPart struct {
+	Kind   string `json:"kind"`
+	Slot   string `json:"slot"`
+	Maker  string `json:"maker"`
+	Model  string `json:"model"`
+	Serial string `json:"serial"`
+	Size   string `json:"size"`
 }
 
 type cimDisk struct {
@@ -229,6 +245,7 @@ func snapshotOf(t *target, device string) (*Snapshot, error) {
 		System:     systemInfo(),
 		Interfaces: interfaces(),
 		Disks:      disks(),
+		Parts:      parts(),
 	}, nil
 }
 
@@ -251,6 +268,18 @@ func interfaces() []Interface {
 			state = "up"
 		}
 		out = append(out, Interface{Name: strings.TrimSpace(n.Name), MAC: mac, State: state})
+	}
+	return out
+}
+
+// parts are the processors and the memory modules; Windows knows nothing of the power supplies.
+func parts() []Part {
+	out := []Part{}
+	for _, x := range cim().Parts {
+		p := Part{Kind: x.Kind, Slot: partText(x.Slot), Maker: partText(x.Maker), Model: partText(x.Model), Serial: partText(x.Serial), SizeBytes: parseSize(x.Size)}
+		if len(out) < maxParts && (p.Kind == "cpu" && p.Model != "" || p.Kind == "ram" && p.SizeBytes > 0) {
+			out = append(out, p)
+		}
 	}
 	return out
 }

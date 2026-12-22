@@ -103,7 +103,7 @@ function PoolStorages({ items, whole, usable }: { items: StorageLayout['storages
         <div key={s.storage} className={`flex items-center gap-2 text-xs ${s.active ? '' : 'opacity-50'}`}>
           <span className="text-text-primary font-medium">{s.storage}</span>
           {s.storage === whole && <span className="text-text-muted">{t('wholePool')}</span>}
-          <span className="ml-auto font-mono text-text-muted">{bytes(s.used)} · {usable ? Math.round((s.used / usable) * 100) : 0}%</span>
+          <span className="ml-auto font-mono text-text-muted">{s.storage === whole ? `${bytes(s.used)} / ${bytes(s.total)}` : bytes(s.used)} · {usable ? Math.round((s.used / usable) * 100) : 0}%</span>
         </div>
       ))}
     </div>
@@ -198,7 +198,7 @@ function IoChart() {
   // a server nobody measures the disks of (a Proxmox read over its API): an empty chart would read as idle disks
   if (server && d && d.data.length === 0) return null
   return (
-    <div className="bg-surface border border-border rounded-xl p-4">
+    <div className="min-w-0 bg-surface border border-border rounded-xl p-4">
       <div className="flex items-center gap-2 flex-wrap mb-3">
         <Activity size={16} className="ic-storage" />
         <span className="text-text-primary  text-sm font-medium">{t('io')}</span>
@@ -254,9 +254,10 @@ export default function StorageSection() {
   const rootPool = l.root.kind === 'zfs' ? l.pools.find(p => p.name === l.root.name) : undefined
   const cards = (rootPool ? 0 : 1) + l.pools.length + (other.length ? 1 : 0)
   return (
-    <div className="space-y-4">
-      {/* two cards share the whole width: a third column would stay an empty hole beside them */}
-      <div className={`grid grid-cols-1 gap-4 ${cards > 1 ? 'md:grid-cols-2' : ''} ${cards > 2 ? 'xl:grid-cols-3' : ''}`}>
+    // one pool, or one disk: it stands beside its own chart. More of them take a row of up to three, the chart goes under.
+    <div className={cards === 1 ? 'grid grid-cols-1 gap-4 lg:grid-cols-[minmax(18rem,1fr)_minmax(0,2fr)] [&>*:only-child]:col-span-full' : 'space-y-4'}>
+      {/* two cards share the whole width, and four stand two by two: a hole in the row would stay empty */}
+      <div className={cards === 1 ? 'grid min-w-0' : `grid grid-cols-1 gap-4 md:grid-cols-2 ${cards > 2 && cards !== 4 ? 'xl:grid-cols-3' : ''}`}>
         {!rootPool && <RootCard layout={l} />}
         {[...l.pools].sort((a, b) => Number(b === rootPool) - Number(a === rootPool)).map(p => (
           <PoolCard key={p.name} pool={p} io={io[p.name]} system={p === rootPool ? l.root.devices : undefined}

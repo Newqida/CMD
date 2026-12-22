@@ -3,6 +3,7 @@ import ServerDetailView from './ServerDetailView'
 import { getServer } from '@/lib/agentServers'
 import { agentGate } from '@/lib/agentAccess'
 import { agentDashboard } from '@/lib/agentDashboard'
+import { powerOf } from '@/lib/serverPower'
 
 // /servers/<id> — one server that reports through an agent: what it is, what it reports now, its last day.
 export const dynamic = 'force-dynamic'
@@ -17,5 +18,6 @@ export default async function ServerPage({ params }: { params: Promise<{ id: str
   const dash = gate.ok
     ? { ...(await agentDashboard(gate.agent.id, gate.agent.hostname, gate.agent.os)), mayControl: gate.mayControl }
     : null
-  return <ServerDetailView initial={server} initialDash={dash} />
+  const power = gate.ok && gate.mayControl ? await powerOf(gate.agent.id) : null
+  return <ServerDetailView initial={server} initialDash={dash} power={power} />
 }

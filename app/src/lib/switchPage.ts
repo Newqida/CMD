@@ -10,6 +10,7 @@ import { matchTemplate } from '@/lib/registry/matchTemplate'
 import { readSnapshots } from '@/lib/registry/snapshot'
 import { readSource } from '@/lib/sourceStore'
 import { switchPorts, type PortRow } from '@/lib/sourcePorts'
+import { tasksOf, takesTasks, type TaskView } from '@/lib/sourceTasks'
 import { HISTORY_RANGES, type TempRange } from '@/lib/collect/diskTempHistory'
 
 export interface SwitchPortRow extends PortRow { behind: string[] }
@@ -21,6 +22,13 @@ export interface SwitchPage {
   deviceId: number | null
   online: boolean; at: string | null; uptime: number
   ports: SwitchPortRow[]
+  vlans: { id: number; name: string }[]
+  /** may its ports be changed: yes; look — this person may only look; read — the login of the source is for reading;
+   *  old — the collector's agent does not know how */
+  change: 'yes' | 'look' | 'read' | 'old'
+  collector: string
+  /** what was asked of its ports lately, newest first */
+  tasks: TaskView[]
 }
 
 const FRESH_MS = 10 * 60_000
@@ -50,10 +58,19 @@ async function owners(): Promise<Map<string, string>> {
 
 /** the source behind the id, or null when there is no such switch */
 export const switchSource = (id: string) =>
-  prisma.source.findFirst({ where: { id, kind: 'snmp' }, select: { id: true, siteId: true, name: true, address: true, lastOkAt: true } })
+  prisma.source.findFirst({ where: { id, kind: 'snmp' }, select: { id: true, siteId: true, name: true, address: true, lastOkAt: true, canWrite: true, collector: { select: { hostname: true, name: true, version: true } } } })
 
-export async function switchPage(src: NonNullable<Awaited<ReturnType<typeof switchSource>>>): Promise<SwitchPage> {
-  const [stored, ports, who] = await Promise.all([readSource(src.id), switchPorts(src.id), owners()])
+/** The switch a device of Inventory is, among those the collectors read; null — nobody reads it. */
+export async function switchOfDevice(d: { slug: string; serial: string | null }): Promise<string | null> {
+  for (const s of await prisma.source.findMany({ where: { kind: 'snmp' }, select: { id: true } })) {
+    const told = (await readSource(s.id))?.device
+    if (told && (deviceSlug(told) === d.slug || (told.serial && told.serial === d.serial))) return s.id
+  }
+  return null
+}
+
+export async function switchPage(src: NonNullable<Awaited<ReturnType<typeof switchSource>>>, mayControl: boolean): Promise<SwitchPage> {
+  const [stored, ports, who, tasks] = await Promise.all([readSource(src.id), switchPorts(src.id), owners(), mayControl ? tasksOf(src.id, 'port') : []])
   const d = stored?.device
   const device = d ? await prisma.device.findFirst({
     where: { OR: [{ slug: deviceSlug(d) }, ...(d.serial ? [{ serial: d.serial }] : [])] }, select: { id: true, name: true, templateId: true },
@@ -65,6 +82,8 @@ export async function switchPage(src: NonNullable<Awaited<ReturnType<typeof swit
     templateId: device?.templateId ?? (d ? matchTemplate(d.vendor, d.model)?.id ?? null : null), deviceId: device?.id ?? null,
     online: Date.now() - (src.lastOkAt?.getTime() ?? 0) < FRESH_MS, at: stored?.at ?? null, uptime: stored?.switch?.uptime ?? 0,
     ports: ports.map((p) => ({ ...p, behind: [...new Set((learned[String(p.index)] ?? []).flatMap((m) => who.get(m) ?? []))].sort() })),
+    vlans: stored?.switch?.vlans ?? [], tasks, collector: src.collector.name?.trim() || src.collector.hostname,
+    change: !mayControl ? 'look' : !src.canWrite ? 'read' : takesTasks(src.collector.version) ? 'yes' : 'old',
   }
 }
 

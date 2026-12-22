@@ -23,6 +23,7 @@ import { Client as SSHClient } from 'ssh2'
 import { createHmac } from 'node:crypto'
 import { spawn } from 'node:child_process'
 import Docker from 'dockerode'
+import { attachConsole, keyReader } from './console.js'
 
 const PORT = parseInt(process.env.TERMINAL_PORT ?? '3001', 10)
 // The key of the exchange with cc-app: HMAC-SHA256 of NEXTAUTH_SECRET over "cc-terminal", which is what cc-app
@@ -224,6 +225,7 @@ const MAX_PER_USER = 8
 const MAX_TOTAL = 64
 const wss     = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME })   // /shell
 const wssLogs = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME })   // /logs
+const wssConsole = new WebSocketServer({ noServer: true, maxPayload: MAX_FRAME }) // /console, see console.js
 const openByUser = new Map()
 let openTotal = 0
 
@@ -241,7 +243,7 @@ function releaseSlot(user) {
 
 httpServer.on('upgrade', async (req, socket, head) => {
   const url = new URL(req.url, 'http://localhost')
-  if (url.pathname !== '/shell' && url.pathname !== '/logs') {
+  if (!['/shell', '/logs', '/console'].includes(url.pathname)) {
     socket.write('HTTP/1.1 404 Not Found\r\n\r\n'); socket.destroy()
     return
   }
@@ -264,6 +266,11 @@ httpServer.on('upgrade', async (req, socket, head) => {
     socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy()
     return
   }
+  // the command line of a switch: an admin, and the app says which switches this one runs
+  if (url.pathname === '/console' && role !== 'admin') {
+    socket.write('HTTP/1.1 403 Forbidden\r\n\r\n'); socket.destroy()
+    return
+  }
   const user = String(session.id ?? session.name ?? 'unknown')
   if (!claimSlot(user)) {
     console.warn('[limit] too many terminal connections for', user)
@@ -273,6 +280,8 @@ httpServer.on('upgrade', async (req, socket, head) => {
   socket.once('close', () => releaseSlot(user))
   if (url.pathname === '/shell') {
     wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req, session))
+  } else if (url.pathname === '/console') {
+    wssConsole.handleUpgrade(req, socket, head, ws => wssConsole.emit('connection', ws, req, session))
   } else {
     wssLogs.handleUpgrade(req, socket, head, ws => wssLogs.emit('connection', ws, req, session))
   }
@@ -375,6 +384,18 @@ wss.on('connection', (ws, req, session) => {
     ssh.end()
     entry.then(e => { if (e?.id) journal({ event: 'end', id: e.id }) })
   })
+})
+
+attachConsole(wssConsole, {
+  target: async (source, user) => {
+    try {
+      const r = await fetch(`${APP_URL}/api/sync/terminal?console=${encodeURIComponent(source)}&user=${encodeURIComponent(user)}`, { headers: INTERNAL, signal: AbortSignal.timeout(4000) })
+      return r.ok ? await r.json() : null
+    } catch { return null }
+  },
+  hostKeys: { ok: hostKeyOk, algorithms: (host, port) => hostKeyAlgorithms(hostKeyName(host, port)) },
+  keyOf: keyReader(privateKey),
+  journal,
 })
 
 // -----------------------------------------------------------------------------

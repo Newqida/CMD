@@ -7,14 +7,15 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowDown, ArrowLeft, ArrowUp, Network } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Network, SquareTerminal } from 'lucide-react'
 import ScaleToFit from '@/components/ScaleToFit'
+import PortPanel from '@/components/switches/PortPanel'
 import StatusDot from '@/components/StatusDot'
 import LiveFace, { hasFace } from '@/components/infrastructure/LiveFace'
 import { fmtUptime } from '@/components/infrastructure/guestCard'
 import { ChartRangePicker, fmtRangeTick, RANGE_POLL_MS, useChartRange } from '@/components/dashboard/RangeContext'
 import { TEMPLATES } from '@/lib/devices'
-import { livePorts } from '@/lib/rackDrawing'
+import { socketsOf, socketStates } from '@/lib/switchFace'
 import { usePolling } from '@/lib/usePolling'
 import type { SwitchPage, SwitchPortRow, TrafficPoint } from '@/lib/switchPage'
 
@@ -29,23 +30,27 @@ const bits = (bps: number | null): string => {
 }
 const speed = (mbps: number) => (mbps >= 1000 ? `${mbps / 1000}G` : mbps > 0 ? `${mbps}M` : '—')
 
-export default function SwitchView({ initial }: { initial: SwitchPage }) {
+export default function SwitchView({ initial, console: withConsole }: { initial: SwitchPage; /** the terminal is on, and this person may use it here */ console: boolean }) {
   const t = useTranslations('switchPage')
   const [d, setD] = useState(initial)
   const [port, setPort] = useState<number | null>(null)
-  usePolling(async (alive) => {
+  const load = async (alive: () => boolean = () => true) => {
     const r = await fetch(`/api/switches/${initial.id}`, { cache: 'no-store' })
     if (!r.ok) return
     const j = (await r.json()) as SwitchPage
     if (alive()) setD(j)
-  }, REFRESH_MS, [initial.id])
+  }
+  usePolling(load, REFRESH_MS, [initial.id])
 
   const up = d.ports.filter((p) => p.up).length
   const sum = (key: 'rxBps' | 'txBps') => (d.ports.some((p) => p[key] !== null) ? d.ports.reduce((n, p) => n + (p[key] ?? 0), 0) : null)
   const tpl = d.templateId ? TEMPLATES[d.templateId] : undefined
+  const vlans = d.ports.some((p) => p.vlan !== undefined), poe = d.ports.some((p) => p.poe !== undefined)
+  const vlanName = (id?: number) => d.vlans.find((v) => v.id === id)?.name || undefined
   const chosen = d.ports.find((p) => p.index === port) ?? null
   const model = [d.vendor, d.model].filter(Boolean).join(' ')
-  const live = { nics: d.ports.map((p) => ({ name: p.name, up: p.up })), disks: [], at: d.at ?? '' }
+  // lit by the switch's own word: the socket the link is in, blinking with the traffic it counts; silent — nothing is lit
+  const face = socketStates(d.ports.map((p, i) => ({ n: i + 1, port: { up: d.online ? p.up : null, medium: p.medium, activity: (p.rxBps ?? 0) + (p.txBps ?? 0) } })), socketsOf(tpl))
 
   return (
     <div className="space-y-4">
@@ -55,7 +60,10 @@ export default function SwitchView({ initial }: { initial: SwitchPage }) {
         <h1 className="text-lg font-medium text-text-primary">{d.name}</h1>
         {model && <span className="text-sm text-text-muted">{model}</span>}
         <span className="font-mono text-xs text-text-muted">{d.address}</span>
-        <Link href={d.deviceId !== null ? `/inventory/${d.deviceId}` : '/inventory'} className="ml-auto text-xs text-text-muted hover:text-accent">{t(d.deviceId !== null ? 'inInventory' : 'addToInventory')}</Link>
+        <span className="ml-auto flex items-center gap-4 text-xs">
+          <Link href={d.deviceId !== null ? `/inventory/${d.deviceId}` : '/inventory'} className="text-text-muted hover:text-accent">{t(d.deviceId !== null ? 'inInventory' : 'addToInventory')}</Link>
+          {withConsole && <Link href={`/switches/${d.id}/console`} className="flex items-center gap-1.5 rounded-md border border-accent/40 px-2.5 py-1.5 text-accent hover:bg-accent/10"><SquareTerminal size={14} />{t('console')}</Link>}
+        </span>
       </header>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
@@ -68,19 +76,23 @@ export default function SwitchView({ initial }: { initial: SwitchPage }) {
       {tpl && hasFace(tpl, 'front') && (
         <section className="rounded-xl border border-border bg-surface p-4">
           <ScaleToFit width={1180} minScale={0.45}>
-            <LiveFace tpl={tpl} side="front" name={d.name} state={{ ports: livePorts(live) }} />
+            <LiveFace tpl={tpl} side="front" name={d.name} state={{ ports: face }} />
           </ScaleToFit>
         </section>
       )}
 
       <Traffic id={d.id} port={chosen} />
+      {chosen && <PortPanel key={chosen.index} d={d} port={chosen} onAsked={() => load()} />}
 
       <section className="overflow-x-auto rounded-xl border border-border bg-surface p-4">
+        {d.change !== 'look' && <p className="mb-2 text-xs text-text-muted">{t('pickPort')}</p>}
         <table className="w-full text-xs">
           <thead>
             <tr className="text-left text-text-muted">
               <th className="py-2 pr-4 font-normal">{t('port')}</th>
               <th className="py-2 pr-4 font-normal">{t('speed')}</th>
+              {vlans && <th className="py-2 pr-4 font-normal">VLAN</th>}
+              {poe && <th className="py-2 pr-4 font-normal">PoE</th>}
               <th className="py-2 pr-4 font-normal">{t('in')}</th>
               <th className="py-2 pr-4 font-normal">{t('out')}</th>
               <th className="py-2 font-normal">{t('behind')}</th>
@@ -97,6 +109,8 @@ export default function SwitchView({ initial }: { initial: SwitchPage }) {
                   </button>
                 </td>
                 <td className="py-1.5 pr-4 font-mono">{speed(p.mbps)}</td>
+                {vlans && <td className="py-1.5 pr-4 font-mono" title={vlanName(p.vlan)}>{p.vlan ?? '—'}{p.tagged && p.tagged.length > 0 && <span className="text-text-muted" title={p.tagged.join(', ')}> +{p.tagged.length}T</span>}</td>}
+                {poe && <td className={`py-1.5 pr-4 ${p.poe === 'feeding' ? 'text-accent' : 'text-text-muted'}`}>{p.poe ? t(`poe.${p.poe}`) : '—'}</td>}
                 <td className="py-1.5 pr-4 font-mono">{p.up ? bits(p.rxBps) : '—'}</td>
                 <td className="py-1.5 pr-4 font-mono">{p.up ? bits(p.txBps) : '—'}</td>
                 <td className="py-1.5"><Behind p={p} /></td>

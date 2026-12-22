@@ -17,7 +17,7 @@ export default async function TerminalPage() {
 
   const t = await getTranslations('pages')
   const tu = await getTranslations('ui')
-  const hosts = (await listHosts()).map(h => ({ alias: h.alias, label: h.alias, ip: h.host }))
+  const hosts = (await listHosts()).map(h => ({ key: h.alias, label: h.alias, path: `shell?host=${encodeURIComponent(h.alias)}` }))
   const role = (await getServerSession(authOptions))?.user?.role
   return (
     <div className="h-full flex flex-col gap-3">

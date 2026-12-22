@@ -18,6 +18,7 @@ groups are the same, read with `sysctl`, `ioreg`, `diskutil` and `sw_vers`.
 | System | vendor, model, serial, SMBIOS UUID | `/sys/class/dmi/id`, `dmidecode` as a fallback | `Win32_ComputerSystem`, `Win32_BIOS`, `Win32_ComputerSystemProduct` |
 | Network cards | name, MAC, link state | `/sys/class/net` (bridges, bonds, VLANs, veth and tap are left out) | `Win32_NetworkAdapter`, physical cards only |
 | Disks | name, model, serial, WWN, size, rotational | `/sys/block`, `/dev/disk/by-id` | `Win32_DiskDrive` |
+| Parts | processors, memory modules, power supplies | `dmidecode`; without it only the processors, from `/proc/cpuinfo` | `Win32_Processor`, `Win32_PhysicalMemory` |
 | Disk health | `ok` / `warn` / `fail` | `smartctl`, when it is installed (JSON of 7+, plain text of 6.x) | `smartctl` (`/dev/pdN`), when smartmontools is installed |
 
 On Windows all of it comes back from **one** PowerShell call per snapshot — the system's own management data
@@ -240,7 +241,7 @@ this machine is a collector.
 
 - **The hub hands over an address, a kind and a sealed password; nothing else.** There is no command among it. The
   agent knows how to read — GET on the Proxmox API and on Redfish, SNMP get/walk, IPMI sensor records at the USER
-  privilege. It changes only two things, and each only after root of this machine said so: see "What it may do" below.
+  privilege. It changes only what is listed under "What it may do" below, and root of this machine can forbid each.
 - **The password is sealed to this collector.** Its key is made here (`/var/lib/cmd-agent/sources.key`, mode 600) and
   never leaves; the hub has only the public half. The address and the user are part of the seal, so an altered row
   does not open. A collector enrolled afresh has another key, and CMD asks for the passwords again.
@@ -271,8 +272,19 @@ the same: `off` forbids it whatever CMD asks, `on` allows it again. The word is 
 | Command that forbids it | What CMD may do otherwise | Setting it writes |
 |---|---|---|
 | `/usr/local/bin/cmd-agent fans off` | set the fan speed of a server whose iDRAC / iLO / BMC this machine reads, once an admin turned it on in Setup → Modules | `CMD_AGENT_FANS` |
+| `/usr/local/bin/cmd-agent ports off` | change a port of a switch this collector reads: on or off, its name, its VLAN, power over Ethernet, each time an admin asks for it on the page of the switch | `CMD_AGENT_PORTS` |
+| `/usr/local/bin/cmd-agent bmc-power off` | turn on, turn off or restart a server whose iDRAC / iLO this collector reads, when an admin asks for it on the page of the server | `CMD_AGENT_BMC_POWER` |
 | `/usr/local/bin/cmd-agent backups off` | start the backups planned on the Backups page on a Proxmox this collector reads | `CMD_AGENT_BACKUPS` |
 | `/usr/local/bin/cmd-agent update off` | have this machine fetch a newer agent from its hub (the *Update* button in Settings → Agents) | `CMD_AGENT_REMOTE_UPDATE` |
+
+**Ports of a switch.** The login has to be one that may write: a community for writing beside the one for reading, or an
+SNMPv3 user. The port this collector itself is heard on, and the one its router is behind, cannot be turned off, moved to
+another VLAN or left without power from CMD: the switch would be out of reach. Some switches keep a change only until they
+restart; save the configuration in their console.
+
+**A controller in reserve.** A server whose agent reads the controller from inside needs no reading over the network. Its
+iDRAC / iLO in Sources is then only checked every ten minutes. When the agent falls silent, it is read in full, and the
+server can be turned on or restarted from its page.
 
 **Fans.** At least 20 %. They go back to automatic when the switch is turned off, on overheating, when the sensors
 cannot be read three times in a row, when the hub is silent for five minutes and when the service stops. The login of
@@ -322,6 +334,8 @@ found. On Windows ordinary disks are read by its own cmdlets, and those behind a
 | `CMD_AGENT_POWER_INTERVAL` | `30` | seconds between those questions in `run` mode; the `cmd-agent-power.timer` does the same without a daemon |
 | `CMD_AGENT_SOURCES` | `on` | `off` keeps this collector from reading the sources listed in CMD |
 | `CMD_AGENT_FANS` | `on` | `off` forbids CMD to set the fan speed of the servers this machine reads; `/usr/local/bin/cmd-agent fans off` writes it |
+| `CMD_AGENT_PORTS` | `on` | `off` forbids CMD to change the ports of the switches this collector reads; `/usr/local/bin/cmd-agent ports off` writes it |
+| `CMD_AGENT_BMC_POWER` | `on` | `off` forbids CMD to control the power of servers through the controllers this collector reads; `/usr/local/bin/cmd-agent bmc-power off` writes it |
 | `CMD_AGENT_BACKUPS` | `on` | `off` forbids CMD to start backups on the Proxmox hosts this collector reads; `/usr/local/bin/cmd-agent backups off` writes it |
 | `CMD_AGENT_REMOTE_UPDATE` | `on` | `off` forbids updating this agent from the hub; `/usr/local/bin/cmd-agent update off` writes it |
 | `CMD_RAID_TOOL` | — | the path of `storcli`, `perccli` or `ssacli` when it is not where it usually is |

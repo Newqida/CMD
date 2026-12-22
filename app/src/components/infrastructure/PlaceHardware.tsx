@@ -16,11 +16,13 @@ import ScaleToFit from '@/components/ScaleToFit'
 import DeviceFace, { TowerFace, type LivePorts } from '@/components/registry/DeviceFace'
 import type { DeviceRow } from '@/components/registry/api'
 import type { FaceState } from '@/components/hw/Face'
-import { TEMPLATES, quartersOf } from '@/lib/devices'
+import { TEMPLATES } from '@/lib/devices'
+import { narrow } from '@/lib/registry/rackSpace'
 import { pathFrom } from '@/lib/registry/cablePath'
 import { faceLayout } from '@/lib/face/auto'
 import type { InfraLocation, InfraMachine, InfraRack } from '@/lib/infraLocations'
 import { anchorsOf, bayStates, recordedCards, livePorts, type DrawComponent, type DrawIface } from '@/lib/rackDrawing'
+import { isDual, socketOf, socketsOf } from '@/lib/switchFace'
 import { placeCards, type PlacedCard } from '@/lib/wires'
 import LiveFace, { hasFace, ShelfFace } from './LiveFace'
 import CableLayer, { type Cable } from './CableLayer'
@@ -76,15 +78,21 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
   const siblingsOf = (deviceId: number) => wiring.ifaces.filter((i) => i.deviceId === deviceId)
   const endOf = (i: DrawIface) => {
     const d = devById.get(i.deviceId)
-    return anchorsOf(i, siblingsOf(i.deviceId), d?.role ?? 'server', machineOf.get(`dev:${i.deviceId}`)?.live)
+    const live = machineOf.get(`dev:${i.deviceId}`)?.live
+    const list = anchorsOf(i, siblingsOf(i.deviceId), d?.role ?? 'server', live)
+    // a switch that is read knows the socket of its port better than whoever wrote the cable down
+    const n = Number(/^(?:nic|sfp):(\d+)$/.exec(list[0] ?? '')?.[1])
+    const port = d?.role === 'switch' && n ? live?.nics[n - 1] : undefined
+    return port ? [socketOf(n, port.medium, socketsOf(d?.templateId ? TEMPLATES[d.templateId] : undefined)), ...list] : list
   }
   const cables: Cable[] = []
-  const linked = new Map<number, Record<string, { up: boolean | null }>>()
+  // a cable somebody wrote down: the port has one, whether there is a link only the port itself knows
+  const linked = new Map<number, Record<string, { up: null; cabled: boolean }>>()
   const tipsOf = new Map<number, Record<string, ReactNode>>()
   const outside = new Map<number, { iface: string; far: string; farIface: string; href: string }[]>()
-  const mark = (dev: number, anchors: string[], up: boolean | null, tip: ReactNode) => {
+  const mark = (dev: number, anchors: string[], cabled: boolean, tip: ReactNode) => {
     if (!anchors.length) return
-    linked.set(dev, { ...(linked.get(dev) ?? {}), [anchors[0]]: { up } })
+    linked.set(dev, { ...(linked.get(dev) ?? {}), [anchors[0]]: { up: null, cabled } })
     tipsOf.set(dev, { ...(tipsOf.get(dev) ?? {}), [anchors[0]]: tip })
   }
   for (const c of wiring.cables) {
@@ -93,14 +101,14 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     const da = devById.get(a.deviceId), db = devById.get(b.deviceId)
     const planned = c.status === 'planned'
     const tip = (from: DrawIface, to: DrawIface) => (
-      <TipBody title={`${devById.get(from.deviceId)?.name ?? '?'} · ${from.name}`} health={planned ? 'empty' : 'ok'} healthLabel={tr(`v.${c.status}` as 'v.connected')}>
+      <TipBody title={`${devById.get(from.deviceId)?.name ?? '?'} · ${from.name}`} health={planned ? 'empty' : 'unknown'} healthLabel={tr(`v.${c.status}` as 'v.connected')}>
         <Row k={tr('to', { device: devById.get(to.deviceId)?.name ?? '?', iface: to.name })} v="" />
         <Row k={tr(`v.${c.kind}` as 'v.copper')} v={c.label ?? ''} />
       </TipBody>
     )
     const ea = endOf(a), eb = endOf(b)
-    mark(a.deviceId, ea, planned ? null : true, tip(a, b))
-    mark(b.deviceId, eb, planned ? null : true, tip(b, a))
+    mark(a.deviceId, ea, !planned, tip(a, b))
+    mark(b.deviceId, eb, !planned, tip(b, a))
     const hereA = drawn.has(a.deviceId), hereB = drawn.has(b.deviceId)
     if (hereA && hereB) {
       cables.push({
@@ -163,32 +171,39 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     const count = bays.reduce((n, e) => n + (e.count ?? 0), 0)
     const comps = deviceId === null ? [] : wiring.components.filter((c) => c.deviceId === deviceId)
     const disks = bayStates(first, count, comps, m?.live)
-    const ports: FaceState['ports'] = { ...livePorts(m?.live) }
-    // a cable the registry knows lights its port unless the agent says the link is down
+    // a machine that is silent has lit nothing: what it said last is told in the tooltips
+    const fresh = m?.reporting !== false
+    const sockets = socketsOf(tpl)
+    const ports: FaceState['ports'] = { ...livePorts(m?.live, sockets, fresh) }
+    // a cable the registry knows is outlined; only a port that reports itself is lit
     for (const [k, v] of Object.entries(deviceId === null ? {} : linked.get(deviceId) ?? {})) if (!(k in ports)) ports[k] = v
     const tips: Record<string, ReactNode> = { ...(deviceId === null ? {} : tipsOf.get(deviceId) ?? {}) }
     m?.live?.nics.forEach((x, i) => {
-      tips[`nic:${i + 1}`] ??= <TipBody title={x.name} health={x.up ? 'ok' : 'empty'} healthLabel={x.up ? t('linkUp') : t('linkDown')} />
+      const n = i + 1, at = socketOf(n, x.medium, sockets), dual = isDual(n, sockets)
+      tips[at] ??= <TipBody title={x.name} sub={!fresh ? t('silentNow') : dual && x.up && !x.medium ? t('socketUnknown') : undefined} health={!fresh ? 'unknown' : x.up ? 'ok' : 'empty'} healthLabel={x.up ? t('linkUp') : t('linkDown')} />
+      if (dual) tips[at.startsWith('nic') ? `sfp:${n}` : `nic:${n}`] ??= <TipBody title={x.name} sub={t(x.up ? 'otherSocket' : 'dualPort')} health="empty" healthLabel={t('linkDown')} />
     })
     const bayState: FaceState['bays'] = {}
     // what is known about the disks says which bays are empty too; with nothing known the caddies stay as drawn
     const known = comps.some((c) => c.kind === 'disk') || (m?.live?.disks.length ?? 0) > 0
     if (known) for (const e of bays) for (let i = 0; i < (e.count ?? 0); i++) bayState[(e.first ?? 0) + i] = { h: 'empty' }
     for (const [k, v] of Object.entries(disks)) {
-      bayState[Number(k)] = { h: v.h, color: v.h === 'ok' ? 'rgb(var(--accent) / 0.85)' : undefined }
-      tips[`bay:${k}`] = <TipBody title={t('bay', { n: k })} sub={v.title} health={v.h} healthLabel={t(`disk.${v.h}`)} />
+      // the disk is there; how it is, a silent machine does not say
+      if (fresh) bayState[Number(k)] = { h: v.h, color: v.h === 'ok' ? 'rgb(var(--accent) / 0.85)' : undefined }
+      else delete bayState[Number(k)]
+      tips[`bay:${k}`] = <TipBody title={t('bay', { n: k })} sub={[v.title, fresh ? '' : t('silentNow')].filter(Boolean).join(' · ')} health={fresh ? v.h : 'unknown'} healthLabel={t(`disk.${v.h}`)} />
     }
     // a disk its RAID controller keeps to itself: there, and nothing more is known
     const hidden = (m?.live?.disks ?? []).filter((d) => d.hidden && d.at !== undefined && d.at < count).map((d) => first + (d.at as number))
     for (const n of hidden) if (bayState[n]?.h === 'ok') tips[`bay:${n}`] = <TipBody title={t('bay', { n })} sub={t('hiddenDisk')} health="ok" healthLabel={t('disk.ok')} />
     // a shelf: the drawing says which bay, SMART says the rest
-    if (m?.bays?.some((b) => b.disk)) Object.assign(bayState, liveBays(m.bays.filter((b) => b.disk), th, false, tips))
+    if (fresh && m?.bays?.some((b) => b.disk)) Object.assign(bayState, liveBays(m.bays.filter((b) => b.disk), th, false, tips))
     // the cards in the slots: what the machine reports, under the name a person recorded when there is one
     const slots: NonNullable<FaceState['slots']> = {}
     for (const [n, c] of Object.entries(cardsOf(deviceId, m, templateId))) {
       const key = `PCIe ${n}`
       const cabled = deviceId === null ? undefined : linked.get(deviceId)
-      const up = (p: PlacedCard['ports'][number]) => p.up || (p.kind === 'sas' && cabled?.[`sas:${p.name}`]?.up === true)
+      const up = (p: PlacedCard['ports'][number]) => p.up || (p.kind === 'sas' && cabled?.[`sas:${p.name}`]?.cabled === true)
       slots[key] = { name: c.name, ports: c.ports.map((p) => ({ name: p.name, h: up(p) ? 'ok' as const : 'empty' as const, kind: p.kind })) }
       tips[`slot:${key}`] = <TipBody title={`${key} · ${c.name}`} sub={c.guessed ? t('slotGuessed') : undefined} health="ok" healthLabel={t('disk.ok')} />
       for (const p of c.ports) if (p.kind === 'sas') tips[`sas:${p.name}`] ??= <TipBody title={th('hbaPort', { name: c.name, port: p.name })} sub={wireTips.get(`${m?.key}|sas:${p.name}`)} health={up(p) ? 'ok' : 'empty'} healthLabel={up(p) ? t('linkUp') : t('linkDown')} />
@@ -212,6 +227,11 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     // a card from the rack's records (with its SAS links) wins; the rest come from the machine
     for (const k of Object.keys(slots)) if (!rich.slots?.[k]) rich.tips![`slot:${k}`] = tips[`slot:${k}`]
     rich.slots = { ...slots, ...rich.slots }
+    // a slot is empty when the machine reports its slots and names no card there; otherwise nobody knows
+    if (!m.live?.slotsKnown) for (const k of Object.keys(rich.tips!)) {
+      const label = k.startsWith('slot:') ? k.slice(5) : ''
+      if (label && !rich.slots[label]) rich.tips![k] = <TipBody title={label} sub={th('noReport')} health="unknown" healthLabel={th('unknown')} />
+    }
     return rich
   }
 
@@ -260,7 +280,7 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     const list = inRack(r)
     const placed = list.filter((d) => d.positionU !== null).sort((a, b) => (b.positionU as number) + unitsOf(b.templateId) - ((a.positionU as number) + unitsOf(a.templateId)))
     // boxes narrower than the rack that stand in one unit share its shelf
-    const onShelf = (d: DeviceRow) => { const tpl = d.templateId ? TEMPLATES[d.templateId] : undefined; return !!tpl && quartersOf(tpl.id) < 4 && hasFace(tpl, side) }
+    const onShelf = (d: DeviceRow) => { const tpl = d.templateId ? TEMPLATES[d.templateId] : undefined; return !!tpl && narrow(d) && hasFace(tpl, side) }
     const rows: DeviceRow[][] = []
     for (const d of placed) {
       const mate = onShelf(d) ? rows.find((r) => onShelf(r[0]) && r[0].positionU === d.positionU) : undefined
@@ -277,7 +297,7 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
           return (
             <ShelfFace key={`shelf:${d.positionU}`} side={side} items={row.map((x) => {
               const m = machineOf.get(`dev:${x.id}`)
-              return { tpl: TEMPLATES[x.templateId as string], devKey: `dev:${x.id}`, name: x.name, slot: x.rackSlot ?? 0, state: stateOf(x.id, m, x.templateId), lead: lampOf(m), href: m?.href ?? `/inventory/${x.id}`, chips: chipsOf(m, u, x.id) }
+              return { tpl: TEMPLATES[x.templateId as string], devKey: `dev:${x.id}`, name: x.name, mm: x.rackMm ?? 0, state: stateOf(x.id, m, x.templateId), lead: lampOf(m), href: m?.href ?? `/inventory/${x.id}`, chips: chipsOf(m, u, x.id) }
             })} />
           )
         })}

@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { requireRole } from '@/lib/auth'
 import { parseFields } from '@/lib/registry/fields'
 import { updateRecord, deleteRecord } from '@/lib/registry/store'
+import { runDiscovery } from '@/lib/registry/discovery'
+import { logger } from '@/lib/logger'
 import { accessOf } from '@/lib/access'
 import { mayChangeExisting } from '@/lib/registry/accessFilter'
 import { entityOf, failure } from '../../http'
@@ -26,7 +28,10 @@ export async function PATCH(req: Request, props: { params: Promise<{ entity: str
   const access = await accessOf(session.user?.id ?? '')
   if (!(await mayChangeExisting(access, t.e, t.id))) return NextResponse.json({ error: 'not allowed here' }, { status: 403 })
   try {
-    return NextResponse.json(await updateRecord(t.e, t.id, parsed.data, session.user?.name ?? '?'))
+    const row = await updateRecord(t.e, t.id, parsed.data, session.user?.name ?? '?')
+    // another model has other ports
+    if (t.e === 'device' && parsed.data.templateId) runDiscovery().catch((err: Error) => logger.warn({ err: err.message }, 'registry discovery after a new template failed'))
+    return NextResponse.json(row)
   } catch (err) { return failure(err) }
 }
 

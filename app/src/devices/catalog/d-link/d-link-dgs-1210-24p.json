@@ -57,9 +57,9 @@
     "front": [
       {
         "type": "plate",
-        "x": 0.5,
+        "x": 5.2,
         "y": 15.0,
-        "w": 16,
+        "w": 14,
         "h": 70,
         "label": "D-Link",
         "names": [

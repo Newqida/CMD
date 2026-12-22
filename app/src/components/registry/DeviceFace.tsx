@@ -47,7 +47,7 @@ const PORT_TONE: Record<string, string> = { poe: 'border-amber-400! bg-amber-950
 function PortBlock({ n, rows, from, tone, live }: { n: number; rows: number; from: number; tone: (port: number) => Tone; live?: LivePorts }) {
   const cols = Math.max(1, Math.ceil(n / rows))
   return (
-    <div className="grid gap-[8%_6%] h-full rounded-[2px] bg-hw-deep border border-hw-edge-dim p-[1.5%]" style={{ flex: cols, gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0,1fr))`, gridAutoFlow: rows > 1 ? 'column' : 'row' }}>
+    <div className="grid gap-[8%_6%] h-full rounded-[2px] bg-hw-panel border border-hw-edge-dim p-[1.5%]" style={{ flex: cols, gridTemplateColumns: `repeat(${cols}, minmax(0,1fr))`, gridTemplateRows: `repeat(${rows}, minmax(0,1fr))`, gridAutoFlow: rows > 1 ? 'column' : 'row' }}>
       {Array.from({ length: n }, (_, i) => {
         const t = tone(from + i)
         const anchor = `${t === 'sfp' ? 'sfp' : 'nic'}:${from + i}`
@@ -97,12 +97,12 @@ function PortPanel({ tpl, live }: { tpl: Panel; live?: LivePorts }) {
 /** the maker's plate on a switch or router face: maker and model, power and fault lights */
 function Nameplate({ vendor, model }: { vendor: string; model: string }) {
   return (
-    <div className="shrink-0 self-center h-[86%] max-h-[64px] w-[120px] max-w-[26%] rounded-[2px] bg-hw-deep border border-hw-edge-dim px-1.5 flex flex-col items-center justify-center gap-[2px] text-center overflow-hidden" style={{ containerType: 'size' }}>
+    <div className="shrink-0 self-center h-[86%] max-h-[64px] w-[120px] max-w-[26%] rounded-[2px] bg-hw-panel border border-hw-edge-dim px-1.5 flex flex-col items-center justify-center gap-[2px] text-center overflow-hidden" style={{ containerType: 'size' }}>
       <span className="text-[clamp(6px,22cqh,11px)] leading-tight text-text-primary truncate max-w-full">{vendor}</span>
       <span className="text-[clamp(6px,18cqh,10px)] leading-[1.1] text-text-muted max-w-full line-clamp-2 break-words">{model}</span>
       <span className="flex items-center gap-1.5 text-[clamp(5px,14cqh,8px)] font-mono text-text-muted">
-        <span className="flex items-center gap-[2px]"><span className="h-[4px] w-[4px] rounded-full bg-accent" />PWR</span>
-        <span className="flex items-center gap-[2px]"><span className="h-[4px] w-[4px] rounded-full bg-white/10" />FAULT</span>
+        <span className="flex items-center gap-[2px]"><span className="h-[4px] w-[4px] rounded-full bg-white/15" />PWR</span>
+        <span className="flex items-center gap-[2px]"><span className="h-[4px] w-[4px] rounded-full bg-white/15" />FAULT</span>
       </span>
     </div>
   )
@@ -208,7 +208,7 @@ function RoleFace({ role, units }: { role: string; units: number }) {
   if (role === 'ups') return (
     <div className="flex items-center gap-2 flex-1">
       <span className="w-12 h-[70%] rounded-[2px] bg-hw-lcd-bg border border-hw-lcd-border" />
-      <span className="flex gap-1">{['bg-green-400', 'bg-yellow-400', 'bg-red-400/60'].map(c => <span key={c} className={`w-1.5 h-1.5 rounded-full ${c}`} />)}</span>
+      <span className="flex gap-1">{[0, 1, 2].map(i => <span key={i} className="w-1.5 h-1.5 rounded-full bg-white/15" />)}</span>
       <span className="flex-1 h-[70%] rounded-[2px] bg-[repeating-linear-gradient(90deg,rgba(0,0,0,0.35)_0_2px,transparent_2px_5px)]" />
     </div>
   )
@@ -219,7 +219,7 @@ function RoleFace({ role, units }: { role: string; units: number }) {
   )
   if (role === 'kvm') return (
     <div className="flex items-center gap-2 flex-1 justify-end">
-      <span className="flex gap-1">{Array.from({ length: 8 }, (_, i) => <span key={i} className="w-1 h-1 rounded-full bg-accent/60" />)}</span>
+      <span className="flex gap-1">{Array.from({ length: 8 }, (_, i) => <span key={i} className="w-1 h-1 rounded-full bg-white/15" />)}</span>
       <Jacks n={8} />
     </div>
   )
@@ -231,12 +231,14 @@ function RoleFace({ role, units }: { role: string; units: number }) {
   return null
 }
 
-export default function DeviceFace({ templateId, side, name, sub, tone, role, ports, fit }: {
+export default function DeviceFace({ templateId, side, name, sub, tone, role, ports, fit, slot }: {
   templateId: string | null; side: 'front' | 'rear'; name: string; sub: string; tone?: 'clash' | 'ghost' | 'drag'; role?: string
   /** link state of the front ports of a switch or router (the hardware drawing on /infrastructure) */
   ports?: LivePorts
   /** the place is already the size of the device (the gallery), not a place in a rack */
   fit?: boolean
+  /** the place is as wide as the device: a box on a shelf fills it, so that its edge is where its place ends */
+  slot?: boolean
 }) {
   const tpl = templateId ? TEMPLATES[templateId] : undefined
   const ring = tone === 'clash' ? 'ring-2 ring-red-400' : tone === 'drag' ? 'ring-2 ring-accent' : ''
@@ -255,9 +257,9 @@ export default function DeviceFace({ templateId, side, name, sub, tone, role, po
       // a box that is no rack device stands on its shelf in its own size: it neither fills the unit nor has ears
       <div className={`h-full flex ${full ? '' : 'items-end justify-center'}`}>
         <RackPanel frame={frame} elements={elements} title={`${name} · ${tpl.vendor} ${tpl.model}`} className={`${CHASSIS} ${ring}`}
-          style={full ? { width: '100%' } : { height: `${Math.min(100, (frame.heightMm / room) * 100)}%`, aspectRatio: frameAspect(frame), maxWidth: '100%' }}>
+          style={full ? { width: '100%' } : { height: `${Math.min(100, (frame.heightMm / room) * 100)}%`, ...(slot ? { width: '100%' } : { aspectRatio: frameAspect(frame), maxWidth: '100%' }) }}>
           {/* the device's own name; a drawing of the model itself (the gallery) needs none — it would lie over the parts */}
-          {name !== tpl.model && <span className={`absolute ${elements.some((e) => e.type === 'plate' && e.x < 20) ? 'right-[0.3%]' : 'left-[0.3%]'} top-0 max-w-[30%] truncate rounded-b-[2px] bg-black/60 px-1 text-[8px] leading-[11px] text-text-primary pointer-events-none`}>{name}</span>}
+          {name !== tpl.model && <span className={`absolute ${elements.some((e) => e.type === 'plate' && e.x < 20) ? 'right-[0.3%]' : 'left-[0.3%]'} top-0 ${slot && !full ? 'max-w-[58%]' : 'max-w-[30%]'} truncate rounded-b-[2px] bg-black/60 px-1 text-[8px] leading-[11px] text-text-primary pointer-events-none`}>{name}</span>}
         </RackPanel>
       </div>
     )

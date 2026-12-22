@@ -12,7 +12,7 @@ import { createCipheriv, createHash, createPublicKey, diffieHellman, generateKey
 
 const KEY_INFO = 'cmd-source-v1'
 
-export interface SourceSecret { password: string; privPassword?: string; authProtocol?: string }
+export interface SourceSecret { password: string; privPassword?: string; authProtocol?: string; /** snmp v2c: the community that may change ports */ writePassword?: string }
 export interface SealFor { id: string; kind: string; address: string; username: string }
 
 /** The raw 32 bytes of a collector's public key as it sends them, or null when it is not one. */

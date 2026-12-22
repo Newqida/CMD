@@ -151,10 +151,30 @@ A bare Debian has no curl: \`apt install curl\`.
       { id: 'agents-collector', title: 'Proxmox, a switch and iDRAC over the network', md: `One collector a site is enough. Once it is installed, open **Settings → Sources → Add a source** and enter an address, a user and a password.
 
 - **Proxmox** — a user with the PVEAuditor role.
-- **Switch** — an SNMP community for reading, or SNMPv3.
-- **iDRAC / iLO** — a read-only user; on old ones switch on IPMI over LAN.
+- **Switch** — an SNMP community for reading, or SNMPv3. To change ports from CMD, add a community for writing.
+- **iDRAC / iLO** — a read-only user; to turn the server on and control its fans, an administrator. On old ones switch on IPMI over LAN.
 
-Only that collector can open the password. It changes nothing on the hardware until a CMD administrator turns it on: fan speed in **Setup → Modules**, backups on the **Backups** page. To forbid it from the machine itself: \`/usr/local/bin/cmd-agent fans off\` or \`backups off\`.` },
+Only that collector can open the password. It changes nothing on the hardware until a CMD administrator asks for it: fans in **Setup → Modules**, backups on the **Backups** page, a port on the page of the switch, power on the page of the server. To forbid it from the machine itself: \`/usr/local/bin/cmd-agent fans off\`, and likewise \`backups\`, \`ports\` and \`bmc-power\`.` },
+      { id: 'agents-switch', title: 'A switch: ports and console', md: `Open the switch in **Infrastructure** and press a port in the table.
+
+**Port settings:** its name, its VLAN, on or off, PoE. Press **Apply**: the collector passes it to the switch within seconds and CMD shows the answer. It takes a community for writing and a collector with agent 0.8.0 or newer.
+
+The port CMD itself reaches the switch through cannot be turned off: the switch would be out of reach.
+
+**Console** opens the command line of the switch over SSH or telnet. An administrator has it when the Terminal module is on. The login is typed in the window and kept nowhere. Choose SSH; telnet sends the password in the clear and is only for old models.
+
+Some switches forget changes when they restart. Save them in the console, on HP with \`write memory\`.` },
+      { id: 'agents-power', title: 'A server is down: turn it on from CMD', md: `When a server falls, the agent on it falls too. iDRAC / iLO is a separate computer on the board and works as long as there is power.
+
+1. Add the iDRAC / iLO in **Settings → Sources** and say which server it sits in.
+2. It has to be read by a collector **on another machine** that can reach this iDRAC.
+3. The page of the server then has **Server power**: turn on, restart, turn off.
+
+**Turn on by itself** — CMD turns the server on after 5 minutes of silence if iDRAC says it is off, at most once an hour. A server turned off in CMD stays off.
+
+While the agent answers, iDRAC rests: CMD only checks now and then that the login works.
+
+**If the iDRAC is visible from the internet,** allow logins in its settings only from the address of your collector (IP filtering). Nothing has to change in the network of the data centre.` },
       { id: 'agents-update', title: 'Update', md: `When the hub has a newer agent, **Settings → Agents** says so. Press **Update**: the server fetches the new version from the hub by itself, usually within a minute. The token and the settings are kept.
 
 An agent older than 0.7.0 does not know the button yet. Update it once on the server itself, as root:

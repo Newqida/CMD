@@ -100,7 +100,7 @@ export default function PowerCard() {
                   const e = (p.watts / 1000) * r.h
                   return (
                     <div key={r.key} className="rounded-lg border border-border/60 bg-background/30 px-3 py-2">
-                      <div className="text-text-muted text-xs mb-0.5 font-sans">{r.label}</div>
+                      <div className="text-text-muted text-xs mb-0.5">{r.label}</div>
                       <div className="text-text-primary text-body whitespace-nowrap">{row.key === 'cost' ? money(e * (p.price ?? 0), p.currency) : `${kwh(e)} ${t('unit')}`}</div>
                     </div>
                   )

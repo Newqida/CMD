@@ -434,7 +434,7 @@ model Device {
   rack         Rack?       @relation(fields: [rackId], references: [id], onDelete: SetNull)
   positionU    Int?
   face         String?     // front / rear
-  rackSlot     Int?        // a part-width box (template `width` < 1): which quarter of the unit, 0–3 from the left as seen from the front
+  rackMm       Int?        // a box narrower than the rack: how far from the left post it stands on its shelf, as seen from the front
   monitored    Boolean     @default(false)
   metrics      Json?       // RackEntry.metrics: instance, ipmiJob, enclosure, switch, nics, sysDisk
   layout       Json?       // RackEntry: cards, raid, pool, attachedTo, fanControl
@@ -494,7 +494,7 @@ model Component {
   id           Int      @id @default(autoincrement())
   deviceId     Int
   device       Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
-  kind         String   @default("disk") // disk / psu / nic / card / ram / fan / other
+  kind         String   @default("disk") // disk / cpu / ram / psu / nic / card / fan / other
   slot         String?
   manufacturer String?
   model        String?
@@ -667,6 +667,11 @@ model Source {
   fansPercent Int       @default(0)
   fansSetAt   DateTime?
   fansBy      String?
+  /// snmp: the login may also change ports (a community for writing, an SNMPv3 user); bmc: turn the server on by itself
+  /// when it is found switched off (lib/sourceTasks.ts)
+  canWrite    Boolean   @default(false)
+  autoOn      Boolean   @default(false)
+  tasks       SourceTask[]
   createdBy   String?
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
@@ -675,6 +680,25 @@ model Source {
   @@index([collectorId])
   @@index([hostId])
   @@map("sources")
+}
+
+/// One thing asked of what a collector reads: a port of a switch, the power of a server (lib/sourceTasks.ts).
+model SourceTask {
+  id        String    @id @default(cuid())
+  sourceId  String
+  source    Source    @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+  kind      String    // port / power
+  /// port: its ifIndex on the switch
+  port      Int?
+  ask       Json
+  state     String    @default("waiting") // waiting, or what the collector said (agent/switchset.go, agent/bmcpower.go)
+  detail    String?
+  createdBy String?
+  createdAt DateTime  @default(now())
+  doneAt    DateTime?
+
+  @@index([sourceId, createdAt])
+  @@map("source_tasks")
 }
 
 /// The Proxmox of a server that reports through an agent (migration a7_agent_platform): what the hub needs to

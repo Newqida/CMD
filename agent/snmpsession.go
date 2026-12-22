@@ -208,9 +208,17 @@ func after(a, b []int) bool {
 }
 
 func (s *snmpSession) ask(kind byte, nonRepeaters, max int, oids [][]int) ([]snmpVar, error) {
+	pdu, err := s.talk(func(id int32) []byte { return buildPDU(kind, id, nonRepeaters, max, oids) })
+	if err != nil {
+		return nil, err
+	}
+	return pdu.vars, nil
+}
+
+func (s *snmpSession) talk(build func(id int32) []byte) (*snmpPDU, error) {
 	for round := 0; ; round++ {
 		pdu, err := s.exchange(func(id int32) []byte {
-			p := buildPDU(kind, id, nonRepeaters, max, oids)
+			p := build(id)
 			if s.user != nil {
 				return s.v3Packet(id, p, true)
 			}
@@ -227,7 +235,7 @@ func (s *snmpSession) ask(kind byte, nonRepeaters, max int, oids [][]int) ([]snm
 				return nil, reportError(code)
 			}
 		}
-		return pdu.vars, nil
+		return pdu, nil
 	}
 }
 
@@ -257,9 +265,10 @@ func reportError(code int) error {
 }
 
 type snmpPDU struct {
-	kind byte
-	id   int32
-	vars []snmpVar
+	kind   byte
+	id     int32
+	status int // what it did not like about the request, 0 — nothing
+	vars   []snmpVar
 }
 
 // exchange sends a request and waits for its own answer; anything else that arrives is passed over.
@@ -559,7 +568,7 @@ func parsePDU(v berValue) (*snmpPDU, error) {
 	if err != nil {
 		return nil, err
 	}
-	pdu := &snmpPDU{kind: v.tag, id: int32(readInt(parts[0].body))}
+	pdu := &snmpPDU{kind: v.tag, id: int32(readInt(parts[0].body)), status: readInt(parts[1].body)}
 	binds, err := readAll(parts[3].body, 0)
 	if err != nil {
 		return nil, err

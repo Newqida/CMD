@@ -2,11 +2,12 @@
 // plain data: which ports have a link, which bays hold a disk and how it is, and where each registry cable ends on
 // the drawn face (`nic:2`, `sfp:25`, `bmc` …). Pure — no React, no database — so it is tested on its own.
 import type { HostSnapshot, SnapCard } from '@/lib/registry/snapshot'
+import { socketStates, type Medium, type Sockets } from '@/lib/switchFace'
 import { ownDisks, type PlacedDisk } from '@/lib/shelves'
 
 export interface MachineLive {
   /** physical network ports, in the order the template numbers them (nic:1, nic:2 …) */
-  nics: { name: string; up: boolean }[]
+  nics: { name: string; up: boolean; medium?: Medium }[]
   /** at — the bay, counted from zero, where the box itself says it; hidden — behind a RAID controller, only its presence is known */
   disks: { name: string; model: string; serial?: string; sizeBytes: number; health: string | null; at?: number; hidden?: boolean }[]
   /** when the snapshot was taken */
@@ -15,6 +16,8 @@ export interface MachineLive {
   cards?: Record<number, SnapCard>
   /** cards somebody put in whose slot the machine cannot tell */
   loose?: SnapCard[]
+  /** the machine reports its slots, so one with no card named is an empty one */
+  slotsKnown?: boolean
 }
 
 /** bridges, bonds, tunnels and the like: not a socket on the chassis */
@@ -34,7 +37,7 @@ export function liveOf(s: HostSnapshot | undefined): MachineLive | undefined {
   const cards: NonNullable<MachineLive['cards']> = {}
   for (const sl of s.slots ?? []) if (sl.card && sl.number > 0) cards[sl.number] = sl.card
   const loose = (s.slots ?? []).flatMap((sl) => (sl.card && sl.number === 0 ? [sl.card] : []))
-  return { nics, disks: liveDisks(ownDisks(s)), at: s.capturedAt, ...(Object.keys(cards).length ? { cards } : {}), ...(loose.length ? { loose } : {}) }
+  return { nics, disks: liveDisks(ownDisks(s)), at: s.capturedAt, ...(Object.keys(cards).length ? { cards } : {}), ...(loose.length ? { loose } : {}), ...(s.slots?.length ? { slotsKnown: true } : {}) }
 }
 
 export const liveDisks = (disks: PlacedDisk[]): MachineLive['disks'] => disks.map((d) => ({
@@ -82,11 +85,12 @@ export function anchorsOf(iface: DrawIface, siblings: DrawIface[], role: string,
 
 export type PortHealth = { up: boolean | null; lost?: boolean }
 
-/** link state of a server's ports from its snapshot: nic:1 … */
-export function livePorts(live: MachineLive | undefined): Record<string, PortHealth> {
-  const out: Record<string, PortHealth> = {}
-  live?.nics.forEach((x, i) => { out[`nic:${i + 1}`] = { up: x.up } })
-  return out
+const NO_SOCKETS: Sockets = { nic: new Set(), sfp: new Set() }
+
+/** Link state of the ports, each in the socket the link is really in: nic:1 … sfp:25. `sockets` — what the model has
+ *  (lib/switchFace.ts); `fresh` false — the machine is silent, and what it said last is no longer known to be so. */
+export function livePorts(live: MachineLive | undefined, sockets: Sockets = NO_SOCKETS, fresh = true): Record<string, PortHealth> {
+  return socketStates((live?.nics ?? []).map((x, i) => ({ n: i + 1, port: { up: fresh ? x.up : null, medium: x.medium } })), sockets)
 }
 
 export type BayHealth = 'ok' | 'warn' | 'bad'

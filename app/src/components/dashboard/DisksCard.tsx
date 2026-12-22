@@ -100,7 +100,7 @@ export default function DisksCard() {
                 <tr className="text-text-muted text-xs border-b border-border/60">
                   {cols.map((c, i) => (
                     <th key={c.key} onClick={() => setSort(p => ({ key: c.key, desc: p.key === c.key ? !p.desc : c.key !== 'role' && c.key !== 'place' && c.key !== 'model' }))}
-                      className={`font-medium py-1.5 px-2 text-center cursor-pointer select-none hover:text-text-primary whitespace-nowrap ${i === 0 ? 'pl-3' : ''}`}>
+                      className={`font-medium py-1.5 px-1.5 text-center cursor-pointer select-none hover:text-text-primary whitespace-nowrap ${i === 0 ? 'pl-2' : ''}`}>
                       {t(c.key)}{sort.key === c.key ? (sort.desc ? ' ↓' : ' ↑') : ''}
                     </th>
                   ))}
@@ -109,7 +109,7 @@ export default function DisksCard() {
               <tbody className="font-mono">
                 {sorted.map(d => (
                   <tr key={`${d.host}|${d.device}`} className={`border-b border-border/30 ${problems(d) ? 'bg-yellow-400/4' : ''}`}>
-                    <td className="py-1.5 pl-3 pr-2 text-center font-sans whitespace-nowrap">
+                    <td className="py-1.5 pl-2 pr-1.5 text-center whitespace-nowrap">
                       {d.raid || (roleKey(d.role) === 'system' && sysRaid)
                         ? <span className="text-text-primary">{(roleKey(d.role) === 'system' && sysRaid) || d.raid}</span>
                         // a plain disk the system is on; "RAID" is for one read through a controller
@@ -117,25 +117,25 @@ export default function DisksCard() {
                         ? <span className="text-text-primary">{t('system')}</span>
                         : <><span className="text-text-primary">{roleGroup(d.role)}</span><span className="text-text-muted text-xs"> {tr(`role.${roleKey(d.role)}`)}</span></>}
                     </td>
-                    {cols.some((c) => c.key === 'place') && <td className="py-1.5 px-2 text-center text-text-primary whitespace-nowrap">{d.place ?? '—'}</td>}
-                    <td className="py-1.5 px-2 text-center text-text-primary whitespace-nowrap" title={d.hidden ? undefined : [d.host, d.device, d.serial].filter(Boolean).join(' · ')}>
-                      {d.hidden ? <span className="font-sans text-text-muted">{t('hidden')}</span> : <>{d.model}{d.protocol && <span className="text-text-muted"> · {d.protocol}</span>}</>}
+                    {cols.some((c) => c.key === 'place') && <td className="py-1.5 px-1.5 text-center text-text-primary whitespace-nowrap">{d.place ?? '—'}</td>}
+                    <td className="py-1.5 px-1.5 text-center text-text-primary whitespace-nowrap" title={d.hidden ? undefined : [d.host, d.device, d.serial].filter(Boolean).join(' · ')}>
+                      {d.hidden ? <span className="text-text-muted">{t('hidden')}</span> : <>{d.model}{d.protocol && <span className="text-text-muted"> · {d.protocol}</span>}</>}
                     </td>
-                    <td className={`py-1.5 px-2 text-center ${d.hidden || d.unknown ? 'text-text-muted' : !d.smartOk ? 'text-red-400 font-semibold' : d.warn ? 'text-warn font-semibold' : 'text-accent'}`} title={d.warn ? t('warnHint') : undefined}>
+                    <td className={`py-1.5 px-1.5 text-center ${d.hidden || d.unknown ? 'text-text-muted' : !d.smartOk ? 'text-red-400 font-semibold' : d.warn ? 'text-warn font-semibold' : 'text-accent'}`} title={d.warn ? t('warnHint') : undefined}>
                       {d.hidden || d.unknown ? '—' : !d.smartOk ? 'FAIL' : d.warn ? 'WARN' : 'OK'}
                     </td>
-                    <td className={`py-1.5 px-2 text-center ${wearTone(d.wearLeftPct ?? d.hddLifePct)}`}>
+                    <td className={`py-1.5 px-1.5 text-center ${wearTone(d.wearLeftPct ?? d.hddLifePct)}`}>
                       {d.wearLeftPct !== null ? `${d.wearLeftPct}%`
                         : d.hddLifePct !== null ? <span title={t('hddLife', { n: (d.loadCycles ?? 0).toLocaleString(locale), rated: (d.loadCyclesRated ?? 0).toLocaleString(locale) })} className="underline decoration-dotted decoration-text-muted/40 underline-offset-2">{d.hddLifePct}%</span>
                         : <span title={d.hidden ? undefined : t('noLife')}>—</span>}
                     </td>
-                    <td className={`py-1.5 px-2 text-center ${cellTone(d.tempC, 45, 55)}`}>
+                    <td className={`py-1.5 px-1.5 text-center ${cellTone(d.tempC, 45, 55)}`}>
                       {d.tempC === null ? '—' : `${d.tempC}°`}
                     </td>
-                    <td className="py-1.5 px-2 text-center text-text-muted text-xs">
+                    <td className="py-1.5 px-1.5 text-center text-text-muted text-xs">
                       {d.powerOnHours === null ? '—' : t('hoursV', { v: d.powerOnHours.toLocaleString(locale) })}
                     </td>
-                    <td className={`py-1.5 px-2 text-center ${(d.reallocated ?? 0) >= 100 || (d.uncorrectable ?? 0) >= 50 ? 'text-red-400 font-semibold' : cellTone(errorsOf(d), 1, 1e9)}`}
+                    <td className={`py-1.5 px-1.5 text-center ${(d.reallocated ?? 0) >= 100 || (d.uncorrectable ?? 0) >= 50 ? 'text-red-400 font-semibold' : cellTone(errorsOf(d), 1, 1e9)}`}
                       title={errorsOf(d) === null ? undefined : t('errorsHint', { realloc: d.reallocated ?? '—', uncorr: d.uncorrectable ?? '—', crc: d.crc ?? '—' })}>{errorsOf(d) ?? '—'}</td>
                   </tr>
                 ))}
@@ -144,8 +144,10 @@ export default function DisksCard() {
           </div>
           {/* what is missing in those rows, why, and what fills it */}
           {behind.length > 0 && (
-            <p className="mt-3 text-xs text-text-muted">
+            // as wide as the table and no wider: a long line would push the chart away
+            <p className="mt-3 w-0 min-w-full text-xs text-text-muted">
               {t('hiddenWhy', { count: behind.length, raid: behind[0].raid ?? 'RAID' })}{' '}
+              {data.controller ? t('hiddenBmc', { host: data.controller.host, via: data.controller.via === 'ipmi' ? 'IPMI' : 'Redfish' }) : t('hiddenNoBmc')}{' '}
               <Link href="/settings?tab=agents" className="text-accent hover:underline whitespace-nowrap">{tn('addAgent')}</Link>
             </p>
           )}

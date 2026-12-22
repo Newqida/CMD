@@ -6,7 +6,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
 
-COPY server.js ./
+COPY server.js console.js telnet.js ./
 
 # Runs as uid 1001 — the owner of the mounted terminal-keys folder (install.sh chowns it).
 # Access to the docker socket for the log stream comes from group_add: DOCKER_GID in compose.

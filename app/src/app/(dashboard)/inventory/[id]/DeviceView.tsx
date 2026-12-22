@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Pencil, Trash2, Plus, Cable as CableIcon, Unplug, Activity, Server } from 'lucide-react'
+import { ArrowLeft, Pencil, Trash2, Plus, Cable as CableIcon, Unplug, Activity, Network, Server } from 'lucide-react'
 import EntityForm from '@/components/registry/EntityForm'
 import CableForm from '@/components/registry/CableForm'
 import PatchPorts from '@/components/registry/PatchPorts'
@@ -30,6 +30,8 @@ interface Card {
   id: number; slug: string; name: string; role: string; status: string; templateId: string | null; manufacturer: string | null; model: string | null
   serial: string | null; assetTag: string | null; positionU: number | null; face: string | null; monitored: boolean; notes: string | null; tags: string[]
   locationId: number | null; rackId: number | null
+  /** the switch a collector reads that this is: its live ports are on a page of their own */
+  switchId: string | null
   location: { id: number; name: string } | null; rack: { id: number; name: string } | null
   interfaces: Iface[]; components: Comp[]
   journal: { id: number; action: string; entityType: string; description: string; actor: string | null; createdAt: string }[]
@@ -97,6 +99,7 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
           </p>
         </div>
         {d.monitored && <Link href="/infrastructure" className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border text-xs text-text-muted hover:text-text-primary"><Activity size={14} /> {t('liveData')}</Link>}
+        {d.switchId && <Link href={`/switches/${d.switchId}`} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-accent/40 text-xs text-accent hover:bg-accent/10"><Network size={14} /> {t('switchDashboard')}</Link>}
         {serverId && <Link href={`/servers/${serverId}`} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border text-xs text-text-muted hover:text-text-primary"><Server size={14} /> {t('serverDashboard')}</Link>}
         {d.rack && <Link href={`/inventory/rack/${d.rack.id}`} className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border text-xs text-text-muted hover:text-text-primary">{t('rackView')}</Link>}
         {canEdit && <button onClick={() => setForm({ entity: 'device', record: d as unknown as Rec })} className={ICON} aria-label={t('edit')} title={t('edit')}><Pencil size={14} /></button>}
@@ -112,7 +115,7 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
         </dl>
       </Section>
 
-      {d.role === 'switch' && (() => {
+      {d.role === 'switch' && !d.switchId && (() => {
         const tpl = d.templateId ? TEMPLATES[d.templateId] : undefined
         const count = tpl && tpl.kind === 'switch' ? tpl.ports.count + tpl.uplinks.ports.length : 24
         return <SwitchPorts count={count} isAdmin={isAdmin} />
@@ -131,7 +134,7 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
         )
       })()}
 
-      {d.role !== 'switch' && d.role !== 'patch' && <Section title={t('interfaces')} action={canEdit ? <button onClick={() => setForm({ entity: 'interface' })} className="inline-flex items-center gap-1 text-xs text-accent"><Plus size={12} /> {t('addInterface')}</button> : null}>
+      {d.role !== 'patch' && <Section title={t('interfaces')} action={canEdit ? <button onClick={() => setForm({ entity: 'interface' })} className="inline-flex items-center gap-1 text-xs text-accent"><Plus size={12} /> {t('addInterface')}</button> : null}>
         {d.interfaces.length === 0 ? <p className="text-xs text-text-muted">{t('empty')}</p> : (
           <div className="overflow-x-auto"><table className="w-full text-body">
             <tbody>

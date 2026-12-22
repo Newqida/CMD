@@ -5,12 +5,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const db = vi.hoisted(() => ({ devices: [] as unknown[], components: [] as unknown[], interfaces: [] as unknown[], cables: [] as unknown[], seen: [] as unknown[] }))
 vi.mock('@/lib/prisma', () => ({ prisma: {
   device: { findMany: async () => db.devices }, component: { findMany: async () => db.components }, interface: { findMany: async () => db.interfaces }, cable: { findMany: async () => db.cables },
+  changeLog: { findMany: async () => [] }, agent: { findMany: async () => [] },
   discovery: { findMany: async ({ where }: { where: { state?: string } }) => (where.state === 'ignored' ? [] : db.seen) },
 } }))
 import { propose } from '@/lib/registry/discovery'
 
 const dev = { id: 1, slug: 'r630', name: 'r630', serial: 'X', monitored: true, role: 'server', model: '', templateId: null }
-const disk = (more = {}) => ({ id: 7, deviceId: 1, serial: 'S1', slot: 'bay 0', status: 'active', manualFields: [] as string[], ...more })
+const disk = (more = {}) => ({ id: 7, kind: 'disk', deviceId: 1, serial: 'S1', slot: 'bay 0', status: 'active', manualFields: [] as string[], ...more })
 const seenDisk = (more = {}) => ({ serial: 'S1', model: 'SSD', device: 'r630', slot: 'bay 0', source: 'snapshot', ...more })
 const heard = (key: string, daysAgo: number, device = 'r630') => ({ key, lastSeenAt: new Date(Date.now() - daysAgo * 86_400_000), data: { device } })
 

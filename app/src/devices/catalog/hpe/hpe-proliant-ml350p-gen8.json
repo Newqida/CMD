@@ -224,11 +224,11 @@
       {
         "type": "power",
         "side": "right",
-        "variant": "flat-left",
-        "x": 47.6,
-        "y": 90.26,
-        "w": 4.8,
-        "h": 6.9
+        "variant": "flat-bottom",
+        "x": 47.1,
+        "y": 91.62,
+        "w": 6.45,
+        "h": 6.24
       },
       {
         "type": "vent",

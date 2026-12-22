@@ -23,10 +23,10 @@
     "front": [
       {
         "type": "plate",
-        "x": 1,
-        "y": 12,
-        "w": 11,
-        "h": 76,
+        "x": 0.96,
+        "y": 10.6,
+        "w": 8.39,
+        "h": 78.1,
         "label": "D-Link",
         "names": [
           "DES-1024D"
@@ -34,49 +34,47 @@
       },
       {
         "type": "nic",
-        "x": 31,
-        "y": 16,
-        "w": 20.5,
-        "h": 70,
+        "x": 34.7,
+        "y": 22.5,
+        "w": 20.1,
+        "h": 56.2,
         "count": 8,
         "rows": 2,
         "first": 1,
-        "label": "",
         "variant": "flip"
       },
       {
         "type": "nic",
-        "x": 52,
-        "y": 16,
-        "w": 20.5,
-        "h": 70,
+        "x": 56.21,
+        "y": 22.5,
+        "w": 19.93,
+        "h": 56.2,
         "count": 8,
         "rows": 2,
         "first": 9,
-        "label": "",
         "variant": "flip"
       },
       {
         "type": "nic",
-        "x": 73.5,
-        "y": 16,
-        "w": 20.5,
-        "h": 70,
+        "x": 77.62,
+        "y": 22.5,
+        "w": 19.93,
+        "h": 56.2,
         "count": 8,
         "rows": 2,
         "first": 17,
-        "label": "",
         "variant": "flip"
       }
     ],
     "rear": [
       {
         "type": "power",
-        "x": 79,
-        "y": 20,
-        "w": 10,
-        "h": 56,
-        "label": "AC"
+        "x": 80.16,
+        "y": 17.8,
+        "w": 11.71,
+        "h": 60.0,
+        "label": "AC",
+        "variant": "flat-bottom"
       }
     ],
     "widthMm": 280

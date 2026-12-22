@@ -36,10 +36,10 @@
     "front": [
       {
         "type": "plate",
-        "x": 3.8,
+        "x": 5,
         "y": 2,
-        "w": 11.7,
-        "h": 11,
+        "w": 16,
+        "h": 15,
         "label": "MikroTik",
         "names": [
           "CRS354-48G-4S+2Q+"

@@ -318,6 +318,19 @@ function Usb({ e }: { e: FaceElement }) {
   // every kind keeps its real size (UsbSocket); a group too small for them shrinks them all alike, never stretches.
   // Each socket gets an equal share of the box, so a pair never spills out of a box sized for one and a half
   const gap = U(0.05)
+  const rows = Math.max(1, e.rows ?? 1)
+  if (rows > 1) {
+    // sockets in two or more rows sit on the edges of the measured box, numbered row by row
+    const cols = Math.ceil(n / rows)
+    const cell = { w: `calc((100cqw - ${gap} * ${cols - 1}) / ${cols})`, h: `calc((100cqh - ${gap} * ${rows - 1}) / ${rows})` }
+    return (
+      <div className="absolute" style={{ ...at(e), ...fs(1), ...SIZED }}>
+        <span className={`absolute inset-0 grid ${cols > 1 ? 'justify-between' : 'justify-center'} content-between`} style={{ gridTemplateColumns: `repeat(${cols}, max-content)` }}>
+          {Array.from({ length: n }, (_, i) => <UsbSocket key={i} n={first + i} kind={kind} turned={turned} room={cell} />)}
+        </span>
+      </div>
+    )
+  }
   const room = stacked
     ? { w: '100cqw', h: `calc((100cqh - ${gap} * ${n - 1}) / ${n})` }
     : { w: `calc((100cqw - ${gap} * ${n - 1}) / ${n})`, h: '100cqh' }
@@ -550,7 +563,7 @@ function Panel({ e }: { e: FaceElement }) {
       <span className={`flex-1 min-h-0 w-full rounded-[2px] border px-[4%] flex items-center justify-between font-mono leading-none ${lcd?.warn ? 'bg-hw-lcd-warn-bg border-hw-lcd-warn-border text-hw-lcd-warn-text' : 'bg-hw-lcd-bg border-hw-lcd-border text-hw-lcd-text'}`} style={{ ...fs(0.2), textShadow: '0 0 6px currentColor' }}>
         <span>{lcd?.left ?? ''}</span><span>{lcd?.right ?? ''}</span>
       </span>
-      {model && (e.h / 100) * units >= 0.3 && <Caption k={0.1} className="text-center shrink-0">{model}</Caption>}
+      {model && (e.h / 100) * units >= 0.3 && (e.w / 100) * panelMm >= 40 && <span data-name className="flex justify-center shrink-0"><Caption k={0.1}>{model}</Caption></span>}
     </div>
   )
 }
@@ -883,7 +896,7 @@ function tidy(host: HTMLElement, given: Zone[], units: number): Rect[] {
       const w = wraps[i]
       if (!w) continue
       shapes[i].forEach((s) => boxes.push(s.getBoundingClientRect()))
-      w.querySelectorAll<HTMLElement>('[data-cap]').forEach((c) => { const r = c.getBoundingClientRect(); if (r.width && c.style.visibility !== 'hidden') boxes.push(r) })
+      w.querySelectorAll<HTMLElement>('[data-cap], [data-name]').forEach((c) => { const r = c.getBoundingClientRect(); if (r.width && c.style.visibility !== 'hidden') boxes.push(r) })
     }
     return boxes
   }

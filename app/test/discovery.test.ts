@@ -1,0 +1,59 @@
+// What the machines say about themselves goes into Inventory without a question, so the cases where it must NOT are
+// kept here: a person's word, a disk of a machine nobody reads, a bay number known better than a system name.
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const db = vi.hoisted(() => ({ devices: [] as unknown[], components: [] as unknown[], interfaces: [] as unknown[], cables: [] as unknown[], seen: [] as unknown[] }))
+vi.mock('@/lib/prisma', () => ({ prisma: {
+  device: { findMany: async () => db.devices }, component: { findMany: async () => db.components }, interface: { findMany: async () => db.interfaces }, cable: { findMany: async () => db.cables },
+  discovery: { findMany: async ({ where }: { where: { state?: string } }) => (where.state === 'ignored' ? [] : db.seen) },
+} }))
+import { propose } from '@/lib/registry/discovery'
+
+const dev = { id: 1, slug: 'r630', name: 'r630', serial: 'X', monitored: true, role: 'server', model: '', templateId: null }
+const disk = (more = {}) => ({ id: 7, deviceId: 1, serial: 'S1', slot: 'bay 0', status: 'active', manualFields: [] as string[], ...more })
+const seenDisk = (more = {}) => ({ serial: 'S1', model: 'SSD', device: 'r630', slot: 'bay 0', source: 'snapshot', ...more })
+const heard = (key: string, daysAgo: number, device = 'r630') => ({ key, lastSeenAt: new Date(Date.now() - daysAgo * 86_400_000), data: { device } })
+
+beforeEach(() => { db.devices = [dev]; db.components = []; db.interfaces = []; db.cables = []; db.seen = [] })
+
+describe('disks', () => {
+  it('a disk nobody recorded is recorded', async () => {
+    const [p] = await propose([seenDisk()], [], [])
+    expect(p.apply).toMatchObject({ action: 'create', entity: 'component', data: { deviceId: 1, serial: 'S1', slot: 'bay 0' } })
+  })
+  it('a bay number is not replaced by a system name', async () => {
+    db.components = [disk()]
+    expect(await propose([seenDisk({ slot: 'sda' })], [], [])).toEqual([])
+  })
+  it('a slot a person set stays', async () => {
+    db.components = [disk({ slot: 'bay 3', manualFields: ['slot'] })]
+    expect(await propose([seenDisk()], [], [])).toEqual([])
+  })
+  it('a disk that came back is active again, unless a person took it out', async () => {
+    db.components = [disk({ status: 'removed' })]
+    expect((await propose([seenDisk()], [], []))[0].apply).toMatchObject({ action: 'update', id: 7, data: { status: 'active' } })
+    db.components = [disk({ status: 'removed', manualFields: ['status'] })]
+    expect(await propose([seenDisk()], [], [])).toEqual([])
+  })
+  it('a disk is gone only when its machine is still being read', async () => {
+    db.components = [disk()]
+    expect(await propose([], [], [])).toEqual([])                       // nobody reads the machine
+    db.seen = [heard('S2', 0)]
+    expect((await propose([], [], []))[0].apply).toMatchObject({ id: 7, data: { status: 'removed' } })
+    db.seen = [heard('S2', 0), heard('S1', 2)]
+    expect(await propose([], [], [])).toEqual([])                       // seen two days ago: wait
+  })
+})
+
+describe('cables', () => {
+  const sw = { ...dev, id: 2, slug: 'sw', name: 'sw', role: 'switch' }
+  const fdb = [{ mac: 'aa', switchKey: 'sw', port: 4, ip: '' }]
+  beforeEach(() => { db.devices = [dev, sw]; db.interfaces = [{ id: 10, deviceId: 1, name: 'eno1', mac: 'aa' }, { id: 20, deviceId: 2, name: 'port9', mac: null }] })
+  it('what a switch port hears becomes a cable', async () => {
+    expect((await propose([], fdb, []))[0].apply).toMatchObject({ action: 'create', entity: 'cable', ensurePort: { deviceId: 2, name: 'port4' } })
+  })
+  it('a cable a person drew is left as it is', async () => {
+    db.cables = [{ id: 5, aInterfaceId: 10, bInterfaceId: 20, source: 'manual' }]
+    expect(await propose([], fdb, [])).toEqual([])
+  })
+})

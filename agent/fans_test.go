@@ -18,7 +18,8 @@ type fakeFans struct {
 	err error
 }
 
-func (f *fakeFans) floor() bool { return false }
+func (f *fakeFans) floor() bool  { return false }
+func (f *fakeFans) probe() error { return f.err }
 func (f *fakeFans) set(p int) error {
 	f.did = append(f.did, fmt.Sprint(p))
 	return f.err
@@ -64,7 +65,7 @@ func TestFansAreHeldAndGivenBack(t *testing.T) {
 		}
 		f.did = nil
 	}
-	expect("nobody asked", step(good, 0), "-", "")
+	expect("nobody asked", step(good, 0), "ready 0", "")
 	r.setFanWish(&FanWish{Set: 1})
 	expect("switched on", step(good, time.Second), "auto 0", "")
 	r.setFanWish(&FanWish{Set: 1, Held: true})
@@ -83,7 +84,7 @@ func TestFansAreHeldAndGivenBack(t *testing.T) {
 	expect("blind", step(nil, 5*time.Second), "-", "auto")
 	expect("seeing again", step(good, 5*time.Minute), "manual 60", "60")
 	r.setFanWish(nil)
-	expect("the hub is gone, or the switch is off", step(good, 5*time.Second), "-", "auto")
+	expect("the hub is gone, or the switch is off", step(good, 5*time.Second), "ready 0", "auto")
 	r.setFanWish(&FanWish{Set: 4, Percent: 50})
 	step(good, time.Second)
 	f.did = nil
@@ -97,7 +98,14 @@ func TestFansAreHeldAndGivenBack(t *testing.T) {
 }
 
 func TestFansNeedTheOwnersWord(t *testing.T) {
-	r, f := fansReader(t, "")
+	// nothing said on the machine is a yes: the switch is in CMD
+	if r, f := fansReader(t, ""); true {
+		r.setFanWish(&FanWish{Set: 1, Percent: 50})
+		if got := r.tendFans(&BMCReport{Vendor: "DELL"}, time.Now()); got.State != "manual" || strings.Join(f.did, ",") != "50" {
+			t.Errorf("%+v %v", got, f.did)
+		}
+	}
+	r, f := fansReader(t, "off")
 	good := &BMCReport{Vendor: "DELL"}
 	r.setFanWish(&FanWish{Set: 1, Percent: 50})
 	if got := r.tendFans(good, time.Now()); got.State != "not-allowed" || len(f.did) > 0 {
@@ -202,5 +210,27 @@ func TestSettingsAndDisksOverRedfish(t *testing.T) {
 	}
 	if want := "H1 2 HPE Smart Array P408i-a hdd ok -1 34|S1 4 PERC H740P Mini ssd ok 91 -1|S2 5 PERC H740P Mini hdd fail -1 -1|"; got != want {
 		t.Errorf("%s\nwant %s", got, want)
+	}
+}
+
+// An iDRAC6 names the model and leaves the maker out: it is known by its number, or its fans are "unsupported".
+func TestTheMakerIsKnownByItsNumber(t *testing.T) {
+	id := func(n int) []byte {
+		return []byte{0x20, 0x00, 0x02, 0x92, 0x02, 0xdf, byte(n), byte(n >> 8), byte(n >> 16), 0, 1}
+	}
+	for n, want := range map[int]string{674: "Dell Inc.", 10876: "Supermicro", 47488: "Supermicro", 47196: "HPE", 19046: "Lenovo", 5: ""} {
+		if got := ipmiMaker(id(n)); got != want {
+			t.Errorf("%d: %q, want %q", n, got, want)
+		}
+	}
+	if ipmiMaker([]byte{0x20, 0, 2, 0x92}) != "" {
+		t.Error("a short answer names nobody")
+	}
+	r := newBMCReader(testConfig(t), Source{ID: "b1", Kind: "bmc", Address: "127.0.0.1"}, &sourceSecret{})
+	if d, ok := r.fanDriver(&BMCReport{Via: "ipmi", Model: "PowerEdge R610", Vendor: ipmiMaker(id(674))}).(*dellDriver); !ok || d.setting != nil {
+		t.Error("an R610 is set by the raw commands")
+	}
+	if r.fanDriver(&BMCReport{Via: "ipmi", Model: "PowerEdge R610"}) != nil {
+		t.Error("a maker nobody named is left alone")
 	}
 }

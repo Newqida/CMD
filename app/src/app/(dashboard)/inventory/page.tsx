@@ -21,7 +21,7 @@ export default async function InventoryPage() {
   const tSrc = await getTranslations('sources')
   return (
     <>
-      <PageHeading english={t('inventory')} hint={t('hint.inventory')} guide="inventory" kanji="設備" />
+      <PageHeading english={t('inventory')} kanji="設備" />
       {sites.length > 0 && (
         <p className="text-xs text-text-muted -mt-2 mb-4">
           {tSrc('inventoryLink')}{' '}

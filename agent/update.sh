@@ -6,12 +6,11 @@
 #   cmd-agent-update --force      install again even when nothing changed
 #   cmd-agent-update --auto on    look once a day and update by itself;  --auto off stops that
 #
-# The direction matters: this machine asks, the hub never tells. The agent still has no code that takes a
-# command from the hub — this is a separate script, run by this machine's administrator or, only if that
-# administrator said so, by a timer here.
+# It is run by this machine's administrator, by the timer of --auto, or because an admin pressed "Update" in CMD
+# (Settings → Agents): the hub says so in the answer to the agent's next report, the agent leaves a note, and
+# cmd-agent-update.path starts this script (agent/selfupdate.go). `cmd-agent update off` forbids that last one here.
 #
-# --auto is off by default for that reason: with it on, whoever controls the hub decides what runs as root
-# on this server. A server that enrolled with a certificate asks the hub over
+# Whoever controls the hub then decides what runs as root on this server, as with any package source. A server that enrolled with a certificate asks the hub over
 # TLS it can check; one without it, over plain http, trusts anybody who can stand between the two.
 #
 # What is kept: the token, the certificate, the settings, scrape.yml, and the choices made at install time
@@ -33,6 +32,8 @@ while [ $# -gt 0 ]; do
 done
 
 [ "$(id -u)" -eq 0 ] || { echo "root is required" >&2; exit 1; }
+# taken away first: left in place it would start this again and again
+rm -f "$STATE/update-asked"
 
 hub="$(sed -n 's/^CMD_HUB_URL=//p' "$CONF" 2>/dev/null | tail -1)"
 [ -n "$hub" ] || hub="$(head -1 "$STATE/hub" 2>/dev/null || true)"

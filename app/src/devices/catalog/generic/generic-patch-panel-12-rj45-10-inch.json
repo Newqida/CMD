@@ -1,0 +1,70 @@
+{
+  "id": "generic-patch-panel-12-rj45-10-inch",
+  "kind": "patch",
+  "vendor": "Generic",
+  "model": "Patch panel, 12 RJ45, 10 inch",
+  "units": 1,
+  "source": "generic layout",
+  "ports": {
+    "count": 12,
+    "block": 6,
+    "label": "RJ45",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [],
+    "label": ""
+  },
+  "sfp": [],
+  "width": 0.5,
+  "layout": {
+    "front": [
+      {
+        "type": "nic",
+        "x": 5.0,
+        "y": 22,
+        "w": 43.0,
+        "h": 56,
+        "count": 6,
+        "rows": 1,
+        "first": 1
+      },
+      {
+        "type": "nic",
+        "x": 52.0,
+        "y": 22,
+        "w": 43.0,
+        "h": 56,
+        "count": 6,
+        "rows": 1,
+        "first": 7
+      }
+    ],
+    "rear": [
+      {
+        "type": "nic",
+        "x": 52.0,
+        "y": 22,
+        "w": 43.0,
+        "h": 56,
+        "count": 6,
+        "rows": 1,
+        "first": 1,
+        "variant": "punch"
+      },
+      {
+        "type": "nic",
+        "x": 5.0,
+        "y": 22,
+        "w": 43.0,
+        "h": 56,
+        "count": 6,
+        "rows": 1,
+        "first": 7,
+        "variant": "punch"
+      }
+    ],
+    "widthMm": 220,
+    "aspect": 4.95
+  }
+}

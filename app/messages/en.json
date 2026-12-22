@@ -149,7 +149,6 @@
       "mode": "Mode",
       "enabled": "The plan runs on schedule",
       "noStorage": "No storage on this host may hold backups: in Proxmox open Datacenter → Storage and add “VZDump backup file” to Content.",
-      "byCollector": "Copies on this host are started by the collector {name}. Run this on it once, as root:",
       "modes": {
         "snapshot": "Snapshot, no downtime",
         "suspend": "Suspend",
@@ -181,8 +180,8 @@
         "no-rights": "CMD’s token lacks VM.Backup and Datastore.AllocateSpace",
         "hub-off": "the hub was off at that time",
         "nobody-took": "the host did not answer for 12 hours",
-        "not-allowed": "The collector {name} is waiting for permission. Run on it, as root:",
-        "old": "The agent on {name} cannot make backups yet. Update it:"
+        "not-allowed": "Backups are forbidden on the machine {name} itself, with cmd-agent backups off.",
+        "old": "The agent on {name} cannot make backups yet. Update it in Settings → Agents."
       }
     },
     "noAnswer": "The list of backups could not be fetched",
@@ -446,19 +445,15 @@
       "lockAt": "Lock at {p}%",
       "lockAtRisk": "Lock at {p}% (risk of overheating)",
       "confirmSlow": "Set fan speed to {p}%?\n\nLow RPM under load = overheating risk. Only when server is idle.",
-      "control": "Controlled from CMD",
-      "controlHint": "The speed is set by the site's collector through the server's iDRAC / iLO / BMC. Auto gives control back to the controller. CMD returns to Auto by itself when a temperature sensor leaves its normal range, when the switch is turned off or when the hub is silent for 5 minutes. Below 20% is not possible. If the collector's machine dies suddenly, the last speed stays.",
       "waiting": "sending…",
       "floor": "no lower than {p}%",
-      "noSource": "The speed can be set through this server's iDRAC, iLO or BMC: add it to the sources.",
-      "toSources": "Sources",
       "state": {
         "hot": "A sensor left its normal range, so the fans went back to Auto. Choose a speed again once it has cooled down.",
-        "not-allowed": "The collector machine {name} does not allow this yet. Run there as root:",
+        "not-allowed": "Control is forbidden on the machine {name} itself, with cmd-agent fans off.",
         "unsupported": "There is no proven speed command for this controller, so CMD leaves it alone.",
         "refused": "The controller refused the command. An iDRAC 9 newer than 3.30 has these commands closed by its maker; others need a user with administrator rights.",
         "error": "The speed was not changed.",
-        "old": "The agent on {name} cannot control fans yet. Update it:",
+        "old": "The agent on {name} cannot control fans yet. Update it in Settings → Agents.",
         "silent": "The controller does not answer now; the speed changes when it is back.",
         "failed": "The request did not go through, try again."
       }
@@ -517,7 +512,9 @@
       "system": "System disk",
       "hidden": "a disk behind the RAID controller",
       "hiddenWhy": "{count, plural, one {# disk stands} other {# disks stand}} behind the {raid} controller: it shows the system one volume, so their model and SMART are not known yet. A CMD agent on the server itself reads them, on Linux or Windows; on a server with iDRAC 7, iLO 4 or newer, its iDRAC / iLO login in Sources is enough.",
-      "warnHint": "The disk works, but its controller or Windows warns about it"
+      "warnHint": "The disk works, but its controller or Windows warns about it",
+      "errors": "Errors",
+      "errorsHint": "Remapped: {realloc} · unreadable: {uncorr} · cable errors (CRC): {crc}"
     },
     "availability": {
       "title": "Availability · blackbox",
@@ -952,7 +949,7 @@
       "noRack": "No rack here",
       "machinesN": "{n, plural, one {# machine} other {# machines}}",
       "emptyPlace": "Nothing stands here yet.",
-      "noU": "In the rack with no unit set: {names}",
+      "noU": "Beside the rack: {names}",
       "linkUp": "link",
       "linkDown": "no link",
       "bay": "Bay {n}",
@@ -971,7 +968,10 @@
       "variantInInventory": "pick it in Inventory",
       "variantNoDevice": "add it to Inventory first (Discovered), then pick",
       "hiddenDisk": "behind the RAID controller, its model is not visible",
-      "guestsSilent": "does not answer now"
+      "guestsSilent": "does not answer now",
+      "slotGuessed": "The server does not say which slot: the card is drawn in a free one. The exact slot can be set in Inventory",
+      "wireSas": "The server itself sees this cable; which module of the shelf it goes into it cannot tell",
+      "wireNet": "The switch hears this server on this port"
     }
   },
   "alerts": {
@@ -1920,7 +1920,7 @@
         "price": "Price per kWh",
         "currency": "Currency",
         "fanControl": "Fan control from CMD",
-        "fanControlHint": "Works only when CMD itself runs on this Proxmox with cc-host-cmd (INSTALL.md). For every other server the switch is on the server’s page, on the Fans card."
+        "fanControlHint": "For the server CMD itself stands on, with cc-host-cmd (INSTALL.md). For other servers the switch is on this page too, under Modules."
       },
       "m": {
         "instance": "Instance label (node_exporter)",
@@ -2053,7 +2053,6 @@
     "tags": "Tags",
     "devices": "Devices",
     "journal": "Journal",
-    "discovered": "Discovered",
     "racks": "Racks",
     "search": "Search: name, serial, MAC, IP",
     "role": "Role",
@@ -2105,18 +2104,7 @@
     "pickDevice": "Device",
     "pickInterface": "Interface",
     "cableFor": "Cable from {iface}",
-    "discoveryHint": "What CMD sees but the registry does not have, or sees differently. Accept or ignore.",
-    "accept": "Accept",
-    "ignore": "Ignore",
-    "acceptAll": "Accept all",
-    "mode": "Auto-fill",
-    "modeAuto": "automatic — applied and logged",
-    "modeManual": "manual — proposals",
     "rollback": "Roll back",
-    "dNew": "New",
-    "dMissing": "Missing",
-    "dMismatch": "Differs",
-    "noDiscovery": "Nothing to review",
     "importSite": "Import from site.json",
     "importDone": "Imported: {n}",
     "importCsv": "Import CSV",
@@ -2337,8 +2325,6 @@
     },
     "serverDashboard": "Server dashboard",
     "place": {
-      "rackViewOn": "Rack view: on",
-      "rackViewOff": "Rack view: off",
       "noName": "No location set",
       "close": "Close",
       "noRacks": "No rack here. The machines of this place stand below; add a rack to put servers into it.",
@@ -2357,7 +2343,6 @@
     "rackFromPlace": "A rack stands in a location. Inventory has none yet — press “Add a rack” on the place shown: its location is made with it.",
     "placeByAgent": "The place the agent server names; Inventory has no location of that name yet",
     "byAgent": "from agent",
-    "slotQuarter": "Quarter {n} from the left",
     "found": {
       "title": "{n, plural, one {A new device was found} other {# new devices were found}}",
       "hint": "It has already said what it is. Say where it stands — the rest of the form is filled in.",
@@ -2368,7 +2353,25 @@
       "showHidden": "Devices waiting for a place: {n}",
       "ports": "network ports: {nics}",
       "disks": "disks: {disks}"
-    }
+    },
+    "besideRack": "Beside the rack",
+    "unitHint": "Pick a free unit, it takes {u}U. None picked: it stands beside the rack",
+    "rackFull": "No free place of this height",
+    "unitPick": "Put into U{u}",
+    "unitTaken": "Taken: {name}",
+    "unitTooHigh": "Does not fit by height",
+    "thisDevice": "this device",
+    "noRackHere": "no racks in this location",
+    "noRackChosen": "not in a rack",
+    "towerBeside": "A tower stands beside the rack and needs no position",
+    "columnHint": "Drag to reorder the columns, or Shift and arrows",
+    "columnsReset": "Restore the usual column order",
+    "panelPorts": "Patch panel ports",
+    "panelPort": "Port",
+    "panelEmpty": "No cables yet. Pick a port to connect it",
+    "portFront": "Port {n}, front",
+    "portBack": "Port {n}, back",
+    "unplug": "Unplug the cable"
   },
   "account": {
     "open": "My account",
@@ -2509,7 +2512,7 @@
     "resetDone": "The standard layout is back",
     "opacity": "Reference opacity",
     "noRef": "No reference picture",
-    "editorKeys": "Arrows move, Shift — bigger step, Delete removes",
+    "editorKeys": "Shift+click or drag a box — select several · arrows — nudge · Ctrl+Z, Ctrl+C / V / D, Ctrl+A · Delete · drag the corner to resize, with Shift to stretch",
     "addElement": "Add:",
     "save": "Save",
     "autoLayout": "Standard layout",
@@ -2536,7 +2539,8 @@
       "router": "Router",
       "tower": "Tower / PC",
       "blade": "Blade chassis",
-      "ap": "Access point"
+      "ap": "Access point",
+      "patch": "Patch panel"
     },
     "where": {
       "rack": {
@@ -2552,7 +2556,8 @@
         "shelfSes": "Infrastructure: bays and modules through SES (shelf on a server SAS controller)",
         "chain": "Infrastructure: in the connection chain at the top, state by ping only",
         "none": "Infrastructure: not shown",
-        "nas": "Infrastructure: drawn without data — a NAS has no IPMI, reading it over SNMP is not built yet"
+        "nas": "Infrastructure: drawn without data — a NAS has no IPMI, reading it over SNMP is not built yet",
+        "patch": "Inventory and Infrastructure: ports at the front and the back, the way of a cable to its device. It has no data: there are no electronics inside"
       }
     },
     "showFile": "Template file",
@@ -2590,7 +2595,13 @@
     "capSide": "Caption",
     "capTop": "above",
     "capBottom": "below",
-    "resizeHint": "corner — size of the part, Shift+corner — stretch the box"
+    "withEars": "the drawing covers the ears",
+    "toMiddle": "To the middle",
+    "toLine": "On one line",
+    "takeFrames": "Edit the dark plates",
+    "partOpacity": "Opacity of the part",
+    "pickedN": "Selected: {n}. Drag any of them, all will move.",
+    "noFrames": "No dark plates on this side. Select elements and a plate is laid under them"
   },
   "agents": {
     "twinX": "the same iron as {h}",
@@ -2638,7 +2649,7 @@
     "collectedByX": "collected by {by}",
     "power": "power",
     "behind": "update available",
-    "behindX": "A newer agent is ready for: {names}. Run this on each of them as root:",
+    "behindX": "A newer agent is ready for: {names}",
     "behindOther": "A newer agent is ready for: {names}. On Windows and macOS run the installer from the invitation again.",
     "copy": "Copy",
     "copied": "Copied",
@@ -2661,7 +2672,13 @@
     "invitation": "invitation",
     "liveUntil": "left: {left} · until {d}",
     "showOld": "Show old ones: {n}",
-    "hideOld": "Hide old ones"
+    "hideOld": "Hide old ones",
+    "updateNow": "Update",
+    "updateAll": "Update all ({n})",
+    "updating": "updating…",
+    "updatingX": "Updating: {names}. Each server fetches the new version itself at its next contact with the hub, usually within 2–3 minutes.",
+    "updateSlow": "{names}: more than 15 minutes have passed and the version is the same. Run this there as root and see what it says:",
+    "behindOnce": "{names}: this agent cannot be updated from here yet. Run this there as root once; after that the button is enough:"
   },
   "errors": {
     "title": "This page did not open",
@@ -2945,6 +2962,27 @@
         "bmc": "iDRAC, iLO or another BMC",
         "exporter": "Exporter"
       }
+    },
+    "iron": {
+      "title": "Sensors and fans of the servers",
+      "lead": "CMD has checked by itself where the readings of each server come from and whether its fan speed can be changed. Turn it on where you need it: the speed buttons appear on the page of the server.",
+      "fromController": "Readings: {name} over the network ({how})",
+      "fromInside": "Readings: the system itself",
+      "fromNobody": "No readings now",
+      "fansOn": "Fans: controlled from CMD",
+      "fansCan": "Fans: can be controlled through the controller over the network",
+      "fansCanInside": "Fans: can be controlled right on the server",
+      "fansNoWay": "Fans: no way to control them, the server has no agent 0.7.0 and its controller is not added",
+      "fansUnknown": "Fans: checked once the agent is up to date",
+      "fansWhy": {
+        "unsupported": "Fans: this model has no proven speed command",
+        "refused": "Fans: the controller does not let the speed be changed, it takes a user with administrator rights",
+        "not-allowed": "Fans: forbidden on the machine itself (cmd-agent fans off)",
+        "error": "Fans: the check failed, CMD will repeat it by itself",
+        "silent": "Fans: the controller does not answer now"
+      },
+      "fansSwitch": "Fan control: {name}",
+      "failed": "The request failed, try again"
     }
   },
   "sources": {
@@ -3053,5 +3091,15 @@
     "off": "port switched off",
     "inInventory": "Card in Inventory",
     "addToInventory": "Place it in a rack"
+  },
+  "guide": {
+    "basics": {
+      "title": "What the figures and the pages mean",
+      "lead": "Short explanations of everything CMD shows: which values are normal, what to look at and what a page does. They used to hide behind the \"i\" icons.",
+      "iron": "Iron and disks",
+      "load": "Load and services",
+      "pages": "The pages of CMD",
+      "work": "Tables and settings"
+    }
   }
 }

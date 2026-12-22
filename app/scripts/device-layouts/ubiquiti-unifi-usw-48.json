@@ -1,1 +1,16 @@
-{"front": [{"type": "panel", "x": 4.88, "y": 20.2, "w": 4.97, "h": 56.6, "lcd": true}, {"type": "nic", "x": 12.02, "y": 18.2, "w": 17.51, "h": 60.6, "count": 12, "rows": 2, "first": 1}, {"type": "nic", "x": 30.31, "y": 18.2, "w": 17.42, "h": 60.6, "count": 12, "rows": 2, "first": 13}, {"type": "nic", "x": 48.43, "y": 18.2, "w": 17.51, "h": 60.6, "count": 12, "rows": 2, "first": 25}, {"type": "nic", "x": 66.72, "y": 18.2, "w": 17.51, "h": 60.6, "count": 12, "rows": 2, "first": 37}, {"type": "sfp", "x": 85.19, "y": 18.2, "w": 6.36, "h": 60.6, "count": 4, "rows": 2, "first": 49}, {"type": "button", "x": 92.51, "y": 79.8, "w": 1.22, "h": 14.1, "label": "Reset"}], "rear": [{"type": "vent", "x": 8.04, "y": 2.8, "w": 72.76, "h": 7.3}, {"type": "power", "x": 82.71, "y": 17.4, "w": 6.94, "h": 66.1, "label": "AC", "variant": "flat-bottom"}]}
+{
+  "front": [
+    {"type": "panel", "x": 4.88, "y": 21.7, "w": 4.97, "h": 56.6, "lcd": true},
+    {"type": "nic", "x": 12.02, "y": 19.7, "w": 17.51, "h": 60.6, "count": 12, "rows": 2, "first": 1},
+    {"type": "nic", "x": 30.31, "y": 19.7, "w": 17.42, "h": 60.6, "count": 12, "rows": 2, "first": 13},
+    {"type": "nic", "x": 48.43, "y": 19.7, "w": 17.51, "h": 60.6, "count": 12, "rows": 2, "first": 25},
+    {"type": "nic", "x": 66.72, "y": 19.7, "w": 17.51, "h": 60.6, "count": 12, "rows": 2, "first": 37},
+    {"type": "sfp", "x": 85.19, "y": 19.7, "w": 6.36, "h": 60.6, "count": 4, "rows": 2, "first": 49},
+    {"type": "button", "x": 92.51, "y": 79.8, "w": 1.22, "h": 14.1, "label": "Reset"}
+  ],
+  "rear": [
+    {"type": "vent", "x": 8.04, "y": 2.8, "w": 72.76, "h": 7.3},
+    {"type": "power", "x": 82.71, "y": 16.95, "w": 6.94, "h": 66.1, "label": "AC", "variant": "flat-bottom"}
+  ],
+  "ears": ["front", "rear"]
+}

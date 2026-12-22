@@ -5,6 +5,7 @@
 // (memory, load, a file system, a disk's temperature), so every page that reads a server reads this one too. Where a
 // host answers with a ready figure instead of a counter — its CPU, its network — the name is CMD's own (cmd_node_*).
 
+import { sensorName } from '@/lib/ironVoice'
 import type { BmcData, BmcSensor, StoredSource, SwitchPort } from './sourceStore'
 import { answerOf } from './sourceStore'
 import type { PveDisk } from './proxmox'
@@ -340,9 +341,12 @@ const BMC_METRIC: Record<BmcSensor['type'], [string, string]> = {
 }
 
 export function bmcMetrics(b: BmcData): MetricLine[] {
+  // two sensors the names of which come out the same stay two
+  const taken = new Set<string>()
+  const nameOf = (s: BmcSensor) => { const n = sensorName(s.name), k = `${s.type} ${n}`; if (taken.has(k)) return s.name; taken.add(k); return n }
   const out: MetricLine[] = b.power === null ? [] : [{ name: 'ipmi_chassis_power_state', labels: {}, value: b.power ? 1 : 0 }]
   for (const s of b.sensors) {
-    const labels = { id: String(s.id), name: s.name }
+    const labels = { id: String(s.id), name: nameOf(s) }
     out.push({ name: BMC_METRIC[s.type][0], labels, value: s.value }, { name: BMC_METRIC[s.type][1], labels, value: s.state })
   }
   return out

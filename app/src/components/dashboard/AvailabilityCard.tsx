@@ -3,7 +3,6 @@
 // Availability · blackbox — Prometheus probes (ICMP / TCP / HTTPS / health). The normal.probes collector.
 // Probes run from inside the network (through the internal DNS), Cloudflare is not involved.
 
-import InfoHint from '@/components/InfoHint'
 import { Radar } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useAggEntry } from '@/lib/useAggEntry'
@@ -96,7 +95,6 @@ export default function AvailabilityCard() {
       <div className="flex items-center gap-2 mb-3">
         <Radar size={16} className="ic-network" />
         <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
-        <InfoHint text={tuH('hint.avail')} />
         <span className="ml-auto flex items-center gap-3">
           <DataStatus status={status} compact />
         </span>

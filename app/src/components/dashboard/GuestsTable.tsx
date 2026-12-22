@@ -12,7 +12,6 @@ import { useTranslations } from 'next-intl'
 import { Box, Monitor, ArrowDown, ArrowUp, ChevronUp, ChevronDown } from 'lucide-react'
 import { useAggOverride } from '@/lib/aggOverride'
 import GuestPowerButtons from './GuestPowerButtons'
-import InfoHint from '@/components/InfoHint'
 import { useAggEntry } from '@/lib/useAggEntry'
 
 interface Guest {
@@ -126,7 +125,6 @@ export default function GuestsTable() {
     <div className="bg-surface border border-border rounded-xl">
       <div className="px-4 pt-3 pb-1 flex items-center gap-2">
         <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
-        <InfoHint text={t('hint')} />
         {guests && <span className="ml-auto text-xs text-text-muted">{t('count', { running: rows.filter(r => r.on).length, total: rows.length })}</span>}
       </div>
       <div className="overflow-x-auto">

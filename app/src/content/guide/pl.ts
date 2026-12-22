@@ -29,24 +29,44 @@ Proxmox API ──► kontenery i VM, kopie zapasowe
       { id: 'inventory-location', title: 'Lokalizacja', md: `Miejsce: mieszkanie, biuro, pokój. Lokalizacje można zagnieżdżać (budynek → pokój) polem „Należy do”.
 
 Przykład: **Bochum** (rodzaj „pomieszczenie”).` },
-      { id: 'inventory-rack', title: 'Szafa', md: `Szafa stoi w lokalizacji, wysokość 1–48U. Ikona szafy w drzewie otwiera **widok szafy**: przód i tył, urządzenia narysowane według szablonów.
+      { id: 'inventory-rack', title: 'Szafa', md: `Szafa stoi w lokalizacji, wysokość 1–48U. Kliknij ją w drzewie: zamiast listy urządzeń otworzy się sama szafa, z przodu i z tyłu, narysowana według szablonów. Kliknij lokalizację, aby wrócić do listy jej urządzeń.
 
-W widoku szafy urządzenie można **przeciągnąć myszą** na inną jednostkę. Po prawej jest miejsce **„Obok szafy”**: serwery Tower i PC tej lokalizacji bez szafy oraz urządzenia szafy bez pozycji. Przeciągnij stamtąd do szafy — pozycja zapisze się sama.` },
+Urządzenie można **przeciągnąć myszą** na inną jednostkę, a wąskie pudełko (mini-PC, domowy router, mały switch) — wzdłuż półki: w jednej jednostce zmieści się kilka. Zajęte miejsce nie zostanie przyjęte.
+
+Niżej jest miejsce **„Obok szafy”**: serwery Tower, komputery i wszystko bez pozycji.` },
       { id: 'inventory-device', title: 'Urządzenie', md: `Najważniejsze pola:
 - **Nazwa** — podpis na schemacie. **Identyfikator** — łacinką, unikalny (\`r610\`).
 - **Szablon** — model z listy: daje rysunek z przodu i z tyłu oraz wysokość w U. Brak modelu — zostaw puste, będzie prosty blok.
-- **Szafa i Pozycja, U** — najniższa jednostka. Łatwiej ustawić przeciąganiem.
-- **Strona** — puste dla serwerów i półek (na całą głębokość). „Przód” — dla switcha lub patch panelu.
+- **Szafa** — do wyboru są tylko szafy z wybranej lokalizacji.
+- **Pozycja** — lista jednostek szafy. Widać, kto gdzie stoi; wybrać można tylko wolne miejsce o odpowiedniej wysokości. Nie wybrano — urządzenie stoi obok szafy.
+- **Strona** — puste dla serwerów i półek (na całą głębokość). „Przód” — dla switcha lub patch panelu: z tyłu tej samej jednostki może wtedy stać coś jeszcze.
 - **W monitoringu** — urządzenie pojawi się w Infrastrukturze i na Dashboard.
-- **Numer seryjny** i **model** — po nich „Wykryte” dopasowuje znaleziony sprzęt.
 
-Serwer Tower lub PC: podaj tylko lokalizację, bez szafy — pojawi się obok szafy.` },
+Serwer Tower i PC nie potrzebują pozycji: stoją obok.
+
+**Kolumny tabeli** można przestawiać: przeciągnij nagłówek albo naciśnij na nim Shift i strzałkę. Kolejność zostaje w tej przeglądarce.` },
       { id: 'inventory-ports', title: 'Interfejsy i kable', md: `W karcie urządzenia: **Interfejsy** — porty (eno1, iDRAC) z MAC i IP. **Połącz** — kabel między dwoma portami.
 
 MAC jest ważny: po nim CMD rozpoznaje urządzenie na porcie switcha.` },
-      { id: 'inventory-discovery', title: 'Wykryte', md: `CMD sam widzi dyski, kieszenie półki, kontenery Proxmox i adresy MAC na portach switcha. Zakładka **Wykryte** pokazuje, czego brakuje w inwentarzu lub co jest zapisane inaczej.
+      { id: 'inventory-patch', title: 'Patch panel', md: `Dodaj urządzenie z rolą „patch panel” i szablonem: 24 lub 48 portów, połówkowy na 12, światłowodowy na 24.
 
-**Akceptuj** — zapisz w inwentarzu, **Pomiń** — nie proponuj więcej. Tryb „automatyczny” (admin) przyjmuje wszystko sam.` },
+Każdy port ma dwie strony. **Przód** — patchcord do switcha, **tył** — przewód w ścianie lub kabel do serwera. W karcie panelu kliknij port i podłącz każdą stronę.
+
+CMD przechodzi przez panel na wylot: przy serwerze widać nie tylko „port 5 panelu”, ale i port switcha za nim.` },
+      { id: 'inventory-discovery', title: 'Co zapisuje się samo', md: `Dyski, porty sieciowe i kable, które CMD widzi na porcie switcha, trafiają do karty urządzenia same. Każdy wpis jest w dzienniku i można go cofnąć.
+
+Czego CMD nie robi: niczego nie usuwa, nie zmienia pól, które poprawiono ręcznie, i nie rusza kabli dodanych przez ciebie. Dysk niewidoczny od trzech dni jest oznaczany jako wyjęty, ale tylko gdy sam serwer jest w tym czasie odczytywany.
+
+**Nowe urządzenie** (serwer, półka, switch, UPS) pojawia się na górze strony. Kliknij „Ustaw” i podaj, gdzie stoi.` },
+      { id: 'inventory-editor', title: 'Edytor szablonów', md: `**Inwentarz → Szablony → ołówek** otwiera rysunek modelu.
+
+- Kilka elementów zaznaczysz klikając z Shift albo ramką. Przesuwają się razem, strzałki przesuwają dokładnie.
+- Przeciągnij róg — rozmiar, z Shift — rozciągnij.
+- **Edytuj ciemne ramki** — podkład pod portami staje się zwykłym elementem: można go przesunąć, rozciągnąć lub usunąć.
+- **Na środek panelu**, **W jednej linii**, **Krycie elementu** — dla zaznaczonych.
+- Ctrl+C, Ctrl+V, Ctrl+D — kopia, Ctrl+Z — cofnij.
+
+„Usuń zapisany” przywraca rysunek z dystrybucji.` },
     ],
   },
   {
@@ -89,11 +109,7 @@ Nazwy sieci pochodzą z \`site.json → gateway.zones\`.`,
 
 **Własne kopie** są wyłączone, dopóki ich nie włączysz. Potem dodaj plan: maszyny, magazyn, dni, godzina, ile kopii trzymać. CMD usuwa tylko kopie tego samego planu. Innych zadań i kopii nie rusza.
 
-Konto CMD w Proxmox potrzebuje uprawnień VM.Backup i Datastore.AllocateSpace. Jeśli Proxmox czyta kolektor, wykonaj na nim raz, jako root:
-
-\`\`\`bash
-cmd-agent backups on
-\`\`\`
+Konto CMD w Proxmox potrzebuje uprawnień VM.Backup i Datastore.AllocateSpace. Na kolektorze niczego nie trzeba włączać. Zakaz kopii z samej maszyny: \`/usr/local/bin/cmd-agent backups off\`.
 
 Przywracanie — w samym Proxmox, jak zwykle. **Zrzut bazy teraz** (admin) od razu zapisuje bazę CMD.`,
   },
@@ -108,7 +124,7 @@ Przywracanie — w samym Proxmox, jak zwykle. **Zrzut bazy teraz** (admin) od ra
   },
   {
     id: 'agents', title: 'Serwery i agenci',
-    md: `Agent to mały program na serwerze. Sam wysyła dane do CMD; CMD nie łączy się z serwerem i nie wysyła mu poleceń.
+    md: `Agent to mały program na serwerze. Sam wysyła dane do CMD; CMD nie łączy się z serwerem. Agent sam pyta huba, czy jest coś do zrobienia. Takich rzeczy są trzy: obroty wentylatorów, kopia Proxmox i aktualizacja samego agenta, a każdą włącza administrator CMD.
 
 **Co zainstalować:**
 
@@ -138,14 +154,29 @@ W czystym Debianie nie ma curl: \`apt install curl\`.
 - **Przełącznik** — SNMP community do odczytu albo SNMPv3.
 - **iDRAC / iLO** — użytkownik tylko do odczytu; w starszych włącz IPMI over LAN.
 
-Hasło może otworzyć tylko ten kolektor. Sam niczego nie zmienia na sprzęcie. Dwie rzeczy można dopuścić osobno, poleceniem root na kolektorze: \`cmd-agent fans on\` — obroty wentylatorów, \`cmd-agent backups on\` — kopie Proxmox.` },
-      { id: 'agents-update', title: 'Aktualizacja', md: `Gdy hub ma nowszego agenta, widać to w **Ustawienia → Agenci**. Na serwerze jako root:
+Hasło może otworzyć tylko ten kolektor. Niczego nie zmienia na sprzęcie, dopóki administrator CMD tego nie włączy: obroty wentylatorów w **Podłączenie → Moduły**, kopie na stronie **Kopie zapasowe**. Zakaz z samej maszyny: \`/usr/local/bin/cmd-agent fans off\` lub \`backups off\`.` },
+      { id: 'agents-update', title: 'Aktualizacja', md: `Gdy hub ma nowszego agenta, widać to w **Ustawienia → Agenci**. Kliknij **Aktualizuj**: serwer sam pobierze nową wersję z huba, zwykle w minutę. Token i ustawienia zostają.
+
+Agent starszy niż 0.7.0 nie zna jeszcze tego przycisku. Zaktualizuj go raz na samym serwerze, jako root:
 
 \`\`\`bash
 /usr/local/bin/cmd-agent-update
 \`\`\`
 
-Token i ustawienia zostają. Sprawdzanie raz na dobę: \`/usr/local/bin/cmd-agent-update --auto on\`. Domyślnie wyłączone: z nim hub decyduje, co działa na serwerze jako root.` },
+Zakaz aktualizacji z huba: \`/usr/local/bin/cmd-agent update off\`. Samodzielne sprawdzanie raz na dobę: \`/usr/local/bin/cmd-agent-update --auto on\`.` },
+      { id: 'agents-logic', title: 'Kto mówi o serwerze: iDRAC czy system', md: `Serwer może mieć dwa źródła wiedzy. **iDRAC, iLO** i podobne to osobny mały komputer na płycie: widzi sprzęt nawet przy wyłączonym systemie. **Agent w systemie** wie to, czego iDRAC nie widzi: pule, kontenery, obciążenie.
+
+CMD bierze każdą wartość tylko z jednego miejsca, więc nic się nie powtarza:
+
+| Co | Najpierw | Gdy go nie ma |
+|---|---|---|
+| temperatura, wentylatory, zasilanie | iDRAC / iLO przez sieć | czujniki w systemie |
+| dyski i ich stan | kto widzi sam dysk | drugi dodaje to, czego brakuje |
+| procesor, pamięć, pule, kontenery | system | — |
+
+**Jak są czytane.** W jednej sieci kolektor pyta iDRAC przez Redfish (HTTPS, port 443), stare modele przez IPMI (UDP 623). Gdy serwer jest w innej sieci, kolektor stoi tam, czyta na miejscu i wysyła do huba gotowe liczby chronionym kanałem. Hasło iDRAC i sam protokół nie opuszczają tamtej sieci. Agent na samym serwerze pyta kontroler od środka, bez loginu i sieci.
+
+**Po co iDRAC, skoro jest agent:** aby widzieć sprzęt przy wyłączonym systemie, dyski za kontrolerem RAID i sterować wentylatorami. Jeśli to niepotrzebne, wystarczy agent.` },
       { id: 'agents-repair', title: 'Naprawa połączenia lub zmiana huba', md: `Pobierz nowe polecenie w **Ustawienia → Agenci** i uruchom je ponownie na tym samym serwerze. Ustawienia zostaną, a rejestracja się powtórzy, jeśli hub jest inny albo serwer był odwołany.` },
       { id: 'agents-remove', title: 'Usunięcie', md: `Jedno polecenie usuwa wszystko, co zainstalował CMD. Na serwerze jako root:
 
@@ -175,7 +206,7 @@ Zmiany są zapisywane w bazie ponad \`site.json\` i działają od razu — bez r
 Adresy ustawia się na dole strony lokalizacji. „Ustawione, ale nie odpowiada” oznacza zły adres, zamknięty port lub zły klucz — otwórz adres z maszyny CMD (\`curl\`), aby zobaczyć błąd.` },
       { id: 'setup-modules', title: '2. Moduły', md: `Moduł to coś, co CMD potrafi pokazać lub zrobić. Są w czterech grupach:
 
-- **Sprzęt** — nic nie trzeba włączać: czujniki, dyski, półki i porty przełącznika pojawiają się, gdy odpowie agent lub źródło. Obok napisano, kto je przysyła.
+- **Sprzęt** — nic nie trzeba włączać: czujniki, dyski, półki i porty przełącznika pojawiają się, gdy odpowie agent lub źródło. Obok napisano, kto je przysyła. Tu włącza się też **sterowanie wentylatorami**: lista serwerów, każdy z własnym przełącznikiem. Kontroler bez sprawdzonego polecenia nie ma przełącznika.
 - **Sieć i strony** — dane zbierane są na bramie. Rozwiń „Jak zdobyć dane”, tam jest gotowe polecenie.
 - **Usługi zewnętrzne** — Cloudflare i ZeroTier, potrzebne są klucze.
 - **Działania** — terminal, skrypty, zapora. Domyślnie wyłączone: tu CMD zmienia coś na serwerach.` },
@@ -215,7 +246,7 @@ Czerwona karta — brak szablonu; żółta — szablon jest, ale brak danych dla
 - **Serwer widać z przodu i z tyłu** — szablony serwerów i półek są zawsze na całą głębokość.
 - **Brak przycisków zasilania przy CT 100 i CT 140** — to brama i sam CMD, nie wyłącza się ich stąd.
 - **Zniknął blok na Dashboard** — moduł wyłączony w Instalacji albo brak danych w magazynie metryk.
-- **„Wykryte” znowu proponuje to samo** — naciśnij „Pomiń”, inaczej wróci.
+- **Dwa kable „do panelu” zamiast jednego** — tak ma być: port patch panelu ma dwie strony, każda ze swoim kablem.
 - **Krok Setup jest żółty, choć wszystko działa** — kliknij „Sprawdź ponownie”: stan liczony jest przy otwarciu strony.
 - **Źródło „ustawione, ale nie odpowiada”** — otwórz adres z maszyny CMD przez curl: najczęściej port jest zamknięty lub klucz zły.
 - **Serwer agenta nie ma bloku Proxmox** — uruchom na nim sudo cmd-agent-setup-proxmox: utworzy token tylko do odczytu i zasilania gości i otworzy 8006 tylko dla tunelu CMD.

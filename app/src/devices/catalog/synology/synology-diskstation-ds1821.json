@@ -132,6 +132,10 @@
         "label": "eSATA 2"
       }
     ],
-    "widthMm": 343
+    "widthMm": 343,
+    "ears": [
+      "front",
+      "rear"
+    ]
   }
 }

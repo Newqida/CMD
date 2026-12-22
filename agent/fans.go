@@ -3,10 +3,12 @@ package main
 // Fan speed, set through a server's management controller. The one thing a collector may change at a source, and so the
 // conditions are many:
 //
-//   - the administrator of THIS machine allowed it: `cmd-agent fans on` writes CMD_AGENT_FANS=on into its settings.
-//     Without that nothing the hub says reaches a fan;
-//   - the switch of that very server is on in CMD (Fans card, admins only);
+//   - the switch of that very server is on in CMD (Setup → Modules, admins only). It is off until somebody turns it on;
+//   - the administrator of THIS machine did not forbid it (`cmd-agent fans off`, allow.go);
 //   - never below 20 %, whatever is asked.
+//
+// Whether a server can do it at all is found out beforehand, without touching a fan (ability), and told to the hub:
+// CMD offers the switch only where it will work.
 //
 // "Automatic" is where everything falls back to: when the switch is turned off, when a temperature sensor leaves its
 // normal range, when the hub has not been heard for five minutes, when this program stops or the source is removed. What
@@ -54,7 +56,8 @@ type FanWish struct {
 	Held bool `json:"held"`
 }
 
-// FanReport is what came of it. State: auto / manual / hot / not-allowed / unsupported / refused / error.
+// FanReport is what came of it. State: auto / manual / hot / not-allowed / unsupported / refused / error, and ready —
+// nobody asked for anything, and it would work.
 type FanReport struct {
 	State   string `json:"state"`
 	Percent int    `json:"percent,omitempty"`
@@ -67,6 +70,8 @@ type fanDriver interface {
 	set(percent int) error
 	auto() error
 	floor() bool
+	// can it be done here; changes nothing
+	probe() error
 }
 
 var errFansUnsupported = errors.New("this controller has no known way to set the fans")
@@ -82,6 +87,9 @@ type fanKeeper struct {
 	hotWhat string
 	freed   bool // automatic was said at least once by this process
 	missed  int  // rounds in a row without readings
+
+	able   *FanReport // what probe said last
+	ableAt time.Time
 }
 
 func (r *bmcReader) setFanWish(w *FanWish) { r.fanWish.Store(w) }
@@ -102,7 +110,7 @@ func (r *bmcReader) tendFans(rep *BMCReport, now time.Time) *FanReport {
 		if k.held > 0 {
 			_ = r.freeFans(now)
 		}
-		return nil
+		return r.fanAbility(rep, now)
 	}
 	if k.driver == nil {
 		k.driver = r.fanDriver(rep)
@@ -148,6 +156,31 @@ func (r *bmcReader) tendFans(rep *BMCReport, now time.Time) *FanReport {
 		k.held, k.freed = want, false
 	}
 	return r.said(err, FanReport{State: "manual", Percent: want, Floor: k.driver.floor()})
+}
+
+// fanAbility answers "would it work", once in a while: a login that has just been made an administrator is noticed.
+func (r *bmcReader) fanAbility(rep *BMCReport, now time.Time) *FanReport {
+	k := &r.fans
+	if k.driver == nil {
+		k.driver = r.fanDriver(rep)
+	}
+	switch {
+	case !allowedHere(r.cfg, fansSetting):
+		return &FanReport{State: "not-allowed"}
+	case k.driver == nil:
+		return &FanReport{State: "unsupported", Detail: strings.TrimSpace(rep.Vendor + " " + rep.Model)}
+	}
+	again := time.Hour
+	if k.able != nil && k.able.State != "ready" {
+		again = 5 * time.Minute
+	}
+	if k.able == nil || now.Sub(k.ableAt) >= again {
+		last := k.last
+		k.able = r.said(k.driver.probe(), FanReport{State: "ready"})
+		k.able.Floor = k.able.State == "ready" && k.driver.floor()
+		k.last, k.ableAt = last, now
+	}
+	return k.able
 }
 
 func (r *bmcReader) said(err error, good FanReport) *FanReport {
@@ -213,7 +246,7 @@ func (r *bmcReader) fanDriver(rep *BMCReport) fanDriver {
 
 // ipmiAct opens a session that may change things, for these few requests only: the one the sensors are read in cannot.
 func (r *bmcReader) ipmiAct(asks ...[]byte) ([]byte, error) {
-	s, err := ipmiDialAs(r.ipmi, r.src.Username, r.secret.Password, ipmiAdmin)
+	s, err := r.dial(ipmiAdmin)
 	var known *sourceError
 	if errors.As(err, &known) && known.status == "no-rights" {
 		return nil, &sourceError{"no-rights", "this user is no administrator of the controller"}
@@ -222,7 +255,8 @@ func (r *bmcReader) ipmiAct(asks ...[]byte) ([]byte, error) {
 		return nil, err
 	}
 	defer s.close()
-	if _, err := s.ask(0x06, 0x3b, ipmiAdmin); err != nil {
+	// from inside the server there is no session and no level to raise: root is asking
+	if _, err := s.ask(0x06, 0x3b, ipmiAdmin); err != nil && !r.local {
 		return nil, &sourceError{"no-rights", "this user is no administrator of the controller"}
 	}
 	var out []byte
@@ -265,12 +299,26 @@ func (d *dellDriver) do(f func(fanDriver) error) error {
 		return other
 	}
 }
+func (d *dellDriver) probe() error {
+	// a controller that has the setting is an iDRAC 9: whether it still takes the raw commands shows when they are used
+	if d.setting != nil && d.setting.probe() == nil {
+		if d.raw.probe() != nil {
+			d.useSetting = true
+		}
+		return nil
+	}
+	return d.raw.probe()
+}
 func (d *dellDriver) set(p int) error { return d.do(func(x fanDriver) error { return x.set(p) }) }
 func (d *dellDriver) auto() error     { return d.do(func(x fanDriver) error { return x.auto() }) }
 
 type dellRawDriver struct{ r *bmcReader }
 
 func (d *dellRawDriver) floor() bool { return false }
+func (d *dellRawDriver) probe() error {
+	_, err := d.r.ipmiAct() // being let in as an administrator is all that can be asked without setting anything
+	return err
+}
 func (d *dellRawDriver) set(p int) error {
 	_, err := d.r.ipmiAct([]byte{0x30, 0x30, 0x01, 0x00}, []byte{0x30, 0x30, 0x02, 0xff, byte(p)})
 	return err
@@ -289,6 +337,10 @@ type supermicroDriver struct {
 }
 
 func (d *supermicroDriver) floor() bool { return false }
+func (d *supermicroDriver) probe() error {
+	_, err := d.r.ipmiAct([]byte{0x30, 0x45, 0x00}) // which mode it is in
+	return err
+}
 func (d *supermicroDriver) set(p int) error {
 	if !d.asked {
 		m, err := d.r.ipmiAct([]byte{0x30, 0x45, 0x00})
@@ -324,6 +376,10 @@ type dellFloorDriver struct {
 }
 
 func (d *dellFloorDriver) floor() bool { return true }
+func (d *dellFloorDriver) probe() error {
+	_, _, err := d.read()
+	return err
+}
 
 func (d *dellFloorDriver) read() (own, least int, err error) {
 	var a struct{ Attributes map[string]any }
@@ -381,6 +437,10 @@ type hpeFloorDriver struct {
 }
 
 func (d *hpeFloorDriver) floor() bool { return true }
+func (d *hpeFloorDriver) probe() error {
+	_, err := d.read()
+	return err
+}
 
 func (d *hpeFloorDriver) read() (int, error) {
 	var th struct {

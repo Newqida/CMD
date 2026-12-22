@@ -8,11 +8,15 @@ import { Rows3, Server, FileJson } from 'lucide-react'
 import { placeOf } from '@/lib/devicePlace'
 import Link from 'next/link'
 import DeviceFace, { TowerFace } from '@/components/registry/DeviceFace'
-import { faceAspect } from '@/lib/face/auto'
+import { frameOf } from '@/lib/face/auto'
+import { frameAspect } from '@/components/hw/RackPanel'
 import { useInventory } from '@/hooks/useInventory'
 
-// a 19-inch panel is 482.6 mm wide and 44.45 mm per rack unit: draw it in those proportions
-const rackAspect = (units: number, width = 1) => `${482.6 * (width > 0 && width < 1 ? width : 1)} / ${44.45 * Math.max(1, units)}`
+/** every model at its real proportions; a small box half as big again as a rack device, so its ports read as well */
+const sizeOf = (tpl: DeviceTemplate, side: 'front' | 'rear') => {
+  const f = frameOf(tpl, side)
+  return { aspectRatio: frameAspect(f), width: '100%', maxWidth: f.kind === 'own' ? Math.min(1000, Math.round(f.panelMm * 3.2)) : 1000 }
+}
 
 function Reference({ id, side, tall }: { id: string; side: 'front' | 'rear'; tall?: boolean }) {
   const [shown, setShown] = useState(true)
@@ -49,10 +53,7 @@ function Card({ tpl, refs }: { tpl: DeviceTemplate; refs: boolean }) {
         (['front', 'rear'] as const).map((side) => (
           <div key={side} className="space-y-1">
             <span className="text-[10px] uppercase tracking-wide text-text-muted">{t(side)}</span>
-            <div style={faceAspect(tpl, side)
-              ? { aspectRatio: faceAspect(tpl, side) as number }
-              : { aspectRatio: rackAspect(tpl.units, tpl.width), maxWidth: `${Math.round(1000 * (tpl.width && tpl.width < 1 ? tpl.width : 1))}px` }}
-              className={faceAspect(tpl, side) ? 'w-full max-w-[560px]' : 'w-full'}><DeviceFace templateId={tpl.id} side={side} name={tpl.model} sub={tpl.vendor} /></div>
+            <div style={sizeOf(tpl, side)}><DeviceFace templateId={tpl.id} side={side} name={tpl.model} sub={tpl.vendor} fit /></div>
             {refs && <Reference id={tpl.id} side={side} />}
           </div>
         ))

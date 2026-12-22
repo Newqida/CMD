@@ -7,7 +7,6 @@ import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { Monitor, Plus, Trash2, History } from 'lucide-react'
-import InfoHint from '@/components/InfoHint'
 import FieldLabel from '@/components/FieldLabel'
 
 interface Host { id: number | null; alias: string; host: string; port: number; user: string; keyFile: string | null; note: string | null; source: 'env' | 'db' }
@@ -50,7 +49,6 @@ export default function HostsManager() {
         <div className="flex items-center gap-2 mb-3">
           <Monitor size={16} className="ic-compute" />
           <h2 className="text-text-primary text-body font-medium">{t('hosts')}</h2>
-          <InfoHint text={t('hostsHint')} />
           {!form && <button type="button" onClick={() => { setErr(null); setForm({ ...EMPTY }) }} className="ml-auto flex items-center gap-1 rounded-sm border border-accent/30 bg-accent/10 px-2.5 py-1 text-body text-accent hover:bg-accent/20"><Plus size={12} /> {t('add')}</button>}
         </div>
         {form && (

@@ -7,7 +7,8 @@ import Link from 'next/link'
 
 // Settings → Agents, the first card: the servers that report to the hub by themselves.
 // Read-only plus one action — revoke, which refuses the server's token from now on.
-// The hub never calls a server, so an update is a command shown here and run there.
+// The hub never calls a server: an update asked for here is heard by the agent with its next report (lib/agentUpdate.ts).
+// An agent too old to listen gets the command instead.
 
 const TONE: Record<AgentState, string> = {
   ok: 'bg-green-500',
@@ -62,25 +63,31 @@ function Command({ cmd, t }: { cmd: string; t: (k: string) => string }) {
 const UPDATE = '/usr/local/bin/cmd-agent-update'
 const hasUpdater = (a: AgentRow) => !/^0\.[01]\./.test(a.version ?? '')
 
-/**
- * Servers running an older agent than this hub has. CMD cannot push it — an agent takes no commands — so
- * what is offered is the one line that does it there, run there.
- */
-function Behind({ agents, hubUrl, t }: { agents: AgentRow[]; hubUrl: string; t: (k: string, v?: Record<string, string | number>) => string }) {
+/** Servers running an older agent than this hub has: a button for those that listen, the command for the others. */
+function Behind({ agents, hubUrl, busy, onUpdate, t }: { agents: AgentRow[]; hubUrl: string; busy: boolean; onUpdate: (list: AgentRow[]) => void; t: (k: string, v?: Record<string, string | number>) => string }) {
   const behind = agents.filter((a) => a.behind)
   if (behind.length === 0) return null
   const names = (list: AgentRow[]) => list.map((a) => a.name?.trim() || a.hostname).join(', ')
   const other = behind.filter((a) => /windows|macos|darwin/i.test(a.os ?? ''))
-  const linux = behind.filter((a) => !other.includes(a))
+  const able = behind.filter((a) => a.listens)
+  const waiting = able.filter((a) => a.update === 'asked' || a.update === 'slow'), idle = able.filter((a) => !waiting.includes(a))
+  const linux = behind.filter((a) => !other.includes(a) && (!a.listens || a.update === 'slow'))
   const groups = [
     { list: linux.filter(hasUpdater), cmd: UPDATE },
     { list: linux.filter((a) => !hasUpdater(a)), cmd: `curl -fsSL ${dialledHub(hubUrl, window.location.origin)}/install | sh -s -- --update` },
   ].filter((g) => g.list.length > 0)
   return (
     <div role="status" className="px-4 py-3 space-y-2 text-xs bg-amber-400/5">
+      {idle.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="text-text-primary">{t('behindX', { names: names(idle) })}</p>
+          <button type="button" disabled={busy} onClick={() => onUpdate(idle)} className="rounded-md bg-accent/15 px-3 py-1.5 text-accent hover:bg-accent/25 disabled:opacity-50">{idle.length > 1 ? t('updateAll', { n: idle.length }) : t('updateNow')}</button>
+        </div>
+      )}
+      {waiting.length > 0 && <p className="text-text-muted">{t('updatingX', { names: names(waiting) })}</p>}
       {groups.map((g) => (
         <div key={g.cmd} className="space-y-2">
-          <p className="text-text-primary">{t('behindX', { names: names(g.list) })}</p>
+          <p className="text-text-primary">{t(g.list.every((a) => a.listens) ? 'updateSlow' : 'behindOnce', { names: names(g.list) })}</p>
           <Command cmd={g.cmd} t={t} />
         </div>
       ))}
@@ -95,6 +102,23 @@ export default function AgentsSection({ hubUrl }: { hubUrl: string }) {
   const [agents, setAgents] = useState<AgentRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  const [asking, setAsking] = useState(false)
+  async function askUpdate(list: AgentRow[]) {
+    setAsking(true); setError(null)
+    try {
+      const r = await fetch('/api/agents/update', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ ids: list.map((a) => a.id) }) })
+      if (!r.ok) throw new Error(((await r.json().catch(() => null)) as { error?: string } | null)?.error ?? `HTTP ${r.status}`)
+      await refresh()
+    } catch (e) { setError(e instanceof Error ? e.message : String(e)) } finally { setAsking(false) }
+  }
+  // while an update is on its way the list is read again by itself, so the new version shows up without a reload
+  const underWay = agents.some((a) => a.behind && a.update === 'asked')
+  useEffect(() => {
+    if (!underWay) return
+    const again = setInterval(() => { void fetch('/api/agents', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).then((j) => { if (j) setAgents(j.agents ?? []) }).catch(() => {}) }, 10_000)
+    return () => clearInterval(again)
+  }, [underWay])
 
   async function refresh() {
     setLoading(true)
@@ -142,7 +166,7 @@ export default function AgentsSection({ hubUrl }: { hubUrl: string }) {
         <div className="px-4 py-3 text-text-muted text-xs">{t('noAgents')}</div>
       )}
 
-      {!loading && !error && <Behind hubUrl={hubUrl} agents={agents} t={t} />}
+      {!loading && !error && <Behind hubUrl={hubUrl} agents={agents} busy={asking} onUpdate={(l) => void askUpdate(l)} t={t} />}
 
       {!loading && !error && agents.length > 0 && (
         <div className="px-4 py-3 overflow-x-auto">
@@ -201,7 +225,9 @@ export default function AgentsSection({ hubUrl }: { hubUrl: string }) {
                     </td>
                     <td className="py-2 pr-4 text-text-muted text-xs align-top">
                       {a.version ?? '—'}
-                      {a.behind && <div className="text-amber-400">{t('behind')}</div>}
+                      {a.behind && (a.update === 'asked' ? <div className="text-accent">{t('updating')}</div>
+                        : a.listens ? <button type="button" disabled={asking} onClick={() => void askUpdate([a])} className="block text-accent hover:underline disabled:opacity-50">{t('updateNow')}</button>
+                          : <div className="text-amber-400">{t('behind')}</div>)}
                       {a.os && <div>{a.os}</div>}
                     </td>
                     <td className="py-2 pr-4 text-text-muted text-xs align-top">{a.site ?? '—'}</td>

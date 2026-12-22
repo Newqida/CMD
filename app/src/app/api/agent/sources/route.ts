@@ -3,7 +3,8 @@ import { logger } from '@/lib/logger'
 import { callerIp } from '@/lib/agents'
 import { authenticateAgent } from '@/lib/agentAuth'
 import { sourcePublicKey } from '@/lib/sourceSeal'
-import { noteCollectorKey, sourcesFor, takeResults } from '@/lib/sources'
+import { updateWish } from '@/lib/agentUpdate'
+import { noteCollectorKey, noteLocalBmc, sourcesFor, takeResults } from '@/lib/sources'
 
 // POST /api/agent/sources { publicKey, results } — a collector says what it read since last time and gets the list of
 // what to read (agent/sources.go). The list names a kind, an address and a password only this collector can open; it
@@ -23,18 +24,19 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
   }
   const agent = auth.agent
-  // asked by the installer on every server, so this answer is ordinary and not worth a line in the log
-  if (!agent.isCollector) return NextResponse.json({ error: 'not a collector' }, { status: 403 })
-  if (auth.how !== 'cert+token') {
+  if (Number(req.headers.get('content-length') ?? 0) > MAX_BYTES) return NextResponse.json({ error: 'too large' }, { status: 413 })
+  const body = (await req.json().catch(() => null)) as { publicKey?: unknown; results?: unknown; localBmc?: unknown } | null
+  // A server that is no collector reads one thing at most: its own management controller, from inside, with no password.
+  // Asked by the installer on every server, so the refusal is ordinary and not worth a line in the log.
+  if (!agent.isCollector && body?.localBmc !== true) return NextResponse.json({ error: 'not a collector' }, { status: 403 })
+  if (agent.isCollector && auth.how !== 'cert+token') {
     logger.warn({ audit: 'agent-sources', agent: agent.id }, 'sources asked for without a client certificate')
     return NextResponse.json({ error: 'a client certificate is required' }, { status: 403 })
   }
-  if (Number(req.headers.get('content-length') ?? 0) > MAX_BYTES) return NextResponse.json({ error: 'too large' }, { status: 413 })
-
-  const body = (await req.json().catch(() => null)) as { publicKey?: unknown; results?: unknown } | null
   if (!body || !sourcePublicKey(body.publicKey)) return NextResponse.json({ error: 'expected { publicKey, results }' }, { status: 400 })
 
-  await noteCollectorKey(agent.id, body.publicKey as string)
+  if (agent.isCollector) await noteCollectorKey(agent.id, body.publicKey as string)
+  await noteLocalBmc(agent, body.localBmc)
   await takeResults(agent, body.results)
-  return NextResponse.json({ sources: await sourcesFor(agent.id) })
+  return NextResponse.json({ sources: await sourcesFor(agent.id, !agent.isCollector), ...(await updateWish(agent.id)) })
 }

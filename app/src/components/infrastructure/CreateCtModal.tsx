@@ -2,7 +2,6 @@
 
 import { useTranslations } from 'next-intl'
 import FieldLabel from '@/components/FieldLabel'
-import InfoHint from '@/components/InfoHint'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Plus, X, AlertTriangle, Loader2, Server } from 'lucide-react'
@@ -107,7 +106,7 @@ export default function CreateCtModal({ open, onClose }: { open: boolean; onClos
         </div>
 
         <p className="text-xs text-text-muted flex items-center gap-1.5">
-          {tu('ct.intro')} <InfoHint text={tu('ct.introHint')} />
+          {tu('ct.intro')}
         </p>
 
         <form onSubmit={submit} className="space-y-3">

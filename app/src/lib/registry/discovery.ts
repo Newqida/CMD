@@ -6,10 +6,10 @@
 //   new       — seen, not recorded (a disk → a component of the device in that bay)
 //   mismatch  — recorded elsewhere (another bay or device, or the cable goes to another switch port)
 //   missing   — a recorded disk of a monitored device not seen for MISSING_DAYS → status "removed"
-// Mode (setting registryAutoFill): "auto" applies proposals at once (journal actor "discovery:<source>"),
-// "manual" leaves them for review. Never: deleting anything, changing a field a person edited (manualFields),
-// touching a manual cable.
-import { matchTemplate } from './matchTemplate'
+// What is found is applied at once, with a journal line (actor "discovery:<source>") that can be rolled back: which disk
+// stands in which bay is a fact, not a question. New DEVICES are not here: Inventory announces them and asks where they
+// stand (components/registry/FoundServers.tsx). Never: deleting anything, changing a field a person edited
+// (manualFields), touching a manual cable.
 import { prisma } from '@/lib/prisma'
 import { boundDeviceSlugs } from '@/lib/agentIdentity'
 import { get } from '@/lib/collect/store'
@@ -19,22 +19,23 @@ import { serverTargets } from '@/lib/servers'
 import { createRecord, updateRecord } from './store'
 import { normMac } from './fields'
 import { refreshRegistrySite } from './siteView'
+import { logger } from '@/lib/logger'
+import { physicalNic } from '@/lib/rackDrawing'
 import { readSnapshots, VIRTUAL_DISK } from './snapshot'
-import { readDeviceReports, type ReportedDevice } from './deviceReport'
+import type { ReportedDevice } from './deviceReport'
 import { readSource } from '@/lib/sourceStore'
 import { baysOfTemplate, deviceOfShelf, ownDisks, shelvesOf } from '@/lib/shelves'
 import { facePorts } from '@/lib/sourceReadings'
 import { loadInventory } from '@/lib/inventory'
 
 const MISSING_DAYS = 3
-export type AutoFill = 'auto' | 'manual'
 
-export interface Proposal {
+interface Proposal {
   key: string                    // stable id: kind|source|object key
   type: 'new' | 'mismatch' | 'missing'
   source: string
   summary: string
-  apply: { action: 'create' | 'update'; entity: 'component' | 'cable' | 'interface' | 'device'; id?: number; data: Record<string, unknown>; ensurePort?: { deviceId: number; name: string } }
+  apply: { action: 'create' | 'update'; entity: 'component' | 'cable' | 'interface'; id?: number; data: Record<string, unknown>; ensurePort?: { deviceId: number; name: string } }
 }
 
 interface DiskSeen { serial: string; model: string; wwn?: string; sizeBytes?: number; device: string; slot: string; source: string }
@@ -42,21 +43,10 @@ interface FdbSeen { mac: string; switchKey: string; port: number; ip: string }
 interface NicSeen { mac: string; name: string; device: string; source: string }
 
 
-// what a collector calls a box → the role the registry records. 'bmc' has no role of its own: a BMC is the
-// management side of a server, and the person decides which server that is.
-const ROLE_OF: Record<ReportedDevice['kind'], string> = {
-  bmc: 'server', switch: 'switch', ups: 'ups', pdu: 'pdu', router: 'router', other: 'other',
-}
-
 /** A collected device is addressed by what identifies it: its serial when it has one, its address otherwise. */
 export function deviceSlug(dev: ReportedDevice): string {
   const base = dev.serial || dev.name || dev.address
   return `${dev.kind}-${base}`.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60)
-}
-
-export async function autoFillMode(): Promise<AutoFill> {
-  const row = await prisma.appSetting.findUnique({ where: { key: 'registryAutoFill' } })
-  return row?.value === 'auto' ? 'auto' : 'manual'
 }
 
 /** what the collectors currently see */
@@ -114,7 +104,7 @@ async function observe(): Promise<{ disks: DiskSeen[]; fdb: FdbSeen[]; nics: Nic
   for (const s of snapshots) {
     const device = s.host.device || bound.get(s.host.hostname)
       || (s.host.hostname === hostName && hostDevice ? hostDevice : s.host.hostname)
-    for (const i of s.interfaces) nics.push({ mac: i.mac, name: i.name, device, source: 'snapshot' })
+    for (const i of s.interfaces) if (physicalNic(i.name) || /^(wl|ww)/.test(i.name)) nics.push({ mac: i.mac, name: i.name, device, source: 'snapshot' })
     // a disk belongs to the box it stands in: the server, or a shelf on its cable
     const boxes = [{ device, first: null as number | null, disks: ownDisks(s) }, ...shelvesOf(s).map((x) => {
       const known = deviceOfShelf(x, shelves, storage)
@@ -129,9 +119,18 @@ async function observe(): Promise<{ disks: DiskSeen[]; fdb: FdbSeen[]; nics: Nic
   return { disks, fdb, nics }
 }
 
-/** records observations, then compares them with the registry; `apply` (the collector only) lets the automatic
- *  mode act — a page view never changes the registry */
-export async function runDiscovery(opts: { apply: boolean } = { apply: false }): Promise<{ proposals: Proposal[]; applied: number; mode: AutoFill }> {
+// One round at a time: a new device asks for a round of its own, and two rounds side by side would both find the same
+// disk unrecorded and write it twice. Kept on globalThis — the pages and the background collectors load this file apart.
+const G = globalThis as unknown as { __cmdDiscovery?: Promise<unknown> }
+
+/** records what is seen, compares it with the registry and brings the registry in step */
+export function runDiscovery(): Promise<{ applied: number; failed: number }> {
+  const next = (G.__cmdDiscovery ?? Promise.resolve()).catch(() => {}).then(round)
+  G.__cmdDiscovery = next
+  return next
+}
+
+async function round(): Promise<{ applied: number; failed: number }> {
   const { disks, fdb, nics } = await observe()
   const now = new Date()
   for (const d of disks) await prisma.discovery.upsert({
@@ -150,18 +149,14 @@ export async function runDiscovery(opts: { apply: boolean } = { apply: false }):
     update: { data: { ...f }, lastSeenAt: now },
   })
 
-  const proposals = await propose(disks, fdb, nics)
-  const mode = await autoFillMode()
-  let applied = 0
-  if (mode === 'auto' && opts.apply) {
-    for (const p of proposals) {
-      try { await applyProposal(p); applied++ } catch { /* left as a proposal; shown on the Discovered tab */ }
-    }
+  let applied = 0, failed = 0
+  for (const p of await propose(disks, fdb, nics)) {
+    try { await applyProposal(p); applied++ } catch (e) { failed++; logger.debug({ err: (e as Error).message, what: p.summary }, 'registry discovery: not applied') }
   }
-  return { proposals: applied ? await propose(disks, fdb, nics) : proposals, applied, mode }
+  return { applied, failed }
 }
 
-async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Promise<Proposal[]> {
+export async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Promise<Proposal[]> {
   const out: Proposal[] = []
   const [devices, comps, ifaces, cables, ignored] = await Promise.all([
     prisma.device.findMany({ select: { id: true, slug: true, name: true, serial: true, monitored: true, role: true, model: true, templateId: true } }),
@@ -174,92 +169,24 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
   const bySlug = new Map(devices.map((d) => [d.slug, d]))
   const byId = new Map(devices.map((d) => [d.id, d]))
 
-  // A server that reports through an agent but has no device in the registry: propose the device itself.
-  // Without it nothing else from its snapshot can be offered — a disk needs a device to belong to — so this
-  // is what turns an enrolled server into equipment on the shelf. The name is the one people gave the server.
-  const agentRows = await prisma.agent.findMany({ select: { id: true, hostname: true, name: true, site: true } })
-  const agentNames = new Map(agentRows.map((a) => [a.hostname, a.name?.trim() || '']))
-  // the place a server reports from, when the registry has a location of that name: the device stands there
-  const places = await prisma.location.findMany({ select: { id: true, name: true } })
-  const placeOf = new Map(agentRows.map((a) => [a.hostname, places.find((l) => a.site && l.name.trim().toLowerCase() === a.site.trim().toLowerCase())?.id ?? null]))
-  /** a device stands where the collector that saw it stands */
-  const collectorHost = new Map(agentRows.map((a) => [a.id, a.hostname]))
-  const boundSlugs = await boundDeviceSlugs()
-  for (const snap of await readSnapshots()) {
-    if (snap.host.virt) continue   // a container or a VM is no iron
-    // a server already bound to a device needs no proposal to create one
-    const slug = snap.host.device || boundSlugs.get(snap.host.hostname) || snap.host.hostname
-    if (bySlug.has(slug)) continue
-    if (skip.has(`device|snapshot|${slug}`)) continue
-    const sys = snap.system
-    const name = agentNames.get(snap.host.hostname) || snap.host.hostname
-    const chassis = sys ? [sys.vendor, sys.model, sys.serial].filter(Boolean).join(' ') : ''
-    // a drawing for the model, so the device does not arrive as a blank block; the summary names it, because
-    // one model may have several variants and only the person knows which one is in the rack
-    const tpl = matchTemplate(sys?.vendor, sys?.model)
-    out.push({
-      key: `device|snapshot|${slug}`, type: 'new', source: 'snapshot',
-      summary: [chassis ? `${name}: ${chassis}` : name, tpl ? `→ ${tpl.template.model ?? tpl.id}` : ''].filter(Boolean).join(' '),
-      apply: { action: 'create', entity: 'device', data: {
-        slug, name, role: sys?.kind === 'laptop' || sys?.kind === 'desktop' ? 'pc' : 'server', status: 'active', monitored: true,
-        locationId: placeOf.get(snap.host.hostname) ?? null,
-        manufacturer: sys?.vendor || null, model: sys?.model || null, serial: sys?.serial || null,
-        templateId: tpl?.id ?? null,
-      } },
-    })
-  }
-
-  // A disk shelf on a server's cable. It cannot report itself, so the server that sees it speaks for it.
-  const snapshots = await readSnapshots()
-  const shelves = snapshots.flatMap((s) => shelvesOf(s))
-  const offered = new Set<string>()
-  for (const snap of snapshots) for (const shelf of shelvesOf(snap)) {
-    if (offered.has(shelf.slug) || skip.has(`device|snapshot|${shelf.slug}`) || deviceOfShelf(shelf, shelves, devices)) continue
-    offered.add(shelf.slug)
-    const name = [shelf.vendor, shelf.model].join(' ')
-    out.push({
-      key: `device|snapshot|${shelf.slug}`, type: 'new', source: 'snapshot', summary: `${name} ← ${agentNames.get(snap.host.hostname) || snap.host.hostname}`,
-      apply: { action: 'create', entity: 'device', data: {
-        slug: shelf.slug, name, role: 'storage', status: 'active', monitored: true, manufacturer: shelf.vendor || null, model: shelf.model || null,
-        templateId: shelf.templateId, locationId: placeOf.get(snap.host.hostname) ?? null,
-      } },
-    })
-  }
-
-  // What a collector saw at its site that is not a server: a BMC, a switch, a UPS, a PDU. Such a box cannot
-  // report itself and nobody is going to type it in twice, so it is offered the same way a server is — as a
-  // device to record, named the way it names itself.
-  for (const report of await readDeviceReports()) {
-    for (const dev of report.devices) {
-      const slug = deviceSlug(dev)
-      // recorded already, under a name a person gave it: the serial says it is the same box
-      if (bySlug.has(slug) || (dev.serial && devices.some((d) => d.serial === dev.serial))) continue
-      if (skip.has(`device|collector|${slug}`)) continue
-      const tpl = matchTemplate(dev.vendor, dev.model)
-      const what = [dev.vendor, dev.model, dev.serial].filter(Boolean).join(' ') || dev.description
-      out.push({
-        key: `device|collector|${slug}`, type: 'new', source: 'collector',
-        summary: [dev.name || dev.address, what].filter(Boolean).join(': '),
-        apply: { action: 'create', entity: 'device', data: {
-          slug, name: dev.name || dev.address, role: ROLE_OF[dev.kind], status: 'active', monitored: false,
-          manufacturer: dev.vendor || null, model: dev.model || null, serial: dev.serial || null,
-          templateId: tpl?.id ?? null, locationId: placeOf.get(collectorHost.get(report.collector) ?? '') ?? null,
-          ...(report.siteId !== null ? { siteId: report.siteId } : {}),
-        } },
-      })
-    }
-  }
-
   for (const d of disks) {
     if (skip.has(`disk|${d.source}|${d.serial}`)) continue
     const dev = bySlug.get(d.device)
     if (!dev) continue      // the device itself is not in the registry yet
     const c = comps.find((x) => x.serial === d.serial && x.status !== 'removed')
-    if (!c) {
+    // a disk that was gone and is back; one a person marked as removed stays so
+    const back = c ? undefined : comps.find((x) => x.serial === d.serial && x.status === 'removed')
+    if (back) {
+      if (back.manualFields.includes('status')) continue
+      out.push({ key: `disk|${d.source}|${d.serial}`, type: 'mismatch', source: d.source, summary: `${dev.name} · ${d.slot}: ${d.serial}`,
+        apply: { action: 'update', entity: 'component', id: back.id, data: { deviceId: dev.id, slot: d.slot, status: 'active' } } })
+    } else if (!c) {
       out.push({ key: `disk|${d.source}|${d.serial}`, type: 'new', source: d.source, summary: `${dev.name} · ${d.slot}: ${d.model} ${d.serial}`,
         apply: { action: 'create', entity: 'component', data: { deviceId: dev.id, kind: 'disk', slot: d.slot, model: d.model || null, serial: d.serial, wwn: d.wwn ?? null, sizeBytes: d.sizeBytes ?? null, status: 'active' } } })
     } else if (c.deviceId !== dev.id || c.slot !== d.slot) {
       if (c.manualFields.includes('slot') && c.deviceId === dev.id) continue   // a person set this slot
+      // the bay number is the better answer: a reader that only knows the disk's system name does not replace it
+      if (c.deviceId === dev.id && /^bay /.test(c.slot ?? '') && !/^bay /.test(d.slot)) continue
       out.push({ key: `disk|${d.source}|${d.serial}`, type: 'mismatch', source: d.source,
         summary: `${d.serial}: ${byId.get(c.deviceId)?.name ?? '?'} · ${c.slot ?? '—'} → ${dev.name} · ${d.slot}`,
         apply: { action: 'update', entity: 'component', id: c.id, data: { deviceId: dev.id, slot: d.slot } } })
@@ -279,11 +206,15 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
   }
 
   // missing: recorded disks of monitored devices, not seen by any source for MISSING_DAYS
-  const seenRecently = new Set((await prisma.discovery.findMany({
-    where: { kind: 'disk', lastSeenAt: { gt: new Date(Date.now() - MISSING_DAYS * 86_400_000) } }, select: { key: true },
-  })).map((x) => x.key))
+  const recent = await prisma.discovery.findMany({
+    where: { kind: 'disk', lastSeenAt: { gt: new Date(Date.now() - MISSING_DAYS * 86_400_000) } }, select: { key: true, lastSeenAt: true, data: true },
+  })
+  const seenRecently = new Set(recent.map((x) => x.key))
+  // a machine nobody reads right now tells nothing about its disks: "gone" is said only next to a disk that is seen
+  const read = new Set(recent.filter((x) => x.lastSeenAt.getTime() > Date.now() - 86_400_000).map((x) => (x.data as { device?: string } | null)?.device))
   for (const c of comps) {
-    if (!c.serial || c.status === 'removed' || !byId.get(c.deviceId)?.monitored || seenRecently.has(c.serial)) continue
+    const on = byId.get(c.deviceId)
+    if (!c.serial || c.status === 'removed' || c.manualFields.includes('status') || !on?.monitored || !read.has(on.slug) || seenRecently.has(c.serial)) continue
     if (skip.has(`missing|registry|${c.serial}`)) continue
     out.push({ key: `missing|registry|${c.serial}`, type: 'missing', source: 'registry', summary: `${byId.get(c.deviceId)?.name ?? '?'} · ${c.slot ?? '—'}: ${c.serial}`,
       apply: { action: 'update', entity: 'component', id: c.id, data: { status: 'removed' } } })
@@ -308,22 +239,16 @@ async function propose(disks: DiskSeen[], fdb: FdbSeen[], nics: NicSeen[]): Prom
       if (swPort && other === swPort.id) continue
       out.push({ key: `fdb|switch|${f.mac}`, type: 'mismatch', source: 'switch', summary: label,
         apply: { action: 'update', entity: 'cable', id: cable.id, data: { lastSeenAt: new Date() }, ensurePort: { deviceId: sw.id, name: portName } } })
-    } else {
-      // a manual cable is never changed — an observed difference is only shown
-      const other = cable.aInterfaceId === end.id ? cable.bInterfaceId : cable.aInterfaceId
-      if (swPort && other === swPort.id) continue
-      out.push({ key: `fdb|switch|${f.mac}`, type: 'mismatch', source: 'switch', summary: `${label} (manual cable differs)`,
-        apply: { action: 'update', entity: 'cable', id: cable.id, data: {} } })
     }
+    // a manual cable is never changed
   }
   return out
 }
 
 /** applies one proposal through the normal registry path (journaled as discovery:<source>) */
-export async function applyProposal(p: Proposal): Promise<void> {
+async function applyProposal(p: Proposal): Promise<void> {
   const actor = `discovery:${p.source}`
   const a = p.apply
-  if (a.entity === 'cable' && Object.keys(a.data).length === 0) throw new Error('a manual cable is changed by hand only')
   let portId: number | undefined
   if (a.ensurePort) {
     const existing = await prisma.interface.findUnique({ where: { deviceId_name: { deviceId: a.ensurePort.deviceId, name: a.ensurePort.name } } })
@@ -343,19 +268,9 @@ export async function applyProposal(p: Proposal): Promise<void> {
   await prisma.discovery.updateMany({ where: { key: p.key.split('|')[2] }, data: { state: 'applied' } })
 }
 
-export async function ignoreProposal(key: string): Promise<void> {
-  const [kind, source, k] = key.split('|')
-  await prisma.discovery.upsert({
-    where: { source_kind_key: { source, kind, key: k } },
-    create: { source, kind, key: k, data: {}, state: 'ignored' },
-    update: { state: 'ignored' },
-  })
-}
-
 /** the collector tick: keep the site view in step with the registry, then discover (only once the registry is used) */
-export async function registryTick(): Promise<{ rack: number; devices: number; proposals: number; applied: number; mode: AutoFill } | { empty: true }> {
+export async function registryTick(): Promise<{ rack: number; devices: number; applied: number; failed: number } | { empty: true }> {
   const view = await refreshRegistrySite()
   if (await prisma.device.count() === 0) return { empty: true }
-  const d = await runDiscovery({ apply: true })
-  return { ...view, proposals: d.proposals.length, applied: d.applied, mode: d.mode }
+  return { ...view, ...await runDiscovery() }
 }

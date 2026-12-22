@@ -29,7 +29,9 @@ type platformFile struct {
 	CA string `json:"ca"`
 }
 
-func platformPath(cfg *Config) string { return filepath.Join(filepath.Dir(cfg.TokenFile), "pve-platform.json") }
+func platformPath(cfg *Config) string {
+	return filepath.Join(filepath.Dir(cfg.TokenFile), "pve-platform.json")
+}
 func platformSentPath(cfg *Config) string {
 	return filepath.Join(filepath.Dir(cfg.TokenFile), "pve-platform.sent")
 }

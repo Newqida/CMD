@@ -1,1 +1,14 @@
-{"aspect": 4.727, "aspectRear": 4.727, "front": [{"type": "plate", "x": 30, "y": 25, "w": 40, "h": 50, "label": "Ubiquiti", "names": ["UCG-Ultra"]}], "rear": [{"type": "button", "x": 5.92, "y": 33.7, "w": 2.26, "h": 10.7, "label": "Reset"}, {"type": "nic", "x": 10.54, "y": 16.5, "w": 54.7, "h": 35.4, "count": 4, "rows": 1, "first": 1}, {"type": "nic", "x": 67.25, "y": 16.5, "w": 9.41, "h": 35.4, "count": 1, "rows": 1, "first": 5, "label": "WAN"}, {"type": "usb", "x": 80.66, "y": 33.7, "w": 6.45, "h": 10.7, "count": 1, "variant": "c", "label": "Power"}], "widthMm": 142}
+{
+  "aspect": 4.727,
+  "aspectRear": 4.727,
+  "front": [
+    {"type": "plate", "x": 30, "y": 25, "w": 40, "h": 50, "label": "Ubiquiti", "names": ["UCG-Ultra"]}
+  ],
+  "rear": [
+    {"type": "button", "x": 5.92, "y": 44.65, "w": 2.26, "h": 10.7, "label": "Reset"},
+    {"type": "nic", "x": 10.54, "y": 32.3, "w": 54.7, "h": 35.4, "count": 4, "rows": 1, "first": 1},
+    {"type": "nic", "x": 67.25, "y": 32.3, "w": 9.41, "h": 35.4, "count": 1, "rows": 1, "first": 5, "label": "WAN"},
+    {"type": "usb", "x": 80.66, "y": 44.65, "w": 6.45, "h": 10.7, "count": 1, "variant": "c", "label": "Power"}
+  ],
+  "widthMm": 142
+}

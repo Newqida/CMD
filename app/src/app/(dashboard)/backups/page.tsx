@@ -11,7 +11,7 @@ export default async function BackupsPage(props: { searchParams: Promise<{ vmid?
   const t = await getTranslations('pages')
   return (
     <div className="space-y-6">
-      <PageHeading flush english={t('backups')} hint={t('hint.backups')} guide="backups" />
+      <PageHeading flush english={t('backups')} />
       <BackupsView focus={Number.isInteger(vmid) && vmid > 0 ? vmid : null} />
       {/* freshness of the host snapshot (moved here from the Dashboard) */}
       <SnapshotStatusPill />

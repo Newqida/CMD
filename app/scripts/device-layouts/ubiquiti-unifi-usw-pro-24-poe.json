@@ -1,1 +1,17 @@
-{"front": [{"type": "panel", "x": 5.05, "y": 22.3, "w": 4.88, "h": 54.4, "lcd": true}, {"type": "plate", "x": 13.07, "y": 27.2, "w": 13.94, "h": 48.5, "label": "Ubiquiti", "names": ["USW-Pro-24-PoE"]}, {"type": "nic", "x": 48.0, "y": 20.4, "w": 17.68, "h": 58.3, "count": 12, "rows": 2, "first": 1}, {"type": "nic", "x": 66.64, "y": 20.4, "w": 17.6, "h": 58.3, "count": 12, "rows": 2, "first": 13}, {"type": "sfp", "x": 88.59, "y": 20.4, "w": 2.87, "h": 58.3, "count": 2, "rows": 2, "first": 25}, {"type": "button", "x": 92.25, "y": 61.2, "w": 1.39, "h": 15.5, "label": "Reset"}], "rear": [{"type": "vent", "x": 8.04, "y": 2.8, "w": 72.76, "h": 7.3}, {"type": "tile", "x": 7.88, "y": 41.3, "w": 13.56, "h": 45.9}, {"type": "label", "x": 8.2, "y": 45.0, "w": 12.92, "h": 38.5, "label": "RPS"}, {"type": "power", "x": 82.71, "y": 17.4, "w": 6.94, "h": 66.1, "label": "AC", "variant": "flat-bottom"}]}
+{
+  "front": [
+    {"type": "panel", "x": 5.05, "y": 22.8, "w": 4.88, "h": 54.4, "lcd": true},
+    {"type": "plate", "x": 13.07, "y": 25.75, "w": 13.94, "h": 48.5, "label": "Ubiquiti", "names": ["USW-Pro-24-PoE"]},
+    {"type": "nic", "x": 48.0, "y": 20.85, "w": 17.68, "h": 58.3, "count": 12, "rows": 2, "first": 1},
+    {"type": "nic", "x": 66.64, "y": 20.85, "w": 17.6, "h": 58.3, "count": 12, "rows": 2, "first": 13},
+    {"type": "sfp", "x": 88.59, "y": 20.85, "w": 2.87, "h": 58.3, "count": 2, "rows": 2, "first": 25},
+    {"type": "button", "x": 92.25, "y": 61.2, "w": 1.39, "h": 15.5, "label": "Reset"}
+  ],
+  "rear": [
+    {"type": "vent", "x": 8.04, "y": 2.8, "w": 72.76, "h": 7.3},
+    {"type": "tile", "x": 7.88, "y": 41.3, "w": 13.56, "h": 45.9},
+    {"type": "label", "x": 7.88, "y": 45.0, "w": 13.56, "h": 38.5, "label": "RPS"},
+    {"type": "power", "x": 82.71, "y": 16.95, "w": 6.94, "h": 66.1, "label": "AC", "variant": "flat-bottom"}
+  ],
+  "ears": ["front", "rear"]
+}

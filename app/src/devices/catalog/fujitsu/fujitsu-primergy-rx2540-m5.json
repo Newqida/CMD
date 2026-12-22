@@ -276,6 +276,9 @@
         "label": "PCIe 8",
         "variant": "low"
       }
+    ],
+    "ears": [
+      "front"
     ]
   }
 }

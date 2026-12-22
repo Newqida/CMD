@@ -1,1 +1,17 @@
-{"front": [{"type": "plate", "x": 10.69, "y": 18.9, "w": 11.13, "h": 58.6, "label": "Cisco", "names": ["SG350-28"]}, {"type": "button", "x": 5.29, "y": 77.5, "w": 1.27, "h": 14.4, "label": "Reset"}, {"type": "usb", "x": 7.75, "y": 52.3, "w": 1.27, "h": 32.4, "count": 1, "variant": "a90"}, {"type": "nic", "x": 46.3, "y": 27.0, "w": 17.81, "h": 57.7, "count": 12, "rows": 2, "first": 1, "variant": "flip"}, {"type": "nic", "x": 64.9, "y": 27.0, "w": 17.65, "h": 57.7, "count": 12, "rows": 2, "first": 13, "variant": "flip"}, {"type": "nic", "x": 83.74, "y": 27.0, "w": 3.02, "h": 57.7, "count": 2, "rows": 2, "first": 25, "title": "combo", "variant": "flip"}, {"type": "sfp", "x": 87.64, "y": 27.0, "w": 3.02, "h": 57.7, "count": 2, "rows": 2, "first": 25}, {"type": "sfp", "x": 91.37, "y": 27.0, "w": 3.02, "h": 57.7, "count": 2, "rows": 2, "first": 27}], "rear": [{"type": "console", "x": 13.62, "y": 49.4, "w": 3.5, "h": 34.5, "label": "CONSOLE"}, {"type": "power", "x": 84.9, "y": 19.5, "w": 7.18, "h": 65.5, "variant": "flat-bottom"}]}
+{
+  "front": [
+    {"type": "plate", "x": 10.69, "y": 20.7, "w": 11.13, "h": 58.6, "label": "Cisco", "names": ["SG350-28"]},
+    {"type": "button", "x": 5.29, "y": 77.5, "w": 1.27, "h": 14.4, "label": "Reset"},
+    {"type": "usb", "x": 7.75, "y": 52.3, "w": 1.27, "h": 32.4, "count": 1, "variant": "a90"},
+    {"type": "nic", "x": 46.3, "y": 21.15, "w": 17.81, "h": 57.7, "count": 12, "rows": 2, "first": 1, "variant": "flip"},
+    {"type": "nic", "x": 64.9, "y": 21.15, "w": 17.65, "h": 57.7, "count": 12, "rows": 2, "first": 13, "variant": "flip"},
+    {"type": "nic", "x": 83.74, "y": 21.15, "w": 3.02, "h": 57.7, "count": 2, "rows": 2, "first": 25, "variant": "flip"},
+    {"type": "sfp", "x": 87.64, "y": 21.15, "w": 3.02, "h": 57.7, "count": 2, "rows": 2, "first": 25},
+    {"type": "sfp", "x": 91.37, "y": 21.15, "w": 3.02, "h": 57.7, "count": 2, "rows": 2, "first": 27}
+  ],
+  "rear": [
+    {"type": "console", "x": 13.62, "y": 32.75, "w": 3.5, "h": 34.5, "label": "CONSOLE"},
+    {"type": "power", "x": 84.9, "y": 17.25, "w": 7.18, "h": 65.5, "variant": "flat-bottom"}
+  ],
+  "ears": ["front", "rear"]
+}

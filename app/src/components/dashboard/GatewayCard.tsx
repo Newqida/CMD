@@ -3,7 +3,6 @@
 // Gateway — nginx (live values), 24 h logs from Loki (who visits, errors, firewall).
 // fail2ban bans / jails — on Network (SecurityPanel). The slow.gateway collector. Details — Grafana "Gateway".
 
-import InfoHint from '@/components/InfoHint'
 import Stat from './Stat'
 import { Shield, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -45,7 +44,6 @@ export default function GatewayCard() {
       <div className="flex items-center gap-2 mb-3">
         <Shield size={16} className="ic-security" />
         <span className="text-text-primary truncate text-sm font-medium">{t('title')}</span>
-        <InfoHint text={t('note')} />
         <span className="ml-auto flex items-center gap-3">
           <DataStatus status={status} compact />
         </span>

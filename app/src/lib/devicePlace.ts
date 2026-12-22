@@ -11,7 +11,7 @@
 //   tower, blade — not drawn on Infrastructure
 import type { DeviceTemplate } from '@/lib/devices'
 
-export type InfraWhat = 'nas' | 'switchSnmp' | 'switchNoSnmp' | 'serverFull' | 'serverHpe' | 'serverBasic' | 'shelfSes' | 'chain' | 'none'
+export type InfraWhat = 'nas' | 'switchSnmp' | 'switchNoSnmp' | 'serverFull' | 'serverHpe' | 'serverBasic' | 'shelfSes' | 'chain' | 'patch' | 'none'
 export interface Place { rack: 'u' | 'platform'; infra: InfraWhat }
 
 // unmanaged switches: no SNMP, nothing to read
@@ -27,5 +27,6 @@ export function placeOf(tpl: DeviceTemplate): Place {
   else if (tpl.kind === 'server') infra = v === 'dell' || v === 'supermicro' ? 'serverFull' : v.startsWith('hp') ? 'serverHpe' : 'serverBasic'
   else if (tpl.kind === 'shelf') infra = 'shelfSes'
   else if (tpl.kind === 'router') infra = 'chain'
+  else if (tpl.kind === 'patch') infra = 'patch'
   return { rack, infra }
 }

@@ -1,1 +1,28 @@
-{"front": [{"type": "optical", "x": 10, "y": 9, "w": 80, "h": 9, "label": "DVD"}, {"type": "tile", "x": 10, "y": 19.5, "w": 80, "h": 10.5}, {"type": "button", "x": 21, "y": 36.5, "w": 7, "h": 3.5, "label": "power"}, {"type": "usb", "x": 64, "y": 36.5, "w": 13, "h": 3.5, "count": 2, "variant": "a90"}, {"type": "vent", "x": 2, "y": 43, "w": 17, "h": 56}, {"type": "vent", "x": 37, "y": 52, "w": 26, "h": 47}, {"type": "vent", "x": 81, "y": 43, "w": 17, "h": 56}], "rear": [{"type": "vent", "x": 12.26, "y": 6.04, "w": 51.61, "h": 18.91}, {"type": "power", "x": 80.32, "y": 11.82, "w": 12.26, "h": 8.8, "variant": "flat-right"}, {"type": "usb", "x": 71.94, "y": 36.51, "w": 20.0, "h": 3.94, "count": 4, "variant": "a90"}, {"type": "serial", "x": 84.52, "y": 47.67, "w": 8.06, "h": 7.75}, {"type": "vga", "x": 84.52, "y": 56.73, "w": 8.06, "h": 7.88}, {"type": "nic", "x": 85.48, "y": 67.43, "w": 7.1, "h": 4.53, "count": 1, "names": ["Gb"], "orientation": "vertical"}, {"type": "slot", "x": 27.1, "y": 76.82, "w": 60.97, "h": 3.28, "label": "PCIe 1"}, {"type": "slot", "x": 27.1, "y": 81.94, "w": 60.97, "h": 3.28, "label": "PCIe 2"}, {"type": "slot", "x": 27.1, "y": 87.0, "w": 60.97, "h": 3.28, "label": "PCIe 3"}, {"type": "slot", "x": 27.1, "y": 92.12, "w": 60.97, "h": 3.28, "label": "PCIe 4"}, {"type": "vent", "x": 15.48, "y": 47.01, "w": 57.1, "h": 23.31}, {"type": "esata", "x": 89.03, "y": 41.63, "w": 3.23, "h": 4.99, "count": 1}], "aspect": 0.5, "aspectRear": 0.5, "widthMm": 175}
+{
+  "front": [
+    {"type": "optical", "x": 10, "y": 9, "w": 80, "h": 9, "label": "DVD"},
+    {"type": "tile", "x": 10, "y": 19.5, "w": 80, "h": 10.5},
+    {"type": "button", "x": 21, "y": 36.5, "w": 7, "h": 3.5, "label": "power"},
+    {"type": "usb", "x": 64, "y": 36.5, "w": 13, "h": 3.5, "count": 2, "variant": "a90"},
+    {"type": "vent", "x": 2, "y": 43, "w": 17, "h": 56},
+    {"type": "vent", "x": 37, "y": 52, "w": 26, "h": 47},
+    {"type": "vent", "x": 81, "y": 43, "w": 17, "h": 56}
+  ],
+  "rear": [
+    {"type": "vent", "x": 12.26, "y": 6.04, "w": 51.61, "h": 18.91},
+    {"type": "power", "x": 80.32, "y": 11.82, "w": 12.26, "h": 8.8, "variant": "flat-right"},
+    {"type": "usb", "x": 71.94, "y": 36.51, "w": 20.0, "h": 3.94, "count": 4, "variant": "a90"},
+    {"type": "serial", "x": 84.52, "y": 47.67, "w": 8.06, "h": 7.75},
+    {"type": "vga", "x": 84.52, "y": 56.73, "w": 8.06, "h": 7.88},
+    {"type": "nic", "x": 85.48, "y": 67.43, "w": 7.1, "h": 4.53, "count": 1, "names": ["Gb"], "orientation": "vertical"},
+    {"type": "slot", "x": 27.1, "y": 76.82, "w": 60.97, "h": 3.28, "label": "PCIe 1"},
+    {"type": "slot", "x": 27.1, "y": 81.94, "w": 60.97, "h": 3.28, "label": "PCIe 2"},
+    {"type": "slot", "x": 27.1, "y": 87.0, "w": 60.97, "h": 3.28, "label": "PCIe 3"},
+    {"type": "slot", "x": 27.1, "y": 92.12, "w": 60.97, "h": 3.28, "label": "PCIe 4"},
+    {"type": "vent", "x": 15.48, "y": 47.01, "w": 57.1, "h": 23.31},
+    {"type": "esata", "x": 89.03, "y": 41.63, "w": 3.23, "h": 4.99, "count": 1, "label": ""}
+  ],
+  "aspect": 0.5,
+  "aspectRear": 0.5,
+  "widthMm": 175
+}

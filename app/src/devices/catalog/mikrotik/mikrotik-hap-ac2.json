@@ -27,16 +27,16 @@
       {
         "type": "power",
         "x": 4,
-        "y": 25,
+        "y": 33.0,
         "w": 6,
         "h": 34,
         "variant": "dc",
-        "label": "DC 12-28V"
+        "label": "DC"
       },
       {
         "type": "button",
         "x": 13,
-        "y": 27,
+        "y": 35.0,
         "w": 4,
         "h": 30,
         "label": "res/wps"
@@ -44,7 +44,7 @@
       {
         "type": "nic",
         "x": 28,
-        "y": 18,
+        "y": 26.0,
         "w": 69,
         "h": 48,
         "count": 5,

@@ -664,12 +664,10 @@ func sendDisks(cfg *Config) error {
 	if err := cfg.requireHub(); err != nil {
 		return err
 	}
-	if isContainer(virtKind()) {
-		return nil // the disks it sees are its host's, and the host tells of them itself
-	}
-	list := diskReadings()
-	if len(list) == 0 {
-		return nil
+	// an empty list is sent as well: it says that this server is there, and the answer may carry an update (selfupdate.go)
+	list := []DiskReading{}
+	if !isContainer(virtKind()) { // the disks a container sees are its host's, and the host tells of them itself
+		list = append(list, diskReadings()...)
 	}
 	token, err := readToken(cfg.TokenFile)
 	if err != nil {
@@ -687,6 +685,10 @@ func sendDisks(cfg *Config) error {
 		return nil // a hub older than this agent
 	case status/100 != 2:
 		return fmt.Errorf("the hub refused the disks (%d): %s", status, reason(string(reply)))
+	}
+	var said struct{ Update string }
+	if json.Unmarshal(reply, &said) == nil {
+		noteUpdate(cfg, said.Update)
 	}
 	return nil
 }

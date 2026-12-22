@@ -9,8 +9,9 @@
 //	cmd-agent once                                  collect and send one snapshot (spools it when offline)
 //	cmd-agent collect                               read the machines of this site that cannot report themselves
 //	cmd-agent sources                               read the sources of this site, until stopped (a collector)
-//	cmd-agent fans on|off                           let CMD set the fan speed of the servers this machine reads
-//	cmd-agent backups on|off                        let CMD start backups on the Proxmox hosts this machine reads
+//	cmd-agent fans off|on                           forbid CMD to set the fan speed of the servers this machine reads
+//	cmd-agent backups off|on                        forbid CMD to start backups on the Proxmox hosts this machine reads
+//	cmd-agent update off|on                         forbid CMD to update this agent from the hub
 //	cmd-agent disks                                 send health and temperature of the disks, RAID ones too (once)
 //	cmd-agent run                                   the same on a timer, until stopped
 //	cmd-agent show                                  print what would be sent, send nothing
@@ -27,7 +28,7 @@ import (
 	"time"
 )
 
-const version = "0.6.0"
+const version = "0.7.0"
 
 func main() {
 	if err := run(os.Args[1:]); err != nil {
@@ -50,7 +51,7 @@ func run(args []string) error {
 	case "help", "--help", "-h":
 		usage()
 		return nil
-	case "enrol", "once", "run", "show", "collect", "sample", "power", "sources", "disks", "fans", "backups":
+	case "enrol", "once", "run", "show", "collect", "sample", "power", "sources", "disks", "fans", "backups", "update":
 		// handled below, after the flags are parsed
 	default:
 		usage()
@@ -116,7 +117,7 @@ func run(args []string) error {
 			return printJSON(diskReadings())
 		}
 		return sendDisks(cfg)
-	case "fans", "backups":
+	case "fans", "backups", "update":
 		return setAllowed(cfg, cmd, rest)
 	case "power":
 		// one round, for a machine driven by cron and for seeing with your own eyes that it works
@@ -187,8 +188,9 @@ func usage() {
   cmd-agent run
   cmd-agent collect
   cmd-agent sources                           read what the site's page in CMD lists (a collector)
-  cmd-agent fans on|off                       a collector: may CMD set the fan speed of the servers it reads
-  cmd-agent backups on|off                    a collector: may CMD start backups on the Proxmox hosts it reads
+  cmd-agent fans off|on                       forbid CMD to set the fan speed of the servers read from here
+  cmd-agent backups off|on                    forbid CMD to start backups on the Proxmox hosts read from here
+  cmd-agent update off|on                     forbid CMD to update this agent from the hub
   cmd-agent disks                             the disks, those behind a RAID controller too (--check prints them)
   cmd-agent power                             one round of "is any power request waiting for this site"
   cmd-agent show

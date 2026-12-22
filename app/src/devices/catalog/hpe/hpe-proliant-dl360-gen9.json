@@ -191,8 +191,7 @@
         "h": 36,
         "count": 4,
         "label": "",
-        "first": 5,
-        "title": "FlexLOM"
+        "first": 5
       },
       {
         "type": "vga",
@@ -265,6 +264,9 @@
         "w": 5.49,
         "h": 57.04
       }
+    ],
+    "ears": [
+      "front"
     ]
   }
 }

@@ -47,6 +47,9 @@ func TestBackupIsStartedOnceAndTidiedAfter(t *testing.T) {
 	now := time.Now()
 	wish := &BackupWish{ID: "r1", Plan: "abc123", VMID: 101, Storage: "nas", Mode: "snapshot", Keep: 1}
 	r.setBackupWish(wish)
+	if err := setAllowed(cfg, "backups", []string{"off"}); err != nil {
+		t.Fatal(err)
+	}
 	if got := r.tendBackup(now); got.State != "not-allowed" || len(calls) > 0 {
 		t.Fatalf("%+v %v", got, calls)
 	}

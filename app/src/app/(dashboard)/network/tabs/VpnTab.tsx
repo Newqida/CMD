@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import InfoHint from '@/components/InfoHint'
 import VpnInvite from './VpnInvite'
 import { ShieldCheck, ExternalLink, Copy, Check, Globe, AlertTriangle, Trash2, Plus, UserCheck, UserX } from 'lucide-react'
 import { useAggEntry } from '@/lib/useAggEntry'
@@ -138,7 +137,7 @@ export default function VpnTab({ zerotier }: { zerotier: Zerotier }) {
 
           {!isLive && (live?.error
             ? <p className="mt-4 text-xs text-red-400">{t('apiError', { e: live.error })}</p>
-            : <p className="mt-4 flex items-center gap-1.5 text-xs text-text-muted">{t('fromSiteShort')} <InfoHint text={t('fromSite')} /></p>)}
+            : <p className="mt-4 flex items-center gap-1.5 text-xs text-text-muted">{t('fromSiteShort')}</p>)}
 
           <div className="mt-5 overflow-x-auto">
             {members.length === 0 ? <p className="text-body text-text-muted">{t('noMembers')}</p> : (

@@ -1,36 +1,22 @@
 'use client'
 
-// Inventory: the place picked in the tree, drawn — each rack with what stands in it, and under each rack (or on
-// the shared floor) what is in no rack: PCs, towers, laptops. Registry devices and the machines agents report
-// from that place are drawn alike; data — GET /api/registry/places (lib/infraLocations.ts).
+// Inventory: a place only servers name (no location in the registry yet), drawn: PCs, towers and laptops that report
+// from there, and a button that makes the location with its first rack. Data — GET /api/registry/places.
 
 import Link from 'next/link'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { MapPin, X, Server as ServerIcon, ExternalLink, Plus, Loader2 } from 'lucide-react'
+import { MapPin, X, Plus, Loader2 } from 'lucide-react'
 import DeviceFace, { TowerFace, U_PX } from '@/components/registry/DeviceFace'
-import RackElevation, { type RackDevice } from '@/components/registry/RackElevation'
-import { call, type DeviceRow } from '@/components/registry/api'
+import { call } from '@/components/registry/api'
 import { TEMPLATES } from '@/lib/devices'
-import type { InfraLocation, InfraMachine, InfraRack } from '@/lib/infraLocations'
+import type { InfraLocation, InfraMachine } from '@/lib/infraLocations'
 
 const unitsOf = (m: InfraMachine) => (m.templateId && TEMPLATES[m.templateId]?.units) || 1
 
-/** The picked place. A registry location with racks: every rack as on its own page — front and rear, devices
- *  moved by dragging, what has no U beside it. A server that reports but is not in the registry yet is not
- *  drawn beside the rack: Inventory announces it above and asks where it stands (FoundServers).
- *  A place with no rack: everything stands on the floor — towers and PCs as towers, laptops as laptops. */
-export default function LocationPanel({ l, devices, canEdit, onChanged, onClose }: {
-  l: InfraLocation; devices: DeviceRow[]; canEdit: boolean; onChanged: () => void; onClose?: () => void
-}) {
-  const hrefs = new Map(l.machines.filter((m) => m.key.startsWith('dev:')).map((m) => [Number(m.key.slice(4)), m.href]))
+export default function LocationPanel({ l, canEdit, onChanged, onClose }: { l: InfraLocation; canEdit: boolean; onChanged: () => void; onClose: () => void }) {
   const t = useTranslations('registry.place')
-  const locId = l.key.startsWith('loc:') ? Number(l.key.slice(4)) : null
-  const shown = l.racks.length > 0 ? l.machines.filter((m) => !m.found) : l.machines
-  const reporting = shown.filter((m) => m.reporting).length
-  const forRack = (r: InfraRack): RackDevice[] => devices
-    .filter((d) => d.rackId === r.id || (d.rackId === null && d.locationId === locId && d.status !== 'decommissioned'))
-    .map(({ id, name, role, templateId, positionU, rackSlot, face, rackId }) => ({ id, name, role, templateId, positionU, rackSlot: rackSlot ?? null, face, rackId }))
+  const reporting = l.machines.filter((m) => m.reporting).length
 
   return (
     <section className="rounded-xl border border-border bg-surface min-w-0 overflow-hidden" aria-label={l.name || t('noName')}>
@@ -38,32 +24,16 @@ export default function LocationPanel({ l, devices, canEdit, onChanged, onClose 
         <span className="w-8 h-8 rounded-lg bg-accent/15 text-accent flex items-center justify-center shrink-0"><MapPin size={16} /></span>
         <div className="min-w-0">
           <h2 className="text-sm text-text-primary font-medium truncate">{l.name || t('noName')}</h2>
-          <p className="text-xs text-text-muted">{t('summary', { racks: l.racks.length, machines: shown.length })}
+          <p className="text-xs text-text-muted">{t('summary', { racks: l.racks.length, machines: l.machines.length })}
             {reporting > 0 && <> · <span className="text-accent">● {t('reporting', { n: reporting })}</span></>}</p>
         </div>
-        {canEdit && l.racks.length > 0 && <span className="ml-auto"><AddRack l={l} onDone={onChanged} compact /></span>}
-        {onClose && <button type="button" onClick={onClose} className={`${canEdit && l.racks.length > 0 ? '' : 'ml-auto'} p-1.5 rounded-md text-text-muted hover:text-text-primary hover:bg-hover/5`} aria-label={t('close')}><X size={15} /></button>}
+        <button type="button" onClick={onClose} className="ml-auto p-1.5 rounded-md text-text-muted hover:text-text-primary hover:bg-hover/5" aria-label={t('close')}><X size={15} /></button>
       </header>
 
-      <div className="p-4 space-y-6 overflow-x-auto">
-        {l.racks.map((r) => (
-          <div key={r.id} className="space-y-2">
-            <div className="flex items-center gap-2 text-xs">
-              <ServerIcon size={13} className="text-text-muted" />
-              <span className="text-text-primary font-medium">{r.name}</span>
-              <span className="text-text-muted">{r.heightU}U</span>
-              <Link href={`/inventory/rack/${r.id}`} className="ml-auto inline-flex items-center gap-1 text-text-muted hover:text-accent">{t('openRack')}<ExternalLink size={11} /></Link>
-            </div>
-            <RackElevation rack={r} devices={forRack(r)} canEdit={canEdit} onChanged={onChanged} hrefOf={(id) => hrefs.get(id) ?? `/inventory/${id}`} />
-          </div>
-        ))}
-        {l.racks.length === 0 && (
-          <div className="space-y-3">
-            <p className="text-xs text-text-muted max-w-md">{t('noRacks')}</p>
-            {canEdit && <AddRack l={l} onDone={onChanged} />}
-            <div className="rounded-lg border border-dashed border-border p-4"><Floor machines={l.machines} /></div>
-          </div>
-        )}
+      <div className="p-4 space-y-3 overflow-x-auto">
+        <p className="text-xs text-text-muted max-w-md">{t('noRacks')}</p>
+        {canEdit && <AddRack l={l} onDone={onChanged} />}
+        <div className="rounded-lg border border-dashed border-border p-4"><Floor machines={l.machines} /></div>
       </div>
     </section>
   )
@@ -76,7 +46,7 @@ const slugOf = (v: string) => v.toLowerCase().replace(/[^a-z0-9-]+/g, '-').repla
  * first, and the registry devices standing there are moved into it — so they stand beside the new rack and
  * can be dragged into it at once.
  */
-function AddRack({ l, onDone, compact }: { l: InfraLocation; onDone: () => void; compact?: boolean }) {
+function AddRack({ l, onDone }: { l: InfraLocation; onDone: () => void }) {
   const t = useTranslations('registry.place')
   const [open, setOpen] = useState(false)
   const [name, setName] = useState('Rack 1')
@@ -110,7 +80,7 @@ function AddRack({ l, onDone, compact }: { l: InfraLocation; onDone: () => void;
   if (!open) {
     return (
       <button type="button" onClick={() => setOpen(true)}
-        className={`inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/10 text-accent hover:bg-accent/20 ${compact ? 'px-2 py-1 text-xs' : 'px-3 py-1.5 text-sm'}`}>
+        className="inline-flex items-center gap-1.5 rounded-md border border-accent/40 bg-accent/10 px-3 py-1.5 text-sm text-accent hover:bg-accent/20">
         <Plus size={14} />{t('addRack')}
       </button>
     )

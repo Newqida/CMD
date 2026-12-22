@@ -1,0 +1,15 @@
+{
+  "front": [
+    {"type": "sfp", "x": 6.0, "y": 26, "w": 20.35, "h": 48, "count": 6, "rows": 1, "first": 1},
+    {"type": "sfp", "x": 28.55, "y": 26, "w": 20.35, "h": 48, "count": 6, "rows": 1, "first": 7},
+    {"type": "sfp", "x": 51.1, "y": 26, "w": 20.35, "h": 48, "count": 6, "rows": 1, "first": 13},
+    {"type": "sfp", "x": 73.65, "y": 26, "w": 20.35, "h": 48, "count": 6, "rows": 1, "first": 19}
+  ],
+  "rear": [
+    {"type": "sfp", "x": 73.65, "y": 26, "w": 20.35, "h": 48, "count": 6, "rows": 1, "first": 1, "variant": "punch"},
+    {"type": "sfp", "x": 51.1, "y": 26, "w": 20.35, "h": 48, "count": 6, "rows": 1, "first": 7, "variant": "punch"},
+    {"type": "sfp", "x": 28.55, "y": 26, "w": 20.35, "h": 48, "count": 6, "rows": 1, "first": 13, "variant": "punch"},
+    {"type": "sfp", "x": 6.0, "y": 26, "w": 20.35, "h": 48, "count": 6, "rows": 1, "first": 19, "variant": "punch"}
+  ],
+  "ears": ["front", "rear"]
+}

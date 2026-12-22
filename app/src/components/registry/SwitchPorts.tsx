@@ -7,7 +7,6 @@
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Power, PowerOff, Pencil, Check, X, Plus, Network, Trash2 } from 'lucide-react'
-import InfoHint from '@/components/InfoHint'
 import Modal from '@/components/Modal'
 
 interface Port {
@@ -65,8 +64,8 @@ export default function SwitchPorts({ count, isAdmin }: { count: number; isAdmin
 
   return (
     <section className="bg-surface border border-border rounded-xl p-4 space-y-3">
-      <h2 className="text-sm font-medium text-text-primary flex items-center gap-1.5">{t('title')} <InfoHint text={t('hint')} guide="inventory-ports" /></h2>
-      {!data.configured ? <p className="text-xs text-text-muted flex items-center gap-1.5">{t('notConfigured')} <InfoHint text={t('setup')} /></p> : (
+      <h2 className="text-sm font-medium text-text-primary flex items-center gap-1.5">{t('title')}</h2>
+      {!data.configured ? <p className="text-xs text-text-muted flex items-center gap-1.5">{t('notConfigured')}</p> : (
         <>
           {(data.error || err) && <p role="alert" className="text-xs text-red-400">{t('failed', { e: err ?? data.error ?? '' })}</p>}
 
@@ -89,7 +88,6 @@ export default function SwitchPorts({ count, isAdmin }: { count: number; isAdmin
             ) : (
               <button type="button" onClick={() => setNewVlan({ id: '', name: '' })} className="inline-flex items-center gap-1 rounded-full border border-dashed border-border px-2 py-0.5 text-text-muted hover:text-text-primary"><Plus size={11} /> {t('newVlan')}</button>
             ))}
-            <InfoHint text={t('vlanHint')} />
           </div>
 
           <div className="overflow-x-auto">

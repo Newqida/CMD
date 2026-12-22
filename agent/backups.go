@@ -3,7 +3,7 @@ package main
 // Backups of a Proxmox host's guests, started by the collector that reads the host. The hub has no way to such a host of
 // its own, so it hands one copy at a time with the source and hears how it goes.
 //
-//   - the administrator of THIS machine allowed it: `cmd-agent backups on` (CMD_AGENT_BACKUPS=on);
+//   - the administrator of THIS machine did not forbid it: `cmd-agent backups off` (allow.go);
 //   - the plan that asks for it was made and switched on by an admin in CMD;
 //   - what Proxmox makes is an ordinary vzdump copy with the mark of its plan in the notes, "[CMD x7k2pq]". Only copies
 //     with the mark of that same plan are ever removed, only of the guest just copied, and only past the number to keep.

@@ -1,1 +1,19 @@
-{"front": [{"type": "button", "x": 1.2, "y": 16, "w": 3.2, "h": 14, "label": "power"}, {"type": "bays", "x": 7, "y": 4, "w": 87, "h": 92, "count": 12, "cols": 4, "rows": 3, "first": 1, "orientation": "horizontal"}], "rear": [{"type": "tile", "x": 5, "y": 4, "w": 34, "h": 92}, {"type": "label", "label": "PSU 1", "x": 7.38, "y": 8.6, "w": 29.24, "h": 15}, {"type": "vent", "variant": "round", "x": 16, "y": 8, "w": 18, "h": 84}, {"type": "power", "variant": "flat-top", "x": 6.3, "y": 60, "w": 7.5, "h": 24}, {"type": "switch", "x": 7.2, "y": 26, "w": 2.6, "h": 14}, {"type": "serial", "x": 42, "y": 48, "w": 6.5, "h": 18, "label": "Console"}, {"type": "nic", "x": 42, "y": 70, "w": 8, "h": 20, "count": 2, "label": "LAN", "first": 1}, {"type": "nic", "x": 50.8, "y": 70, "w": 4.6, "h": 20, "count": 1, "label": "10G", "first": 3}, {"type": "usb", "x": 64.8, "y": 68, "w": 4, "h": 24, "count": 2, "orientation": "vertical"}, {"type": "esata", "x": 80, "y": 72, "w": 3.5, "h": 22, "count": 1, "orientation": "vertical"}, {"type": "slot", "x": 88.6, "y": 1.91, "w": 3.6, "h": 89.09, "label": "PCIe 1", "variant": "low", "orientation": "vertical"}]}
+{
+  "front": [
+    {"type": "button", "x": 1.2, "y": 16, "w": 3.2, "h": 14, "label": "power"},
+    {"type": "bays", "x": 7, "y": 4, "w": 87, "h": 92, "count": 12, "cols": 4, "rows": 3, "first": 1, "orientation": "horizontal"}
+  ],
+  "rear": [
+    {"type": "tile", "x": 5, "y": 4, "w": 34, "h": 92},
+    {"type": "label", "label": "PSU 1", "x": 7.38, "y": 8.6, "w": 29.24, "h": 15},
+    {"type": "vent", "variant": "round", "x": 16, "y": 8, "w": 18, "h": 84},
+    {"type": "power", "variant": "flat-top", "x": 6.3, "y": 60, "w": 7.5, "h": 24},
+    {"type": "switch", "x": 7.2, "y": 26, "w": 2.6, "h": 14},
+    {"type": "serial", "x": 42, "y": 48, "w": 6.5, "h": 18, "label": "Console"},
+    {"type": "nic", "x": 42, "y": 70, "w": 8, "h": 20, "count": 2, "label": "LAN", "first": 1},
+    {"type": "nic", "x": 50.8, "y": 70, "w": 4.6, "h": 20, "count": 1, "label": "10G", "first": 3},
+    {"type": "usb", "x": 64.8, "y": 68, "w": 4, "h": 24, "count": 2, "orientation": "vertical"},
+    {"type": "esata", "x": 80, "y": 72, "w": 3.5, "h": 22, "count": 1, "orientation": "vertical"},
+    {"type": "slot", "x": 88.6, "y": 1.91, "w": 3.6, "h": 89.09, "label": "PCIe 1", "variant": "low", "orientation": "vertical"}
+  ]
+}

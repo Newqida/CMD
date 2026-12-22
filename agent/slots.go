@@ -20,7 +20,9 @@ type Slot struct {
 	InUse  bool   `json:"inUse"`
 	Length string `json:"length,omitempty"` // Long / Short
 	// the PCI address of the card in it, 0000:03:00.0
-	Bus  string `json:"bus,omitempty"`
+	Bus string `json:"bus,omitempty"`
+	// the bridge it hangs on, 0000:00:09.0: tells the slot apart where the firmware cannot be asked
+	Root string `json:"root,omitempty"`
 	Card *Card  `json:"card,omitempty"`
 }
 

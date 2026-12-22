@@ -46,7 +46,7 @@ export default async function InfrastructurePage() {
 
   return (
     <>
-      <PageHeading english={t('infrastructure')} hint={t('hint.infrastructure')} guide="infrastructure" kanji="設備" />
+      <PageHeading english={t('infrastructure')} kanji="設備" />
       <div className="space-y-4">
         {agents > 0 ? <InfraPlaces canEdit={Boolean(session?.user?.role && session.user.role !== 'viewer')} /> : <HardwareRack />}
         {/* this installation's own Proxmox, when it has one; then the servers' */}

@@ -18,8 +18,11 @@ import { readSource } from '@/lib/sourceStore'
 import type { ReportedDevice } from '@/lib/registry/deviceReport'
 import { facePorts } from '@/lib/sourceReadings'
 import { deviceSlug } from '@/lib/registry/discovery'
+import { readDeviceReports } from '@/lib/registry/deviceReport'
 import { matchTemplate } from '@/lib/registry/matchTemplate'
 import { agentStorage } from '@/lib/agentIron'
+import { faceLayout } from '@/lib/face/auto'
+import { shelfWires, switchWires, type LiveWire } from '@/lib/wires'
 import { diskRoles } from '@/lib/collect/storageLayout'
 
 export interface InfraMachine {
@@ -46,6 +49,8 @@ export interface InfraMachine {
   hw?: HwServer
   /** a disk shelf: its bays, each disk with the SMART its server reads */
   bays?: HwBay[]
+  /** the cables this machine tells of itself: to its disk shelves, to the switch that hears it */
+  wires?: LiveWire[]
   /** iron an agent reports from that is not in the registry yet: what it says about itself, to fill the form with */
   /** agentId — absent for a switch: no agent stands behind it; slug — the id a device read over the network must
    *  get to be known again */
@@ -72,7 +77,7 @@ const AGENT_FRESH_MS = 2 * 3600_000
 
 const norm = (s: string) => s.trim().toLowerCase()
 
-interface ReadSwitch { id: string; siteId: number; place: string; device: ReportedDevice; live: MachineLive; fresh: boolean }
+interface ReadSwitch { id: string; siteId: number; place: string; device: ReportedDevice; live: MachineLive; heard: { macs: string[] }[]; fresh: boolean }
 
 /** The switches the sites' collectors read, by the slug and by the serial their device is recorded under: which ports
  *  have a link, in the order they are numbered on the front. */
@@ -84,6 +89,7 @@ async function readSwitches(): Promise<Map<string, ReadSwitch>> {
     const one = {
       id: s.id, siteId: s.siteId, place: s.collector.site?.trim() ?? '', device: d.device,
       live: { nics: facePorts(d.switch.ports).map((p) => ({ name: [p.name, p.alias].filter(Boolean).join(' · '), up: p.up })), disks: [], at: d.at },
+      heard: facePorts(d.switch.ports).map((p) => ({ macs: d.switch?.learned[String(p.index)] ?? [] })),
       fresh: Date.now() - (s.lastOkAt?.getTime() ?? 0) < 10 * 60_000,
     }
     out.set(`slug:${deviceSlug(d.device)}`, one)
@@ -100,7 +106,7 @@ const variantsOf = (model: string | null | undefined, picked: boolean): { varian
 
 
 export async function infraLocations(visibleSite: (siteId: number | null) => boolean): Promise<InfraLocation[]> {
-  const [locations, devices, agents, snapshots, sites, switches, bmcs] = await Promise.all([
+  const [locations, devices, agents, snapshots, sites, switches, bmcs, reports] = await Promise.all([
     prisma.location.findMany({ orderBy: { name: 'asc' }, select: { id: true, name: true, kind: true, siteId: true, racks: { orderBy: { name: 'asc' }, select: { id: true, name: true, heightU: true } } } }),
     prisma.device.findMany({
       where: { status: { not: 'decommissioned' } },
@@ -110,7 +116,8 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
     readSnapshots(),
     prisma.site.findMany({ select: { id: true, name: true } }),
     readSwitches(),
-    prisma.source.findMany({ where: { kind: 'bmc', hostId: { not: null } }, select: { hostId: true, address: true, status: true, checkedAt: true } }),
+    prisma.source.findMany({ where: { kind: 'bmc', hostId: { not: null }, address: { not: { startsWith: 'local:' } } }, select: { hostId: true, address: true, status: true, checkedAt: true } }),
+    readDeviceReports(),
   ])
   const siteName = new Map(sites.map((x) => [x.id, x.name]))
   const siteOf = (id: number | null) => ({ siteId: id, siteName: id === null ? null : siteName.get(id) ?? null })
@@ -196,6 +203,10 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
   const shelfMachines = new Map<InfraMachine, string>()
   const allShelves = snapshots.flatMap((s) => shelvesOf(s))
   const drawnShelves = new Set<string>()
+  const wire = (key: string, w: LiveWire[]) => {
+    const m = [...out.values()].flatMap((l) => l.machines).find((x) => x.key === key)
+    if (m && w.length) m.wires = [...(m.wires ?? []), ...w]
+  }
   for (const a of agents) {
     const snap = snapByHost.get(a.hostname)
     if (!snap || !visibleSite(a.siteRefId)) continue
@@ -221,6 +232,8 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
       }
       if (!m) continue
       shelfMachines.set(m, shelf.id)
+      const tpl = m.templateId ? TEMPLATES[m.templateId] : undefined
+      for (const key of [`agent:${a.id}`, `dev:${a.deviceId}`]) wire(key, shelfWires(shelf.paths, { key: m.key, name: m.name, rear: (tpl && faceLayout(tpl)?.rear) ?? [] }))
       shelfAsked.push({ key: shelf.id, host: a.hostname, disks: live.disks, firstBay: first, bayCount: count })
     }
   }
@@ -240,6 +253,29 @@ export async function infraLocations(visibleSite: (siteId: number | null) => boo
       reporting: sw.fresh, live: sw.live,
       found: { slug, vendor: sw.device.vendor, model: sw.device.model, serial: sw.device.serial, disks: 0, nics: sw.live.nics.length },
     })
+  }
+
+  // the rest a collector found at its site and nobody has recorded: a UPS, a PDU, a router, the controller of a server
+  // that has no agent
+  for (const s of snapshots) if (s.system?.serial) known.add(`serial:${s.system.serial}`)
+  for (const report of reports) for (const dev of report.devices) {
+    const slug = deviceSlug(dev)
+    if (known.has(`slug:${slug}`) || (dev.serial && known.has(`serial:${dev.serial}`)) || !visibleSite(report.siteId)) continue
+    known.add(`slug:${slug}`)
+    if (dev.serial) known.add(`serial:${dev.serial}`)
+    placeNamed(agents.find((a) => a.id === report.collector)?.site?.trim() || '', report.siteId).machines.push({
+      key: `report:${slug}`, name: dev.name || dev.address, role: dev.kind === 'bmc' ? 'server' : dev.kind,
+      templateId: matchTemplate(dev.vendor, dev.model)?.id ?? null, rackId: null, positionU: null, face: null,
+      href: '/inventory', sub: [dev.vendor, dev.model].filter(Boolean).join(' ') || dev.description, reporting: true,
+      found: { slug, vendor: dev.vendor, model: dev.model, serial: dev.serial, disks: 0, nics: 0 },
+    })
+  }
+
+  // the switch says who is on which of its ports
+  const reported = [...hostOfKey].flatMap(([key, host]) => { const snap = snapByHost.get(host); return snap ? [{ key, snap }] : [] })
+  for (const sw of new Set(switches.values())) {
+    const at = [...out.values()].flatMap((l) => l.machines).find((m) => m.live === sw.live)
+    if (at) for (const x of switchWires({ key: at.key, name: at.name, ports: sw.heard }, reported)) wire(x.from, [x.wire])
   }
 
   // the sensors of the servers that report, asked for all of them at once

@@ -5,7 +5,6 @@
 
 import { useTranslations } from 'next-intl'
 import { Router } from 'lucide-react'
-import InfoHint from '@/components/InfoHint'
 import DataStatus from '@/components/DataStatus'
 import { useAggEntry } from '@/lib/useAggEntry'
 import type { GatewayBase } from '@/lib/collect/collectors/gatewayBase'
@@ -36,7 +35,6 @@ export default function GatewayOverview() {
       <div className="flex items-center gap-2 mb-3 flex-wrap">
         <Router size={16} className="ic-network" />
         <span className="text-text-primary  text-sm font-medium">{g.name}</span>
-        <InfoHint text={t('hint')} />
         <span className="ml-auto"><DataStatus status={status} compact /></span>
       </div>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">

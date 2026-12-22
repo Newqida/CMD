@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { authenticateAgent } from '@/lib/agentAuth'
 import { callerIp, touchAgent } from '@/lib/agents'
+import { updateWish } from '@/lib/agentUpdate'
 import { writeMetrics } from '@/lib/collect/prom'
 import { diskMetrics, normalizeDisks } from '@/lib/diskReadings'
 import { logger } from '@/lib/logger'
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
   try {
     if (disks.length) await writeMetrics(exposition(diskMetrics(disks), { cmd_host: safeHost(auth.agent.hostname), cmd_agent: auth.agent.id }, Date.now()))
     await touchAgent(auth.agent.id, { ip })
-    return NextResponse.json({ ok: true, stored: disks.length })
+    return NextResponse.json({ ok: true, stored: disks.length, ...(await updateWish(auth.agent.id)) })
   } catch (e) {
     logger.warn({ audit: 'agent-disks', agent: auth.agent.id, error: (e as Error).message }, 'disks could not be stored')
     return NextResponse.json({ error: 'write failed' }, { status: 500 })

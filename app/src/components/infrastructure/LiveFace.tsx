@@ -3,8 +3,9 @@
 // gallery) with the live state on top (liveState.tsx builds it from the hardware snapshot). The wrapper carries
 // `data-dev` so CableLayer can find the device's ports. sampleState makes a believable state for the preview page.
 import type { ReactNode } from 'react'
-import Face, { RackEar, type FaceState, type Health } from '@/components/hw/Face'
-import { faceAspect, faceLayout, standaloneSize } from '@/lib/face/auto'
+import { RackEar, type FaceState, type Health } from '@/components/hw/Face'
+import RackPanel, { frameAspect, frameWidth, TOWER_SCALE } from '@/components/hw/RackPanel'
+import { faceLayout, frameOf } from '@/lib/face/auto'
 import { quartersOf, type DeviceTemplate } from '@/lib/devices'
 import { CHASSIS, ROLE_COLOR, DevHeader } from './HardwareRackParts'
 import type { FaceElement } from '@/lib/face/types'
@@ -44,45 +45,48 @@ export function sampleState(elements: FaceElement[]): FaceState {
   return { bays, ports, parts, codes, lcd: { left: '196 W', right: '21 °C' } }
 }
 
-export default function LiveFace({ tpl, side, state, name, devKey, lead, href, chips, below, slot = 0 }: {
-  tpl: DeviceTemplate; side: 'front' | 'rear'; state: FaceState | null; name: string; devKey?: string; lead?: ReactNode; href?: string; chips?: ReactNode; below?: ReactNode
-  /** a box narrower than the rack (template `width`): the quarter of the shelf it starts at, from the left as seen from the front */
-  slot?: number
-}) {
+interface Drawn {
+  tpl: DeviceTemplate; state: FaceState | null; name: string; devKey?: string; lead?: ReactNode; href?: string; chips?: ReactNode
+}
+
+/** Boxes narrower than the rack (home routers, mini-PCs) on their shelf: the shelf as wide as the rack, every box as big
+ *  as it really is and where Inventory put it. `slot` — the quarter it starts at, from the left as seen from the front. */
+export function ShelfFace({ side, items }: { side: 'front' | 'rear'; items: (Drawn & { slot: number })[] }) {
+  const units = Math.max(1, ...items.map((x) => x.tpl.units))
+  return (
+    <div>
+      {items.map((x) => <DevHeader key={x.devKey ?? x.name} name={x.name} lead={x.lead} href={x.href} sub={`${x.tpl.vendor} ${x.tpl.model}`}>{x.chips}</DevHeader>)}
+      <div className="flex items-stretch" style={{ aspectRatio: `482.6 / ${44.45 * units}` }}>
+        <RackEar />
+        <div className="relative flex-1 min-w-0 border-b-2 border-hw-border">
+          {items.map((x) => {
+            const frame = frameOf(x.tpl, side), q = quartersOf(x.tpl.id)
+            // from the front the box starts at its slot; from the rear the same box sits mirrored
+            const first = Math.max(0, Math.min(4 - q, x.slot)), left = side === 'front' ? first : 4 - first - q
+            return (
+              <div key={x.devKey ?? x.name} data-dev={x.devKey} className="absolute bottom-0 flex justify-center" style={{ left: `${left * 25}%`, width: `${q * 25}%`, height: `${Math.min(100, (frame.heightMm / (44.45 * units)) * 100)}%` }}>
+                <div data-chassis className="h-full max-w-full" style={{ aspectRatio: frameAspect(frame) }}><RackPanel frame={frame} elements={faceLayout(x.tpl)?.[side] ?? []} state={x.state} model={`${x.tpl.vendor} ${x.tpl.model}`} className={`${CHASSIS} h-full`} /></div>
+              </div>
+            )
+          })}
+        </div>
+        <RackEar />
+      </div>
+    </div>
+  )
+}
+
+export default function LiveFace({ tpl, side, state, name, devKey, lead, href, chips, below }: Drawn & { side: 'front' | 'rear'; below?: ReactNode }) {
   const layout = faceLayout(tpl)
   const elements = layout?.[side] ?? []
-  const units = Math.max(1, tpl.units)
-  const standalone = faceAspect(tpl, side)
-  const q = tpl.width && tpl.width > 0 && tpl.width < 1 ? quartersOf(tpl.id) : 4
-  // from the front the box starts at its slot; from the rear the same box sits mirrored
-  const first = Math.max(0, Math.min(4 - q, slot))
-  const left = side === 'front' ? first : 4 - first - q
+  const frame = frameOf(tpl, side)
+  const model = `${tpl.vendor} ${tpl.model}`
   return (
     <div data-dev={devKey}>
       <DevHeader name={name} lead={lead} href={href} sub={`${tpl.vendor} ${tpl.model}`}>{chips}</DevHeader>
-      {standalone ? (
-        // a desktop box or a tower: its own shape, no rack ears
-        <div data-chassis className={`${CHASSIS} relative`} style={{ aspectRatio: `${standalone}`, width: `${Math.min(100, standalone * 9)}%` }}>
-          <Face elements={elements} {...standaloneSize(tpl, standalone)} state={state} model={`${tpl.vendor} ${tpl.model}`} />
-        </div>
-      ) : q < 4 ? (
-        // a part-width box on a shelf: the shelf as wide as the rack, the box only as wide as it really is
-        <div className="flex items-stretch rounded-md border border-dashed border-hw-border/60" style={{ aspectRatio: `482.6 / ${44.45 * units}` }}>
-          <RackEar />
-          <div className="relative flex-1 min-w-0">
-            <div data-chassis className={`${CHASSIS} absolute inset-y-0`} style={{ left: `${left * 25}%`, width: `${q * 25}%` }}>
-              <Face elements={elements} units={units} panelMm={(482.6 * q) / 4} state={state} model={`${tpl.vendor} ${tpl.model}`} />
-            </div>
-          </div>
-          <RackEar />
-        </div>
-      ) : (
-        <div data-chassis className={`${CHASSIS} flex items-stretch`} style={{ aspectRatio: `482.6 / ${44.45 * units}` }}>
-          <RackEar />
-          <div className="relative flex-1 min-w-0"><Face elements={elements} units={units} state={state} model={`${tpl.vendor} ${tpl.model}`} /></div>
-          <RackEar />
-        </div>
-      )}
+      <div data-chassis style={{ aspectRatio: frameAspect(frame), width: `${frameWidth(frame) * (tpl.kind === 'tower' && frame.kind === 'own' ? TOWER_SCALE : 1)}%` }}>
+        <RackPanel frame={frame} elements={elements} state={state} model={model} className={`${CHASSIS} h-full`} />
+      </div>
       {below}
     </div>
   )

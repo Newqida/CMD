@@ -21,7 +21,7 @@ export default async function TerminalPage() {
   const role = (await getServerSession(authOptions))?.user?.role
   return (
     <div className="h-full flex flex-col gap-3">
-      <PageHeading english={t('terminal')} kanji="端末" hint={tu('termNote')} guide="tools" />
+      <PageHeading english={t('terminal')} kanji="端末" />
 
       <TerminalPane hosts={hosts} />
       {role && hasRole(role, 'admin') && <HostsManager />}

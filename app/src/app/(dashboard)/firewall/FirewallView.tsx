@@ -1,6 +1,5 @@
 'use client'
 
-import InfoHint from '@/components/InfoHint'
 import { useTranslations } from 'next-intl'
 import { useEffect, useState } from 'react'
 import { Shield, ShieldAlert, RefreshCw, Plus, Trash2, AlertTriangle, FileText, ListChecks, Ban, Settings2, Radar } from 'lucide-react'
@@ -100,7 +99,6 @@ function LivePanel({ onError }: { onError: (e: string | null) => void }) {
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-body text-text-muted">
         <Shield size={16} className="text-emerald-400" />
-        <InfoHint text={tu('fw.liveNote')} />
         <button
           onClick={load}
           disabled={refreshing}
@@ -164,7 +162,6 @@ function ScriptsPanel({ onError }: { onError: (e: string | null) => void }) {
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-body text-text-muted">
         <FileText size={16} className="text-sky-400" />
-        <InfoHint text={tu('fw.scriptsNote')} />
         <button
           onClick={load}
           disabled={refreshing}
@@ -274,7 +271,6 @@ function BanlistPanel({ onError }: { onError: (e: string | null) => void }) {
     <div className="space-y-3">
       <div className="flex items-center gap-3 text-body text-text-muted">
         <ShieldAlert size={16} className="text-rose-400" />
-        <InfoHint text={tu('fw.banNote')} />
         <button
           onClick={load}
           disabled={refreshing}

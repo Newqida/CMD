@@ -1,1 +1,32 @@
-{"front": [{"type": "button", "x": 17.5, "y": 6.5, "w": 5, "h": 3.5, "label": "power"}, {"type": "usb", "x": 62, "y": 7, "w": 23, "h": 2.6, "count": 2}, {"type": "optical", "x": 8, "y": 12.2, "w": 85, "h": 9, "label": "DVD 2"}, {"type": "optical", "x": 8, "y": 22, "w": 85, "h": 9.5, "label": "DVD 1"}, {"type": "bays", "x": 12, "y": 69, "w": 81, "h": 26, "count": 4, "cols": 4, "rows": 1, "first": 0, "orientation": "vertical"}], "rear": [{"type": "tile", "x": 9.3, "y": 2.8, "w": 48.7, "h": 9.4}, {"type": "label", "label": "PSU 1", "x": 32.58, "y": 3.24, "w": 17.74, "h": 1.81}, {"type": "vent", "variant": "round", "x": 10.65, "y": 3.37, "w": 20.0, "h": 8.93}, {"type": "power", "variant": "flat-right", "x": 38.39, "y": 5.31, "w": 12.26, "h": 6.34}, {"type": "tile", "x": 9.3, "y": 12.6, "w": 48.7, "h": 9.9}, {"type": "label", "label": "PSU 2", "x": 32.58, "y": 13.14, "w": 17.74, "h": 1.81}, {"type": "vent", "variant": "round", "x": 10.65, "y": 13.27, "w": 20.0, "h": 8.93}, {"type": "power", "variant": "flat-right", "x": 38.39, "y": 15.21, "w": 12.26, "h": 6.34}, {"type": "vga", "x": 10.32, "y": 27.83, "w": 6.45, "h": 6.6}, {"type": "serial", "x": 21.29, "y": 27.83, "w": 6.77, "h": 6.6}, {"type": "bmc", "x": 10.3, "y": 35, "w": 7.5, "h": 3.9, "label": "XCC", "orientation": "vertical"}, {"type": "nic", "x": 10.3, "y": 39.3, "w": 7.5, "h": 8.7, "count": 2, "rows": 1, "label": "NIC", "first": 1, "orientation": "vertical"}, {"type": "usb", "x": 10.0, "y": 48.54, "w": 9.35, "h": 3.24, "count": 2, "variant": "a90"}, {"type": "usb", "x": 10.0, "y": 53.46, "w": 9.35, "h": 3.37, "count": 2, "variant": "a90", "first": 3}, {"type": "slot", "x": 10.3, "y": 65, "w": 60.7, "h": 3.2, "label": "PCIe 1"}, {"type": "slot", "x": 10.3, "y": 69.7, "w": 60.7, "h": 3.2, "label": "PCIe 2"}, {"type": "slot", "x": 10.3, "y": 74.4, "w": 60.7, "h": 3.2, "label": "PCIe 3"}, {"type": "slot", "x": 10.3, "y": 79.2, "w": 60.7, "h": 3.2, "label": "PCIe 4"}], "aspect": 0.48, "aspectRear": 0.5, "widthMm": 175}
+{
+  "front": [
+    {"type": "button", "x": 17.5, "y": 6.5, "w": 5, "h": 3.5, "label": "power"},
+    {"type": "usb", "x": 62, "y": 7, "w": 23, "h": 2.6, "count": 2},
+    {"type": "optical", "x": 8, "y": 12.2, "w": 85, "h": 9, "label": "DVD 2"},
+    {"type": "optical", "x": 8, "y": 22, "w": 85, "h": 9.5, "label": "DVD 1"},
+    {"type": "bays", "x": 12, "y": 69, "w": 81, "h": 26, "count": 4, "cols": 4, "rows": 1, "first": 0, "orientation": "vertical"}
+  ],
+  "rear": [
+    {"type": "tile", "x": 9.3, "y": 2.8, "w": 48.7, "h": 9.4},
+    {"type": "label", "label": "PSU 1", "x": 32.58, "y": 3.24, "w": 17.74, "h": 1.81},
+    {"type": "vent", "variant": "round", "x": 10.65, "y": 3.37, "w": 20.0, "h": 8.93},
+    {"type": "power", "variant": "flat-right", "x": 38.39, "y": 5.31, "w": 12.26, "h": 6.34},
+    {"type": "tile", "x": 9.3, "y": 12.6, "w": 48.7, "h": 9.9},
+    {"type": "label", "label": "PSU 2", "x": 32.58, "y": 13.14, "w": 17.74, "h": 1.81},
+    {"type": "vent", "variant": "round", "x": 10.65, "y": 13.27, "w": 20.0, "h": 8.93},
+    {"type": "power", "variant": "flat-right", "x": 38.39, "y": 15.21, "w": 12.26, "h": 6.34},
+    {"type": "vga", "x": 10.32, "y": 27.83, "w": 6.45, "h": 6.6},
+    {"type": "serial", "x": 21.29, "y": 27.83, "w": 6.77, "h": 6.6},
+    {"type": "bmc", "x": 10.3, "y": 35, "w": 7.5, "h": 3.9, "label": "XCC", "orientation": "vertical"},
+    {"type": "nic", "x": 10.3, "y": 39.3, "w": 7.5, "h": 8.7, "count": 2, "rows": 1, "label": "NIC", "first": 1, "orientation": "vertical"},
+    {"type": "usb", "x": 10.0, "y": 48.54, "w": 9.35, "h": 3.24, "count": 2, "variant": "a90"},
+    {"type": "usb", "x": 10.0, "y": 53.46, "w": 9.35, "h": 3.37, "count": 2, "variant": "a90", "first": 3},
+    {"type": "slot", "x": 10.3, "y": 65, "w": 60.7, "h": 3.2, "label": "PCIe 1"},
+    {"type": "slot", "x": 10.3, "y": 69.7, "w": 60.7, "h": 3.2, "label": "PCIe 2"},
+    {"type": "slot", "x": 10.3, "y": 74.4, "w": 60.7, "h": 3.2, "label": "PCIe 3"},
+    {"type": "slot", "x": 10.3, "y": 79.2, "w": 60.7, "h": 3.2, "label": "PCIe 4"}
+  ],
+  "aspect": 0.48,
+  "aspectRear": 0.5,
+  "widthMm": 175
+}

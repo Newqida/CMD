@@ -53,6 +53,8 @@ interface PortPanel {
   rear?: { power?: number; psuModules?: boolean; mgmt?: boolean; console?: boolean }
 }
 export interface SwitchTemplate extends Base, PortPanel { kind: 'switch' }
+/** a patch panel: nothing electronic, every port has two ends — the front one and the one at the back */
+export interface PatchTemplate extends Base, PortPanel { kind: 'patch' }
 /** router / gateway / ONT: a switch-like port panel; `wan` — the WAN port numbers, `wanLabel` — e.g. "GPON", "Coax" */
 export interface RouterTemplate extends Base, PortPanel { kind: 'router'; wan: number[]; wanLabel?: string }
 /** floor-standing server: drawn standing next to the rack; `units` is its height when converted to rack mount (0 — none) */
@@ -67,7 +69,7 @@ export interface BladeTemplate extends Base {
   front: { slots: { count: number; cols: number; rows: number }; psus: number }
   back: { fans: number; ioBays: number; managers: number }
 }
-export type DeviceTemplate = ServerTemplate | ShelfTemplate | SwitchTemplate | RouterTemplate | TowerTemplate | BladeTemplate
+export type DeviceTemplate = ServerTemplate | ShelfTemplate | SwitchTemplate | RouterTemplate | PatchTemplate | TowerTemplate | BladeTemplate
 
 // Built-in templates plus the site's own (data/templates/*.json, lib/siteTemplates.ts) — registered at run time on
 // the server and, through /api/inventory, in the browser, so a new template needs no rebuild.
@@ -75,14 +77,14 @@ export const TEMPLATES: Record<string, DeviceTemplate> = Object.fromEntries(
   ([r610, d3710, procurve2626, server1u, shelf24, switch24, switch48, r630x8, r630x10, hapAx2, miniPc, laptop, ...CATALOG] as unknown as DeviceTemplate[]).map((t) => [t.id, t]),
 )
 
-const KINDS = new Set(['server', 'shelf', 'switch', 'router', 'tower', 'blade'])
+const KINDS = new Set(['server', 'shelf', 'switch', 'router', 'patch', 'tower', 'blade'])
 /** A minimal shape check of a site template: id, kind, vendor, model, units, and the kind's own required block. */
 export function isTemplate(x: unknown): x is DeviceTemplate {
   if (!x || typeof x !== 'object') return false
   const t = x as Record<string, unknown>
   if (typeof t.id !== 'string' || !/^[a-z0-9-]{1,64}$/.test(t.id) || !KINDS.has(String(t.kind))) return false
   if (typeof t.vendor !== 'string' || typeof t.model !== 'string' || typeof t.units !== 'number') return false
-  return t.kind === 'switch' || t.kind === 'router' ? !!t.ports && !!t.uplinks : !!t.front && !!t.back
+  return t.kind === 'switch' || t.kind === 'router' || t.kind === 'patch' ? !!t.ports && !!t.uplinks : !!t.front && !!t.back
 }
 
 /** the built-in templates as shipped, so a site copy can be dropped again */
@@ -179,7 +181,24 @@ export function templatesForModel(model: string | null | undefined): string[] {
 
 /** how many of the four quarter-width places in a rack unit a template takes (4 — the full width) */
 export function quartersOf(templateId: string | null | undefined): number {
-  const w = templateId ? TEMPLATES[templateId]?.width : undefined
-  return w && w > 0 && w < 1 ? Math.max(1, Math.min(4, Math.round(w * 4))) : 4
+  const tpl = templateId ? TEMPLATES[templateId] : undefined
+  const w = tpl?.width
+  if (w && w > 0 && w < 1) return Math.max(1, Math.min(4, Math.round(w * 4)))
+  // a desktop box (a home router, a five-port switch) stands on a shelf and takes only what it is wide
+  if (tpl && 'desktop' in tpl && tpl.desktop) {
+    const mm = tpl.layout?.widthMm ?? (tpl.layout?.aspect ? tpl.layout.aspect * 44 : 440)
+    return Math.max(1, Math.min(4, Math.ceil((mm - 10) / 110)))
+  }
+  return 4
+}
+
+/** The ports of a model as Inventory names them, with the kind of each: `port1`, `port2` …; a patch panel has the same
+ *  number again at the back — `rear1`, `rear2` … */
+export function portsOf(tpl: DeviceTemplate | undefined): { name: string; kind: 'ethernet' | 'sfp' }[] {
+  if (!tpl || !(tpl.kind === 'switch' || tpl.kind === 'router' || tpl.kind === 'patch')) return []
+  const sfp = new Set(tpl.sfp)
+  const front = [...Array.from({ length: tpl.ports.count }, (_, i) => i + 1), ...tpl.sfp.filter((n) => n > tpl.ports.count)]
+    .map((n) => ({ n, kind: sfp.has(n) ? 'sfp' as const : 'ethernet' as const }))
+  return [...front.map((p) => ({ name: `port${p.n}`, kind: p.kind })), ...(tpl.kind === 'patch' ? front.map((p) => ({ name: `rear${p.n}`, kind: p.kind })) : [])]
 }
 

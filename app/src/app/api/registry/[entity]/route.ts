@@ -4,6 +4,8 @@ import { parseFields } from '@/lib/registry/fields'
 import { createRecord, listRecords } from '@/lib/registry/store'
 import { accessOf } from '@/lib/access'
 import { bindAgent } from '@/lib/agentIdentity'
+import { runDiscovery } from '@/lib/registry/discovery'
+import { logger } from '@/lib/logger'
 import { visibleRows, mayChange } from '@/lib/registry/accessFilter'
 import { entityOf, failure } from '../http'
 
@@ -48,6 +50,8 @@ export async function POST(req: Request, props: { params: Promise<{ entity: stri
     // a device made from what an agent reported is that server from the first moment, not from the next
     // snapshot — and also when its firmware gives no serial to match by (lib/agentIdentity.ts)
     if (e === 'device' && typeof agentId === 'string') await bindAgent(agentId, (made as { id: number }).id, access)
+    // its disks, ports and cables are known already: they come into Inventory now, not with the next round
+    if (e === 'device') runDiscovery().catch((err: Error) => logger.warn({ err: err.message }, 'registry discovery after a new device failed'))
     return NextResponse.json(made, { status: 201 })
   } catch (err) { return failure(err) }
 }

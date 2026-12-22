@@ -170,7 +170,7 @@ function portBoxRear(tpl: SwitchTemplate | RouterTemplate): FaceElement[] {
 export function faceLayout(tpl: DeviceTemplate): FaceLayout | null {
   if (tpl.layout && (tpl.layout.front.length || tpl.layout.rear.length)) {
     const auto = autoLayout(tpl)
-    return { front: tpl.layout.front.length ? tpl.layout.front : auto?.front ?? [], rear: tpl.layout.rear.length ? tpl.layout.rear : auto?.rear ?? [] }
+    return { ...tpl.layout, front: tpl.layout.front.length ? tpl.layout.front : auto?.front ?? [], rear: tpl.layout.rear.length ? tpl.layout.rear : auto?.rear ?? [] }
   }
   return autoLayout(tpl)
 }
@@ -197,6 +197,33 @@ export function faceAspect(tpl: DeviceTemplate, side: 'front' | 'rear'): number 
 export function standaloneSize(tpl: DeviceTemplate, aspect: number): { units: number; panelMm: number } {
   const given = tpl.layout?.widthMm
   // a tower drawn lying down (wider than tall, e.g. an ML350 in its rack kit) is a 19-inch panel
-  const panelMm = tpl.kind === 'tower' && aspect > 1.2 ? 482.6 : given && given > 0 ? given : tpl.kind === 'tower' ? 200 : Math.min(482.6, aspect * 44)
+  const panelMm = given && given > 0 && (tpl.kind !== 'tower' || aspect <= 1.2 || given > 220 || tpl.units < 4) ? given : tpl.kind === 'tower' && aspect > 1.2 ? 482.6 : tpl.kind === 'tower' ? 200 : Math.min(482.6, aspect * 44)
   return { panelMm, units: panelMm / aspect / 44.45 }
+}
+
+/** a 19-inch rack: from the edge of one mounting ear to the edge of the other, and the case between them */
+export const RACK_MM = 482.6
+export const CASE_MM = 440
+export const EAR_MM = (RACK_MM - CASE_MM) / 2
+/** a mounting ear as a share of the whole width, % */
+export const EAR_PCT = (EAR_MM / RACK_MM) * 100
+
+/**
+ * The real size of the face as its layout measures it, for every kind of device:
+ *  - own     — a tower, a desktop box, a mini-PC on a shelf: its own millimetres, no ears, no rack units;
+ *  - ears    — a rack device whose drawing covers its ears;
+ *  - case    — a rack device drawn without them: they stand beside the drawing.
+ */
+export interface Frame { kind: 'own' | 'ears' | 'case'; units: number; panelMm: number; heightMm: number }
+export function frameOf(tpl: DeviceTemplate, side: 'front' | 'rear'): Frame {
+  const aspect = faceAspect(tpl, side)
+  if (aspect) { const s = standaloneSize(tpl, aspect); return { kind: 'own', ...s, heightMm: s.units * 44.45 } }
+  const units = Math.max(1, tpl.units)
+  if (tpl.width && tpl.width > 0 && tpl.width < 1) {
+    const l = tpl.layout, panelMm = l?.widthMm ?? CASE_MM * tpl.width
+    const heightMm = l?.aspect ? Math.min(units * 44.45, panelMm / l.aspect) : units * 44.45
+    return { kind: 'own', panelMm, heightMm, units: heightMm / 44.45 }
+  }
+  const ears = !!tpl.layout?.ears?.includes(side)
+  return { kind: ears ? 'ears' : 'case', units, panelMm: ears ? RACK_MM : CASE_MM, heightMm: units * 44.45 }
 }

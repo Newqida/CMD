@@ -10,7 +10,6 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts'
 import { HardDrive, Database, ArrowDownToLine, ArrowUpFromLine, AlertTriangle, Activity } from 'lucide-react'
-import InfoHint from '@/components/InfoHint'
 import { useAggEntry } from '@/lib/useAggEntry'
 import { useChartRange, ChartRangePicker, Segmented, fmtRangeTick } from './RangeContext'
 import type { StorageLayout, LayoutPool } from '@/lib/collect/storageLayout'
@@ -21,9 +20,6 @@ interface PoolIo { readBps: number; writeBps: number; readIops: number; writeIop
 type View = 'pools' | 'vdevs'
 type Metric = 'bytes' | 'iops'
 interface IoResp { groups: { key: string; label: string; kind: string }[]; data: Record<string, number>[] }
-
-// Proxmox content types that have a translation (dashboard.storage.content.*)
-const CONTENT = new Set(['images', 'rootdir', 'backup', 'iso', 'vztmpl', 'snippets', 'import'])
 
 const READ = 'var(--chart-2)'
 const WRITE = 'var(--chart-1)'
@@ -54,7 +50,6 @@ function ago(sec: number, t: (k: string, v?: Record<string, string | number>) =>
 
 // storages that live on this backing ("zfs:<pool>", "lvm:<vg>", "root")
 function StorageList({ items }: { items: StorageLayout['storages'] }) {
-  const t = useTranslations('dashboard.storage')
   if (items.length === 0) return null
   // "local" (the Proxmox default storage on the root) always first, the rest by name
   const sorted = items.slice().sort((a, b) => Number(b.storage === 'local') - Number(a.storage === 'local') || a.storage.localeCompare(b.storage))
@@ -64,7 +59,6 @@ function StorageList({ items }: { items: StorageLayout['storages'] }) {
         <div key={s.storage} className={`text-xs ${s.active ? '' : 'opacity-50'}`}>
           <div className="flex items-center gap-2">
             <span className="text-text-primary font-medium">{s.storage}</span>
-            <span className="text-text-muted truncate text-xs">{s.type === 'zfspool' ? '' : s.content.map(c => (CONTENT.has(c) ? t(`content.${c}`) : c)).filter(x => x.toLowerCase() !== s.storage.toLowerCase()).join(', ')}</span>
             <span className="ml-auto font-mono text-text-muted shrink-0 text-xs">{bytes(s.used)} / {bytes(s.total)}</span>
           </div>
           <div className="mt-1"><Bar used={s.used} total={s.total} /></div>
@@ -118,7 +112,8 @@ function PoolStorages({ items, whole, usable }: { items: StorageLayout['storages
 
 const HEALTH_TONE: Record<string, string> = { ONLINE: 'text-accent border-accent/30 bg-accent/5', DEGRADED: 'text-yellow-400 border-yellow-400/40 bg-yellow-400/5' }
 
-function PoolCard({ pool, io, storages }: { pool: LayoutPool; io?: PoolIo; storages: StorageLayout['storages'] }) {
+/** `system` — the disks of the root when the system lives on this pool: one card says both, the disks are the same. */
+function PoolCard({ pool, io, storages, system }: { pool: LayoutPool; io?: PoolIo; storages: StorageLayout['storages']; system?: string[] }) {
   const t = useTranslations('dashboard.storage')
   const nowMs = useNow()
   // the pool counts its raw disks, parity and all; the storage Proxmox keeps on it knows what is left to use
@@ -135,8 +130,9 @@ function PoolCard({ pool, io, storages }: { pool: LayoutPool; io?: PoolIo; stora
   return (
     <div className={`bg-surface border rounded-xl p-4 flex flex-col gap-3 ${bad || dataErrors ? 'border-yellow-400/40' : 'border-border'}`}>
       <div className="flex items-center gap-2">
-        <Database size={16} className="ic-storage" />
-        <span className="text-text-primary truncate text-sm font-medium">{pool.name}</span>
+        {system ? <HardDrive size={16} className="ic-storage shrink-0" /> : <Database size={16} className="ic-storage shrink-0" />}
+        <span className="text-text-primary truncate text-sm font-medium">{system ? t('root') : pool.name}</span>
+        {system && <span className="truncate text-xs font-mono text-text-muted">{[`ZFS ${pool.name}`, ...(system.length ? [system.join(', ')] : [])].join(' · ')}</span>}
         <span className={`ml-auto text-body px-2 py-0.5 rounded-sm border ${HEALTH_TONE[pool.health] ?? 'text-red-400 border-red-400/40 bg-red-400/5'}`}>{pool.health}</span>
       </div>
       <div>
@@ -206,7 +202,6 @@ function IoChart() {
       <div className="flex items-center gap-2 flex-wrap mb-3">
         <Activity size={16} className="ic-storage" />
         <span className="text-text-primary  text-sm font-medium">{t('io')}</span>
-        <InfoHint text={t('ioHint')} />
         <div className="ml-auto flex items-center gap-2 flex-wrap">
           <Segmented options={[{ value: 'pools', label: t('viewPools') }, { value: 'vdevs', label: t('viewVdevs') }]} value={view} onChange={(v: View) => pick(v)} />
           <Segmented options={[{ value: 'bytes', label: 'MB/s' }, { value: 'iops', label: 'IOPS' }]} value={metric} onChange={(v: Metric) => setMetric(v)} />
@@ -255,14 +250,17 @@ export default function StorageSection() {
   // storages not on the root and not on any pool (NFS, other LVM groups…) — a card of their own
   const known = (s: StorageLayout['storages'][number]) => s.on === 'root' || l.pools.some(p => s.on === `zfs:${p.name}`) || (l.root.kind === 'lvm' && s.on === `lvm:${l.root.name}`)
   const other = l.storages.filter(s => !known(s))
+  // the system on a ZFS pool: that pool's card is its card
+  const rootPool = l.root.kind === 'zfs' ? l.pools.find(p => p.name === l.root.name) : undefined
+  const cards = (rootPool ? 0 : 1) + l.pools.length + (other.length ? 1 : 0)
   return (
     <div className="space-y-4">
       {/* two cards share the whole width: a third column would stay an empty hole beside them */}
-      <div className={`grid grid-cols-1 gap-4 md:grid-cols-2 ${1 + l.pools.length + (other.length ? 1 : 0) > 2 ? 'xl:grid-cols-3' : ''}`}>
-        <RootCard layout={l} />
-        {/* the pool the system lives on has a card too: its health and its scrub are nowhere else; its storages are on the root card */}
-        {l.pools.map(p => (
-          <PoolCard key={p.name} pool={p} io={io[p.name]} storages={l.root.kind === 'zfs' && p.name === l.root.name ? [] : l.storages.filter(s => s.on === `zfs:${p.name}`)} />
+      <div className={`grid grid-cols-1 gap-4 ${cards > 1 ? 'md:grid-cols-2' : ''} ${cards > 2 ? 'xl:grid-cols-3' : ''}`}>
+        {!rootPool && <RootCard layout={l} />}
+        {[...l.pools].sort((a, b) => Number(b === rootPool) - Number(a === rootPool)).map(p => (
+          <PoolCard key={p.name} pool={p} io={io[p.name]} system={p === rootPool ? l.root.devices : undefined}
+            storages={l.storages.filter(s => s.on === `zfs:${p.name}` || (p === rootPool && s.on === 'root'))} />
         ))}
         {other.length > 0 && (
           <div className="bg-surface border border-border rounded-xl p-4 flex flex-col gap-3">

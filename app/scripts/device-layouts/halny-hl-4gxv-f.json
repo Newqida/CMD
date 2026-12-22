@@ -1,1 +1,18 @@
-{"front": [{"type": "plate", "x": 34, "y": 28, "w": 32, "h": 44, "label": "HALNy", "names": ["HL-4GXV-F"]}], "rear": [{"type": "button", "x": 13.97, "y": 45.3, "w": 1.83, "h": 8.5, "label": "WiFi"}, {"type": "button", "x": 18.25, "y": 46.2, "w": 1.48, "h": 6.8, "label": "RST"}, {"type": "button", "x": 22.1, "y": 45.3, "w": 1.83, "h": 8.5, "label": "WPS"}, {"type": "nic", "x": 26.29, "y": 32.5, "w": 6.11, "h": 26.5, "count": 1, "rows": 1, "first": 5, "label": "TEL"}, {"type": "nic", "x": 44.8, "y": 32.5, "w": 25.24, "h": 26.5, "count": 4, "rows": 1, "first": 1, "label": "LAN"}, {"type": "power", "x": 71.18, "y": 24.8, "w": 5.15, "h": 34.2, "variant": "dc", "label": "12V"}, {"type": "button", "x": 77.29, "y": 39.3, "w": 3.84, "h": 17.1, "label": "power"}, {"type": "sfp", "x": 16.33, "y": 76.9, "w": 8.21, "h": 20.5, "count": 1, "rows": 1, "first": 1, "label": "GPON", "cap": "bottom"}], "aspect": 4.89, "aspectRear": 4.89, "widthMm": 176}
+{
+  "front": [
+    {"type": "plate", "x": 34, "y": 28, "w": 32, "h": 44, "label": "HALNy", "names": ["HL-4GXV-F"]}
+  ],
+  "rear": [
+    {"type": "button", "x": 13.97, "y": 45.75, "w": 1.83, "h": 8.5, "label": "WiFi"},
+    {"type": "button", "x": 18.25, "y": 46.2, "w": 1.48, "h": 6.8, "label": "RST"},
+    {"type": "button", "x": 22.1, "y": 45.3, "w": 1.83, "h": 8.5, "label": "WPS"},
+    {"type": "nic", "x": 26.29, "y": 36.75, "w": 6.11, "h": 26.5, "count": 1, "rows": 1, "first": 5, "label": "TEL"},
+    {"type": "nic", "x": 44.8, "y": 36.75, "w": 25.24, "h": 26.5, "count": 4, "rows": 1, "first": 1, "label": "LAN"},
+    {"type": "power", "x": 71.18, "y": 32.9, "w": 5.15, "h": 34.2, "variant": "dc", "label": "12V"},
+    {"type": "button", "x": 77.29, "y": 41.45, "w": 3.84, "h": 17.1, "label": "power"},
+    {"type": "sfp", "x": 16.33, "y": 76.9, "w": 8.21, "h": 20.5, "count": 1, "rows": 1, "first": 1, "label": "GPON", "cap": "bottom"}
+  ],
+  "aspect": 4.89,
+  "aspectRear": 4.89,
+  "widthMm": 176
+}

@@ -1,0 +1,10 @@
+[Unit]
+Description=CMD agent — an update was asked for in CMD (off: cmd-agent update off)
+Documentation=file:/opt/cmd-agent/README.md
+
+[Path]
+PathExists=/var/lib/cmd-agent/update-asked
+Unit=cmd-agent-update.service
+
+[Install]
+WantedBy=multi-user.target

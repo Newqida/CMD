@@ -149,7 +149,6 @@
       "mode": "Tryb",
       "enabled": "Plan działa według harmonogramu",
       "noStorage": "Żaden magazyn tego hosta nie przyjmuje kopii: w Proxmox otwórz Datacenter → Storage i dodaj w Content „VZDump backup file”.",
-      "byCollector": "Kopie na tym hoście uruchamia kolektor {name}. Wykonaj na nim raz, jako root:",
       "modes": {
         "snapshot": "Migawka, bez przerwy",
         "suspend": "Z zawieszeniem",
@@ -181,8 +180,8 @@
         "no-rights": "tokenowi CMD brakuje uprawnień VM.Backup i Datastore.AllocateSpace",
         "hub-off": "hub był wtedy wyłączony",
         "nobody-took": "host nie odpowiadał przez 12 godzin",
-        "not-allowed": "Kolektor {name} czeka na zgodę. Wykonaj na nim jako root:",
-        "old": "Agent na {name} jeszcze nie umie robić kopii. Zaktualizuj go:"
+        "not-allowed": "Kopie są zabronione na samej maszynie {name} poleceniem cmd-agent backups off.",
+        "old": "Agent na {name} nie umie jeszcze robić kopii. Zaktualizuj go w „Ustawienia → Agenci”."
       }
     },
     "noAnswer": "Nie udało się pobrać listy kopii",
@@ -446,19 +445,15 @@
       "lockAt": "Zablokuj na {p}%",
       "lockAtRisk": "Zablokuj na {p}% (ryzyko przegrzania)",
       "confirmSlow": "Ustawić prędkość wentylatorów na {p}%?\n\nNiskie RPM pod obciążeniem = ryzyko przegrzania. Tylko gdy serwer bezczynny.",
-      "control": "Sterowanie z CMD",
-      "controlHint": "Prędkość ustawia kolektor lokalizacji przez iDRAC / iLO / BMC serwera. „Auto” oddaje sterowanie kontrolerowi. CMD sam wraca do „Auto”, gdy czujnik temperatury wyjdzie poza normę, gdy wyłączysz przełącznik albo gdy hub milczy 5 minut. Poniżej 20% ustawić nie można. Jeśli maszyna z kolektorem nagle zgaśnie, zostanie ostatnia prędkość.",
       "waiting": "wysyłam…",
       "floor": "nie mniej niż {p}%",
-      "noSource": "Prędkością można sterować przez iDRAC, iLO lub BMC tego serwera: dodaj go do źródeł.",
-      "toSources": "Źródła",
       "state": {
         "hot": "Czujnik wyszedł poza normę, więc wentylatory wróciły do „Auto”. Wybierz prędkość ponownie, gdy ostygnie.",
-        "not-allowed": "Maszyna z kolektorem {name} jeszcze na to nie pozwala. Uruchom tam jako root:",
+        "not-allowed": "Sterowanie jest zabronione na samej maszynie {name} poleceniem cmd-agent fans off.",
         "unsupported": "Dla tego kontrolera nie ma sprawdzonego polecenia prędkości, więc CMD go nie rusza.",
         "refused": "Kontroler odrzucił polecenie. W iDRAC 9 nowszym niż 3.30 producent zamknął te polecenia; w pozostałych potrzebny jest użytkownik z prawami administratora.",
         "error": "Prędkość nie została zmieniona.",
-        "old": "Agent na {name} nie potrafi jeszcze sterować wentylatorami. Zaktualizuj go:",
+        "old": "Agent na {name} nie umie jeszcze sterować wentylatorami. Zaktualizuj go w „Ustawienia → Agenci”.",
         "silent": "Kontroler teraz nie odpowiada; prędkość zmieni się, gdy wróci.",
         "failed": "Żądanie nie przeszło, spróbuj ponownie."
       }
@@ -517,7 +512,9 @@
       "system": "Dysk systemowy",
       "hidden": "dysk za kontrolerem RAID",
       "hiddenWhy": "{count, plural, one {# dysk jest} few {# dyski są} other {# dysków jest}} za kontrolerem {raid}: systemowi pokazuje on jeden wspólny wolumen, więc model i SMART nie są jeszcze znane. Odczyta je agent CMD na samym serwerze, Linux lub Windows; na serwerach z iDRAC 7, iLO 4 i nowszych wystarczy logowanie do iDRAC / iLO w „Źródłach”.",
-      "warnHint": "Dysk działa, ale jego kontroler lub Windows ostrzega o nim"
+      "warnHint": "Dysk działa, ale jego kontroler lub Windows ostrzega o nim",
+      "errors": "Błędy",
+      "errorsHint": "Przeniesione: {realloc} · nieczytelne: {uncorr} · błędy kabla (CRC): {crc}"
     },
     "availability": {
       "title": "Dostępność · blackbox",
@@ -952,7 +949,7 @@
       "noRack": "Brak tu szafy",
       "machinesN": "{n, plural, one {# maszyna} few {# maszyny} other {# maszyn}}",
       "emptyPlace": "Nic tu jeszcze nie stoi.",
-      "noU": "W szafie bez podanej jednostki: {names}",
+      "noU": "Obok szafy: {names}",
       "linkUp": "link",
       "linkDown": "brak linku",
       "bay": "Kieszeń {n}",
@@ -971,7 +968,10 @@
       "variantInInventory": "wybierz w Inwentarzu",
       "variantNoDevice": "najpierw dodaj go do Inwentarza (Wykryte), potem wybierz",
       "hiddenDisk": "za kontrolerem RAID, model niewidoczny",
-      "guestsSilent": "teraz nie odpowiada"
+      "guestsSilent": "teraz nie odpowiada",
+      "slotGuessed": "Serwer nie podaje numeru slotu — karta narysowana w wolnym. Dokładny slot można ustawić w Inwentarzu",
+      "wireSas": "Kabel widzi sam serwer; do którego modułu półki jest włożony, serwer nie wie",
+      "wireNet": "Switch słyszy ten serwer na tym porcie"
     }
   },
   "alerts": {
@@ -1920,7 +1920,7 @@
         "price": "Cena za kWh",
         "currency": "Waluta",
         "fanControl": "Sterowanie wentylatorami z CMD",
-        "fanControlHint": "Działa tylko, gdy sam CMD stoi na tym Proxmoxie z cc-host-cmd (INSTALL.md). Dla pozostałych serwerów przełącznik jest na stronie serwera, w karcie „Wentylatory”."
+        "fanControlHint": "Dla serwera, na którym stoi sam CMD z cc-host-cmd (INSTALL.md). Dla innych serwerów przełącznik jest na tej samej stronie, w „Modułach”."
       },
       "m": {
         "instance": "Etykieta instance (node_exporter)",
@@ -2053,7 +2053,6 @@
     "tags": "Tagi",
     "devices": "Urządzenia",
     "journal": "Dziennik",
-    "discovered": "Wykryte",
     "racks": "Szafy",
     "search": "Szukaj: nazwa, numer seryjny, MAC, IP",
     "role": "Rola",
@@ -2105,18 +2104,7 @@
     "pickDevice": "Urządzenie",
     "pickInterface": "Interfejs",
     "cableFor": "Kabel z {iface}",
-    "discoveryHint": "Co CMD widzi, a czego nie ma w inwentarzu lub jest zapisane inaczej. Zaakceptuj lub pomiń.",
-    "accept": "Akceptuj",
-    "ignore": "Pomiń",
-    "acceptAll": "Akceptuj wszystko",
-    "mode": "Autouzupełnianie",
-    "modeAuto": "automatyczne — stosowane i zapisywane w dzienniku",
-    "modeManual": "ręczne — propozycje",
     "rollback": "Cofnij",
-    "dNew": "Nowe",
-    "dMissing": "Zniknęło",
-    "dMismatch": "Rozbieżność",
-    "noDiscovery": "Nic do przejrzenia",
     "importSite": "Import z site.json",
     "importDone": "Zaimportowano: {n}",
     "importCsv": "Import CSV",
@@ -2337,8 +2325,6 @@
     },
     "serverDashboard": "Pulpit serwera",
     "place": {
-      "rackViewOn": "Widok szafy: wł.",
-      "rackViewOff": "Widok szafy: wył.",
       "noName": "Bez lokalizacji",
       "close": "Zamknij",
       "noRacks": "Brak tu szafy. Maszyny tego miejsca stoją poniżej; dodaj szafę, aby umieścić w niej serwery.",
@@ -2357,7 +2343,6 @@
     "rackFromPlace": "Szafa stoi w lokalizacji. W Inwentarzu jeszcze ich nie ma — kliknij „Dodaj szafę” przy pokazanym miejscu: lokalizacja powstanie razem z nią.",
     "placeByAgent": "Miejsce podane przez serwer agenta; w Inwentarzu nie ma jeszcze lokalizacji o tej nazwie",
     "byAgent": "od agenta",
-    "slotQuarter": "Ćwiartka {n} od lewej",
     "found": {
       "title": "{n, plural, one {Znaleziono nowe urządzenie} few {Znaleziono # nowe urządzenia} many {Znaleziono # nowych urządzeń} other {Znaleziono # urządzenia}}",
       "hint": "Urządzenie już powiedziało, czym jest. Wskaż, gdzie stoi — reszta formularza jest wypełniona.",
@@ -2368,7 +2353,25 @@
       "showHidden": "Czekają na miejsce: {n}",
       "ports": "porty sieciowe: {nics}",
       "disks": "dyski: {disks}"
-    }
+    },
+    "besideRack": "Obok szafy",
+    "unitHint": "Wybierz wolną jednostkę, potrzeba {u}U. Nie wybrano — urządzenie stoi obok",
+    "rackFull": "Brak wolnego miejsca o tej wysokości",
+    "unitPick": "Ustaw w U{u}",
+    "unitTaken": "Zajęte: {name}",
+    "unitTooHigh": "Nie mieści się na wysokość",
+    "thisDevice": "to urządzenie",
+    "noRackHere": "brak szaf w tej lokalizacji",
+    "noRackChosen": "poza szafą",
+    "towerBeside": "Wieża stoi obok szafy i nie potrzebuje pozycji",
+    "columnHint": "Przeciągnij, aby zmienić kolejność kolumn, lub Shift i strzałki",
+    "columnsReset": "Przywróć domyślną kolejność kolumn",
+    "panelPorts": "Porty patch panelu",
+    "panelPort": "Port",
+    "panelEmpty": "Brak kabli. Kliknij port, aby podłączyć",
+    "portFront": "Port {n}, przód",
+    "portBack": "Port {n}, tył",
+    "unplug": "Odłącz kabel"
   },
   "account": {
     "open": "Moje konto",
@@ -2509,7 +2512,7 @@
     "resetDone": "Przywrócono układ standardowy",
     "opacity": "Przezroczystość wzorca",
     "noRef": "Brak obrazu wzorcowego",
-    "editorKeys": "Strzałki przesuwają, Shift — większy krok, Delete usuwa",
+    "editorKeys": "Shift + klik lub ramka myszą — zaznacz kilka · strzałki — przesuń · Ctrl+Z, Ctrl+C / V / D, Ctrl+A · Delete · przeciągnij róg — rozmiar, z Shift — rozciągnij",
     "addElement": "Dodaj:",
     "save": "Zapisz",
     "autoLayout": "Układ standardowy",
@@ -2536,7 +2539,8 @@
       "router": "Router",
       "tower": "Wieża / PC",
       "blade": "Obudowa kasetowa",
-      "ap": "Punkt dostępowy"
+      "ap": "Punkt dostępowy",
+      "patch": "Patch panel"
     },
     "where": {
       "rack": {
@@ -2552,7 +2556,8 @@
         "shelfSes": "Infrastruktura: kieszenie i moduły przez SES (półka na kontrolerze SAS serwera)",
         "chain": "Infrastruktura: w łańcuchu połączeń u góry, stan tylko przez ping",
         "none": "Infrastruktura: nie jest pokazywany",
-        "nas": "Infrastruktura: rysowany bez danych — NAS nie ma IPMI, odczyt przez SNMP nie jest jeszcze gotowy"
+        "nas": "Infrastruktura: rysowany bez danych — NAS nie ma IPMI, odczyt przez SNMP nie jest jeszcze gotowy",
+        "patch": "Inwentarz i Infrastruktura: porty z przodu i z tyłu, droga kabla do urządzenia. Danych nie ma — w środku brak elektroniki"
       }
     },
     "showFile": "Plik szablonu",
@@ -2590,7 +2595,13 @@
     "capSide": "Podpis",
     "capTop": "u góry",
     "capBottom": "u dołu",
-    "resizeHint": "róg — rozmiar części, Shift+róg — rozciągnij ramkę"
+    "withEars": "rysunek razem z uszami",
+    "toMiddle": "Na środek panelu",
+    "toLine": "W jednej linii",
+    "takeFrames": "Edytuj ciemne ramki",
+    "partOpacity": "Krycie elementu",
+    "pickedN": "Zaznaczono: {n}. Przeciągnij dowolny — przesuną się wszystkie.",
+    "noFrames": "Po tej stronie nie ma ciemnych ramek. Zaznacz elementy, a ramka znajdzie się pod nimi"
   },
   "agents": {
     "twinX": "to samo żelazo co {h}",
@@ -2638,7 +2649,7 @@
     "collectedByX": "zbiera {by}",
     "power": "prawo zasilania",
     "behind": "dostępna aktualizacja",
-    "behindX": "Nowszy agent jest gotowy dla: {names}. Uruchom na każdym jako root:",
+    "behindX": "Nowszy agent jest gotowy dla: {names}",
     "behindOther": "Nowszy agent jest gotowy dla: {names}. W systemach Windows i macOS uruchom ponownie instalator z zaproszenia.",
     "copy": "Kopiuj",
     "copied": "Skopiowano",
@@ -2661,7 +2672,13 @@
     "invitation": "zaproszenie",
     "liveUntil": "zostało: {left} · do {d}",
     "showOld": "Pokaż stare: {n}",
-    "hideOld": "Ukryj stare"
+    "hideOld": "Ukryj stare",
+    "updateNow": "Aktualizuj",
+    "updateAll": "Aktualizuj wszystkie ({n})",
+    "updating": "aktualizuje się…",
+    "updatingX": "Aktualizują się: {names}. Każdy serwer sam pobierze nową wersję przy następnym kontakcie z hubem, zwykle w 2–3 minuty.",
+    "updateSlow": "{names}: minęło ponad 15 minut, a wersja jest ta sama. Uruchom tam jako root i zobacz, co odpowie:",
+    "behindOnce": "{names}: tego agenta nie da się jeszcze zaktualizować stąd. Uruchom tam jako root jeden raz, potem wystarczy przycisk:"
   },
   "errors": {
     "title": "Strona się nie otworzyła",
@@ -2945,6 +2962,27 @@
         "bmc": "iDRAC, iLO lub inny BMC",
         "exporter": "Eksporter"
       }
+    },
+    "iron": {
+      "title": "Czujniki i wentylatory serwerów",
+      "lead": "CMD sam sprawdził, skąd pochodzą odczyty każdego serwera i czy można zmieniać prędkość jego wentylatorów. Włącz tam, gdzie trzeba: przyciski prędkości pojawią się na stronie serwera.",
+      "fromController": "Odczyty: {name} przez sieć ({how})",
+      "fromInside": "Odczyty: sam system",
+      "fromNobody": "Brak odczytów",
+      "fansOn": "Wentylatory: sterowane z CMD",
+      "fansCan": "Wentylatory: można sterować przez kontroler w sieci",
+      "fansCanInside": "Wentylatory: można sterować bezpośrednio z serwera",
+      "fansNoWay": "Wentylatory: brak sterowania, serwer nie ma agenta 0.7.0, a kontroler nie został dodany",
+      "fansUnknown": "Wentylatory: sprawdzane po aktualizacji agenta",
+      "fansWhy": {
+        "unsupported": "Wentylatory: ten model nie ma sprawdzonego polecenia prędkości",
+        "refused": "Wentylatory: kontroler nie pozwala zmieniać prędkości, potrzebny użytkownik z prawami administratora",
+        "not-allowed": "Wentylatory: zabronione na samej maszynie (cmd-agent fans off)",
+        "error": "Wentylatory: sprawdzenie nie powiodło się, CMD powtórzy je sam",
+        "silent": "Wentylatory: kontroler teraz nie odpowiada"
+      },
+      "fansSwitch": "Sterowanie wentylatorami: {name}",
+      "failed": "Żądanie nie powiodło się, spróbuj ponownie"
     }
   },
   "sources": {
@@ -3053,5 +3091,15 @@
     "off": "port wyłączony",
     "inInventory": "Karta w Inwentarzu",
     "addToInventory": "Umieść w szafie"
+  },
+  "guide": {
+    "basics": {
+      "title": "Co znaczą wskaźniki i strony",
+      "lead": "Krótkie wyjaśnienia wszystkiego, co pokazuje CMD: jakie wartości są w normie, na co patrzeć i co robi strona. Wcześniej kryły się za ikonami „i”.",
+      "iron": "Sprzęt i dyski",
+      "load": "Obciążenie i usługi",
+      "pages": "Strony CMD",
+      "work": "Tabele i ustawienia"
+    }
   }
 }

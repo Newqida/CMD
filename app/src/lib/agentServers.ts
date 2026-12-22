@@ -5,6 +5,8 @@
 // whose node_exporter has not been set up yet simply has no numbers: null everywhere, never a zero.
 
 import { query, queryRange } from '@/lib/collect/prom'
+import { readPower } from '@/lib/collect/collectors/sensors'
+import { oneVoice } from '@/lib/ironVoice'
 import { prometheusConfigured } from '@/lib/inventory'
 import { listAgents, serverLabel } from '@/lib/agents'
 import { listEvents, type AgentEventRow } from './agentEvents'
@@ -270,7 +272,7 @@ export interface ServerDetail extends ServerSummary {
 async function labelled(promql: string, label: string): Promise<ServerSensor[]> {
   if (!prometheusConfigured()) return []
   try {
-    return (await query(promql))
+    return oneVoice(await query(promql))
       .map((r) => ({ name: String(r.metric[label] ?? ''), value: Number(r.value[1]) }))
       .filter((r) => r.name !== '' && Number.isFinite(r.value))
       .sort((a, b) => a.name.localeCompare(b.name))
@@ -338,7 +340,7 @@ export async function getServer(id: string): Promise<ServerDetail | null> {
     one(`max(up${sel})`),
     labelled(`ipmi_temperature_celsius${sel}`, 'name'),
     labelled(`ipmi_fan_speed_rpm${sel}`, 'name'),
-    one(`ipmi_power_watts{cmd_host="${host}",name="System Level"}`),
+    readPower(`cmd_host="${host}"`).then((p) => p.watts).catch(() => null),
     guestsOf(host),
     readSnapshots(),
     listEvents(id, 50),

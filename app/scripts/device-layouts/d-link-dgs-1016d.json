@@ -1,1 +1,13 @@
-{"aspect": 6.364, "aspectRear": 6.364, "front": [{"type": "plate", "x": 0.87, "y": 10.0, "w": 12.77, "h": 80.0, "label": "D-Link", "names": ["DGS-1016D"]}, {"type": "nic", "x": 49.69, "y": 20.0, "w": 20.3, "h": 62.7, "count": 8, "rows": 2, "first": 1, "variant": "flip"}, {"type": "nic", "x": 75.5, "y": 20.0, "w": 20.3, "h": 62.7, "count": 8, "rows": 2, "first": 9, "variant": "flip"}], "rear": [{"type": "power", "x": 79.72, "y": 19.2, "w": 11.54, "h": 60.4, "label": "AC", "variant": "flat-bottom"}], "widthMm": 280}
+{
+  "aspect": 6.364,
+  "aspectRear": 6.364,
+  "front": [
+    {"type": "plate", "x": 0.87, "y": 10.0, "w": 12.77, "h": 80.0, "label": "D-Link", "names": ["DGS-1016D"]},
+    {"type": "nic", "x": 49.69, "y": 18.65, "w": 20.3, "h": 62.7, "count": 8, "rows": 2, "first": 1, "variant": "flip"},
+    {"type": "nic", "x": 75.5, "y": 18.65, "w": 20.3, "h": 62.7, "count": 8, "rows": 2, "first": 9, "variant": "flip"}
+  ],
+  "rear": [
+    {"type": "power", "x": 79.72, "y": 19.8, "w": 11.54, "h": 60.4, "label": "AC", "variant": "flat-bottom"}
+  ],
+  "widthMm": 280
+}

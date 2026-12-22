@@ -1,0 +1,113 @@
+{
+  "id": "generic-patch-panel-24-rj45",
+  "kind": "patch",
+  "vendor": "Generic",
+  "model": "Patch panel, 24 RJ45",
+  "units": 1,
+  "source": "generic layout",
+  "ports": {
+    "count": 24,
+    "block": 6,
+    "label": "RJ45",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [],
+    "label": ""
+  },
+  "sfp": [],
+  "layout": {
+    "front": [
+      {
+        "type": "nic",
+        "x": 6.0,
+        "y": 22,
+        "w": 20.35,
+        "h": 56,
+        "count": 6,
+        "rows": 1,
+        "first": 1
+      },
+      {
+        "type": "nic",
+        "x": 28.55,
+        "y": 22,
+        "w": 20.35,
+        "h": 56,
+        "count": 6,
+        "rows": 1,
+        "first": 7
+      },
+      {
+        "type": "nic",
+        "x": 51.1,
+        "y": 22,
+        "w": 20.35,
+        "h": 56,
+        "count": 6,
+        "rows": 1,
+        "first": 13
+      },
+      {
+        "type": "nic",
+        "x": 73.65,
+        "y": 22,
+        "w": 20.35,
+        "h": 56,
+        "count": 6,
+        "rows": 1,
+        "first": 19
+      }
+    ],
+    "rear": [
+      {
+        "type": "nic",
+        "x": 73.65,
+        "y": 22,
+        "w": 20.35,
+        "h": 56,
+        "count": 6,
+        "rows": 1,
+        "first": 1,
+        "variant": "punch"
+      },
+      {
+        "type": "nic",
+        "x": 51.1,
+        "y": 22,
+        "w": 20.35,
+        "h": 56,
+        "count": 6,
+        "rows": 1,
+        "first": 7,
+        "variant": "punch"
+      },
+      {
+        "type": "nic",
+        "x": 28.55,
+        "y": 22,
+        "w": 20.35,
+        "h": 56,
+        "count": 6,
+        "rows": 1,
+        "first": 13,
+        "variant": "punch"
+      },
+      {
+        "type": "nic",
+        "x": 6.0,
+        "y": 22,
+        "w": 20.35,
+        "h": 56,
+        "count": 6,
+        "rows": 1,
+        "first": 19,
+        "variant": "punch"
+      }
+    ],
+    "ears": [
+      "front",
+      "rear"
+    ]
+  }
+}

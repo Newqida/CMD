@@ -1,1 +1,19 @@
-{"front": [{"type": "plate", "x": 5.3, "y": 8, "w": 8.5, "h": 36, "label": "HP", "names": ["2920-24G"]}, {"type": "console", "x": 1.8, "y": 52, "w": 3.4, "h": 44, "label": "Console"}, {"type": "mgmt", "x": 6.6, "y": 50, "w": 3.8, "h": 44, "label": "Mgmt", "font": 0.75}, {"type": "nic", "x": 51.3, "y": 14, "w": 19.7, "h": 74, "count": 12, "rows": 2, "first": 1, "variant": "flip"}, {"type": "nic", "x": 71.4, "y": 14, "w": 13.1, "h": 74, "count": 8, "rows": 2, "first": 13, "variant": "flip"}, {"type": "nic", "x": 84.8, "y": 14, "w": 6.5, "h": 74, "count": 4, "rows": 2, "first": 21, "variant": "flip"}, {"type": "sfp", "x": 91.8, "y": 14, "w": 7.0, "h": 74, "count": 4, "rows": 2, "first": 21}], "rear": [{"type": "slot", "x": 11, "y": 8, "w": 22.5, "h": 84, "label": "Slot A"}, {"type": "slot", "x": 34.5, "y": 8, "w": 22.5, "h": 84, "label": "Slot B"}, {"type": "slot", "x": 58, "y": 30, "w": 14, "h": 62, "label": "Stacking"}, {"type": "power", "x": 73, "y": 6, "w": 2.6, "h": 30, "variant": "dc", "label": "XPS"}, {"type": "fan", "x": 78, "y": 12, "w": 9.5, "h": 76, "label": "Fan", "fans": 1}, {"type": "power", "x": 89.5, "y": 20, "w": 6.5, "h": 60, "label": "AC"}]}
+{
+  "front": [
+    {"type": "plate", "x": 5.3, "y": 7.0, "w": 8.5, "h": 36, "label": "HP", "names": ["2920-24G"]},
+    {"type": "console", "x": 1.8, "y": 52, "w": 3.4, "h": 44, "label": "Console"},
+    {"type": "mgmt", "x": 6.6, "y": 49.0, "w": 3.8, "h": 44, "label": "Mgmt", "font": 0.75},
+    {"type": "nic", "x": 51.3, "y": 13.0, "w": 19.7, "h": 74, "count": 12, "rows": 2, "first": 1, "variant": "flip"},
+    {"type": "nic", "x": 71.4, "y": 13.0, "w": 13.1, "h": 74, "count": 8, "rows": 2, "first": 13, "variant": "flip"},
+    {"type": "nic", "x": 84.8, "y": 13.0, "w": 6.5, "h": 74, "count": 4, "rows": 2, "first": 21, "variant": "flip"},
+    {"type": "sfp", "x": 91.8, "y": 13.0, "w": 7.0, "h": 74, "count": 4, "rows": 2, "first": 21}
+  ],
+  "rear": [
+    {"type": "slot", "x": 11, "y": 8, "w": 22.5, "h": 84, "label": "Slot A"},
+    {"type": "slot", "x": 34.5, "y": 8, "w": 22.5, "h": 84, "label": "Slot B"},
+    {"type": "slot", "x": 58, "y": 19.0, "w": 14, "h": 62, "label": "Stacking"},
+    {"type": "power", "x": 73, "y": 6, "w": 2.6, "h": 30, "variant": "dc", "label": "XPS"},
+    {"type": "fan", "x": 78, "y": 12, "w": 9.5, "h": 76, "label": "Fan", "fans": 1},
+    {"type": "power", "x": 89.5, "y": 20, "w": 6.5, "h": 60, "label": "AC"}
+  ]
+}

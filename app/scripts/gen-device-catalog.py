@@ -67,6 +67,16 @@ def router(vendor, model, ports, wan, wan_label='WAN', sfp=0, label='1 GbE', des
     return t
 
 
+
+def patch(model, ports, units=1, fiber=False, width=None):
+    """a patch panel: every port has a front and a back; fiber=True — LC couplers instead of RJ-45"""
+    t = {'kind': 'patch', 'vendor': 'Generic', 'model': model, 'units': units, 'source': 'generic layout',
+         'ports': {'count': 0 if fiber else ports, 'block': 6, 'label': 'LC' if fiber else 'RJ45', 'rows': 1},
+         'uplinks': {'ports': [], 'label': ''}, 'sfp': list(range(1, ports + 1)) if fiber else []}
+    if width: t['width'] = width
+    return t
+
+
 CATALOG = [
     # ── Dell PowerEdge rack ─────────────────────────────────────────────
     server('Dell', 'PowerEdge R620', 1, bays(8, 4, 2, 'horizontal'), lcd=True, slots=(1, 2, 3)),
@@ -372,6 +382,11 @@ CATALOG = [
     server('Generic', '4U storage server, 24 LFF', 4, bays(24, 4, 6, 'horizontal'), nics=2, slots=(1, 2, 3, 4), bmc=('BMC', 'BMC'), note='generic layout'),
     tower('Generic', 'Tower PC', bays(2, 1, 2, 'horizontal'), nics=1, slots=3, note='generic layout'),
     router('Generic', 'Home router (4 LAN + WAN)', 5, [5], note='generic layout'),
+    patch('Patch panel, 24 RJ45', 24),
+    patch('Patch panel, 48 RJ45, 1U', 48),
+    patch('Patch panel, 48 RJ45, 2U', 48, units=2),
+    patch('Patch panel, 12 RJ45, 10 inch', 12, width=0.5),
+    patch('Fiber patch panel, 24 LC', 24, fiber=True),
 ]
 
 

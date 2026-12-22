@@ -1,1 +1,16 @@
-{"front": [{"type": "plate", "x": 1.8, "y": 12, "w": 16, "h": 26, "label": "MikroTik", "names": ["CSS610-8G-2S+IN"]}, {"type": "vent", "x": 19, "y": 12, "w": 23, "h": 42}, {"type": "button", "x": 3, "y": 64, "w": 3.5, "h": 18, "label": "reset"}, {"type": "power", "x": 26.5, "y": 58, "w": 5, "h": 26, "variant": "dc", "label": "DC 12-57 V"}, {"type": "nic", "x": 43.5, "y": 16, "w": 34, "h": 67, "count": 8, "rows": 2, "first": 1, "variant": "flip", "names": ["2", "1", "4", "3", "6", "5", "8", "7"]}, {"type": "sfp", "x": 79.5, "y": 60, "w": 18, "h": 24, "count": 2, "first": 9, "names": ["SFP+1", "SFP+2"]}], "rear": [{"type": "vent", "x": 10, "y": 25, "w": 79, "h": 35}], "aspect": 4.545, "aspectRear": 4.545, "widthMm": 200}
+{
+  "front": [
+    {"type": "plate", "x": 1.8, "y": 15.0, "w": 16, "h": 26, "label": "MikroTik", "names": ["CSS610-8G-2S+IN"]},
+    {"type": "vent", "x": 19, "y": 12, "w": 23, "h": 42},
+    {"type": "button", "x": 3, "y": 67.0, "w": 3.5, "h": 18, "label": "reset"},
+    {"type": "power", "x": 26.5, "y": 58, "w": 5, "h": 26, "variant": "dc", "label": "DC 12-57 V"},
+    {"type": "nic", "x": 43.5, "y": 16.5, "w": 34, "h": 67, "count": 8, "rows": 2, "first": 1, "variant": "flip", "names": ["2", "1", "4", "3", "6", "5", "8", "7"]},
+    {"type": "sfp", "x": 79.5, "y": 60, "w": 18, "h": 24, "count": 2, "first": 9, "names": ["SFP+1", "SFP+2"]}
+  ],
+  "rear": [
+    {"type": "vent", "x": 10, "y": 25, "w": 79, "h": 35}
+  ],
+  "aspect": 4.545,
+  "aspectRear": 4.545,
+  "widthMm": 200
+}

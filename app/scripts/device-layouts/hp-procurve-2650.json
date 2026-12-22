@@ -1,1 +1,17 @@
-{"front": [{"type": "plate", "x": 0.6, "y": 6, "w": 9.2, "h": 30, "label": "ProCurve", "names": ["2650"]}, {"type": "nic", "x": 11, "y": 14, "w": 24.5, "h": 74, "count": 16, "rows": 2, "first": 1, "variant": "flip"}, {"type": "nic", "x": 37, "y": 14, "w": 24.5, "h": 74, "count": 16, "rows": 2, "first": 17, "variant": "flip"}, {"type": "nic", "x": 63, "y": 14, "w": 24.5, "h": 74, "count": 16, "rows": 2, "first": 33, "variant": "flip"}, {"type": "nic", "x": 89, "y": 12, "w": 10, "h": 36, "count": 2, "first": 49}, {"type": "sfp", "x": 89, "y": 52, "w": 10, "h": 36, "count": 2, "rows": 1, "first": 49, "cap": "bottom"}], "rear": [{"type": "serial", "x": 5.5, "y": 30, "w": 6, "h": 40, "label": "Console"}, {"type": "fan", "x": 23, "y": 12, "w": 10, "h": 76, "label": "Fan 1", "fans": 1}, {"type": "fan", "x": 56, "y": 12, "w": 10, "h": 76, "label": "Fan 2", "fans": 1}, {"type": "power", "x": 85, "y": 22, "w": 8, "h": 56, "label": "AC"}]}
+{
+  "front": [
+    {"type": "plate", "x": 0.6, "y": 6, "w": 9.2, "h": 30, "label": "ProCurve", "names": ["2650"]},
+    {"type": "nic", "x": 11, "y": 13.0, "w": 24.5, "h": 74, "count": 16, "rows": 2, "first": 1, "variant": "flip"},
+    {"type": "nic", "x": 37, "y": 13.0, "w": 24.5, "h": 74, "count": 16, "rows": 2, "first": 17, "variant": "flip"},
+    {"type": "nic", "x": 63, "y": 13.0, "w": 24.5, "h": 74, "count": 16, "rows": 2, "first": 33, "variant": "flip"},
+    {"type": "nic", "x": 89, "y": 12, "w": 10, "h": 36, "count": 2, "first": 49},
+    {"type": "sfp", "x": 89, "y": 52, "w": 10, "h": 36, "count": 2, "rows": 1, "first": 49, "cap": "bottom"}
+  ],
+  "rear": [
+    {"type": "serial", "x": 5.5, "y": 30, "w": 6, "h": 40, "label": "Console"},
+    {"type": "fan", "x": 23, "y": 12, "w": 10, "h": 76, "label": "Fan 1", "fans": 1},
+    {"type": "fan", "x": 56, "y": 12, "w": 10, "h": 76, "label": "Fan 2", "fans": 1},
+    {"type": "power", "x": 85, "y": 22, "w": 8, "h": 56, "label": "AC"}
+  ],
+  "ears": ["rear"]
+}

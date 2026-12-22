@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl'
 import { Fan, Power, Disc3 } from 'lucide-react'
 import type { FaceElement } from '@/lib/face/types'
 import { supplyOf } from '@/lib/face/supplies'
+import { EAR_PCT } from '@/lib/face/auto'
 
 export type Health = 'ok' | 'warn' | 'bad' | 'empty'
 /** a port with live data; a plain boolean is "link up" (the preview page) */
@@ -54,6 +55,7 @@ const at = (e: FaceElement): CSSProperties => ({
   ...(e.rotate ? { transform: `rotate(${e.rotate}deg)`, transformOrigin: 'center' } : {}),
   // the captions of this one element, bigger or smaller than the panel's own (layout: font)
   ...(e.font && e.font !== 1 ? { ['--fs' as string]: String(e.font) } : {}),
+  ...(e.opacity !== undefined && e.opacity < 1 ? { opacity: e.opacity } : {}),
 })
 /** a caption size: at most 8 px on the panel, times the element's own `font` when its layout asks for one */
 /** a name that must fit its box whole (a model plate): as big as fs(k), smaller when the box is too narrow for it
@@ -207,15 +209,32 @@ function Ports({ e }: { e: FaceElement }) {
   const col = e.orientation === 'vertical'
   return (
     // ports stand about 1.5 mm apart, as jacks in a row do — a gap in percent would eat half a 24-port row
-    <div className="absolute grid items-end" style={{ ...at(e), columnGap: MM(1.5), rowGap: MM(1), gridTemplateColumns: `repeat(${col ? rows : per}, minmax(0,1fr))`, gridTemplateRows: `repeat(${col ? per : rows}, minmax(0,1fr))`, gridAutoFlow: col ? 'column' : rows > 1 ? 'column' : 'row' }}>
+    <div className="absolute grid items-end" style={{ ...at(e), columnGap: MM(1.5), rowGap: MM(1), gridTemplateColumns: `repeat(${col ? rows : per}, minmax(0,1fr))`, gridTemplateRows: `repeat(${col ? per : rows}, minmax(0,1fr))`, gridAutoFlow: col ? 'column' : rows > 1 ? 'column' : 'row', ...(e.variant === 'punch' ? { direction: 'rtl' } : {}) }}>
       {Array.from({ length: n }, (_, i) => {
         const k = first + i
         const name = e.names?.[i] ?? (n > 1 || e.label ? `${e.label ?? ''}${n > 1 ? k : ''}` : undefined)
         // two rows: the top row is named above, the bottom row below — never between the rows, whatever `cap` says
         const below = rows === 2 && !col ? i % 2 === 1 : capBelow(e)
+        // the back of a patch panel's port: wires punched into a block, or the other half of a fibre coupler
+        if (e.variant === 'punch') return e.type === 'sfp' ? <Sfp key={i} label={name} anchor={`punch:${k}`} below={below} /> : <Punch key={i} label={name} anchor={`punch:${k}`} below={below} />
         return e.type === 'sfp' ? <Sfp key={i} label={name ?? `${k}`} anchor={`sfp:${k}`} below={below} /> : <Rj45 key={i} label={name} anchor={`nic:${k}`} flip={e.variant === 'flip' && rows > 1 && i % rows === 1} fitIn below={below} turned={col} />
       })}
     </div>
+  )
+}
+
+/** the back of a patch panel's port: the block its eight wires are punched into, four pairs side by side */
+function Punch({ label, anchor, below }: { label?: string; anchor: string; below?: boolean }) {
+  const p = portOf(useContext(State), anchor)
+  const { live, hc } = useLive(anchor)
+  const t = tone(p)
+  return (
+    <span {...live} className={`${hc} relative ${CENTER}`} style={{ ...fs(1), ...FILL }}>
+      <span className={`relative flex items-stretch justify-between rounded-[2px] border px-[8%] py-[10%] ${t ? BORDER[t] : 'border-zinc-500/60'} bg-hw-port`} style={REAL(0.31, 0.3)}>
+        {['bg-sky-400', 'bg-orange-400', 'bg-emerald-400', 'bg-amber-700'].map((c) => <span key={c} className={`w-[14%] rounded-[1px] ${c} ${p?.up ? 'opacity-90' : 'opacity-35'}`} />)}
+        {label && <Tag on={!!p?.up} below={below}>{label}</Tag>}<Glow t={t} />
+      </span>
+    </span>
   )
 }
 
@@ -734,12 +753,14 @@ function Element({ e }: { e: FaceElement }) {
     case 'display': return <div className={`absolute ${CENTER}`} style={at(e)}>{e.label && <Tag below={capBelow(e)}>{e.label}</Tag>}<Display code={undefined} /></div>
     case 'plate':
       return (
-        <div className={`${BOX} bg-hw-deep border-hw-edge-dim flex flex-col items-center justify-center gap-[6%] text-center overflow-hidden px-[2%]`} style={{ ...at(e), ...SIZED }}>
+        // no box of its own: it stands on the same dark plate as the ports beside it
+        <div data-name className="absolute flex flex-col items-center justify-center gap-[6%] text-center overflow-hidden px-[2%]" style={{ ...at(e), ...SIZED }}>
           <span className="text-text-primary leading-none whitespace-nowrap" style={fitText(0.22, e.label)}>{e.label}</span>
           {e.names?.[0] && <span className="text-text-muted leading-none whitespace-nowrap" style={fitText(0.16, e.names[0])}>{e.names[0]}</span>}
         </div>
       )
     case 'switch': return <div className="absolute flex items-center justify-center" style={{ ...at(e), ...SIZED }}><Rocker /></div>
+    case 'frame': return <div className={PLATE} style={at(e)} />
     case 'leds': return null // small indicator holes are not drawn (drawing spec)
     // `round` — the air outlet of a supply: a circle of holes with a rim, as the unit has it; otherwise a plain grille
     case 'vent': return e.variant === 'round'
@@ -749,7 +770,7 @@ function Element({ e }: { e: FaceElement }) {
     case 'optical': return <Optical e={e} />
     case 'io': return <Io e={e} />
     case 'antenna': return <div className="absolute flex items-center justify-center" style={{ ...at(e), ...SIZED }}><span className="rounded-full border-2 border-amber-300/70 bg-amber-500/20" style={SHAPE_IN(1, 1)} /></div>
-    case 'label': return psu ? <SupplyLabel e={e} psu={psu} /> : <div className="absolute flex items-center" style={at(e)}><Caption k={0.13} className="text-text-primary">{e.label}</Caption></div>
+    case 'label': return psu ? <SupplyLabel e={e} psu={psu} /> : <div className="absolute flex items-center justify-center" style={at(e)}><Caption k={0.13} className="text-text-primary">{e.label}</Caption></div>
     case 'button': return <Button e={e} />
   }
 }
@@ -758,14 +779,19 @@ function Element({ e }: { e: FaceElement }) {
 // Ports standing together sit on a plate of their own, as on the old rear-panel scheme: a dark rounded box with a thin
 // edge around the group. Drawn automatically for every template, so no layout has to carry it; a group the layout
 // already put on its own plate (tile, I/O module, supply, slot, panel) is left alone.
-const PORTISH = new Set(['nic', 'sfp', 'bmc', 'mgmt', 'console', 'usb', 'vga', 'serial', 'sas', 'scsi', 'ps2', 'esata', 'display'])
-const HOLDERS = new Set(['tile', 'io', 'psu', 'slot', 'plate'])
+const PLATE = 'absolute rounded-xs bg-hw-deep border border-hw-edge-dim pointer-events-none'
+const PORTISH = new Set(['plate', 'nic', 'sfp', 'bmc', 'mgmt', 'console', 'usb', 'vga', 'serial', 'sas', 'scsi', 'ps2', 'esata', 'display'])
+const HOLDERS = new Set(['tile', 'io', 'psu', 'slot'])
 const BLOCKERS = new Set(['bays', 'fan', 'tile', 'psu', 'io', 'optical'])
 const join = (a: Rect, b: Rect): Rect => ({ x0: Math.min(a.x0, b.x0), y0: Math.min(a.y0, b.y0), x1: Math.max(a.x1, b.x1), y1: Math.max(a.y1, b.y1) })
 interface Rect { x0: number; y0: number; x1: number; y1: number }
 /** plates (in panel percent) around the groups of ports of one side */
 interface Zone extends Rect { members: number[] }
-function portPlates(elements: FaceElement[], units: number, PANEL_MM: number): Zone[] {
+/** a panel one unit tall, or a box lower than that: its plates run the whole height, like the black strip of a switch */
+const LOW_U = 1.3
+export function portPlates(elements: FaceElement[], units: number, PANEL_MM: number): Zone[] {
+  // plates somebody set by hand stand as they are
+  if (elements.some((e) => e.type === 'frame')) return []
   const hMm = units * 44.45
   const mm = (e: FaceElement): Rect => ({ x0: (e.x / 100) * PANEL_MM, y0: (e.y / 100) * hMm, x1: ((e.x + e.w) / 100) * PANEL_MM, y1: ((e.y + e.h) / 100) * hMm })
   const holders = elements.filter((e) => HOLDERS.has(e.type)).map(mm)
@@ -779,8 +805,9 @@ function portPlates(elements: FaceElement[], units: number, PANEL_MM: number): Z
   // ports less than ~18 mm apart share a zone; then the nearest zones join until a side has at most three — a
   // server's rear reads as two or three areas of connectors, not a frame around every port. Zones never swallow a
   // drive cage, a fan or a power supply.
-  const GAP = 18, MAX = 3
-  const near = (a: Rect, b: Rect) => a.x0 - GAP <= b.x1 && b.x0 - GAP <= a.x1 && a.y0 - GAP <= b.y1 && b.y0 - GAP <= a.y1
+  // on a low panel, where plates are strips of the full height, parts a little further apart still share one
+  const GAP = units <= LOW_U ? 28 : 18, MAX = 3
+  const near = (a: Rect, b: Rect) => a.x0 - GAP <= b.x1 && b.x0 - GAP <= a.x1 && a.y0 - 18 <= b.y1 && b.y0 - 18 <= a.y1
   const group = ports.map((_, i) => i)
   const root = (i: number): number => (group[i] === i ? i : (group[i] = root(group[i])))
   for (let i = 0; i < ports.length; i++) for (let j = i + 1; j < ports.length; j++) if (near(ports[i], ports[j])) group[root(i)] = root(j)
@@ -788,7 +815,7 @@ function portPlates(elements: FaceElement[], units: number, PANEL_MM: number): Z
   ports.forEach((r, i) => { const k = root(i), b = byRoot.get(k); byRoot.set(k, b ? { ...join(b, r), members: [...b.members, portIdx[i][1]] } : { ...r, members: [portIdx[i][1]] }) })
   const members = new Map<number, number>()
   ports.forEach((_, i) => members.set(root(i), (members.get(root(i)) ?? 0) + 1))
-  const lone = new Set([...members].filter(([k, m]) => m === 1 && (portEls[k].count ?? 1) <= 1).map(([k]) => k))
+  const lone = new Set([...members].filter(([k, m]) => m === 1 && (portEls[k].count ?? 1) <= 1 && portEls[k].type !== 'plate').map(([k]) => k))
   const list = [...byRoot].filter(([k]) => !lone.has(k)).map(([, r]) => r)
   const blockers = elements.filter((e) => BLOCKERS.has(e.type)).map(mm)
   const blocked = (r: Rect) => blockers.some((b) => { const cx = (b.x0 + b.x1) / 2, cy = (b.y0 + b.y1) / 2; return cx > r.x0 && cx < r.x1 && cy > r.y0 && cy < r.y1 })
@@ -856,7 +883,7 @@ function placeCap(c: HTMLElement, at: (typeof PLACES)[number], below: boolean, g
   else Object.assign(c.style, { top: '50%', bottom: 'auto', translate: '0 -50%', marginTop: '0px', marginBottom: '0px' },
     at === 'right' ? { left: '100%', right: 'auto', marginLeft: gap } : { left: 'auto', right: '100%', marginRight: gap })
 }
-function tidy(host: HTMLElement, given: Zone[], units: number): Rect[] {
+function tidy(host: HTMLElement, given: Zone[], units: number, ears: boolean): Rect[] {
   let zones = given
   const hr = host.getBoundingClientRect()
   if (hr.width < 4 || hr.height < 4) return zones
@@ -943,7 +970,9 @@ function tidy(host: HTMLElement, given: Zone[], units: number): Rect[] {
     return parts.map((members) => ({ ...z, members }))
   })
   const cores = zones.map((z) => unite(boxesOf(z.members)))
-  const inner: Box = { left: hr.left + hr.width * 0.004, right: hr.right - hr.width * 0.004, top: hr.top + hr.height * 0.004, bottom: hr.bottom - hr.height * 0.004 }
+  // a plate keeps 1 mm clear of the case's edges, and off the mounting ears unless its own parts are on them
+  const side = ears ? hr.width * (EAR_PCT / 100) : 0
+  const inner: Box = { left: hr.left + mmPx, right: hr.right - mmPx, top: hr.top + mmPx, bottom: hr.bottom - mmPx }
   const made: Box[] = []
   const out: Rect[] = []
   zones.forEach((z, k) => {
@@ -962,7 +991,10 @@ function tidy(host: HTMLElement, given: Zone[], units: number): Rect[] {
     let h = loose
     while (h > tight && !free(grow(h, v))) h -= step
     h = Math.max(h, tight)
-    const b = grow(h, v)
+    let b = grow(h, v)
+    // the strip of a switch: from the top edge to the bottom one, so its ports are never off the middle of it
+    const strip = { left: Math.max(b.left, Math.min(inner.left, u.left)), right: Math.min(b.right, Math.max(inner.right, u.right)), top: inner.top, bottom: inner.bottom }
+    if ((units <= LOW_U || b.bottom - b.top > hr.height * 0.7) && !others.some((o) => hits(strip, o))) b = strip
     // even 1.4 mm reaches a neighbour: pull in only the side it is on, down to the contents' own edge
     for (let n = 0; n < 24; n++) {
       const o = others.find((x) => hits(b, x))
@@ -976,6 +1008,10 @@ function tidy(host: HTMLElement, given: Zone[], units: number): Rect[] {
       if (!side.length) break // the neighbour is over the contents themselves: nothing a margin can fix
       side.forEach((x) => x.to())
     }
+    if (side) {
+      if (u.left >= hr.left + side) b.left = Math.max(b.left, hr.left + side + 1)
+      if (u.right <= hr.right - side) b.right = Math.min(b.right, hr.right - side - 1)
+    }
     made.push(b)
     const pct = (x: number, o: number, sz: number) => ((x - o) / sz) * 100
     out.push({
@@ -987,17 +1023,17 @@ function tidy(host: HTMLElement, given: Zone[], units: number): Rect[] {
 }
 
 /** a rack ear: the mounting flange at each side of a rack device, with its two screw holes */
-export function RackEar() {
+export function RackEar({ className = '', style }: { className?: string; style?: CSSProperties }) {
   return (
-    <span className="w-5 shrink-0 self-stretch rounded-xs bg-linear-to-b from-hw-edge to-hw-ear-bottom border border-hw-border flex flex-col items-center justify-around py-1">
-      <span className="h-1.5 w-1.5 rounded-full bg-black/60" />
-      <span className="h-1.5 w-1.5 rounded-full bg-black/60" />
+    <span aria-hidden style={{ width: `${EAR_PCT}%`, ...style }} className={`${className} shrink-0 self-stretch rounded-xs bg-linear-to-b from-hw-edge to-hw-ear-bottom border border-hw-border flex flex-col items-center justify-around py-[1%]`}>
+      <span className="w-[30%] max-w-2 aspect-square rounded-full bg-black/60" />
+      <span className="w-[30%] max-w-2 aspect-square rounded-full bg-black/60" />
     </span>
   )
 }
 
 /** a panel of `units` rack units drawn from elements; children are drawn over it (the editor's handles) */
-export default function Face({ elements, units, children, className = '', state = null, model, panelMm = 482.6 }: { elements: FaceElement[]; units: number; children?: ReactNode; className?: string; state?: FaceState | null; model?: string; panelMm?: number }) {
+export default function Face({ elements, units, children, className = '', state = null, model, panelMm = 482.6, ears = false }: { elements: FaceElement[]; units: number; /** the drawing covers the mounting ears: they are drawn under it */ ears?: boolean; children?: ReactNode; className?: string; state?: FaceState | null; model?: string; panelMm?: number }) {
   const layer = useRef<HTMLDivElement>(null)
   const zones = useMemo(() => portPlates(elements, Math.max(0.1, units), panelMm), [elements, units, panelMm])
   const supplies = useMemo(() => supplyOf(elements), [elements])
@@ -1005,22 +1041,23 @@ export default function Face({ elements, units, children, className = '', state 
   useLayoutEffect(() => {
     const host = layer.current
     if (!host || typeof ResizeObserver === 'undefined') return
-    const run = () => setFitted(tidy(host, zones, Math.max(0.1, units)))
+    const run = () => setFitted(tidy(host, zones, Math.max(0.1, units), ears))
     run()
     const ro = new ResizeObserver(run)
     ro.observe(host)
     return () => ro.disconnect()
-  }, [zones, units])
+  }, [zones, units, ears])
   return (
     <PanelW.Provider value={panelMm}><State.Provider value={state}><Units.Provider value={Math.max(0.1, units)}><Model.Provider value={model}><Supplies.Provider value={supplies}><HasPower.Provider value={elements.some((e) => e.type === 'button' && /power|pwr/i.test(e.label ?? ''))}><FanCount.Provider value={elements.filter((e) => e.type === 'fan').reduce((n, e) => n + Math.max(1, e.fans ?? 1), 0)}>
-    <div className={`relative w-full h-full ${className}`} style={{ containerType: 'size' }}>
+    <div className={`relative w-full h-full font-mono ${className}`} style={{ containerType: 'size' }}>
       {/* the panel's scale lives on this inner layer: `cqh` here measures the panel above it (an element cannot
           measure itself), and both are registered lengths, so they are computed once and inherited as pixels */}
       {/* the chassis' own perforation, faint so it does not compete with the parts */}
       <div aria-hidden className="absolute inset-0 pointer-events-none opacity-[0.22]" style={{ backgroundImage: 'radial-gradient(circle, rgb(var(--hw-border)) 0.9px, transparent 1.3px), radial-gradient(circle, rgb(var(--hw-border)) 0.9px, transparent 1.3px)', backgroundSize: '6px 5.2px', backgroundPosition: '0 0, 3px 2.6px' }} />
+      {ears && <><RackEar className="absolute inset-y-0 left-0" /><RackEar className="absolute inset-y-0 right-0" /></>}
       <div ref={layer} className="absolute inset-0" style={{ ['--u' as string]: `${100 / Math.max(0.1, units)}cqh`, ['--mm' as string]: `calc(${100 / Math.max(0.1, units)}cqh / 44.45)` } as CSSProperties}>
         {(fitted ?? zones).map((r, i) => (
-          <div key={`plate-${i}`} data-plate aria-hidden className="absolute rounded-xs bg-hw-deep border border-hw-edge-dim pointer-events-none" style={{ left: `${r.x0}%`, top: `${r.y0}%`, width: `${r.x1 - r.x0}%`, height: `${r.y1 - r.y0}%` }} />
+          <div key={`plate-${i}`} data-plate aria-hidden className={PLATE} style={{ left: `${r.x0}%`, top: `${r.y0}%`, width: `${r.x1 - r.x0}%`, height: `${r.y1 - r.y0}%` }} />
         ))}
         {elements.map((e, i) => (
         <div key={i} data-el={i} data-type={e.type} className="contents">

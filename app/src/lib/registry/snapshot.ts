@@ -26,11 +26,15 @@ export interface HostSnapshot {
   interfaces: { name: string; mac: string; state: string }[]
   disks: { name: string; model: string; serial: string; wwn: string; sizeBytes: number; health?: string; raid?: string; bay?: number }[]
   /** the boxes the disks stand in — the server's backplane, a shelf on a cable — bay by bay (agent ≥ 0.4.0) */
-  enclosures?: { id: string; vendor: string; model: string; bays: { at: number; present: boolean; disk?: string }[] }[]
+  enclosures?: { id: string; vendor: string; model: string; bays: { at: number; present: boolean; disk?: string }[]
+    /** the cables it is reached by: the card's address and which of its outer sockets (agent ≥ 0.7.0) */
+    paths?: { bus: string; port: number }[] }[]
   /** the expansion slots as the firmware lists them, and the card in each (agents after 0.4.0) */
   slots?: SnapSlot[]
 }
-export interface SnapSlot { number: number; name: string; inUse: boolean; card?: { name: string; class: string; ports: { name: string; up: boolean }[] } }
+export interface SnapCard { name: string; class: string; ports: { name: string; up: boolean }[]; bus?: string }
+/** number 0 — a card somebody put in, whose slot the machine cannot tell (its firmware could not be read) */
+export interface SnapSlot { number: number; name: string; inUse: boolean; card?: SnapCard }
 
 function sanitizeHostname(h: unknown): string | null {
   return typeof h === 'string' && h.length <= 64 && /^[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(h) ? h : null
@@ -48,13 +52,23 @@ export const VIRTUAL_DISK = /PERC|RAID|LOGICAL|VIRTUAL|MegaRAID|Smart Array/i
 
 const HEALTH = ['ok', 'warn', 'fail']
 
+const PCI = /^[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]$/
+
 function enclosuresOf(v: unknown): NonNullable<HostSnapshot['enclosures']> {
   return (Array.isArray(v) ? v : []).slice(0, 32).map((x) => (x ?? {}) as Record<string, unknown>).map((e) => ({
     id: /^[0-9a-f]{4,32}$/.test(str(e.id, 32)) ? str(e.id, 32) : '', vendor: str(e.vendor, 32), model: str(e.model, 32),
     bays: (Array.isArray(e.bays) ? e.bays : []).slice(0, MAX_ITEMS).map((x) => (x ?? {}) as Record<string, unknown>)
       .filter((b) => Number.isInteger(b.at) && Number(b.at) >= 0 && Number(b.at) < MAX_ITEMS)
       .map((b) => ({ at: Number(b.at), present: b.present === true, ...(str(b.disk, 32) ? { disk: str(b.disk, 32) } : {}) })),
+    ...pathsOf(e.paths),
   })).filter((e) => e.bays.length > 0)
+}
+
+function pathsOf(v: unknown): { paths?: { bus: string; port: number }[] } {
+  const paths = (Array.isArray(v) ? v : []).slice(0, 8).map((x) => (x ?? {}) as Record<string, unknown>)
+    .filter((p) => PCI.test(str(p.bus, 12)) && Number.isInteger(p.port) && Number(p.port) > 0 && Number(p.port) <= 8)
+    .map((p) => ({ bus: str(p.bus, 12), port: Number(p.port) }))
+  return paths.length ? { paths } : {}
 }
 
 function slotsOf(v: unknown): SnapSlot[] {
@@ -66,6 +80,7 @@ function slotsOf(v: unknown): SnapSlot[] {
         name: str(c.name, 96), class: /^[a-z]{2,12}$/.test(str(c.class, 12)) ? str(c.class, 12) : 'other',
         ports: (Array.isArray(c.ports) ? c.ports : []).slice(0, 8).map((p) => (p ?? {}) as Record<string, unknown>)
           .filter((p) => str(p.name, 24)).map((p) => ({ name: str(p.name, 24), up: p.up === true })),
+        ...(PCI.test(str(s.bus, 12) || str(c.bus, 12)) ? { bus: str(s.bus, 12) || str(c.bus, 12) } : {}),
       } : undefined
       return { number: Number(s.number), name: str(s.name, 48), inUse: s.inUse === true, ...(card ? { card } : {}) }
     })

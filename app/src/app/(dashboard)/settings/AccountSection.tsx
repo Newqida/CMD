@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { KeyRound, UserRound } from 'lucide-react'
+import { useMounted } from '@/lib/useMounted'
 import FieldLabel from '@/components/FieldLabel'
 import LocaleSwitcher from '@/components/LocaleSwitcher'
 
@@ -17,6 +18,7 @@ export default function AccountSection({ me }: { me: Me }) {
   const t = useTranslations('account')
   const tc = useTranslations('common')
   const router = useRouter()
+  const mounted = useMounted()
   const [profile, setProfile] = useState({ name: me.name ?? '', email: me.email ?? '' })
   const [pw, setPw] = useState({ current: '', next: '', repeat: '' })
   const [msg, setMsg] = useState<{ ok: boolean; text: string; where: 'profile' | 'password' } | null>(null)
@@ -40,7 +42,8 @@ export default function AccountSection({ me }: { me: Me }) {
   const note = (where: 'profile' | 'password') => msg?.where === where && (
     <span role="status" className={`text-xs ${msg.ok ? 'text-accent' : 'text-red-400'}`}>{msg.text}</span>
   )
-  const date = (s: string | null) => (s ? new Date(s).toLocaleString() : '—')
+  // the server does not know this browser's clock and language: a plain date until the page wakes up
+  const date = (s: string | null) => (!s ? '—' : mounted ? new Date(s).toLocaleString() : s.slice(0, 10))
 
   return (
     <div className="space-y-4">

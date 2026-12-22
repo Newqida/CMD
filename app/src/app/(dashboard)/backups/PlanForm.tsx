@@ -70,7 +70,6 @@ export default function PlanForm({ plan, data, onClose, onSaved }: { plan: PlanR
               </Field>
             </div>
             {host && host.storages.length === 0 && <p className="text-xs text-warn">{t('noStorage')}</p>}
-            {host?.collector && <p className="text-xs text-text-muted">{t('byCollector', { name: host.collector })} <code className="font-mono text-text-primary">cmd-agent backups on</code></p>}
             <Field label={t('what')}>
               <div className="flex gap-1.5 mb-2">
                 <button type="button" aria-pressed={every} onClick={() => setEvery(true)} className={chip(every)}>{t('all')}</button>

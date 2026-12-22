@@ -108,6 +108,9 @@
         "variant": "flat-right",
         "side": "right"
       }
+    ],
+    "ears": [
+      "front"
     ]
   }
 }

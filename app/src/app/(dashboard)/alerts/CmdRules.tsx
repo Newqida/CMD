@@ -8,7 +8,6 @@ import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import FieldLabel from '@/components/FieldLabel'
 import { Plus, Pencil, Trash2, Play, X, Loader2, CircleDot, Sparkles } from 'lucide-react'
-import InfoHint from '@/components/InfoHint'
 import { useAggEntry } from '@/lib/useAggEntry'
 import type { AlertRule, CmdAlertsSnapshot, Op, RuleStatus, Severity } from '@/lib/alertRules'
 import { TOPICS, topicOf, type Topic } from '@/lib/alertTopics'
@@ -68,7 +67,6 @@ export default function CmdRules({ canEdit }: { canEdit: boolean }) {
     <section className="bg-surface rounded-lg border border-border">
       <header className="px-4 py-2 border-b border-border flex items-center gap-2">
         <h2 className="text-text-primary text-sm font-medium">{t('title')}</h2>
-        <InfoHint text={t('hint')} />
         <span className="text-xs text-text-muted ml-auto">{rules ? t('count', { n: rules.length }) : ''}</span>
         {canEdit && (
           <button type="button" onClick={() => setEdit({ index: -1, rule: { ...EMPTY } })}
@@ -199,7 +197,7 @@ function RuleModal({ initial, onClose, onSave }: { initial: AlertRule; onClose: 
             </select>
           </label>
           <label className="block">
-            <span className="flex items-center gap-1"><FieldLabel label={t('query')} hint={t('h.query')} required /><InfoHint text={t('queryHint')} /></span>
+            <span className="flex items-center gap-1"><FieldLabel label={t('query')} hint={t('h.query')} required /></span>
             <textarea className={`${input} font-mono text-body h-20`} placeholder={t('ph.query')} value={r.query} maxLength={500} onChange={e => { set('query', e.target.value); setTest(null) }} />
           </label>
           <div className="flex items-center gap-2">
@@ -232,7 +230,7 @@ function RuleModal({ initial, onClose, onSave }: { initial: AlertRule; onClose: 
               <input className={input} type="number" step="any" value={r.threshold} onChange={e => set('threshold', Number(e.target.value))} />
             </label>
             <label className="block">
-              <span className="flex items-center gap-1"><FieldLabel label={t('for')} hint={t('h.for')} /><InfoHint text={t('forHint')} /></span>
+              <span className="flex items-center gap-1"><FieldLabel label={t('for')} hint={t('h.for')} /></span>
               <select className={input} value={r.forSec} onChange={e => set('forSec', Number(e.target.value))}>
                 {Array.from(new Set([...FOR_PRESETS, r.forSec])).sort((a, b) => a - b).map(s => <option key={s} value={s}>{s === 0 ? t('immediately') : formatFor(s)}</option>)}
               </select>

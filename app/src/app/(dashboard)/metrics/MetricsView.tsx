@@ -8,7 +8,6 @@ import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 import { Activity, ChevronDown, CheckCircle2, XCircle, Pencil, Save, X } from 'lucide-react'
-import InfoHint from '@/components/InfoHint'
 import { useAggEntry } from '@/lib/useAggEntry'
 import { CustomTilesForm } from '@/components/site/editor/forms'
 import type { CustomTileValue } from '@/lib/collect/collectors/normal'
@@ -54,7 +53,6 @@ export default function MetricsView({ isAdmin }: { isAdmin: boolean }) {
         <header className="px-4 py-2 border-b border-border flex items-center gap-2">
           <Activity size={14} className="ic-network" />
           <h2 className="text-text-primary text-sm font-medium">{t('targets')}</h2>
-          <InfoHint text={t('targetsHint')} />
           {targets.data && (
             <span className="ml-auto text-xs text-text-muted">{t('targetsUp', { up: targets.data.up, total: targets.data.total })}</span>
           )}
@@ -143,7 +141,6 @@ function OwnMetrics({ isAdmin, values }: { isAdmin: boolean; values: CustomTileV
     <section className="bg-surface rounded-lg border border-border">
       <header className="px-4 py-2 border-b border-border flex items-center gap-2">
         <h2 className="text-text-primary text-sm font-medium">{t('own')}</h2>
-        <InfoHint text={t('ownHint')} />
         <span className="ml-auto" />
         {isAdmin && draft === null && (
           <button type="button" onClick={startEdit} className="px-2 py-1 text-body rounded-sm border border-border text-text-muted hover:text-text-primary flex items-center gap-1"><Pencil size={12} />{t('edit')}</button>

@@ -29,24 +29,44 @@ Proxmox API ──► containers and VMs, backups
       { id: 'inventory-location', title: 'Location', md: `A place: flat, office, room. Locations can be nested (building → room) with the "Part of" field.
 
 Example: **Bochum** (kind "room").` },
-      { id: 'inventory-rack', title: 'Rack', md: `A rack stands in a location, 1–48U high. The rack icon in the tree opens the **rack view**: front and rear, devices drawn from their templates.
+      { id: 'inventory-rack', title: 'Rack', md: `A rack stands in a location and is 1–48U high. Click it in the tree: the rack itself opens instead of the device list, front and rear, drawn from the templates. Click the location for its device list again.
 
-On the rack view you can **drag a device** to another unit. On the right is the **"Next to the rack"** platform: tower servers and PCs of this location without a rack, and rack devices without a position. Drag from the platform into the rack — the position is saved.` },
+A device can be **dragged** to another unit, and a narrow box (a mini-PC, a home router, a small switch) along its shelf: several fit in one unit. A taken place is refused.
+
+Below is the platform **"Beside the rack"**: tower servers, PCs and everything with no position.` },
       { id: 'inventory-device', title: 'Device', md: `Main fields:
 - **Name** — the caption on diagrams. **Identifier** — latin, unique (\`r610\`).
 - **Template** — the model from the list: gives the front/rear drawing and height in U. No matching model — leave empty for a plain block.
-- **Rack and Position, U** — the lowest unit. Easier to place by dragging.
-- **Face** — empty for servers and shelves (full depth). "Front" — for a switch or patch panel.
+- **Rack** — only the racks of the chosen location are offered.
+- **Position** — the units of the rack with who stands where; only a free place of the right height can be picked. None picked: the device stands beside the rack.
+- **Face** — empty for servers and shelves (full depth). "Front" — for a switch or a patch panel: something else may then stand at the back of the same unit.
 - **Monitored** — the device appears on Infrastructure and Dashboard.
-- **Serial** and **model** — "Discovered" matches found hardware by them.
 
-Tower server or PC: set only the location, no rack — it shows on the platform next to the rack.` },
+A tower server or a PC needs no position: it stands beside the rack.
+
+**The columns of the table** can be reordered: drag a heading, or press Shift and an arrow on it. The order is kept in this browser.` },
       { id: 'inventory-ports', title: 'Interfaces and cables', md: `On the device card: **Interfaces** — ports (eno1, iDRAC) with MAC and IP. **Connect** — a cable between two ports.
 
 The MAC matters: CMD recognises the device on a switch port by it.` },
-      { id: 'inventory-discovery', title: 'Discovered', md: `CMD sees disks, shelf bays, Proxmox containers and MACs on switch ports by itself. The **Discovered** tab shows what is missing from the inventory or recorded differently.
+      { id: 'inventory-patch', title: 'Patch panel', md: `Add a device with the role "patch panel" and a template: 24 or 48 ports, a half-width one with 12, a fibre one with 24.
 
-**Accept** — write it to the inventory, **Ignore** — stop suggesting it. "Automatic" mode (admin) accepts everything itself.` },
+Every port has two sides. **Front** — the patch cord to a switch, **rear** — the wire in the wall or the cable to a server. On the panel's card pick a port and connect each side.
+
+CMD follows the way through the panel: a server shows not only "port 5 of the panel" but the switch port behind it.` },
+      { id: 'inventory-discovery', title: 'What is recorded by itself', md: `Disks, network ports and the cables CMD sees on a switch port go into the device's card by themselves. Every record is in the journal and can be rolled back.
+
+What CMD does not do: it deletes nothing, changes no field you corrected and leaves the cables you drew alone. A disk not seen for three days is marked removed, but only while its server is being read.
+
+**A new device** (a server, a shelf, a switch, a UPS) is shown at the top of the page. Press "Place it" and say where it stands.` },
+      { id: 'inventory-editor', title: 'Template editor', md: `**Inventory → Templates → the pencil** opens the drawing of a model.
+
+- Select several elements with Shift and a click, or with a frame. They move together; the arrows move them precisely.
+- Drag a corner to resize, with Shift to stretch.
+- **Edit the dark plates** — the backing under the ports becomes an ordinary element: move it, stretch it or remove it.
+- **To the middle**, **On one line**, **Opacity of the part** — for what is selected.
+- Ctrl+C, Ctrl+V, Ctrl+D copy, Ctrl+Z undoes.
+
+"Reset saved" brings the shipped drawing back.` },
     ],
   },
   {
@@ -89,11 +109,7 @@ Network names come from \`site.json → gateway.zones\`.`,
 
 **Own backups** are off until you turn them on. Then add a plan: machines, storage, days, time, how many copies to keep. CMD removes only copies of that same plan. Other jobs and copies are left alone.
 
-CMD's account in Proxmox needs VM.Backup and Datastore.AllocateSpace. If a collector reads that Proxmox, run this on it once, as root:
-
-\`\`\`bash
-cmd-agent backups on
-\`\`\`
+CMD's account in Proxmox needs VM.Backup and Datastore.AllocateSpace. Nothing has to be turned on at the collector. To forbid backups from the machine itself: \`/usr/local/bin/cmd-agent backups off\`.
 
 Restoring is done in Proxmox itself, as usual. **Dump the database now** (admin) saves CMD's database right away.`,
   },
@@ -108,7 +124,7 @@ Restoring is done in Proxmox itself, as usual. **Dump the database now** (admin)
   },
   {
     id: 'agents', title: 'Servers and agents',
-    md: `An agent is a small program on a server. It sends data to CMD by itself; CMD does not connect to the server and sends it no commands.
+    md: `An agent is a small program on a server. It sends data to CMD by itself; CMD does not connect to the server. The agent asks the hub whether there is something to do. There are three such things: fan speed, a Proxmox backup and updating the agent itself, and a CMD administrator turns each of them on.
 
 **What to install:**
 
@@ -138,14 +154,29 @@ A bare Debian has no curl: \`apt install curl\`.
 - **Switch** — an SNMP community for reading, or SNMPv3.
 - **iDRAC / iLO** — a read-only user; on old ones switch on IPMI over LAN.
 
-Only that collector can open the password. By itself it changes nothing on the iron. Two things can be allowed apart, by a command as root on the collector: \`cmd-agent fans on\` — fan speed, \`cmd-agent backups on\` — Proxmox backups.` },
-      { id: 'agents-update', title: 'Update', md: `When the hub has a newer agent, **Settings → Agents** says so. On the server, as root:
+Only that collector can open the password. It changes nothing on the hardware until a CMD administrator turns it on: fan speed in **Setup → Modules**, backups on the **Backups** page. To forbid it from the machine itself: \`/usr/local/bin/cmd-agent fans off\` or \`backups off\`.` },
+      { id: 'agents-update', title: 'Update', md: `When the hub has a newer agent, **Settings → Agents** says so. Press **Update**: the server fetches the new version from the hub by itself, usually within a minute. The token and the settings are kept.
+
+An agent older than 0.7.0 does not know the button yet. Update it once on the server itself, as root:
 
 \`\`\`bash
 /usr/local/bin/cmd-agent-update
 \`\`\`
 
-The token and the settings are kept. To look once a day by itself: \`/usr/local/bin/cmd-agent-update --auto on\`. It is off by default: with it, the hub decides what runs on the server as root.` },
+To forbid updates from the hub: \`/usr/local/bin/cmd-agent update off\`. To look once a day by itself: \`/usr/local/bin/cmd-agent-update --auto on\`.` },
+      { id: 'agents-logic', title: 'Who tells about a server: iDRAC or the system', md: `A server may have two tellers. **iDRAC, iLO** and the like are a small computer of their own on the board: they see the hardware even when the system is off. **The agent in the system** knows what iDRAC does not: pools, containers, load.
+
+CMD takes every figure from one of them only, so nothing is shown twice:
+
+| What | First | When it is not there |
+|---|---|---|
+| temperature, fans, power | iDRAC / iLO over the network | the sensors inside the system |
+| disks and their health | whoever sees the disk itself | the other one adds what is missing |
+| processor, memory, pools, containers | the system | — |
+
+**How they are read.** In one network the collector asks iDRAC over Redfish (HTTPS, port 443), old models over IPMI (UDP 623). When the server is in another network, a collector stands there, reads on the spot and sends the hub the finished figures over a protected channel. The iDRAC password and the protocol itself never leave that network. An agent on the server itself asks the controller from inside, with no login and no network.
+
+**Why add iDRAC when there is an agent:** to see the hardware while the system is off, to see disks behind a RAID controller and to control the fans. If you need none of that, the agent is enough.` },
       { id: 'agents-repair', title: 'Repair the connection or change the hub', md: `Get a new command in **Settings → Agents** and run it again on the same server. The settings stay, and the enrolment is redone if the hub is another one or the server was revoked.` },
       { id: 'agents-remove', title: 'Remove', md: `One command takes off everything CMD installed. On the server, as root:
 
@@ -175,7 +206,7 @@ Changes are stored in the database on top of \`site.json\` and apply at once —
 Addresses are set at the foot of the site’s page. "Set, but not answering" means a wrong address, a closed port or a wrong key — open the address from the CMD machine (\`curl\`) to see the error.` },
       { id: 'setup-modules', title: '2. Modules', md: `A module is something CMD can show or do. They stand in four groups:
 
-- **Hardware** — nothing to switch on: sensors, disks, shelves and switch ports appear as soon as an agent or a source answers. Beside each it says who sends it.
+- **Hardware** — nothing to switch on: sensors, disks, shelves and switch ports appear as soon as an agent or a source answers. Beside each it says who sends it. **Fan control** is turned on here too: a list of servers, each with its own switch. A controller with no proven command has no switch.
 - **Network and sites** — measured on the gateway. Open "How to get its data" for the command.
 - **Outside services** — Cloudflare and ZeroTier, they need keys.
 - **Actions** — terminal, scripts, firewall. Off by default: here CMD changes things on servers.` },
@@ -215,7 +246,7 @@ A red card — no template; a yellow one — template found, but no data for tha
 - **A server shows front and rear** — server and shelf templates are always full depth.
 - **No power buttons on CT 100 and CT 140** — the gateway and CMD itself can't be switched off from here.
 - **A Dashboard block disappeared** — the module is off on the Site page or the metric store has no data.
-- **"Discovered" suggests the same again** — press "Ignore", otherwise it returns.
+- **Two cables "to the panel" instead of one** — as it should be: a patch panel port has two sides, each with its own cable.
 - **A Setup step is yellow though everything works** — press “Check again”: the state is worked out when the page opens.
 - **A source is “set, but not answering”** — open the address from the CMD machine with curl: most often the port is closed or the key is wrong.
 - **An agent's server has no Proxmox block** — run sudo cmd-agent-setup-proxmox on that server: it makes a token for reading and guest power only and opens 8006 to the CMD tunnel alone.

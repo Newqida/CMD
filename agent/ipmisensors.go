@@ -135,7 +135,7 @@ func (s *ipmiSensor) reading(r []byte) (BMCSensor, bool) {
 }
 
 // ipmiRecords reads the whole sensor repository. In small pieces: older controllers refuse a record asked for whole.
-func ipmiRecords(s *ipmiSession) ([]*ipmiSensor, error) {
+func ipmiRecords(s ipmiTalk) ([]*ipmiSensor, error) {
 	const piece = 16
 	reserve := func() ([]byte, error) {
 		r, err := s.ask(0x0a, 0x22)
@@ -188,8 +188,26 @@ func ipmiRecords(s *ipmiSession) ([]*ipmiSensor, error) {
 	return out, nil
 }
 
+// ipmiMaker names the maker by the number every controller gives of itself (Get Device ID, IANA enterprise numbers).
+func ipmiMaker(id []byte) string {
+	if len(id) < 9 {
+		return ""
+	}
+	switch int(id[6]) | int(id[7])<<8 | int(id[8]&0x0f)<<16 {
+	case 674:
+		return "Dell Inc."
+	case 11, 47196:
+		return "HPE"
+	case 10876, 47488:
+		return "Supermicro"
+	case 19046:
+		return "Lenovo"
+	}
+	return ""
+}
+
 // ipmiFRU gives maker, model and serial from the board's inventory record. Bytes are asked for a few at a time.
-func ipmiFRU(s *ipmiSession) (vendor, model, serial string) {
+func ipmiFRU(s ipmiTalk) (vendor, model, serial string) {
 	info, err := s.ask(0x0a, 0x10, 0)
 	if err != nil || len(info) < 3 || info[2]&1 != 0 {
 		return

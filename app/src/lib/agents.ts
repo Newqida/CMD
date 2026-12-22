@@ -11,6 +11,7 @@ import { prisma } from './prisma'
 import { removePeer } from './vpn'
 import { defaultSite } from './sites'
 import { isBehind, offered } from './agentBundle'
+import { listens, updateState } from './agentUpdate'
 
 // the prefixes are what makes a token recognisable in a log or a paste; they are not a secret
 const ENROL_PREFIX = 'cmd-enrol-'
@@ -260,7 +261,7 @@ export async function revokeEnrolToken(id: string): Promise<boolean> {
 export async function listAgents() {
   return prisma.agent.findMany({
     orderBy: [{ revokedAt: 'asc' }, { hostname: 'asc' }],
-    select: { id: true, hostname: true, name: true, version: true, revision: true, os: true, site: true, siteRefId: true, siteRef: { select: { id: true, name: true, client: { select: { name: true } } } }, isCollector: true, collectorId: true, collector: { select: { hostname: true, name: true } }, deviceId: true, runsOnId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true, mtls: true, certNotAfter: true, chassisSerial: true, chassisUuid: true, vpnPeer: { select: { address: true } } },
+    select: { id: true, hostname: true, name: true, version: true, revision: true, updateTo: true, updateAskedAt: true, os: true, site: true, siteRefId: true, siteRef: { select: { id: true, name: true, client: { select: { name: true } } } }, isCollector: true, collectorId: true, collector: { select: { hostname: true, name: true } }, deviceId: true, runsOnId: true, enrolledAt: true, lastSeenAt: true, lastIp: true, revokedAt: true, revokedBy: true, mtls: true, certNotAfter: true, chassisSerial: true, chassisUuid: true, vpnPeer: { select: { address: true } } },
   })
 }
 
@@ -305,6 +306,8 @@ export async function listAgentsForSettings() {
     twin: twinOf(r),
     // a collected host runs no agent of its own, and a revoked one is not coming back
     behind: !r.revokedAt && !r.collectorId && isBehind(r, hub),
+    // CMD can ask this one to update itself, and what became of the asking
+    listens: listens(r), update: updateState(r),
   }))
 }
 

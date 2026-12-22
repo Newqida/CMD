@@ -1,78 +1,12 @@
 {
   "front": [
-    {
-      "type": "plate",
-      "x": 0.6,
-      "y": 6,
-      "w": 9.2,
-      "h": 30,
-      "label": "ProCurve",
-      "names": [
-        "2810-48G"
-      ]
-    },
-    {
-      "type": "console",
-      "x": 1.5,
-      "y": 56,
-      "w": 3.4,
-      "h": 40,
-      "label": "Console"
-    },
-    {
-      "type": "nic",
-      "x": 10,
-      "y": 14,
-      "w": 20,
-      "h": 74,
-      "count": 12,
-      "rows": 2,
-      "first": 1,
-      "variant": "flip"
-    },
-    {
-      "type": "nic",
-      "x": 30,
-      "y": 14,
-      "w": 20,
-      "h": 74,
-      "count": 12,
-      "rows": 2,
-      "first": 13,
-      "variant": "flip"
-    },
-    {
-      "type": "nic",
-      "x": 50,
-      "y": 14,
-      "w": 21,
-      "h": 74,
-      "count": 12,
-      "rows": 2,
-      "first": 25,
-      "variant": "flip"
-    },
-    {
-      "type": "nic",
-      "x": 71,
-      "y": 14,
-      "w": 20,
-      "h": 74,
-      "count": 12,
-      "rows": 2,
-      "first": 37,
-      "variant": "flip"
-    },
-    {
-      "type": "sfp",
-      "x": 91,
-      "y": 14,
-      "w": 8,
-      "h": 74,
-      "count": 4,
-      "rows": 2,
-      "first": 45
-    }
+    {"type": "plate", "x": 0.6, "y": 5.0, "w": 9.2, "h": 30, "label": "ProCurve", "names": ["2810-48G"]},
+    {"type": "console", "x": 1.5, "y": 55.0, "w": 3.4, "h": 40, "label": "Console"},
+    {"type": "nic", "x": 10, "y": 13.0, "w": 20, "h": 74, "count": 12, "rows": 2, "first": 1, "variant": "flip"},
+    {"type": "nic", "x": 30, "y": 13.0, "w": 20, "h": 74, "count": 12, "rows": 2, "first": 13, "variant": "flip"},
+    {"type": "nic", "x": 50, "y": 13.0, "w": 21, "h": 74, "count": 12, "rows": 2, "first": 25, "variant": "flip"},
+    {"type": "nic", "x": 71, "y": 13.0, "w": 20, "h": 74, "count": 12, "rows": 2, "first": 37, "variant": "flip"},
+    {"type": "sfp", "x": 91, "y": 13.0, "w": 8, "h": 74, "count": 4, "rows": 2, "first": 45}
   ],
   "rear": []
 }

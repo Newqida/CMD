@@ -1,7 +1,7 @@
 // The facts the hardware drawing on /infrastructure needs about registry devices and agent servers, reduced to
 // plain data: which ports have a link, which bays hold a disk and how it is, and where each registry cable ends on
 // the drawn face (`nic:2`, `sfp:25`, `bmc` …). Pure — no React, no database — so it is tested on its own.
-import type { HostSnapshot } from '@/lib/registry/snapshot'
+import type { HostSnapshot, SnapCard } from '@/lib/registry/snapshot'
 import { ownDisks, type PlacedDisk } from '@/lib/shelves'
 
 export interface MachineLive {
@@ -12,7 +12,9 @@ export interface MachineLive {
   /** when the snapshot was taken */
   at: string
   /** the cards in the expansion slots, by slot number, as the machine itself reports them */
-  cards?: Record<number, NonNullable<HostSnapshot['slots']>[number]['card'] & {}>
+  cards?: Record<number, SnapCard>
+  /** cards somebody put in whose slot the machine cannot tell */
+  loose?: SnapCard[]
 }
 
 /** bridges, bonds, tunnels and the like: not a socket on the chassis */
@@ -31,7 +33,8 @@ export function liveOf(s: HostSnapshot | undefined): MachineLive | undefined {
     .map((i) => ({ name: i.name, up: i.state.toLowerCase() === 'up' }))
   const cards: NonNullable<MachineLive['cards']> = {}
   for (const sl of s.slots ?? []) if (sl.card && sl.number > 0) cards[sl.number] = sl.card
-  return { nics, disks: liveDisks(ownDisks(s)), at: s.capturedAt, ...(Object.keys(cards).length ? { cards } : {}) }
+  const loose = (s.slots ?? []).flatMap((sl) => (sl.card && sl.number === 0 ? [sl.card] : []))
+  return { nics, disks: liveDisks(ownDisks(s)), at: s.capturedAt, ...(Object.keys(cards).length ? { cards } : {}), ...(loose.length ? { loose } : {}) }
 }
 
 export const liveDisks = (disks: PlacedDisk[]): MachineLive['disks'] => disks.map((d) => ({
@@ -61,8 +64,11 @@ export function anchorsOf(iface: DrawIface, siblings: DrawIface[], role: string,
   const n = iface.name.trim()
   const explicit = /^(nic|sfp|usb|sas):\S+$/i.exec(n)
   if (explicit) return [n.toLowerCase()]
+  if (/^(I\/O|Controller)\s?\S*:\S/i.test(n)) return [n]
   if (iface.kind === 'bmc' || MGMT.test(n)) return ['bmc', 'mgmt']
   const num = /(\d+)\s*$/.exec(n)
+  // the back of a patch panel is numbered like its front
+  if (role === 'patch' && num && /^(rear|back)/i.test(n)) return [`punch:${num[1]}`]
   if (role === 'switch' || role === 'router' || role === 'ap' || role === 'patch') {
     if (num) return iface.kind === 'sfp' ? [`sfp:${num[1]}`, `nic:${num[1]}`] : [`nic:${num[1]}`, `sfp:${num[1]}`]
     return []

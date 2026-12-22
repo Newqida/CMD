@@ -29,7 +29,7 @@
       {
         "type": "console",
         "x": 8.4,
-        "y": 48,
+        "y": 35.0,
         "w": 2.9,
         "h": 30,
         "label": "Console"
@@ -129,12 +129,16 @@
       {
         "type": "power",
         "x": 89.0,
-        "y": 30,
+        "y": 27.5,
         "w": 4.0,
         "h": 45,
         "variant": "dc",
         "label": "DC 10-28V"
       }
+    ],
+    "ears": [
+      "front",
+      "rear"
     ]
   }
 }

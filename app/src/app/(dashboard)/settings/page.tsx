@@ -19,7 +19,6 @@ import PaletteSelector from '@/components/PaletteSelector'
 import PresetSelector from '@/components/PresetSelector'
 import SettingToggle from '@/components/SettingToggle'
 import PageHeading from '@/components/layout/PageHeading'
-import InfoHint from '@/components/InfoHint'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '@/lib/auth'
 import { prisma } from '@/lib/prisma'
@@ -73,9 +72,9 @@ async function AccountTab({ id }: { id: string }) {
 function AppearanceTab({ t }: { t: T }) {
   return (
     <Card title={t('sections.appearance')}>
-      <Row title={t('appearance.preset')} hint={t('appearance.presetHint')} stack><PresetSelector /></Row>
-      <Row title={t('appearance.themeMode')} hint={t('appearance.themeModeHint')}><ThemeToggle /></Row>
-      <Row title={t('appearance.palette')} hint={t('appearance.paletteHint')} stack><PaletteSelector /></Row>
+      <Row title={t('appearance.preset')} stack><PresetSelector /></Row>
+      <Row title={t('appearance.themeMode')}><ThemeToggle /></Row>
+      <Row title={t('appearance.palette')} stack><PaletteSelector /></Row>
     </Card>
   )
 }
@@ -86,7 +85,7 @@ function AccessTab({ t }: { t: T }) {
       <UsersSection />
       <GrantsSection />
       <Card title={t('sections.risky')}>
-        <Row title={t('demoMode.label')} hint={t('demoMode.hint')}>
+        <Row title={t('demoMode.label')} note={t('demoMode.hint')}>
           <SettingToggle endpoint="/api/settings/demo-mode" labelKey="toggleDemo" onClass="bg-yellow-500/70" />
         </Row>
       </Card>
@@ -131,19 +130,19 @@ async function ModulesTab({ t }: { t: T }) {
   return (
     <div className="space-y-4">
       <Card title={t('sections.modules')}>
-        <Row title={t('siteModules.on')} hint={t('siteModules.hint')}>
+        <Row title={t('siteModules.on')}>
           <Mono>{on.join(', ') || '—'}</Mono>
         </Row>
         <Row title={t('siteModules.off')}>
           <Mono>{off.join(', ') || '—'}</Mono>
         </Row>
-        <Row title={t('notifications.toggleLabel')} hint={t('notifications.hint')}>
+        <Row title={t('notifications.toggleLabel')}>
           <SettingToggle endpoint="/api/settings/notifications-enabled" labelKey="toggleNotif" refresh />
         </Row>
-        <Row title={t('mapAlways.toggleLabel')} hint={t('mapAlways.hint')}>
+        <Row title={t('mapAlways.toggleLabel')}>
           <SettingToggle endpoint="/api/settings/map-always" labelKey="toggleMap" refresh />
         </Row>
-        <Row title={t('terminalAccess.toggleLabel')} hint={t('terminalAccess.hint')}>
+        <Row title={t('terminalAccess.toggleLabel')} note={t('terminalAccess.hint')}>
           <SettingToggle endpoint="/api/settings/terminal-access" labelKey="toggleTerminal" onClass="bg-yellow-500/70" refresh />
         </Row>
       </Card>
@@ -156,7 +155,7 @@ function SystemTab({ t }: { t: T }) {
   return (
     <div className="space-y-4">
       <Card title="CMD">
-        <Row title={t('system.version')} hint={t('system.versionHint')}><Mono>{CMD_VERSION}</Mono></Row>
+        <Row title={t('system.version')}><Mono>{CMD_VERSION}</Mono></Row>
       </Card>
       <HttpsTab />
       <Card title="Proxmox">
@@ -190,11 +189,14 @@ function Card({ title, children }: { title: string; children: React.ReactNode })
   )
 }
 
-// A setting row: the name with an InfoHint on the left, the control on the right (below it on a phone or when `stack`)
-function Row({ title, hint, stack, children }: { title: string; hint?: string; stack?: boolean; children: React.ReactNode }) {
+// A setting row: the name on the left (with a note under it where a switch opens something to others), the control on the right (below it on a phone or when `stack`)
+function Row({ title, note, stack, children }: { title: string; note?: string; stack?: boolean; children: React.ReactNode }) {
   return (
     <div className={`px-4 py-3 flex gap-3 ${stack ? 'flex-col' : 'flex-col sm:flex-row sm:items-center sm:justify-between'}`}>
-      <p className="text-text-primary text-body flex items-center gap-1.5">{title}{hint && <InfoHint text={hint} />}</p>
+      <div className="min-w-0">
+        <p className="text-text-primary text-body">{title}</p>
+        {note && <p className="mt-0.5 text-xs text-text-muted">{note}</p>}
+      </div>
       <div className="min-w-0">{children}</div>
     </div>
   )

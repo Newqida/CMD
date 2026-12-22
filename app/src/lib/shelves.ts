@@ -16,7 +16,7 @@ export type PlacedDisk = HostSnapshot['disks'][number] & {
   /** a disk is there, and a RAID controller keeps it to itself: nothing but its presence is known */
   hidden?: boolean
 }
-export interface Shelf { id: string; slug: string; vendor: string; model: string; templateId: string; disks: PlacedDisk[] }
+export interface Shelf { id: string; slug: string; vendor: string; model: string; templateId: string; disks: PlacedDisk[]; paths: { bus: string; port: number }[] }
 
 // what makers call a box of disks without a server in it. A server's own backplane says "BACKPLANE", "BP13G+",
 // "SC826-P" or the name of an expander chip, and is not on this list
@@ -39,7 +39,7 @@ export function shelvesOf(s: Pick<HostSnapshot, 'disks' | 'enclosures'>): Shelf[
       const d = b.disk ? s.disks.find((x) => x.name === b.disk) : undefined
       return d ? [{ ...d, at: b.at }] : b.present ? [{ name: '', model: '', serial: '', wwn: '', sizeBytes: 0, at: b.at, hidden: true }] : []
     })
-    return [{ id: e.id, slug: shelfSlug(e.id), vendor: e.vendor, model: e.model, templateId, disks }]
+    return [{ id: e.id, slug: shelfSlug(e.id), vendor: e.vendor, model: e.model, templateId, disks, paths: e.paths ?? [] }]
   })
 }
 

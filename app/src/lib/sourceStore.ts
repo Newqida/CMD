@@ -23,7 +23,8 @@ export interface SwitchData { uptime: number; ports: SwitchPort[]; learned: Reco
 export interface BmcSensor { id: number; name: string; type: 'temp' | 'fan' | 'volt' | 'amp' | 'watt'; value: number; state: number }
 export interface BmcData { via: 'redfish' | 'ipmi'; vendor: string; model: string; serial: string; firmware: string; power: boolean | null; sensors: BmcSensor[] }
 /** What the collector did about the fans (agent/fans.go). */
-export interface FanReport { state: 'auto' | 'manual' | 'hot' | 'not-allowed' | 'unsupported' | 'refused' | 'error'; percent: number; floor: boolean; detail: string }
+/** `ready` — nobody asked for anything, and it would work. */
+export interface FanReport { state: 'ready' | 'auto' | 'manual' | 'hot' | 'not-allowed' | 'unsupported' | 'refused' | 'error'; percent: number; floor: boolean; detail: string }
 export interface StoredSource {
   at: string
   /** path → when it was read and what it said */

@@ -2,7 +2,6 @@
 
 // Disk temperature over time — next to the SMART table. The range is shared across the Dashboard (RangeContext).
 
-import InfoHint from '@/components/InfoHint'
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip } from 'recharts'
@@ -39,7 +38,6 @@ export default function DiskTempChart() {
       <div className="flex items-center gap-2 mb-3">
         <Thermometer size={16} className="ic-thermal" />
         <span className="text-text-primary  text-sm font-medium">{tu('dash.diskTemp')}</span>
-        <InfoHint text={tuH('hint.diskTemp')} />
         <span className="ml-auto"><ChartRangePicker range={range} setRange={setRange} /></span>
       </div>
       {!d ? <div className="text-xs text-text-muted py-8 text-center">{err ? tu('dash.noData') : tu('loading')}</div> : (

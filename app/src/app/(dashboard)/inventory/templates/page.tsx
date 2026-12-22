@@ -9,7 +9,7 @@ export default async function TemplatesPage() {
   const t = await getTranslations('pages')
   return (
     <>
-      <PageHeading english={t('templates')} hint={t('hint.templates')} guide="inventory" kanji="型録" />
+      <PageHeading english={t('templates')} kanji="型録" />
       <TemplateGallery />
     </>
   )

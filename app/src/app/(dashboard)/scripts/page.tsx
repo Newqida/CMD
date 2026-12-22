@@ -1,6 +1,5 @@
 import { prisma } from '@/lib/prisma'
 import { Terminal, Tag, Pencil, History } from 'lucide-react'
-import InfoHint from '@/components/InfoHint'
 import CopyButton from '@/components/scripts/CopyButton'
 import ScriptRunner from '@/components/scripts/ScriptRunner'
 import CodeBlock from '@/components/scripts/CodeBlock'
@@ -35,7 +34,7 @@ export default async function ScriptsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeading flush english={t('scripts')} hint={t('hint.scripts')} guide="tools" kanji="記述" />
+      <PageHeading flush english={t('scripts')} kanji="記述" />
 
       {/* Ansible playbooks (top section) — source: /app/ansible/playbooks/*.yml */}
       <AnsiblePlaybooks canRun={isAdmin} />
@@ -114,7 +113,6 @@ export default async function ScriptsPage() {
         <div className="flex items-center gap-2 mb-3">
           <History size={16} className="ic-security" />
           <h2 className="text-text-primary text-body font-medium">{tu('scr.journal')}</h2>
-          <InfoHint text={tu('scr.journalHint')} />
         </div>
         {runs.length === 0 ? <p className="py-4 text-center text-xs text-text-muted">{tu('scr.noRuns')}</p> : (
           <div className="overflow-x-auto max-h-80 overflow-y-auto">

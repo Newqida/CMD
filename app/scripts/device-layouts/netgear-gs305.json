@@ -1,1 +1,12 @@
-{"aspect": 3.483, "aspectRear": 3.483, "front": [{"type": "plate", "x": 1.5, "y": 4, "w": 22, "h": 22, "label": "NETGEAR", "names": ["GS305"]}, {"type": "nic", "x": 7, "y": 34, "w": 90, "h": 46, "count": 5, "first": 1, "cap": "bottom"}], "rear": [{"type": "power", "x": 78, "y": 28, "w": 9, "h": 46, "variant": "dc", "label": "12V DC"}], "widthMm": 94}
+{
+  "aspect": 3.483,
+  "aspectRear": 3.483,
+  "front": [
+    {"type": "plate", "x": 1.5, "y": 12.0, "w": 22, "h": 22, "label": "NETGEAR", "names": ["GS305"]},
+    {"type": "nic", "x": 7, "y": 42.0, "w": 90, "h": 46, "count": 5, "first": 1, "cap": "bottom"}
+  ],
+  "rear": [
+    {"type": "power", "x": 78, "y": 27.0, "w": 9, "h": 46, "variant": "dc", "label": "12V DC"}
+  ],
+  "widthMm": 94
+}

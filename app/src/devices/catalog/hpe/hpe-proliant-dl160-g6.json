@@ -179,6 +179,9 @@
         "h": 30,
         "label": "PCIe 2"
       }
+    ],
+    "ears": [
+      "front"
     ]
   }
 }

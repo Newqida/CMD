@@ -1,0 +1,197 @@
+{
+  "id": "generic-patch-panel-48-rj45-2u",
+  "kind": "patch",
+  "vendor": "Generic",
+  "model": "Patch panel, 48 RJ45, 2U",
+  "units": 2,
+  "source": "generic layout",
+  "ports": {
+    "count": 48,
+    "block": 6,
+    "label": "RJ45",
+    "rows": 1
+  },
+  "uplinks": {
+    "ports": [],
+    "label": ""
+  },
+  "sfp": [],
+  "layout": {
+    "front": [
+      {
+        "type": "nic",
+        "x": 6.0,
+        "y": 11,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 1
+      },
+      {
+        "type": "nic",
+        "x": 28.55,
+        "y": 11,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 7
+      },
+      {
+        "type": "nic",
+        "x": 51.1,
+        "y": 11,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 13
+      },
+      {
+        "type": "nic",
+        "x": 73.65,
+        "y": 11,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 19
+      },
+      {
+        "type": "nic",
+        "x": 6.0,
+        "y": 61,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 25
+      },
+      {
+        "type": "nic",
+        "x": 28.55,
+        "y": 61,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 31
+      },
+      {
+        "type": "nic",
+        "x": 51.1,
+        "y": 61,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 37
+      },
+      {
+        "type": "nic",
+        "x": 73.65,
+        "y": 61,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 43
+      }
+    ],
+    "rear": [
+      {
+        "type": "nic",
+        "x": 73.65,
+        "y": 11,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 1,
+        "variant": "punch"
+      },
+      {
+        "type": "nic",
+        "x": 51.1,
+        "y": 11,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 7,
+        "variant": "punch"
+      },
+      {
+        "type": "nic",
+        "x": 28.55,
+        "y": 11,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 13,
+        "variant": "punch"
+      },
+      {
+        "type": "nic",
+        "x": 6.0,
+        "y": 11,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 19,
+        "variant": "punch"
+      },
+      {
+        "type": "nic",
+        "x": 73.65,
+        "y": 61,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 25,
+        "variant": "punch"
+      },
+      {
+        "type": "nic",
+        "x": 51.1,
+        "y": 61,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 31,
+        "variant": "punch"
+      },
+      {
+        "type": "nic",
+        "x": 28.55,
+        "y": 61,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 37,
+        "variant": "punch"
+      },
+      {
+        "type": "nic",
+        "x": 6.0,
+        "y": 61,
+        "w": 20.35,
+        "h": 28,
+        "count": 6,
+        "rows": 1,
+        "first": 43,
+        "variant": "punch"
+      }
+    ],
+    "ears": [
+      "front",
+      "rear"
+    ]
+  }
+}

@@ -123,6 +123,10 @@
         "count": 1
       }
     ],
-    "widthMm": 199
+    "widthMm": 199,
+    "ears": [
+      "front",
+      "rear"
+    ]
   }
 }

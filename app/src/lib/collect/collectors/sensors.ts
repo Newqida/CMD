@@ -1,6 +1,7 @@
 // IPMI sensors (temperatures, fans, power draw) from Prometheus ipmi_exporter, per server of the site.
 // Read by the ipmi module (30 s).
 import { query } from '../prom';
+import { oneVoice, voiceOf, type Voice } from '@/lib/ironVoice';
 import { serverTargets } from '@/lib/servers';
 import { loadInventory } from '@/lib/inventory';
 
@@ -23,12 +24,12 @@ function sensorStatus(state: string | undefined): string {
 
 async function ipmiSensors(sel: string, valueMetric: string, stateMetric: string) {
   const [vals, states] = await Promise.all([
-    query(`${valueMetric}{${sel}}`),
-    query(`${stateMetric}{${sel}}`),
+    query(`${valueMetric}{${sel}}`).then(oneVoice),
+    query(`${stateMetric}{${sel}}`).then(oneVoice),
   ]);
   const st = new Map(states.map((r) => [r.metric.id, r.value[1]]));
   return vals
-    .map((r) => ({ name: r.metric.name ?? '?', id: r.metric.id ?? '', v: Number(r.value[1]), status: sensorStatus(st.get(r.metric.id)) }))
+    .map((r) => ({ name: r.metric.name ?? '?', id: r.metric.id ?? '', v: Number(r.value[1]), status: sensorStatus(st.get(r.metric.id)), voice: voiceOf(r) }))
     .filter((r) => Number.isFinite(r.v))
     .sort((x, y) => Number(x.id) - Number(y.id));
 }
@@ -36,6 +37,8 @@ async function ipmiSensors(sel: string, valueMetric: string, stateMetric: string
 export interface ThermalSnapshot {
   temperatures: TemperatureReading[];
   fans: FanReading[];
+  /** who told it: the management controller over the network, or the system of the server */
+  from?: Voice | null;
   error: string | null;
 }
 
@@ -48,6 +51,7 @@ export async function thermalOf(sel: string): Promise<ThermalSnapshot> {
   return {
     temperatures: temps.map((t) => ({ name: t.name, celsius: t.v, status: t.status })),
     fans: fans.map((f) => ({ name: f.name, rpm: f.v, status: f.status })),
+    from: (temps[0] ?? fans[0])?.voice ?? null,
     error: temps.length === 0 && fans.length === 0 ? `ipmi_exporter: no data in Prometheus (${sel})` : null,
   };
 }
@@ -76,7 +80,7 @@ const OF_PSU = /ps\s*\d|psu|power supply|^(current|voltage)( \d)?$/i;
 
 export async function readPower(sel: string): Promise<PowerReading> {
   const [w, amps, volts] = await Promise.all([
-    query(`ipmi_power_watts{${sel}}`),
+    query(`ipmi_power_watts{${sel}}`).then(oneVoice),
     ipmiSensors(sel, 'ipmi_current_amperes', 'ipmi_current_state'),
     ipmiSensors(sel, 'ipmi_voltage_volts', 'ipmi_voltage_state'),
   ]);

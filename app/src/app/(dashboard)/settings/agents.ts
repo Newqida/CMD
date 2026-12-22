@@ -29,6 +29,9 @@ export interface AgentRow {
   twin?: string | null
   /** the hub has a newer agent than this server runs (lib/agentBundle.ts) */
   behind?: boolean
+  /** it hears a request to update made here (agent 0.7.0 and newer), and where such a request stands */
+  listens?: boolean
+  update?: 'none' | 'asked' | 'slow'
   /** this server's own address inside the private link, when the hub issued it one */
   vpnPeer?: { address: string } | null
 }

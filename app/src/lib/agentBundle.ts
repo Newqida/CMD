@@ -52,6 +52,8 @@ const PLAIN_FILES: Record<string, { file: string; type: string }> = {
   'update.sh': { file: 'update.sh', type: 'text/x-shellscript; charset=utf-8' },
   'cmd-agent-update.service': { file: 'cmd-agent-update.service', type: 'text/plain; charset=utf-8' },
   'cmd-agent-update.timer': { file: 'cmd-agent-update.timer', type: 'text/plain; charset=utf-8' },
+  // …and starts it when an update was asked for in CMD (agent/selfupdate.go)
+  'cmd-agent-update.path': { file: 'cmd-agent-update.path', type: 'text/plain; charset=utf-8' },
   // taking all of it off again (install.sh --uninstall), and connecting a Proxmox host's guests
   'cleanup.sh': { file: 'cleanup.sh', type: 'text/x-shellscript; charset=utf-8' },
   'setup-proxmox.sh': { file: 'setup-proxmox.sh', type: 'text/x-shellscript; charset=utf-8' },
@@ -73,7 +75,7 @@ const PLAIN_FILES: Record<string, { file: string; type: string }> = {
 export const LINUX_FILES = [
   'cmd-agent.service', 'cmd-agent.timer', 'cmd-agent-disks.service', 'cmd-agent-disks.timer', 'cmd-vmagent.service', 'vmagent-scrape.yml',
   'install-node-exporter.sh', 'install-hw-exporters.sh', 'setup-terminal.sh',
-  'cleanup.sh', 'setup-proxmox.sh', 'update.sh', 'cmd-agent-update.service', 'cmd-agent-update.timer', 'cmd-agent-sources.service',
+  'cleanup.sh', 'setup-proxmox.sh', 'update.sh', 'cmd-agent-update.service', 'cmd-agent-update.timer', 'cmd-agent-update.path', 'cmd-agent-sources.service',
 ] as const
 
 /** A binary is asked for by what it is and which platform, never by its file name with its version in it. */

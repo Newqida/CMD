@@ -1,1 +1,21 @@
-{"front": [{"type": "panel", "x": 3.6, "y": 8, "w": 3.4, "h": 88, "variant": "status"}, {"type": "bays", "x": 7.3, "y": 5, "w": 88.5, "h": 92, "count": 24, "cols": 24, "rows": 1, "first": 0, "orientation": "vertical"}], "rear": [{"type": "io", "x": 4.7, "y": 6, "w": 42.9, "h": 36, "label": "I/O A", "names": ["ACP1", "ACP2", "■", "●"], "variant": "8088", "spread": true}, {"type": "io", "x": 51.5, "y": 6, "w": 42.7, "h": 36, "label": "I/O B", "names": ["ACP1", "ACP2", "■", "●"], "variant": "8088", "spread": true}, {"type": "tile", "x": 4.7, "y": 47, "w": 43.4, "h": 43}, {"type": "vent", "variant": "round", "x": 6.7, "y": 57, "w": 26.4, "h": 31}, {"type": "switch", "x": 38.8, "y": 62, "w": 2.6, "h": 22}, {"type": "power", "variant": "flat-left", "x": 43, "y": 60, "w": 4.4, "h": 26}, {"type": "label", "label": "PSU 1", "x": 7.74, "y": 49.15, "w": 37.32, "h": 8.6}, {"type": "tile", "x": 51.5, "y": 47, "w": 42.7, "h": 43}, {"type": "vent", "variant": "round", "x": 53.5, "y": 57, "w": 25.7, "h": 31}, {"type": "switch", "x": 82.1, "y": 62, "w": 2.6, "h": 22}, {"type": "power", "variant": "flat-left", "x": 87.6, "y": 60, "w": 4.4, "h": 26}, {"type": "label", "label": "PSU 2", "x": 54.49, "y": 49.15, "w": 36.72, "h": 8.6}]}
+{
+  "front": [
+    {"type": "panel", "x": 3.6, "y": 8, "w": 3.4, "h": 88, "variant": "status"},
+    {"type": "bays", "x": 7.3, "y": 5, "w": 88.5, "h": 92, "count": 24, "cols": 24, "rows": 1, "first": 0, "orientation": "vertical"}
+  ],
+  "rear": [
+    {"type": "io", "x": 4.7, "y": 6, "w": 42.9, "h": 36, "label": "I/O A", "names": ["ACP1", "ACP2", "■", "●"], "variant": "8088", "spread": true},
+    {"type": "io", "x": 51.5, "y": 6, "w": 42.7, "h": 36, "label": "I/O B", "names": ["ACP1", "ACP2", "■", "●"], "variant": "8088", "spread": true},
+    {"type": "tile", "x": 4.7, "y": 47, "w": 43.4, "h": 43},
+    {"type": "vent", "variant": "round", "x": 6.7, "y": 57, "w": 26.4, "h": 31},
+    {"type": "switch", "x": 38.8, "y": 62, "w": 2.6, "h": 22},
+    {"type": "power", "variant": "flat-left", "x": 43, "y": 60, "w": 4.4, "h": 26},
+    {"type": "label", "label": "PSU 1", "x": 7.74, "y": 49.15, "w": 37.32, "h": 8.6},
+    {"type": "tile", "x": 51.5, "y": 47, "w": 42.7, "h": 43},
+    {"type": "vent", "variant": "round", "x": 53.5, "y": 57, "w": 25.7, "h": 31},
+    {"type": "switch", "x": 82.1, "y": 62, "w": 2.6, "h": 22},
+    {"type": "power", "variant": "flat-left", "x": 87.6, "y": 60, "w": 4.4, "h": 26},
+    {"type": "label", "label": "PSU 2", "x": 54.49, "y": 49.15, "w": 36.72, "h": 8.6}
+  ],
+  "ears": ["front"]
+}

@@ -5,6 +5,8 @@ import { Prisma } from '@prisma/client'
 import { prisma } from '@/lib/prisma'
 import type { Entity } from './fields'
 import { refreshRegistrySite } from './siteView'
+import { pathFrom } from './cablePath'
+import { freeSlot, mountable, quarters, slotOf, takenBy, topOf, unitsOf, type Standing } from './rackSpace'
 import { logger } from '@/lib/logger'
 
 type Tx = Prisma.TransactionClient
@@ -41,7 +43,32 @@ function describe(e: Entity, r: Row): string {
   return `${e} ${String(r.name ?? r.slug ?? r.serial ?? r.label ?? `#${r.id}`)}`
 }
 
-async function check(tx: Tx, e: Entity, data: Record<string, unknown>, id: number | null): Promise<void> {
+const PLACE = ['rackId', 'positionU', 'rackSlot', 'face', 'templateId'] as const
+const STANDING = { id: true, name: true, templateId: true, positionU: true, rackSlot: true, face: true, rackId: true } as const
+
+/** Two devices never stand in one place: a unit already taken is refused, and a box narrower than the rack that names
+ *  no place on its shelf gets the first free one. Only asked when the place itself changes. */
+async function checkPlace(tx: Tx, data: Record<string, unknown>, before: Row | null): Promise<void> {
+  if (before && !PLACE.some((k) => data[k] !== undefined && (data[k] ?? null) !== (before[k] ?? null))) return
+  const now = { id: before?.id ?? 0, name: '', templateId: null, positionU: null, rackSlot: null, face: null, rackId: null,
+    ...Object.fromEntries(PLACE.flatMap((k) => { const v = data[k] !== undefined ? data[k] : before?.[k]; return v === undefined ? [] : [[k, v]] })) } as Standing
+  if (now.rackId === null || now.positionU === null) { if (data.positionU !== undefined || !before) data.rackSlot = null; return }
+  if (!mountable(now.templateId)) throw new RegistryError('a tower stands beside the rack, not in it: leave the position empty', 400)
+  const rack = await tx.rack.findUnique({ where: { id: now.rackId }, select: { heightU: true } })
+  if (!rack) return
+  if (topOf(now) > rack.heightU) throw new RegistryError(`it takes U${now.positionU}–${topOf(now)}, the rack ends at U${rack.heightU}`, 400)
+  const others: Standing[] = await tx.device.findMany({ where: { rackId: now.rackId, positionU: { not: null }, ...(before ? { id: { not: before.id } } : {}) }, select: STANDING })
+  const narrow = quarters(now) < 4
+  // a place on the shelf somebody named is kept to; one nobody named is found
+  const slot = narrow && data.rackSlot == null ? freeSlot(others, now, now.positionU, rack.heightU) : takenBy(others, now, now.positionU) ? null : slotOf(now)
+  if (slot === null) {
+    const who = takenBy(others, now, now.positionU)
+    throw new RegistryError(`U${now.positionU} is already taken by ${who?.name ?? 'another device'}`, 409)
+  }
+  data.rackSlot = narrow ? slot : null
+}
+
+async function check(tx: Tx, e: Entity, data: Record<string, unknown>, id: number | null, before: Row | null = null): Promise<void> {
   if (e === 'location' && id !== null && data.parentId !== undefined && data.parentId !== null) {
     // the new parent must not be this location or one of its descendants
     let p: number | null = data.parentId as number
@@ -58,7 +85,15 @@ async function check(tx: Tx, e: Entity, data: Record<string, unknown>, id: numbe
       if (data.positionU != null && (data.positionU as number) > rack.heightU) throw new RegistryError(`positionU is above the rack height (${rack.heightU}U)`, 400)
       // a device in a rack stands in the rack's location
       data.locationId = rack.locationId
+    } else if (data.rackId === undefined && before?.rackId && data.locationId !== undefined && data.locationId !== before.locationId) {
+      // moved to another place: the rack it stood in stayed behind
+      data.rackId = null; data.positionU = null
     }
+    await checkPlace(tx, data, before)
+  }
+  if (e === 'rack' && before && typeof data.heightU === 'number' && data.heightU < (before.heightU as number)) {
+    const over = (await tx.device.findMany({ where: { rackId: before.id, positionU: { not: null } }, select: STANDING })).find((d) => (d.positionU as number) + unitsOf(d) - 1 > (data.heightU as number))
+    if (over) throw new RegistryError(`${over.name} stands above U${data.heightU}: move it first`, 409)
   }
   if (e === 'component' && data.serial) {
     const dup = await tx.component.findFirst({ where: { serial: data.serial as string, status: { not: 'removed' }, ...(id ? { id: { not: id } } : {}) } })
@@ -130,13 +165,15 @@ export async function updateRecord(e: Entity, id: number, data: Record<string, u
       if (!before) throw new RegistryError('not found', 404)
       // device: a rack change re-derives the location; keep the stored rack when only positionU changes
       if (e === 'device' && data.positionU != null && data.rackId === undefined) data.rackId = before.rackId
-      await check(tx, e, data, id)
+      await check(tx, e, data, id, before)
       const track = opts.manual ? TRACK_MANUAL[e] : undefined
       if (track) {
         const edited = Object.keys(data).filter((k) => track.includes(k))
         data.manualFields = Array.from(new Set([...((before.manualFields as string[] | undefined) ?? []), ...edited]))
       }
       const row = await table(tx, e).update({ where: { id }, data: dbData(data) })
+      // what stands in a rack moves with it
+      if (e === 'rack' && row.locationId !== before.locationId) await tx.device.updateMany({ where: { rackId: id }, data: { locationId: row.locationId as number } })
       await tx.changeLog.create({ data: { action: 'update', entityType: e, entityId: id, description: describe(e, row), actor, before: plain(before), after: plain(row) } })
       return row
     }).finally(afterWrite)
@@ -186,12 +223,20 @@ export async function deviceCard(id: number) {
     },
   })
   if (!d) return null
+  // a cable into a patch panel goes on through it: what is really at the other end of every port here
+  const panel = await prisma.interface.findMany({ where: { OR: [{ deviceId: id }, { device: { role: 'patch' } }] }, select: { id: true } })
+  const cables = await prisma.cable.findMany({ where: { OR: [{ aInterfaceId: { in: panel.map((x) => x.id) } }, { bInterfaceId: { in: panel.map((x) => x.id) } }] }, select: { aInterfaceId: true, bInterfaceId: true } })
+  const ports = await prisma.interface.findMany({
+    where: { id: { in: [...new Set([...panel.map((x) => x.id), ...cables.flatMap((c) => [c.aInterfaceId, c.bInterfaceId])])] } },
+    select: { id: true, name: true, device: { select: { id: true, name: true, role: true } } },
+  })
+  const interfaces = d.interfaces.map((i) => ({ ...i, path: pathFrom(i.id, ports, cables) }))
   const journal = await prisma.changeLog.findMany({
     where: { OR: [{ entityType: 'device', entityId: id }, { entityType: { in: ['interface', 'component'] }, after: { path: ['deviceId'], equals: id } }] },
     orderBy: { createdAt: 'desc' }, take: 50,
     select: { id: true, action: true, entityType: true, description: true, actor: true, createdAt: true },
   })
-  return plain({ ...d, journal })
+  return plain({ ...d, interfaces, journal })
 }
 
 export async function journalPage(limit = 100) {

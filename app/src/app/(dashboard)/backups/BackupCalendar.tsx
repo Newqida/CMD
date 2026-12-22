@@ -5,7 +5,6 @@
 import { useEffect, useMemo, useRef } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { CalendarDays } from 'lucide-react'
-import InfoHint from '@/components/InfoHint'
 import type { DayRow } from '@/lib/backupPage'
 import { calendarWeeks, levelOf } from '@/lib/backupCalendar'
 import { formatBytes } from './bytes'
@@ -38,7 +37,6 @@ export default function BackupCalendar({ days, today, picked, onPick }: {
       <header className="flex flex-wrap items-center gap-2 mb-3">
         <CalendarDays size={16} className="ic-storage" />
         <h2 className="text-text-primary text-sm font-medium">{t('title')}</h2>
-        <InfoHint text={t('hint')} guide="backups" />
         <span className="ml-auto text-xs text-text-muted">{t('total', { n: total })}</span>
       </header>
       <div ref={box} className="overflow-x-auto pb-1">

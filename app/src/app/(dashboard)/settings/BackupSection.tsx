@@ -1,7 +1,6 @@
 'use client'
 
 import { useTranslations } from 'next-intl'
-import InfoHint from '@/components/InfoHint'
 import { useEffect, useState, useRef } from 'react'
 import { useAggEntry } from '@/lib/useAggEntry'
 import type { UnifiedBackup } from '@/lib/collect/collectors/normal'
@@ -65,7 +64,7 @@ export default function BackupSection() {
   return (
     <section className="settings-card bg-surface border border-border rounded-xl divide-y divide-border/60">
       <div className="px-4 py-3 flex items-center justify-between gap-3">
-        <h2 className="text-text-primary text-sm font-medium flex items-center gap-1.5">{tu('set.bkTitle')} <InfoHint text={tu('set.bkInfo')} /></h2>
+        <h2 className="text-text-primary text-sm font-medium flex items-center gap-1.5">{tu('set.bkTitle')}</h2>
         <button
           onClick={runBackup}
           disabled={running}

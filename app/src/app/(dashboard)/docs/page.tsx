@@ -11,7 +11,7 @@ export default async function DocsPage() {
   const tu = await getTranslations('ui')
   return (
     <div className="space-y-4">
-      <PageHeading flush english={tn('docs')} hint={t('hint.docs')} guide="knowledge" />
+      <PageHeading flush english={tn('docs')} />
       <PageTabs tabs={[{ href: '/wiki', label: tn('wiki') }, { href: '/wiki/guide', label: tu('wiki.guide') }, { href: '/docs', label: tn('docs') }]} />
       <DocsBrowser />
     </div>

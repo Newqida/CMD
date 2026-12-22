@@ -1,1 +1,15 @@
-{"front": [{"type": "usb", "x": 6.24, "y": 74.3, "w": 1.91, "h": 9.2, "count": 1, "variant": "micro", "label": "USB"}, {"type": "console", "x": 8.87, "y": 52.3, "w": 3.18, "h": 31.2, "label": "Console"}, {"type": "nic", "x": 12.77, "y": 22.9, "w": 23.95, "h": 62.4, "count": 16, "rows": 2, "first": 1}, {"type": "nic", "x": 37.03, "y": 22.9, "w": 23.55, "h": 62.4, "count": 16, "rows": 2, "first": 17}, {"type": "nic", "x": 60.98, "y": 22.9, "w": 23.87, "h": 62.4, "count": 16, "rows": 2, "first": 33}, {"type": "sfp", "x": 85.56, "y": 22.9, "w": 6.76, "h": 62.4, "count": 4, "rows": 2, "first": 49}], "rear": [{"type": "vent", "x": 17.87, "y": 28.8, "w": 61.47, "h": 62.2}, {"type": "power", "x": 84.28, "y": 9.9, "w": 6.53, "h": 55.9, "label": "AC", "variant": "flat-bottom"}]}
+{
+  "front": [
+    {"type": "usb", "x": 6.24, "y": 74.3, "w": 1.91, "h": 9.2, "count": 1, "variant": "micro", "label": "USB"},
+    {"type": "console", "x": 8.87, "y": 52.3, "w": 3.18, "h": 31.2, "label": "Console"},
+    {"type": "nic", "x": 12.77, "y": 18.8, "w": 23.95, "h": 62.4, "count": 16, "rows": 2, "first": 1},
+    {"type": "nic", "x": 37.03, "y": 18.8, "w": 23.55, "h": 62.4, "count": 16, "rows": 2, "first": 17},
+    {"type": "nic", "x": 60.98, "y": 18.8, "w": 23.87, "h": 62.4, "count": 16, "rows": 2, "first": 33},
+    {"type": "sfp", "x": 85.56, "y": 18.8, "w": 6.76, "h": 62.4, "count": 4, "rows": 2, "first": 49}
+  ],
+  "rear": [
+    {"type": "vent", "x": 17.87, "y": 28.8, "w": 61.47, "h": 62.2},
+    {"type": "power", "x": 84.28, "y": 22.05, "w": 6.53, "h": 55.9, "label": "AC", "variant": "flat-bottom"}
+  ],
+  "ears": ["front", "rear"]
+}

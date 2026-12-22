@@ -4,8 +4,9 @@
 import { TEMPLATES, type DeviceTemplate } from '@/lib/devices'
 import { CHASSIS } from '@/components/infrastructure/HardwareRackParts'
 import { TowerFront } from './ServerFaces'
-import Face, { RackEar } from '@/components/hw/Face'
-import { faceAspect, faceLayout, standaloneSize } from '@/lib/face/auto'
+import type { FaceState } from '@/components/hw/Face'
+import RackPanel, { frameAspect } from '@/components/hw/RackPanel'
+import { faceLayout, frameOf } from '@/lib/face/auto'
 
 export const U_PX = 24
 
@@ -35,7 +36,7 @@ const Psu = () => <span className="w-7 h-[70%] rounded-[2px] bg-black/40 border 
 const Fan = () => <span className="w-[14px] h-[14px] rounded-full border border-white/15 bg-[radial-gradient(circle,rgba(0,0,0,0.6)_30%,transparent_31%)]" />
 const Console = () => <span className="w-[9px] h-[7px] rounded-[1px] bg-sky-900/70 border border-sky-300/40" title="console" />
 
-type Panel = Extract<DeviceTemplate, { kind: 'switch' | 'router' }>
+type Panel = Extract<DeviceTemplate, { kind: 'switch' | 'router' | 'patch' }>
 /** link state by port anchor (nic:25, sfp:26): lit when up, outlined when a cable is planned (null) */
 export type LivePorts = Record<string, { up: boolean | null } | undefined>
 
@@ -108,7 +109,7 @@ function Nameplate({ vendor, model }: { vendor: string; model: string }) {
 }
 
 function Front({ tpl }: { tpl: DeviceTemplate }) {
-  if (tpl.kind === 'switch' || tpl.kind === 'router') return <PortPanel tpl={tpl} />
+  if (tpl.kind === 'switch' || tpl.kind === 'router' || tpl.kind === 'patch') return <PortPanel tpl={tpl} />
   if (tpl.kind === 'blade') {
     const s = tpl.front.slots
     return (
@@ -161,7 +162,7 @@ function PanelRear({ tpl }: { tpl: Panel }) {
 }
 
 function Rear({ tpl }: { tpl: DeviceTemplate }) {
-  if (tpl.kind === 'switch' || tpl.kind === 'router') return <PanelRear tpl={tpl} />
+  if (tpl.kind === 'switch' || tpl.kind === 'router' || tpl.kind === 'patch') return <PanelRear tpl={tpl} />
   if (tpl.kind === 'shelf') {
     return (
       <div className="flex items-center gap-2 flex-1">
@@ -201,12 +202,6 @@ function Rear({ tpl }: { tpl: DeviceTemplate }) {
   )
 }
 
-/** Full-depth devices (servers, shelves) are seen from both sides; others only from the face they are mounted on. */
-export const fullDepth = (templateId: string | null) => {
-  const k = templateId ? TEMPLATES[templateId]?.kind : undefined
-  return k === 'server' || k === 'shelf' || k === 'blade' || k === 'tower'
-}
-
 /** A device without a template drawn by its role: UPS (display, LEDs, grille), PDU (outlets), KVM (ports and
  *  channel LEDs), patch panel (two rows of jacks). Other roles — a plain panel with the caption. */
 function RoleFace({ role, units }: { role: string; units: number }) {
@@ -236,10 +231,12 @@ function RoleFace({ role, units }: { role: string; units: number }) {
   return null
 }
 
-export default function DeviceFace({ templateId, side, name, sub, tone, role, ports }: {
+export default function DeviceFace({ templateId, side, name, sub, tone, role, ports, fit }: {
   templateId: string | null; side: 'front' | 'rear'; name: string; sub: string; tone?: 'clash' | 'ghost' | 'drag'; role?: string
   /** link state of the front ports of a switch or router (the hardware drawing on /infrastructure) */
   ports?: LivePorts
+  /** the place is already the size of the device (the gallery), not a place in a rack */
+  fit?: boolean
 }) {
   const tpl = templateId ? TEMPLATES[templateId] : undefined
   const ring = tone === 'clash' ? 'ring-2 ring-red-400' : tone === 'drag' ? 'ring-2 ring-accent' : ''
@@ -250,35 +247,23 @@ export default function DeviceFace({ templateId, side, name, sub, tone, role, po
   // drawn element by element (lib/face): servers and shelves on both sides, switches and routers at the back
   const layout = tpl ? faceLayout(tpl) : null
   const elements = layout ? (side === 'front' ? layout.front : layout.rear) : []
-  // a desktop box or a tower keeps its own shape and has no rack ears
-  const standalone = tpl ? faceAspect(tpl, side) : null
-  if (tpl && elements.length && standalone) return (
-    <div className="h-full flex items-center justify-center">
-      <div className={`${CHASSIS} ${ring} relative h-full`} style={{ aspectRatio: `${standalone}` }} title={`${name} · ${tpl.vendor} ${tpl.model}`}>
-        <Face elements={elements} {...standaloneSize(tpl, standalone)} />
+  if (tpl && elements.length) {
+    const frame = frameOf(tpl, side)
+    const room = Math.max(1, tpl.units) * 44.45
+    const full = fit || frame.kind !== 'own'
+    return (
+      // a box that is no rack device stands on its shelf in its own size: it neither fills the unit nor has ears
+      <div className={`h-full flex ${full ? '' : 'items-end justify-center'}`}>
+        <RackPanel frame={frame} elements={elements} title={`${name} · ${tpl.vendor} ${tpl.model}`} className={`${CHASSIS} ${ring}`}
+          style={full ? { width: '100%' } : { height: `${Math.min(100, (frame.heightMm / room) * 100)}%`, aspectRatio: frameAspect(frame), maxWidth: '100%' }}>
+          {/* the device's own name; a drawing of the model itself (the gallery) needs none — it would lie over the parts */}
+          {name !== tpl.model && <span className={`absolute ${elements.some((e) => e.type === 'plate' && e.x < 20) ? 'right-[0.3%]' : 'left-[0.3%]'} top-0 max-w-[30%] truncate rounded-b-[2px] bg-black/60 px-1 text-[8px] leading-[11px] text-text-primary pointer-events-none`}>{name}</span>}
+        </RackPanel>
       </div>
-    </div>
-  )
-  // a part-width box (a mini-PC on a shelf): no rack ears, its panel only as wide as it really is
-  if (tpl && elements.length && tpl.width && tpl.width < 1) return (
-    <div className={`relative h-full ${CHASSIS} ${ring}`} title={`${name} · ${tpl.vendor} ${tpl.model}`}>
-      <Face elements={elements} units={Math.max(1, tpl.units)} panelMm={482.6 * tpl.width} />
-      {name !== tpl.model && <span className="absolute left-[2%] top-0 max-w-[70%] truncate rounded-b-[2px] bg-black/60 px-1 text-[8px] leading-[11px] text-text-primary pointer-events-none">{name}</span>}
-    </div>
-  )
-  if (tpl && elements.length) return (
-    <div className={`h-full flex items-stretch ${CHASSIS} ${ring}`} title={`${name} · ${tpl.vendor} ${tpl.model}`}>
-      <RackEar />
-      <div className="relative flex-1 min-w-0">
-        <Face elements={elements} units={Math.max(1, tpl.units)} />
-        {/* the device's own name; a drawing of the model itself (the gallery) needs none — it would lie over the parts */}
-        {name !== tpl.model && <span className={`absolute ${elements.some((e) => e.type === 'plate' && e.x < 20) ? 'right-[0.3%]' : 'left-[0.3%]'} top-0 max-w-[30%] truncate rounded-b-[2px] bg-black/60 px-1 text-[8px] leading-[11px] text-text-primary pointer-events-none`}>{name}</span>}
-      </div>
-      <RackEar />
-    </div>
-  )
+    )
+  }
   // switches and routers: a nameplate tile like the real faceplate (maker, model, PWR/FAULT), the ports in framed blocks
-  if (tpl && (tpl.kind === 'switch' || tpl.kind === 'router') && side === 'front') return (
+  if (tpl && (tpl.kind === 'switch' || tpl.kind === 'router' || tpl.kind === 'patch') && side === 'front') return (
     <div className={`relative h-full flex items-stretch gap-1.5 px-1 py-[2px] ${CHASSIS} ${ring}`} title={`${name} · ${tpl.vendor} ${tpl.model}`}>
       <span className={EARS} />
       <Nameplate vendor={tpl.vendor} model={tpl.model} />
@@ -303,19 +288,21 @@ export default function DeviceFace({ templateId, side, name, sub, tone, role, po
 
 /** A tower (floor-standing) machine — drawn next to the rack, not in it. With a tower template its drive bays,
  *  optical drive and USB are drawn from the model; without one — a generic case. */
-/** height of a tower face: in the rack platform and forms (sm) or in the template gallery (lg) */
-const TOWER_H = { sm: 150, lg: 360 } as const
+/** pixels per millimetre of a tower: in the rack platform and forms (sm) it is a sign beside the rack, in the template
+ *  gallery and on Infrastructure (lg) it is as big as its ports need to be read */
+const TOWER_PX = { sm: 0.36, lg: 1.5 } as const
 
-export function TowerFace({ name, sub, tone, templateId, side = 'front', size = 'sm', caption = true }: { name: string; sub: string; tone?: 'drag'; templateId?: string | null; side?: 'front' | 'rear'; size?: 'sm' | 'lg'; caption?: boolean }) {
+export function TowerFace({ name, sub, tone, templateId, side = 'front', size = 'sm', caption = true, state }: { name: string; sub: string; tone?: 'drag'; templateId?: string | null; side?: 'front' | 'rear'; size?: 'sm' | 'lg'; caption?: boolean; state?: FaceState | null }) {
   const tpl = templateId ? TEMPLATES[templateId] : undefined
   const tw = tpl?.kind === 'tower' ? tpl : null
   // drawn element by element after the vendor drawing (layout with its own aspect)
   const drawn = tw?.layout?.[side]
   if (tw && drawn?.length) {
-    const h = TOWER_H[size], w = Math.round(h * ((side === 'rear' ? tw.layout?.aspectRear : undefined) ?? tw.layout?.aspect ?? 0.48))
+    const frame = frameOf(tw, side)
+    const w = Math.round(frame.panelMm * TOWER_PX[size]), h = Math.round(frame.heightMm * TOWER_PX[size])
     return (
-      <div className={`flex flex-col items-center gap-1 ${tone === 'drag' ? 'opacity-60' : ''}`} style={{ width: Math.max(w, 88) }}>
-        <div className={CHASSIS} style={{ width: w, height: h }}><Face elements={drawn} units={(h / w) * 482.6 / 44.45} /></div>
+      <div className={`flex flex-col items-center gap-1 max-w-full ${tone === 'drag' ? 'opacity-60' : ''}`} style={{ width: Math.max(w, 88) }}>
+        <RackPanel frame={frame} elements={drawn} state={state} model={`${tw.vendor} ${tw.model}`} className={CHASSIS} style={{ width: w, height: h, maxWidth: '100%' }} />
         {caption && <span className="text-[10px] text-text-primary text-center leading-tight line-clamp-2">{name}</span>}
         {caption && <span className="text-[9px] text-text-muted">{`${tw.vendor} ${tw.model}`}</span>}
       </div>

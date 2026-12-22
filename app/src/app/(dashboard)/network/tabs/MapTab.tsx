@@ -8,7 +8,6 @@ import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 import { useTranslations } from 'next-intl'
 import { Globe, Cloud, Shield, Router, Network, Wifi, Server, HardDrive, Monitor, Box, Laptop, CircleHelp, RotateCcw, type LucideIcon } from 'lucide-react'
-import InfoHint from '@/components/InfoHint'
 import type { NetMap, MapNode, NodeKind } from '@/lib/netmap'
 
 const ICON: Record<NodeKind, LucideIcon> = { internet: Globe, cloud: Cloud, vpn: Shield, router: Router, switch: Network, ap: Wifi, server: Server, storage: HardDrive, pc: Laptop, other: CircleHelp, ct: Box, vm: Monitor }
@@ -82,7 +81,7 @@ export default function MapTab() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
-        <h2 className="text-sm font-medium text-text-primary flex items-center gap-1.5">{t('title')} <InfoHint text={t('hint')} /></h2>
+        <h2 className="text-sm font-medium text-text-primary flex items-center gap-1.5">{t('title')}</h2>
         <span className="flex items-center gap-3 text-xs text-text-muted">
           <span className="flex items-center gap-1.5"><span className="w-5 border-t border-text-muted" />{t('known')}</span>
           <span className="flex items-center gap-1.5"><span className="w-5 border-t border-dashed border-text-muted" />{t('assumed')}</span>

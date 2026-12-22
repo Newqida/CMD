@@ -13,7 +13,7 @@ export default async function TemplateEditPage({ params }: { params: Promise<{ i
   const role = (await getServerSession(authOptions))?.user?.role ?? 'viewer'
   return (
     <>
-      <PageHeading english={t('templateEditor')} hint={t('hint.templateEditor')} guide="inventory" kanji="編集" />
+      <PageHeading english={t('templateEditor')} kanji="編集" />
       <TemplateEditor id={id} canSave={role === 'admin'} />
     </>
   )

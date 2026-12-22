@@ -9,7 +9,6 @@ import { useTranslations } from 'next-intl'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { SlidersHorizontal, Braces, LayoutList, RotateCcw, Save } from 'lucide-react'
-import InfoHint from '@/components/InfoHint'
 import { SECTIONS, type Section } from '@/lib/site/schema'
 import { CustomTilesForm, DevicesForm, ElectricityForm, JsonForm, ModulesForm, RackForm, ServicesForm, type EditorMeta } from './forms'
 
@@ -76,7 +75,6 @@ export default function SiteEditor({ only }: { only?: readonly Section[] } = {})
       <div className="flex items-center gap-2 mb-3">
         <SlidersHorizontal size={16} className="ic-compute" />
         <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
-        <InfoHint text={t('hint')} />
       </div>
 
       {list.length > 1 && <div className="flex flex-wrap gap-1 mb-4">
@@ -89,7 +87,7 @@ export default function SiteEditor({ only }: { only?: readonly Section[] } = {})
         ))}
       </div>}
 
-      <h2 className="mb-3 flex items-center gap-1.5 text-sm font-medium text-text-primary">{t(`sec.${section}`)} <InfoHint text={t(`about.${section}`)} /></h2>
+      <h2 className="mb-3 flex items-center gap-1.5 text-sm font-medium text-text-primary">{t(`sec.${section}`)}</h2>
 
       {((section === 'rack' && cfg.registry?.rack) || (section === 'devices' && cfg.registry?.devices)) && (
         <p className="mb-3 text-xs text-text-muted">{t(section === 'rack' ? 'fromInventory' : 'besidesInventory')} <Link href="/inventory" className="text-accent hover:underline">{t('toInventory')}</Link></p>

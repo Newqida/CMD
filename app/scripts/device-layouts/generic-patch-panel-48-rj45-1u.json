@@ -1,0 +1,15 @@
+{
+  "front": [
+    {"type": "nic", "x": 6.0, "y": 13, "w": 20.35, "h": 74, "count": 12, "rows": 2, "first": 1},
+    {"type": "nic", "x": 28.55, "y": 13, "w": 20.35, "h": 74, "count": 12, "rows": 2, "first": 13},
+    {"type": "nic", "x": 51.1, "y": 13, "w": 20.35, "h": 74, "count": 12, "rows": 2, "first": 25},
+    {"type": "nic", "x": 73.65, "y": 13, "w": 20.35, "h": 74, "count": 12, "rows": 2, "first": 37}
+  ],
+  "rear": [
+    {"type": "nic", "x": 73.65, "y": 13, "w": 20.35, "h": 74, "count": 12, "rows": 2, "first": 1, "variant": "punch"},
+    {"type": "nic", "x": 51.1, "y": 13, "w": 20.35, "h": 74, "count": 12, "rows": 2, "first": 13, "variant": "punch"},
+    {"type": "nic", "x": 28.55, "y": 13, "w": 20.35, "h": 74, "count": 12, "rows": 2, "first": 25, "variant": "punch"},
+    {"type": "nic", "x": 6.0, "y": 13, "w": 20.35, "h": 74, "count": 12, "rows": 2, "first": 37, "variant": "punch"}
+  ],
+  "ears": ["front", "rear"]
+}

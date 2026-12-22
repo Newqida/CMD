@@ -1,1 +1,27 @@
-{"front": [{"type": "vent", "x": 3, "y": 30, "w": 5.4, "h": 40}, {"type": "sfp", "x": 9, "y": 50, "w": 2.8, "h": 25, "count": 1, "first": 17, "names": ["SFP+1"]}, {"type": "sfp", "x": 13.4, "y": 50, "w": 2.8, "h": 25, "count": 1, "first": 18, "names": ["SFP+2"]}, {"type": "nic", "x": 18, "y": 14, "w": 13.4, "h": 62, "count": 8, "rows": 2, "cols": 4, "first": 1, "variant": "flip", "names": ["2", "1", "4", "3", "6", "5", "8", "7"]}, {"type": "nic", "x": 32.3, "y": 14, "w": 13.5, "h": 62, "count": 8, "rows": 2, "cols": 4, "first": 9, "variant": "flip", "names": ["10", "9", "12", "11", "14", "13", "16", "15"]}, {"type": "console", "x": 46.9, "y": 48, "w": 2.9, "h": 29, "label": "Console"}, {"type": "button", "x": 50.4, "y": 54, "w": 1.4, "h": 18, "label": "Reset"}, {"type": "usb", "x": 52.2, "y": 48, "w": 3, "h": 24, "count": 1}, {"type": "vent", "x": 57, "y": 30, "w": 22, "h": 40}, {"type": "plate", "x": 80, "y": 22, "w": 15.5, "h": 42, "label": "MikroTik", "names": ["CCR2004-16G-2S+"]}], "rear": [{"type": "tile", "x": 6.8, "y": 6, "w": 11.2, "h": 88}, {"type": "label", "label": "PSU 1", "x": 7.58, "y": 10.4, "w": 9.63, "h": 17.6}, {"type": "vent", "variant": "round", "x": 13.07, "y": 32.4, "w": 4.26, "h": 54.56}, {"type": "power", "x": 7.47, "y": 32.4, "w": 5.15, "h": 54.56}, {"type": "tile", "x": 18.1, "y": 6, "w": 11.5, "h": 88}, {"type": "label", "label": "PSU 2", "x": 18.91, "y": 10.4, "w": 9.89, "h": 17.6}, {"type": "vent", "variant": "round", "x": 24.54, "y": 32.4, "w": 4.37, "h": 54.56}, {"type": "power", "x": 18.79, "y": 32.4, "w": 5.29, "h": 54.56}, {"type": "fan", "x": 61.2, "y": 16, "w": 8.4, "h": 68, "label": "Fan 1"}, {"type": "fan", "x": 79.2, "y": 16, "w": 8.4, "h": 68, "label": "Fan 2"}]}
+{
+  "front": [
+    {"type": "vent", "x": 3, "y": 30, "w": 5.4, "h": 40},
+    {"type": "sfp", "x": 9, "y": 37.5, "w": 2.8, "h": 25, "count": 1, "first": 17, "names": ["SFP+1"]},
+    {"type": "sfp", "x": 13.4, "y": 37.5, "w": 2.8, "h": 25, "count": 1, "first": 18, "names": ["SFP+2"]},
+    {"type": "nic", "x": 18, "y": 19.0, "w": 13.4, "h": 62, "count": 8, "rows": 2, "cols": 4, "first": 1, "variant": "flip", "names": ["2", "1", "4", "3", "6", "5", "8", "7"]},
+    {"type": "nic", "x": 32.3, "y": 19.0, "w": 13.5, "h": 62, "count": 8, "rows": 2, "cols": 4, "first": 9, "variant": "flip", "names": ["10", "9", "12", "11", "14", "13", "16", "15"]},
+    {"type": "console", "x": 46.9, "y": 35.5, "w": 2.9, "h": 29, "label": "Console"},
+    {"type": "button", "x": 50.4, "y": 41.0, "w": 1.4, "h": 18, "label": "Reset"},
+    {"type": "usb", "x": 52.2, "y": 38.0, "w": 3, "h": 24, "count": 1},
+    {"type": "vent", "x": 57, "y": 30, "w": 22, "h": 40},
+    {"type": "plate", "x": 80, "y": 29.0, "w": 15.5, "h": 42, "label": "MikroTik", "names": ["CCR2004-16G-2S+"]}
+  ],
+  "rear": [
+    {"type": "tile", "x": 6.8, "y": 6, "w": 11.2, "h": 88},
+    {"type": "label", "label": "PSU 1", "x": 7.58, "y": 10.4, "w": 9.63, "h": 17.6},
+    {"type": "vent", "variant": "round", "x": 13.07, "y": 32.4, "w": 4.26, "h": 54.56},
+    {"type": "power", "x": 7.47, "y": 22.72, "w": 5.15, "h": 54.56},
+    {"type": "tile", "x": 18.1, "y": 6, "w": 11.5, "h": 88},
+    {"type": "label", "label": "PSU 2", "x": 18.91, "y": 10.4, "w": 9.89, "h": 17.6},
+    {"type": "vent", "variant": "round", "x": 24.54, "y": 32.4, "w": 4.37, "h": 54.56},
+    {"type": "power", "x": 18.79, "y": 22.72, "w": 5.29, "h": 54.56},
+    {"type": "fan", "x": 61.2, "y": 16, "w": 8.4, "h": 68, "label": "Fan 1"},
+    {"type": "fan", "x": 79.2, "y": 16, "w": 8.4, "h": 68, "label": "Fan 2"}
+  ],
+  "ears": ["rear"]
+}

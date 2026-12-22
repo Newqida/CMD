@@ -9,10 +9,12 @@ import { useTranslations } from 'next-intl'
 import { ArrowLeft, Pencil, Trash2, Plus, Cable as CableIcon, Unplug, Activity, Server } from 'lucide-react'
 import EntityForm from '@/components/registry/EntityForm'
 import CableForm from '@/components/registry/CableForm'
+import PatchPorts from '@/components/registry/PatchPorts'
 import SwitchPorts from '@/components/registry/SwitchPorts'
 import DeviceMonitoring from '@/components/registry/DeviceMonitoring'
 import { TEMPLATES } from '@/lib/devices'
-import { call, listUrl, useJson, type LocationRow, type RackRow } from '@/components/registry/api'
+import type { PathPort } from '@/lib/registry/cablePath'
+import { call, listUrl, useJson, type DeviceRow, type LocationRow, type RackRow } from '@/components/registry/api'
 import type { Entity } from '@/lib/registry/fields'
 
 type Role = 'viewer' | 'editor' | 'admin'
@@ -20,6 +22,7 @@ interface Far { id: number; name: string; device: { id: number; name: string; sl
 interface CableEnd { id: number; kind: string; label: string | null; status: string; source: string; lengthM: number | null }
 interface Iface {
   id: number; name: string; kind: string; mac: string | null; ips: string[]; vlan: number | null
+  path?: PathPort[]
   cablesA: (CableEnd & { b: Far })[]; cablesB: (CableEnd & { a: Far })[]
 }
 interface Comp { id: number; kind: string; slot: string | null; manufacturer: string | null; model: string | null; serial: string | null; wwn: string | null; sizeBytes: number | null; status: string; notes: string | null }
@@ -52,7 +55,9 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
     .flatMap((l) => l.servers)
     .find((x) => x.deviceId === id || (d !== null && x.hostname === d.slug))?.id ?? null
   const [form, setForm] = useState<{ entity: Entity; record?: Rec } | null>(null)
-  const [cableFrom, setCableFrom] = useState<Iface | null>(null)
+  // who stands where, for the units of the rack in the form
+  const neighbours = useJson<DeviceRow[]>(canEdit && form?.entity === 'device' ? listUrl('device') : null)
+  const [cableFrom, setCableFrom] = useState<{ id?: number; name: string; kind?: string } | null>(null)
   const [msg, setMsg] = useState<string | null>(null)
 
   async function remove(entity: Entity, rid: number, what: string) {
@@ -75,8 +80,8 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
     [t('f.serial'), d.serial], [t('f.assetTag'), d.assetTag],
   ] as [string, string | null][]).filter(([, v]) => v)
   const options = {
-    locationId: (locs.data ?? []).map((l) => ({ id: l.id, label: l.name })),
-    rackId: (racks.data ?? []).map((r) => ({ id: r.id, label: r.name })),
+    locationId: (locs.data ?? []).map((l) => ({ id: l.id, label: l.name, parentId: l.parentId })),
+    rackId: (racks.data ?? []).map((r) => ({ id: r.id, label: r.name, locationId: r.locationId, heightU: r.heightU })),
   }
   const ICON = 'p-1.5 text-text-muted hover:text-text-primary'
 
@@ -113,7 +118,20 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
         return <SwitchPorts count={count} isAdmin={isAdmin} />
       })()}
 
-      {d.role !== 'switch' && <Section title={t('interfaces')} action={canEdit ? <button onClick={() => setForm({ entity: 'interface' })} className="inline-flex items-center gap-1 text-xs text-accent"><Plus size={12} /> {t('addInterface')}</button> : null}>
+      {d.role === 'patch' && (() => {
+        const tpl = d.templateId ? TEMPLATES[d.templateId] : undefined
+        const panel = tpl?.kind === 'patch' ? tpl : undefined
+        const top = Math.max(0, ...d.interfaces.map((i) => Number(/^(?:port|rear)(\d+)$/i.exec(i.name)?.[1] ?? 0)))
+        return (
+          <Section title={t('panelPorts')}>
+            <PatchPorts count={Math.max(panel ? panel.ports.count + panel.sfp.length : 24, top)} fiber={new Set(panel?.sfp ?? [])} canEdit={canEdit}
+              ports={d.interfaces.map((i) => ({ id: i.id, name: i.name, path: i.path ?? [], cable: i.cablesA[0] ?? i.cablesB[0] ?? null }))}
+              onConnect={setCableFrom} onDisconnect={(cid) => void remove('cable', cid, t('e.cable'))} />
+          </Section>
+        )
+      })()}
+
+      {d.role !== 'switch' && d.role !== 'patch' && <Section title={t('interfaces')} action={canEdit ? <button onClick={() => setForm({ entity: 'interface' })} className="inline-flex items-center gap-1 text-xs text-accent"><Plus size={12} /> {t('addInterface')}</button> : null}>
         {d.interfaces.length === 0 ? <p className="text-xs text-text-muted">{t('empty')}</p> : (
           <div className="overflow-x-auto"><table className="w-full text-body">
             <tbody>
@@ -130,6 +148,7 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
                         <span className="inline-flex items-center gap-1.5">
                           <CableIcon size={12} className={c.status === 'planned' ? 'text-text-muted' : 'text-accent'} />
                           <Link href={`/inventory/${c.far.device.id}`} className="text-text-primary hover:text-accent">{t('to', { device: c.far.device.name, iface: c.far.name })}</Link>
+                          {(i.path?.length ?? 0) > 2 && (() => { const e = i.path?.at(-1); return e && <Link href={`/inventory/${e.device.id}`} className="text-text-primary hover:text-accent">→ {e.device.name} · {e.name}</Link> })()}
                           <span className="text-text-muted">{[t(`v.${c.kind}` as 'v.copper'), c.label, c.lengthM ? `${c.lengthM} m` : null, t(`v.${c.status}` as 'v.connected'), t(`v.${c.source}` as 'v.manual')].filter(Boolean).join(' · ')}</span>
                           {canEdit && <button onClick={() => remove('cable', c.id, t('e.cable'))} className="p-1 text-text-muted hover:text-red-400" aria-label={t('delete')} title={t('delete')}><Unplug size={12} /></button>}
                         </span>
@@ -151,11 +170,12 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
         )}
       </Section>}
 
-      <Section title={t('mon.title')}>
+      {/* a patch panel has no electronics: nothing answers a ping and there are no parts */}
+      {d.role !== 'patch' && <Section title={t('mon.title')}>
         <DeviceMonitoring device={{ id: d.id, name: d.name }} ips={Array.from(new Set(d.interfaces.flatMap((i) => i.ips.map((ip) => ip.replace(/\/\d+$/, '')))))} canEdit={canEdit} />
-      </Section>
+      </Section>}
 
-      <Section title={t('components')} action={canEdit ? <button onClick={() => setForm({ entity: 'component' })} className="inline-flex items-center gap-1 text-xs text-accent"><Plus size={12} /> {t('addComponent')}</button> : null}>
+      {d.role !== 'patch' && <Section title={t('components')} action={canEdit ? <button onClick={() => setForm({ entity: 'component' })} className="inline-flex items-center gap-1 text-xs text-accent"><Plus size={12} /> {t('addComponent')}</button> : null}>
         {d.components.length === 0 ? <p className="text-xs text-text-muted">{t('empty')}</p> : (
           <div className="overflow-x-auto">
             <table className="w-full text-body">
@@ -186,7 +206,7 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
             </table>
           </div>
         )}
-      </Section>
+      </Section>}
 
       {d.notes && <Section title={t('notes')}><p className="text-body text-text-primary whitespace-pre-wrap">{d.notes}</p></Section>}
 
@@ -204,9 +224,9 @@ export default function DeviceView({ id, role }: { id: number; role: Role }) {
 
       {form && (
         <EntityForm entity={form.entity} record={form.record} options={options} onClose={() => setForm(null)} onSaved={reload}
-          fixed={form.entity === 'device' ? {} : { deviceId: d.id }} />
+          devices={neighbours.data ?? []} fixed={form.entity === 'device' ? {} : { deviceId: d.id }} />
       )}
-      {cableFrom && <CableForm from={{ id: cableFrom.id, name: cableFrom.name }} onClose={() => setCableFrom(null)} onSaved={reload} />}
+      {cableFrom && <CableForm from={{ ...cableFrom, deviceId: d.id }} onClose={() => setCableFrom(null)} onSaved={reload} />}
     </div>
   )
 }

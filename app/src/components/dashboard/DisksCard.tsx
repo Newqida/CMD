@@ -7,7 +7,6 @@ import Link from 'next/link'
 import { HardDrive } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
-import InfoHint from '@/components/InfoHint'
 import { useInventory } from '@/hooks/useInventory'
 import { useAggEntry } from '@/lib/useAggEntry'
 import { useAggOverride } from '@/lib/aggOverride'
@@ -27,10 +26,15 @@ const cellTone = (v: number | null, warn: number, bad: number) =>
 const wearTone = (v: number | null) =>
   v === null ? 'text-text-muted' : v < 20 ? 'text-red-400 font-semibold' : v < 50 ? 'text-yellow-400' : 'text-accent'
 
-type ColKey = 'role' | 'place' | 'model' | 'protocol' | 'smart' | 'wear' | 'temp' | 'hours' | 'realloc' | 'uncorr' | 'crc'
+type ColKey = 'role' | 'place' | 'model' | 'smart' | 'wear' | 'temp' | 'hours' | 'errors'
 const COLS: { key: ColKey }[] = [
-  { key: 'role' }, { key: 'place' }, { key: 'model' }, { key: 'protocol' }, { key: 'smart' }, { key: 'wear' }, { key: 'temp' }, { key: 'hours' }, { key: 'realloc' }, { key: 'uncorr' }, { key: 'crc' },
+  { key: 'role' }, { key: 'place' }, { key: 'model' }, { key: 'smart' }, { key: 'wear' }, { key: 'temp' }, { key: 'hours' }, { key: 'errors' },
 ]
+/** remapped, unreadable, damaged on the way: one column, the three told apart under the pointer; null — the disk counts none */
+const errorsOf = (d: SmartDisk): number | null => {
+  const n = [d.reallocated, d.uncorrectable, d.crc].filter((x): x is number => x !== null && x !== undefined)
+  return n.length ? n.reduce((a, b) => a + b, 0) : null
+}
 // "pool: raidz1 HDD" → "pool"; a label without a pool name (system RAID) shows no group
 function roleGroup(role: string): string {
   const head = role.includes(':') ? role.split(':')[0].trim() : ''
@@ -58,14 +62,11 @@ export default function DisksCard() {
         case 'role': return roleKey(d.role) === 'system' ? '' : d.role || '~'
         case 'place': return (d.place ?? '').replace(/\d+/g, (n) => n.padStart(4, '0'))
         case 'model': return d.model
-        case 'protocol': return d.protocol
         case 'smart': return d.hidden || d.unknown ? -1 : !d.smartOk ? 0 : d.warn ? 0.5 : 1
         case 'wear': return d.wearLeftPct ?? d.hddLifePct ?? 101
         case 'temp': return d.tempC ?? -1
         case 'hours': return d.powerOnHours ?? -1
-        case 'realloc': return d.reallocated ?? -1
-        case 'uncorr': return d.uncorrectable ?? -1
-        default: return d.crc ?? -1
+        default: return errorsOf(d) ?? -1
       }
     }
     const list = [...(data?.disks ?? [])].sort((a, b) => {
@@ -84,7 +85,6 @@ export default function DisksCard() {
       <div className="flex items-center gap-2 mb-3">
         <HardDrive size={16} className="ic-storage" />
         <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
-        <InfoHint text={t('legend')} />
         <span className="ml-auto flex items-center gap-3">
           <DataStatus status={status} compact />
         </span>
@@ -99,9 +99,9 @@ export default function DisksCard() {
               <thead>
                 <tr className="text-text-muted text-xs border-b border-border/60">
                   {cols.map((c, i) => (
-                    <th key={c.key} onClick={() => setSort(p => ({ key: c.key, desc: p.key === c.key ? !p.desc : c.key !== 'role' && c.key !== 'place' && c.key !== 'model' && c.key !== 'protocol' }))}
+                    <th key={c.key} onClick={() => setSort(p => ({ key: c.key, desc: p.key === c.key ? !p.desc : c.key !== 'role' && c.key !== 'place' && c.key !== 'model' }))}
                       className={`font-medium py-1.5 px-2 text-center cursor-pointer select-none hover:text-text-primary whitespace-nowrap ${i === 0 ? 'pl-3' : ''}`}>
-                      {c.key === 'protocol' ? tu('dash.protocol') : t(c.key)}{sort.key === c.key ? (sort.desc ? ' ↓' : ' ↑') : ''}
+                      {t(c.key)}{sort.key === c.key ? (sort.desc ? ' ↓' : ' ↑') : ''}
                     </th>
                   ))}
                 </tr>
@@ -119,9 +119,8 @@ export default function DisksCard() {
                     </td>
                     {cols.some((c) => c.key === 'place') && <td className="py-1.5 px-2 text-center text-text-primary whitespace-nowrap">{d.place ?? '—'}</td>}
                     <td className="py-1.5 px-2 text-center text-text-primary whitespace-nowrap" title={d.hidden ? undefined : [d.host, d.device, d.serial].filter(Boolean).join(' · ')}>
-                      {d.hidden ? <span className="font-sans text-text-muted">{t('hidden')}</span> : d.model}
+                      {d.hidden ? <span className="font-sans text-text-muted">{t('hidden')}</span> : <>{d.model}{d.protocol && <span className="text-text-muted"> · {d.protocol}</span>}</>}
                     </td>
-                    <td className="py-1.5 px-2 text-center text-text-muted whitespace-nowrap text-xs">{d.protocol || '—'}</td>
                     <td className={`py-1.5 px-2 text-center ${d.hidden || d.unknown ? 'text-text-muted' : !d.smartOk ? 'text-red-400 font-semibold' : d.warn ? 'text-warn font-semibold' : 'text-accent'}`} title={d.warn ? t('warnHint') : undefined}>
                       {d.hidden || d.unknown ? '—' : !d.smartOk ? 'FAIL' : d.warn ? 'WARN' : 'OK'}
                     </td>
@@ -136,9 +135,8 @@ export default function DisksCard() {
                     <td className="py-1.5 px-2 text-center text-text-muted text-xs">
                       {d.powerOnHours === null ? '—' : t('hoursV', { v: d.powerOnHours.toLocaleString(locale) })}
                     </td>
-                    <td className={`py-1.5 px-2 text-center ${cellTone(d.reallocated, 1, 100)}`}>{d.reallocated ?? '—'}</td>
-                    <td className={`py-1.5 px-2 text-center ${cellTone(d.uncorrectable, 1, 50)}`}>{d.uncorrectable ?? '—'}</td>
-                    <td className={`py-1.5 px-2 text-center ${cellTone(d.crc, 1, 1e9)}`}>{d.crc ?? '—'}</td>
+                    <td className={`py-1.5 px-2 text-center ${(d.reallocated ?? 0) >= 100 || (d.uncorrectable ?? 0) >= 50 ? 'text-red-400 font-semibold' : cellTone(errorsOf(d), 1, 1e9)}`}
+                      title={errorsOf(d) === null ? undefined : t('errorsHint', { realloc: d.reallocated ?? '—', uncorr: d.uncorrectable ?? '—', crc: d.crc ?? '—' })}>{errorsOf(d) ?? '—'}</td>
                   </tr>
                 ))}
               </tbody>

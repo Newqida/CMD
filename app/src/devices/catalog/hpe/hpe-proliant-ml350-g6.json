@@ -248,6 +248,10 @@
     ],
     "aspect": 2.296,
     "aspectRear": 2.064,
-    "widthMm": 218
+    "widthMm": 468,
+    "ears": [
+      "front",
+      "rear"
+    ]
   }
 }

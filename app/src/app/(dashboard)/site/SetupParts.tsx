@@ -6,7 +6,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import {
   PlugZap, Boxes, Server, Network, SlidersHorizontal, CheckCircle2, CircleDashed, XCircle, CirclePlus,
@@ -321,7 +321,8 @@ function Modules({ d, isAdmin, onSaved }: { d: SiteStatus; isAdmin: boolean; onS
     <>
       {err && <p role="alert" className="text-xs text-red-400">{err}</p>}
       {MODULE_GROUPS.map((g) => (
-        <Box key={g.id} title={t(`modules.group.${g.id}.title`)}>
+        <Fragment key={g.id}>
+        <Box title={t(`modules.group.${g.id}.title`)}>
           <p className="-mt-2 mb-3 text-xs text-text-muted">{t(`modules.group.${g.id}.lead`)}</p>
           <ul className="grid gap-2 md:grid-cols-2">
             {g.modules.map(({ id, icon: Icon, href }) => {
@@ -363,8 +364,54 @@ function Modules({ d, isAdmin, onSaved }: { d: SiteStatus; isAdmin: boolean; onS
             })}
           </ul>
         </Box>
+        {g.id === 'iron' && d.iron.length > 0 && <Iron list={d.iron} isAdmin={isAdmin} onSaved={onSaved} />}
+        </Fragment>
       ))}
     </>
+  )
+}
+
+/** Every server whose iron is read: who tells it, and the switch of its fans — where the agent has found that it works. */
+function Iron({ list, isAdmin, onSaved }: { list: SiteStatus['iron']; isAdmin: boolean; onSaved: () => void }) {
+  const t = useTranslations('setup.iron')
+  const [busy, setBusy] = useState<string | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
+
+  const turn = async (id: string, on: boolean) => {
+    setBusy(id); setFailed(null)
+    const r = await fetch(`/api/servers/${encodeURIComponent(id)}/fans`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(on ? { on, percent: 0 } : { on }) }).catch(() => null)
+    if (r?.ok) onSaved()
+    else setFailed(id)
+    setBusy(null)
+  }
+
+  return (
+    <Box title={t('title')}>
+      <p className="-mt-2 mb-3 text-xs text-text-muted">{t('lead')}</p>
+      <ul className="divide-y divide-border rounded-lg border border-border">
+        {list.map((s) => {
+          const f = s.fans, can = f.able === 'yes' || f.on
+          return (
+            <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-3 py-2.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1.4fr)_auto]">
+              <Link href={s.href} className="truncate text-sm text-text-primary hover:text-accent">{s.name}</Link>
+              <span className="order-3 col-span-2 text-xs text-text-muted md:order-none md:col-span-1">
+                {s.from === 'controller' ? t('fromController', { name: s.controller, how: s.protocol === 'redfish' ? 'Redfish' : 'IPMI' }) : s.from === 'inside' ? t('fromInside') : t('fromNobody')}
+              </span>
+              <span className={`order-4 col-span-2 text-xs md:order-none md:col-span-1 ${f.on ? 'text-accent' : 'text-text-muted'}`}>
+                {failed === s.id ? <span className="text-red-400">{t('failed')}</span>
+                  : f.on ? t('fansOn') : f.able === 'yes' ? t(f.inside ? 'fansCanInside' : 'fansCan') : f.state === 'no-source' ? t('fansNoWay') : f.why ? t(`fansWhy.${f.why}`) : t('fansUnknown')}
+              </span>
+              {isAdmin && can ? (
+                <button type="button" role="switch" aria-checked={f.on} aria-label={t('fansSwitch', { name: s.name })} disabled={busy !== null} onClick={() => void turn(s.id, !f.on)}
+                  className={`relative h-5 w-9 shrink-0 justify-self-end rounded-full transition-colors disabled:opacity-50 ${f.on ? 'bg-accent/70' : 'bg-border'}`}>
+                  <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all ${f.on ? 'left-4.5' : 'left-0.5'}`} />
+                </button>
+              ) : <span className="w-9" />}
+            </li>
+          )
+        })}
+      </ul>
+    </Box>
   )
 }
 

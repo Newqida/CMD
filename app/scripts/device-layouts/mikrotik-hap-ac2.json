@@ -1,1 +1,13 @@
-{"front": [{"type": "power", "x": 4, "y": 25, "w": 6, "h": 34, "variant": "dc", "label": "DC 12-28V"}, {"type": "button", "x": 13, "y": 27, "w": 4, "h": 30, "label": "res/wps"}, {"type": "nic", "x": 28, "y": 18, "w": 69, "h": 48, "count": 5, "first": 1, "names": ["Internet", "2", "3", "4", "5"]}], "rear": [{"type": "label", "x": 34, "y": 42, "w": 34, "h": 16, "label": "hAP ac2"}], "aspect": 3.5, "aspectRear": 3.5, "widthMm": 112}
+{
+  "front": [
+    {"type": "power", "x": 4, "y": 33.0, "w": 6, "h": 34, "variant": "dc", "label": "DC"},
+    {"type": "button", "x": 13, "y": 35.0, "w": 4, "h": 30, "label": "res/wps"},
+    {"type": "nic", "x": 28, "y": 26.0, "w": 69, "h": 48, "count": 5, "first": 1, "names": ["Internet", "2", "3", "4", "5"]}
+  ],
+  "rear": [
+    {"type": "label", "x": 34, "y": 42, "w": 34, "h": 16, "label": "hAP ac2"}
+  ],
+  "aspect": 3.5,
+  "aspectRear": 3.5,
+  "widthMm": 112
+}

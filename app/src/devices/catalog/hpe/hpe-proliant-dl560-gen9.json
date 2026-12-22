@@ -254,6 +254,9 @@
         "orientation": "vertical",
         "first": 3
       }
+    ],
+    "ears": [
+      "front"
     ]
   }
 }

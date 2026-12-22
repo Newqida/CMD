@@ -28,6 +28,8 @@ import {
   type NetCounters, type NetRate, type SourceSystem,
 } from '@/lib/sourceReadings'
 
+/** how the address of a machine's own controller begins */
+export const LOCAL = 'local:'
 export const SOURCE_KINDS = ['proxmox', 'snmp', 'bmc', 'exporter'] as const
 export type SourceKind = (typeof SOURCE_KINDS)[number]
 export const SOURCE_STATUSES = ['waiting', 'ok', 'limited', 'wrong-login', 'no-answer', 'no-rights', 'needs-token', 'cert-changed', 'needs-secret', 'error'] as const
@@ -58,7 +60,7 @@ export function cleanAddress(raw: string): { address: string } | { problem: Addr
   // something that looks like an IPv4 address has to be one
   if (/^[\d.]+$/.test(v) && !(v.split('.').length === 4 && v.split('.').every((x) => x !== '' && Number(x) <= 255))) return { problem: 'address' }
   // the collector itself and the link-local range are nobody's source (the agent refuses them as well)
-  if (/^(localhost$|127\.|0\.|169\.254\.|2(2[4-9]|[3-5]\d)\.)/.test(v)) return { problem: 'address-local' }
+  if (/^(local(host)?$|127\.|0\.|169\.254\.|2(2[4-9]|[3-5]\d)\.)/.test(v)) return { problem: 'address-local' }
   return { address: port ? `${v}:${port}` : v }
 }
 
@@ -136,7 +138,8 @@ export interface SourceRow {
 
 export async function listSources(siteId: number): Promise<SourceRow[]> {
   const list = await prisma.source.findMany({
-    where: { siteId }, orderBy: { createdAt: 'asc' },
+    // the controllers servers read in themselves were typed by nobody and have nothing to edit
+    where: { siteId, address: { not: { startsWith: LOCAL } } }, orderBy: { createdAt: 'asc' },
     include: { host: { select: { hostname: true, name: true } }, collector: { select: { hostname: true, name: true, sourceKey: true, sourceSeenAt: true } } },
   })
   return Promise.all(list.map(async (s) => {
@@ -237,16 +240,30 @@ async function forget(id: string, kind: string, hostId: string | null, siteId: n
 export interface HandedSource { id: string; kind: string; address: string; username: string; secret: string; rev: number; fans?: { percent: number; set: number; held: boolean }; backup?: BackupWish }
 
 /** What this collector is to read. */
-export async function sourcesFor(agentId: string): Promise<HandedSource[]> {
+export async function sourcesFor(agentId: string, ownOnly = false): Promise<HandedSource[]> {
   const list = await prisma.source.findMany({
-    where: { collectorId: agentId }, orderBy: { createdAt: 'asc' },
+    where: { collectorId: agentId, ...(ownOnly ? { address: { startsWith: LOCAL } } : {}) }, orderBy: { createdAt: 'asc' },
     select: { id: true, kind: true, address: true, username: true, secret: true, rev: true, fansOn: true, fansPercent: true, fansSetAt: true },
   })
   const backups = await backupWishes(list.filter((s) => s.kind === 'proxmox').map((s) => s.id))
   return Promise.all(list.map(async ({ fansOn, fansPercent, fansSetAt, ...s }) => {
     const fans = s.kind === 'bmc' ? fanWish({ fansOn, fansPercent, fansSetAt }, (await readSource(s.id))?.fans) : undefined
-    return { ...s, secret: s.secret ?? '', ...(fans ? { fans } : {}), ...(backups.has(s.id) ? { backup: backups.get(s.id) } : {}) }
+    return { ...s, address: s.address.startsWith(LOCAL) ? 'local' : s.address, secret: s.secret ?? '', ...(fans ? { fans } : {}), ...(backups.has(s.id) ? { backup: backups.get(s.id) } : {}) }
   }))
+}
+
+/** An agent on iron reads the management controller of its own machine from inside (agent/ipmilocal_linux.go): it needs no
+ *  address and no login, so nobody enters it — it is there as long as the machine says it has one. */
+export async function noteLocalBmc(agent: AgentIdentity, has: unknown): Promise<void> {
+  if (typeof has !== 'boolean' || agent.siteRefId == null) return
+  const address = `${LOCAL}${agent.id}`
+  const row = await prisma.source.findFirst({ where: { collectorId: agent.id, kind: 'bmc', address }, select: { id: true, siteId: true } })
+  if (row && has && row.siteId === agent.siteRefId) return
+  if (row) { await dropSource(row.id); await prisma.source.delete({ where: { id: row.id } }) }
+  if (!has) return
+  await prisma.source.create({ data: {
+    id: `s${randomBytes(12).toString('hex')}`, siteId: agent.siteRefId, collectorId: agent.id, hostId: agent.id, node: agent.hostname, kind: 'bmc', address, createdBy: 'agent',
+  } })
 }
 
 export async function noteCollectorKey(agentId: string, publicKey: string): Promise<void> {
@@ -336,10 +353,11 @@ async function takeOne(agent: AgentIdentity, r: Result): Promise<boolean> {
     await writeSource(id, { at: new Date(now).toISOString(), readings: {}, bmc, fans: normalizeFans(r.fans) })
     await prisma.source.update({ where: { id }, data: { ...note, ...(host ? { hostId: host.id, node: host.hostname } : {}) } })
     if (!host) return false
-    // a server that sends the same sensors itself (ipmi_exporter) is not told them twice
-    const name = safeHost(host.hostname)
-    const own = await query(`count({__name__=~"ipmi_temperature_celsius|ipmi_fan_speed_rpm",cmd_host="${name}",cmd_source=""})`).catch(() => [])
-    if (!(Number(own[0]?.value[1]) > 0)) await store(exposition(bmcMetrics(bmc), { cmd_host: name, cmd_source: id, cmd_agent: agent.id }, now))
+    // Which of two tellers is shown is decided where the figures are read (lib/ironVoice.ts). What the machine asks its
+    // own controller is kept only while nobody else tells it: the same sensors twice would be twice the room for nothing
+    const name = safeHost(host.hostname), inside = src.address.startsWith(LOCAL)
+    const told = inside ? await query(`count({__name__=~"ipmi_temperature_celsius|ipmi_fan_speed_rpm",cmd_host="${name}",cmd_source!="${id}"})`).catch(() => []) : []
+    if (!(Number(told[0]?.value[1]) > 0)) await store(exposition(bmcMetrics(bmc), { cmd_host: name, cmd_source: id, cmd_agent: agent.id, cmd_via: inside ? 'local' : bmc.via }, now))
     // its disks are told in any case: a disk read by two ways is one disk, by its serial (collectors/monitoring.ts)
     const disks = normalizeDisks((r.bmc as { disks?: unknown }).disks)
     if (disks.length) {

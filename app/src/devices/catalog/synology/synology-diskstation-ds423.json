@@ -106,6 +106,10 @@
         "h": 7.5
       }
     ],
-    "widthMm": 199
+    "widthMm": 199,
+    "ears": [
+      "front",
+      "rear"
+    ]
   }
 }

@@ -35,7 +35,7 @@ export default async function WikiPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeading flush english={t('wiki')} hint={t('hint.wiki')} guide="knowledge" kanji="記録" />
+      <PageHeading flush english={t('wiki')} kanji="記録" />
       <PageTabs tabs={[{ href: '/wiki', label: tn('wiki') }, { href: '/wiki/guide', label: tu('wiki.guide') }, { href: '/docs', label: tn('docs') }]} />
       <div className="flex items-center justify-between">
         <span className="text-text-muted text-xs">{tu('wiki.count', { n: articles.length })}</span>

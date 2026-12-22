@@ -29,6 +29,9 @@ func enclosures() []Enclosure {
 			Model:  readFile(filepath.Join(dir, "device", "model")),
 			Bays:   baysOf(dir),
 		}
+		if p := sasPath(filepath.Join(dir, "device")); p != nil {
+			e.Paths = []Path{*p}
+		}
 		if strings.Trim(e.ID, "0") == "" {
 			e.ID = ""
 		}
@@ -36,6 +39,7 @@ func enclosures() []Enclosure {
 			continue
 		}
 		if i, twin := byKey[e.ID]; twin && e.ID != "" && len(out[i].Bays) == len(e.Bays) {
+			out[i].Paths = append(out[i].Paths, e.Paths...)
 			for n, bay := range e.Bays {
 				out[i].Bays[n].Present = out[i].Bays[n].Present || bay.Present
 				if out[i].Bays[n].Disk == "" {
@@ -86,4 +90,39 @@ func baysOf(dir string) []Bay {
 		out[i].At = i
 	}
 	return out
+}
+
+var (
+	sysSasPort  = "/sys/class/sas_port"
+	pathPort    = regexp.MustCompile(`/host\d+/(port-\d+:\d+)/`)
+	pathPhy     = regexp.MustCompile(`^phy-\d+:(\d+)$`)
+	pciAddress  = regexp.MustCompile(`[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]`)
+	lanesOfPort = 4 // an external SAS connector carries four lanes
+)
+
+// sasPath finds the connector a box is reached through: the wide port next to the card in the device's own path, and
+// the lanes that port is made of. Lanes 0–3 are the first connector, 4–7 the second.
+func sasPath(device string) *Path {
+	real, err := filepath.EvalSymlinks(device)
+	if err != nil {
+		return nil
+	}
+	m := pathPort.FindStringSubmatch(real)
+	bus := pciAddress.FindAllString(strings.Split(real, "/host")[0], -1)
+	if m == nil || len(bus) == 0 {
+		return nil
+	}
+	lanes, _ := os.ReadDir(filepath.Join(sysSasPort, m[1], "device"))
+	first := -1
+	for _, l := range lanes {
+		if p := pathPhy.FindStringSubmatch(l.Name()); p != nil {
+			if n, _ := strconv.Atoi(p[1]); first < 0 || n < first {
+				first = n
+			}
+		}
+	}
+	if first < 0 {
+		return nil
+	}
+	return &Path{Bus: bus[len(bus)-1], Port: first/lanesOfPort + 1}
 }

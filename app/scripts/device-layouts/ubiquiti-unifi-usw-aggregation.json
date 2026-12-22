@@ -1,1 +1,13 @@
-{"front": [{"type": "panel", "x": 5.14, "y": 22.5, "w": 4.97, "h": 54.9, "lcd": true}, {"type": "plate", "x": 13.07, "y": 25.5, "w": 15.68, "h": 49.0, "label": "Ubiquiti", "names": ["USW-Aggregation"]}, {"type": "sfp", "x": 76.22, "y": 20.6, "w": 15.42, "h": 58.8, "count": 8, "rows": 2, "first": 1}, {"type": "button", "x": 92.25, "y": 79.4, "w": 1.39, "h": 15.7, "label": "Reset"}], "rear": [{"type": "vent", "x": 8.04, "y": 2.8, "w": 72.76, "h": 7.3}, {"type": "power", "x": 82.71, "y": 17.4, "w": 6.94, "h": 66.1, "label": "AC", "variant": "flat-bottom"}]}
+{
+  "front": [
+    {"type": "panel", "x": 5.14, "y": 22.5, "w": 4.97, "h": 54.9, "lcd": true},
+    {"type": "plate", "x": 13.07, "y": 25.5, "w": 15.68, "h": 49.0, "label": "Ubiquiti", "names": ["USW-Aggregation"]},
+    {"type": "sfp", "x": 76.22, "y": 20.6, "w": 15.42, "h": 58.8, "count": 8, "rows": 2, "first": 1},
+    {"type": "button", "x": 92.25, "y": 79.4, "w": 1.39, "h": 15.7, "label": "Reset"}
+  ],
+  "rear": [
+    {"type": "vent", "x": 8.04, "y": 2.8, "w": 72.76, "h": 7.3},
+    {"type": "power", "x": 82.71, "y": 16.95, "w": 6.94, "h": 66.1, "label": "AC", "variant": "flat-bottom"}
+  ],
+  "ears": ["front", "rear"]
+}

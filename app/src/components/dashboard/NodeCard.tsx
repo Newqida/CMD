@@ -6,7 +6,6 @@ import CoreBars from './CoreBars'
 import Link from 'next/link'
 import { useTranslations } from 'next-intl'
 import { useAggEntry } from '@/lib/useAggEntry'
-import InfoHint from '@/components/InfoHint'
 import { ResponsiveContainer, LineChart, Line, YAxis } from 'recharts'
 import { Server, Cpu, Activity, Network, ArrowDown, ArrowUp, Clock } from 'lucide-react'
 
@@ -124,7 +123,6 @@ export default function NodeCard() {
         <span className="text-text-primary  text-sm font-medium">
           {t('title')} · {nodeName}
         </span>
-        <InfoHint text={tu('hint.node')} />
         <span className="text-text-muted text-xs ml-auto flex items-center gap-1 whitespace-nowrap">
           <Clock size={12} /> {t('up')} {formatUptime(host.uptime)}
         </span>

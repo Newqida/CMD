@@ -11,7 +11,8 @@ import type { HardwareSnapshot } from '@/lib/collect/collectors/hardware'
 import { infraLocations, type InfraMachine } from '@/lib/infraLocations'
 import { readSnapshots } from '@/lib/registry/snapshot'
 import { baysOfTemplate, shelvesOf } from '@/lib/shelves'
-import { COLLECTOR_QUIET_MS } from '@/lib/sources'
+import { ironServers, type IronServer } from '@/lib/ironServers'
+import { COLLECTOR_QUIET_MS, LOCAL } from '@/lib/sources'
 import { endpoint } from './collect/endpoints'
 
 // module → an expression that must return at least one series (the same as in scripts/check-site.py)
@@ -25,6 +26,8 @@ export interface SiteStatus {
   feeds: { id: string; kind: 'agent' | 'proxmox' | 'snmp' | 'bmc' | 'exporter'; name: string; detail: string; ok: boolean; href: string }[]
   /** `from` — the servers and devices that send this by themselves. With any there is nothing to switch on or off */
   modules: { id: ModuleName; enabled: boolean; hasData: boolean | null; state: ModuleState; from: string[] }[]
+  /** the servers whose iron is read: by whom, and whether their fans can be set */
+  iron: IronServer[]
   rack: { device: string; title: string; kind: string; template: string; templateFound: boolean; items: Record<string, number>; reporting: boolean; href: string | null }[]
   todo: { id: 'rack' | 'gateway' | 'devices' | 'services' | 'cards' | 'instance'; done: boolean }[]
   counts: { guests: number; templates: number }
@@ -91,6 +94,7 @@ export async function collectSiteStatus(): Promise<SiteStatus> {
     infraLocations(() => true).then((l) => l.flatMap((x) => x.machines)).catch(() => [] as InfraMachine[]),
   ])
   const read = await prisma.source.findMany({
+    where: { address: { not: { startsWith: LOCAL } } },
     select: { id: true, kind: true, name: true, node: true, address: true, status: true, hostId: true, collector: { select: { sourceSeenAt: true } } }, orderBy: [{ kind: 'asc' }, { createdAt: 'asc' }],
   }).catch(() => [])
   const nameOfHost = new Map(senders.map((a) => [a.hostname, a.name?.trim() || a.hostname]))
@@ -199,8 +203,9 @@ export async function collectSiteStatus(): Promise<SiteStatus> {
   const store = promOk ? await storeKind(promUrl, prometheusAuth()) : undefined
   const level: SiteStatus['level'] = !promOk && pveOk !== true ? 0 : extra > 0 ? 2 : 1
 
+  const iron = await ironServers().catch(() => [] as IronServer[])
   return {
-    level,
+    level, iron,
     connections: [
       { id: 'proxmox', configured: hasCredentials(), ok: pveOk, detail: inv.host.name || inv.host.ip },
       { id: 'prometheus', configured: promOn, ok: promOn ? promOk : null, detail: promUrl, ...(store ? { store } : {}) },

@@ -1,1 +1,16 @@
-{"front": [{"type": "plate", "x": 16.19, "y": 20.4, "w": 11.93, "h": 60.2, "label": "Cisco", "names": ["CBS350-24T-4G"]}, {"type": "button", "x": 6.0, "y": 65.7, "w": 1.43, "h": 16.7, "label": "Reset"}, {"type": "usb", "x": 8.07, "y": 72.2, "w": 1.75, "h": 11.1, "count": 1, "variant": "mini", "title": "Console", "first": 2}, {"type": "usb", "x": 10.86, "y": 37.0, "w": 2.86, "h": 14.8, "count": 1, "variant": "a"}, {"type": "console", "x": 10.78, "y": 57.4, "w": 3.02, "h": 26.9, "label": "Console", "cap": "bottom"}, {"type": "nic", "x": 36.24, "y": 23.1, "w": 17.98, "h": 59.3, "count": 12, "rows": 2, "first": 1, "variant": "flip"}, {"type": "nic", "x": 60.58, "y": 23.1, "w": 17.82, "h": 59.3, "count": 12, "rows": 2, "first": 13, "variant": "flip"}, {"type": "sfp", "x": 80.39, "y": 58.3, "w": 13.68, "h": 25.9, "count": 4, "rows": 1, "first": 25, "title": "SFP"}], "rear": [{"type": "power", "x": 83.81, "y": 14.5, "w": 6.68, "h": 55.5, "variant": "flat-bottom"}]}
+{
+  "front": [
+    {"type": "plate", "x": 16.19, "y": 19.9, "w": 11.93, "h": 60.2, "label": "Cisco", "names": ["CBS350-24T-4G"]},
+    {"type": "button", "x": 6.0, "y": 65.7, "w": 1.43, "h": 16.7, "label": "Reset"},
+    {"type": "usb", "x": 8.07, "y": 72.2, "w": 1.75, "h": 11.1, "count": 1, "variant": "mini", "title": "Console", "first": 2},
+    {"type": "usb", "x": 10.86, "y": 26.35, "w": 2.86, "h": 14.8, "count": 1, "variant": "a"},
+    {"type": "console", "x": 10.78, "y": 46.75, "w": 3.02, "h": 26.9, "label": "Console", "cap": "bottom"},
+    {"type": "nic", "x": 36.24, "y": 20.35, "w": 17.98, "h": 59.3, "count": 12, "rows": 2, "first": 1, "variant": "flip"},
+    {"type": "nic", "x": 60.58, "y": 20.35, "w": 17.82, "h": 59.3, "count": 12, "rows": 2, "first": 13, "variant": "flip"},
+    {"type": "sfp", "x": 80.39, "y": 58.3, "w": 13.68, "h": 25.9, "count": 4, "rows": 1, "first": 25}
+  ],
+  "rear": [
+    {"type": "power", "x": 83.81, "y": 22.25, "w": 6.68, "h": 55.5, "variant": "flat-bottom"}
+  ],
+  "ears": ["front", "rear"]
+}

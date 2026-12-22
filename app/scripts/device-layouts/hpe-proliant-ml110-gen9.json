@@ -1,1 +1,34 @@
-{"front": [{"type": "vent", "x": 15, "y": 4.5, "w": 62, "h": 5}, {"type": "optical", "x": 9, "y": 15.5, "w": 66, "h": 3, "label": "DVD"}, {"type": "button", "x": 85.97, "y": 16.96, "w": 4.19, "h": 1.86, "label": "power"}, {"type": "bays", "x": 12, "y": 20, "w": 76, "h": 56, "count": 2, "cols": 1, "rows": 2, "first": 1, "orientation": "horizontal"}, {"type": "vent", "x": 13, "y": 78.5, "w": 63, "h": 18.5}, {"type": "usb", "x": 82.58, "y": 81.17, "w": 3.87, "h": 7.3, "count": 2, "variant": "a90", "orientation": "vertical"}], "rear": [{"type": "tile", "x": 14, "y": 3, "w": 44, "h": 9}, {"type": "label", "label": "PSU 1", "x": 17.58, "y": 3.22, "w": 19.19, "h": 1.15}, {"type": "vent", "variant": "round", "x": 37.1, "y": 3.72, "w": 18.06, "h": 8.16}, {"type": "power", "side": "right", "variant": "flat-left", "x": 17.74, "y": 4.58, "w": 11.61, "h": 6.3}, {"type": "tile", "x": 14, "y": 12.5, "w": 44, "h": 9}, {"type": "label", "label": "PSU 2", "x": 17.58, "y": 12.74, "w": 19.19, "h": 1.15}, {"type": "vent", "variant": "round", "x": 37.1, "y": 13.24, "w": 18.06, "h": 8.16}, {"type": "power", "side": "right", "variant": "flat-left", "x": 17.74, "y": 14.1, "w": 11.61, "h": 6.3}, {"type": "button", "x": 11, "y": 31, "w": 4, "h": 2, "label": "UID"}, {"type": "vga", "x": 11.29, "y": 34.22, "w": 7.42, "h": 7.59}, {"type": "usb", "x": 12, "y": 43, "w": 8.5, "h": 11, "count": 4, "rows": 2, "variant": "a90"}, {"type": "nic", "x": 21, "y": 43, "w": 7, "h": 10.5, "count": 2, "rows": 1, "label": "", "names": ["1", "2"], "orientation": "vertical"}, {"type": "fan", "x": 40, "y": 38, "w": 46, "h": 20, "label": "Fan"}, {"type": "slot", "x": 13, "y": 70.44, "w": 52, "h": 3.44, "label": "PCIe 1"}, {"type": "slot", "x": 13, "y": 75.09, "w": 52, "h": 3.44, "label": "PCIe 2"}, {"type": "slot", "x": 13, "y": 79.67, "w": 52, "h": 3.44, "label": "PCIe 3"}, {"type": "slot", "x": 13, "y": 84.25, "w": 52, "h": 3.44, "label": "PCIe 4"}, {"type": "slot", "x": 13, "y": 88.9, "w": 52, "h": 3.44, "label": "PCIe 5"}, {"type": "bmc", "x": 23, "y": 93.5, "w": 8, "h": 3, "label": "iLO", "orientation": "vertical"}], "aspect": 0.444, "aspectRear": 0.444, "widthMm": 191}
+{
+  "front": [
+    {"type": "vent", "x": 15, "y": 4.5, "w": 62, "h": 5},
+    {"type": "optical", "x": 9, "y": 15.5, "w": 66, "h": 3, "label": "DVD"},
+    {"type": "button", "x": 85.97, "y": 16.96, "w": 4.19, "h": 1.86, "label": "power"},
+    {"type": "bays", "x": 12, "y": 20, "w": 76, "h": 56, "count": 2, "cols": 1, "rows": 2, "first": 1, "orientation": "horizontal"},
+    {"type": "vent", "x": 13, "y": 78.5, "w": 63, "h": 18.5},
+    {"type": "usb", "x": 82.58, "y": 81.17, "w": 3.87, "h": 7.3, "count": 2, "variant": "a90", "orientation": "vertical"}
+  ],
+  "rear": [
+    {"type": "tile", "x": 14, "y": 3, "w": 44, "h": 9},
+    {"type": "label", "label": "PSU 1", "x": 17.58, "y": 3.22, "w": 19.19, "h": 1.15},
+    {"type": "vent", "variant": "round", "x": 37.1, "y": 3.72, "w": 18.06, "h": 8.16},
+    {"type": "power", "side": "right", "variant": "flat-left", "x": 17.74, "y": 4.58, "w": 11.61, "h": 6.3},
+    {"type": "tile", "x": 14, "y": 12.5, "w": 44, "h": 9},
+    {"type": "label", "label": "PSU 2", "x": 17.58, "y": 12.74, "w": 19.19, "h": 1.15},
+    {"type": "vent", "variant": "round", "x": 37.1, "y": 13.24, "w": 18.06, "h": 8.16},
+    {"type": "power", "side": "right", "variant": "flat-left", "x": 17.74, "y": 14.1, "w": 11.61, "h": 6.3},
+    {"type": "button", "x": 11, "y": 31, "w": 4, "h": 2, "label": "UID"},
+    {"type": "vga", "x": 11.29, "y": 34.22, "w": 7.42, "h": 7.59},
+    {"type": "usb", "x": 12, "y": 43, "w": 8.5, "h": 11, "count": 4, "rows": 2, "variant": "a90"},
+    {"type": "nic", "x": 21, "y": 43, "w": 7, "h": 10.5, "count": 2, "rows": 1, "label": "", "names": ["1", "2"], "orientation": "vertical"},
+    {"type": "fan", "x": 40, "y": 38, "w": 46, "h": 20, "label": "Fan"},
+    {"type": "slot", "x": 13, "y": 70.44, "w": 52, "h": 3.44, "label": "PCIe 1"},
+    {"type": "slot", "x": 13, "y": 75.09, "w": 52, "h": 3.44, "label": "PCIe 2"},
+    {"type": "slot", "x": 13, "y": 79.67, "w": 52, "h": 3.44, "label": "PCIe 3"},
+    {"type": "slot", "x": 13, "y": 84.25, "w": 52, "h": 3.44, "label": "PCIe 4"},
+    {"type": "slot", "x": 13, "y": 88.9, "w": 52, "h": 3.44, "label": "PCIe 5"},
+    {"type": "bmc", "x": 23, "y": 93.5, "w": 8, "h": 3, "label": "iLO", "orientation": "vertical"}
+  ],
+  "aspect": 0.444,
+  "aspectRear": 0.444,
+  "widthMm": 191
+}

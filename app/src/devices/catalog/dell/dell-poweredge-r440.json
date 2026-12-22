@@ -257,6 +257,9 @@
         "label": "PCIe 1",
         "variant": "low"
       }
+    ],
+    "ears": [
+      "front"
     ]
   }
 }

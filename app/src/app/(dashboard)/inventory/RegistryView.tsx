@@ -1,26 +1,25 @@
 'use client'
 
-// Inventory — the equipment registry (docs/INVENTORY-PLAN.md): locations with their racks on the left,
-// devices on the right with filters and search (name, serial, MAC, IP), and what discovery found. A picked
-// place is drawn beside the list — its racks and what stands under them (LocationPanel); the drawing can be
-// switched off above, and the choice stays in this browser. Places only agents report from are in the tree too.
+// Inventory — the equipment registry (docs/INVENTORY-PLAN.md): locations with their racks on the left, on the right the
+// devices with filters and search (name, serial, MAC, IP). A picked location lists its devices; a picked rack is drawn
+// instead of the list (RackCard). Places only agents report from are in the tree too. Parts, ports and cables the
+// machines tell of are recorded by themselves (lib/registry/discovery.ts); a new device is announced above the tree.
 import Link from 'next/link'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useTranslations } from 'next-intl'
-import { Plus, Download, Building2, Server, Search, Pencil, Trash2, LayoutPanelTop, PanelRight, MapPin } from 'lucide-react'
+import { Plus, Download, Building2, Server, Search, Pencil, Trash2, LayoutPanelTop, MapPin } from 'lucide-react'
 import EntityForm, { type RefOptions } from '@/components/registry/EntityForm'
 import { call, listUrl, useJson, type DeviceRow, type InterfaceRow, type LocationRow, type RackRow } from '@/components/registry/api'
 import { DEVICE_ROLES, DEVICE_STATUSES, type Entity } from '@/lib/registry/fields'
 import LocationPanel from '@/components/registry/LocationPanel'
 import FoundServers, { presetOf } from '@/components/registry/FoundServers'
 import type { InfraLocation } from '@/lib/infraLocations'
-import RegistryDiscovery from './RegistryDiscovery'
+import RackCard from '@/components/registry/RackCard'
+import DeviceTable from './DeviceTable'
 import RegistryImport from './RegistryImport'
 
 type Role = 'viewer' | 'editor' | 'admin'
 type Pick = { kind: 'all' } | { kind: 'none' } | { kind: 'location'; id: number } | { kind: 'rack'; id: number } | { kind: 'place'; key: string }
-const VIEW_KEY = 'inventory.rackView'
-type Tab = 'devices' | 'discovered'
 
 const BTN = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-sm border border-border text-xs text-text-muted hover:text-text-primary hover:border-accent/40 transition-colors'
 const SEL = 'bg-background border border-border rounded-sm px-2 py-1.5 text-xs text-text-primary'
@@ -33,17 +32,6 @@ export default function RegistryView({ role }: { role: Role }) {
   const devs = useJson<DeviceRow[]>(listUrl('device'))
   const ifaces = useJson<InterfaceRow[]>(listUrl('interface'))
   const places = useJson<InfraLocation[]>('/api/registry/places')
-  const [tab, setTab] = useState<Tab>('devices')
-  const tp = useTranslations('registry.place')
-  const [rackView, setRackView] = useState(true)
-  useEffect(() => {
-    queueMicrotask(() => { try { setRackView(localStorage.getItem(VIEW_KEY) !== 'off') } catch { /* no storage: on */ } })
-  }, [])
-  const toggleView = () => {
-    const next = !rackView
-    setRackView(next)
-    try { localStorage.setItem(VIEW_KEY, next ? 'on' : 'off') } catch { /* ignore */ }
-  }
   const tt = useTranslations('templates')
   const [pick, setPick] = useState<Pick>({ kind: 'all' })
   const [q, setQ] = useState('')
@@ -81,7 +69,9 @@ export default function RegistryView({ role }: { role: Role }) {
       if (pick.kind === 'place') return false   // a place only agents report from holds no registry device
       if (pick.kind === 'none' && (d.locationId !== null || d.rackId !== null)) return false
       if (pick.kind === 'rack' && d.rackId !== pick.id) return false
-      if (inLoc && !(d.locationId !== null && inLoc.has(d.locationId))) return false
+      // a device in a rack stands where the rack stands
+      const at = d.locationId ?? (d.rackId !== null ? rackList.find((r) => r.id === d.rackId)?.locationId ?? null : null)
+      if (inLoc && !(at !== null && inLoc.has(at))) return false
       if (roleF && d.role !== roleF) return false
       if (statusF && d.status !== statusF) return false
       if (tagF && !d.tags.includes(tagF)) return false
@@ -89,7 +79,7 @@ export default function RegistryView({ role }: { role: Role }) {
       if (!needle) return true
       return `${d.name} ${d.slug} ${d.serial ?? ''} ${d.assetTag ?? ''} ${d.model ?? ''} ${ifaceText.get(d.id) ?? ''}`.toLowerCase().includes(needle)
     })
-  }, [devices, pick, q, roleF, statusF, tagF, monOnly, subtree, ifaceText])
+  }, [devices, rackList, pick, q, roleF, statusF, tagF, monOnly, subtree, ifaceText])
 
   const tags = useMemo(() => Array.from(new Set(devices.flatMap((d) => d.tags))).sort(), [devices])
   const rackName = (id: number | null) => rackList.find((r) => r.id === id)?.name
@@ -97,8 +87,8 @@ export default function RegistryView({ role }: { role: Role }) {
 
   const options: RefOptions = {
     parentId: locations.map((l) => ({ id: l.id, label: l.name })),
-    locationId: locations.map((l) => ({ id: l.id, label: l.name })),
-    rackId: rackList.map((r) => ({ id: r.id, label: `${r.name} · ${locName(r.locationId) ?? ''}` })),
+    locationId: locations.map((l) => ({ id: l.id, label: l.name, parentId: l.parentId })),
+    rackId: rackList.map((r) => ({ id: r.id, label: `${r.name} · ${locName(r.locationId) ?? ''}`, locationId: r.locationId, heightU: r.heightU })),
   }
 
   async function remove(entity: Entity, id: number, what: string) {
@@ -138,12 +128,9 @@ export default function RegistryView({ role }: { role: Role }) {
       </li>
     ))
 
-  // the place to draw for what is picked: a location, the location of a picked rack, or an agents' place
-  const placeKey = pick.kind === 'location' ? `loc:${pick.id}`
-    : pick.kind === 'rack' ? (() => { const l = rackList.find((r) => r.id === pick.id)?.locationId; return l ? `loc:${l}` : null })()
-    : pick.kind === 'place' ? pick.key : pick.kind === 'none' ? 'agent:' : null
-  const place = placeKey ? (places.data ?? []).find((p) => p.key === placeKey) ?? null : null
-  const showPlace = rackView && place !== null
+  // what is drawn: a rack, or a place agents name that Inventory has no location for yet
+  const rack = pick.kind === 'rack' ? rackList.find((r) => r.id === pick.id) ?? null : null
+  const place = pick.kind === 'place' ? (places.data ?? []).find((p) => p.key === pick.key) ?? null : null
   // a device with no location of its own stands where the server it is says it stands
   const toldPlace = new Map((places.data ?? []).filter((p) => p.key.startsWith('agent:') && p.name)
     .flatMap((p) => p.machines.filter((m) => m.key.startsWith('dev:')).map((m) => [Number(m.key.slice(4)), p.name] as const)))
@@ -153,18 +140,7 @@ export default function RegistryView({ role }: { role: Role }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <div role="tablist" className="flex gap-1 mr-auto">
-          {(['devices', 'discovered'] as Tab[]).map((x) => (
-            <button key={x} role="tab" aria-selected={tab === x} onClick={() => setTab(x)}
-              className={`px-3 py-1.5 rounded-sm text-xs transition-colors ${tab === x ? 'bg-accent/10 text-accent border border-accent/30' : 'text-text-muted hover:text-text-primary border border-transparent'}`}>
-              {t(x)}
-            </button>
-          ))}
-        </div>
-        <button type="button" onClick={toggleView} aria-pressed={rackView}
-          className={`${BTN} ${rackView ? 'text-accent border-accent/40 bg-accent/10' : ''}`}>
-          <PanelRight size={14} /> {rackView ? tp('rackViewOn') : tp('rackViewOff')}
-        </button>
+        <span className="mr-auto" />
         <Link href="/inventory/templates" className={BTN}><LayoutPanelTop size={14} /> {tt('open')}</Link>
         <a href="/api/registry/export" download className={BTN}><Download size={14} /> {t('exportCsv')}</a>
         {canEdit && devices.length === 0 && !loading && <button onClick={importSite} className={BTN}>{t('importSite')}</button>}
@@ -173,7 +149,7 @@ export default function RegistryView({ role }: { role: Role }) {
         {/* with no registry location yet, a rack is made from a place agents name: open it, its panel has the button */}
         {canEdit && (locations.length > 0 || agentPlaces.length > 0) && <button onClick={() => {
           if (locations.length > 0) return setForm({ entity: 'rack' })
-          setRackView(true); setPick({ kind: 'place', key: agentPlaces[0].key }); setMsg(t('rackFromPlace'))
+          setPick({ kind: 'place', key: agentPlaces[0].key }); setMsg(t('rackFromPlace'))
         }} className={BTN}><Plus size={14} /> {t('addRack')}</button>}
         {canEdit && <button onClick={() => setForm({ entity: 'device' })} className={`${BTN} text-accent border-accent/30`}><Plus size={14} /> {t('addDevice')}</button>}
       </div>
@@ -184,9 +160,6 @@ export default function RegistryView({ role }: { role: Role }) {
         <FoundServers places={places.data} onPlace={(m, l) => setForm({ entity: 'device', preset: presetOf(m, l), agentId: m.found?.agentId })} />
       )}
 
-      {tab === 'discovered' && <RegistryDiscovery canEdit={canEdit} isAdmin={isAdmin} onChange={reloadAll} />}
-
-      {tab === 'devices' && (
         <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-4">
           <aside className="bg-surface border border-border rounded-lg p-3 space-y-4 self-start">
             <div>
@@ -217,11 +190,9 @@ export default function RegistryView({ role }: { role: Role }) {
           </aside>
 
           <div className="space-y-4 min-w-0">
-          {/* the picked place drawn above its devices: racks front and rear, what stands beside them */}
-          {showPlace && place && (
-            <LocationPanel l={place} devices={devices} canEdit={canEdit} onChanged={reloadAll} onClose={() => setPick({ kind: 'all' })} />
-          )}
-          {pick.kind !== 'place' && <section className="bg-surface border border-border rounded-lg">
+          {rack && <RackCard rack={rack} location={locName(rack.locationId) ?? ''} devices={devices} places={places.data ?? []} canEdit={canEdit} onChanged={reloadAll} onClose={() => setPick({ kind: 'location', id: rack.locationId })} />}
+          {place && <LocationPanel l={place} canEdit={canEdit} onChanged={reloadAll} onClose={() => setPick({ kind: 'all' })} />}
+          {pick.kind !== 'place' && pick.kind !== 'rack' && <section className="bg-surface border border-border rounded-lg">
             <div className="flex flex-wrap items-center gap-2 p-3 border-b border-border">
               <label className="relative flex-1 min-w-[200px]">
                 <Search size={14} className="absolute left-2 top-1/2 -translate-y-1/2 text-text-muted" aria-hidden />
@@ -248,59 +219,19 @@ export default function RegistryView({ role }: { role: Role }) {
                 <p className="text-xs text-text-muted">{t('emptyHint')}</p>
               </div>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-body">
-                  <thead>
-                    <tr className="text-left text-xs text-text-muted border-b border-border">
-                      <th className="px-3 py-2 font-normal">{t('f.name')}</th>
-                      <th className="px-3 py-2 font-normal">{t('f.role')}</th>
-                      <th className="px-3 py-2 font-normal hidden md:table-cell">{t('f.model')}</th>
-                      <th className="px-3 py-2 font-normal hidden lg:table-cell">{t('f.serial')}</th>
-                      <th className="px-3 py-2 font-normal">{t('where')}</th>
-                      <th className="px-3 py-2 font-normal">{t('f.status')}</th>
-                      {canEdit && <th className="px-3 py-2" />}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {shown.map((d) => (
-                      <tr key={d.id} className="border-b border-border/50 hover:bg-hover/5">
-                        <td className="px-3 py-2">
-                          <Link href={`/inventory/${d.id}`} className="text-text-primary hover:text-accent">{d.name}</Link>
-                          <div className="text-xs text-text-muted font-mono">{d.slug}{d.tags.length ? ` · ${d.tags.join(', ')}` : ''}</div>
-                        </td>
-                        <td className="px-3 py-2 text-text-muted">{t(`v.${d.role}` as 'v.server')}</td>
-                        <td className="px-3 py-2 text-text-muted hidden md:table-cell">{[d.manufacturer, d.model].filter(Boolean).join(' ') || '—'}</td>
-                        <td className="px-3 py-2 text-text-muted font-mono text-xs hidden lg:table-cell">{d.serial ?? '—'}</td>
-                        <td className="px-3 py-2 text-text-muted text-xs">
-                          {d.rackId ? (d.positionU ? t('inRack', { rack: rackName(d.rackId) ?? '?', u: d.positionU }) : t('inRackNoU', { rack: rackName(d.rackId) ?? '?' })) : locName(d.locationId) ?? (toldPlace.get(d.id) ? <span title={t('placeByAgent')}>{toldPlace.get(d.id)} <span className="text-text-muted/70">· {t('byAgent')}</span></span> : '—')}
-                        </td>
-                        <td className="px-3 py-2 text-xs">
-                          <span className="inline-flex items-center gap-1.5">
-                            <span className={`w-1.5 h-1.5 rounded-full ${d.status === 'active' ? 'status-dot-up' : d.status === 'offline' ? 'status-dot-down' : 'status-dot-idle'}`} />
-                            <span className="text-text-muted">{t(`v.${d.status}` as 'v.active')}</span>
-                            {d.monitored && <span className="text-accent" title={t('monitored')}>●</span>}
-                          </span>
-                        </td>
-                        {canEdit && (
-                          <td className="px-3 py-2 text-right whitespace-nowrap">
-                            <button onClick={() => setForm({ entity: 'device', record: d as unknown as Record<string, unknown> & { id: number } })} className="p-1.5 text-text-muted hover:text-text-primary" aria-label={t('edit')} title={t('edit')}><Pencil size={14} /></button>
-                            {isAdmin && <button onClick={() => remove('device', d.id, d.name)} className="p-1.5 text-text-muted hover:text-red-400" aria-label={t('delete')} title={t('delete')}><Trash2 size={14} /></button>}
-                          </td>
-                        )}
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+              <DeviceTable devices={shown} canEdit={canEdit} isAdmin={isAdmin}
+                onEdit={(d) => setForm({ entity: 'device', record: d as unknown as Record<string, unknown> & { id: number } })} onDelete={(d) => void remove('device', d.id, d.name)}
+                where={(d) => (d.rackId ? (d.positionU ? t('inRack', { rack: rackName(d.rackId) ?? '?', u: d.positionU }) : t('inRackNoU', { rack: rackName(d.rackId) ?? '?' }))
+                  : locName(d.locationId) ?? (toldPlace.get(d.id) ? <span title={t('placeByAgent')}>{toldPlace.get(d.id)} <span className="text-text-muted/70">· {t('byAgent')}</span></span> : '—'))} />
             )}
           </section>}
           </div>
         </div>
-      )}
 
       {form && (
-        <EntityForm entity={form.entity} record={form.record} preset={form.preset} options={options} onClose={() => setForm(null)} onSaved={reloadAll}
-          fixed={form.agentId ? { agentId: form.agentId } : !form.record && form.entity === 'rack' && pick.kind === 'location' ? { locationId: pick.id } : !form.record && form.entity === 'device' && pick.kind === 'rack' ? { rackId: pick.id } : {}} />
+        <EntityForm entity={form.entity} record={form.record} options={options} devices={devices} onClose={() => setForm(null)} onSaved={reloadAll}
+          preset={form.preset ?? (form.entity !== 'device' ? undefined : rack ? { rackId: rack.id, locationId: rack.locationId } : pick.kind === 'location' ? { locationId: pick.id } : undefined)}
+          fixed={form.agentId ? { agentId: form.agentId } : !form.record && form.entity === 'rack' && pick.kind === 'location' ? { locationId: pick.id } : {}} />
       )}
     </div>
   )

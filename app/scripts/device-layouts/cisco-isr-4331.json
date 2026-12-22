@@ -1,1 +1,23 @@
-{"front": [{"type": "usb", "x": 7.71, "y": 60.2, "w": 1.74, "h": 11.5, "count": 1, "variant": "mini", "title": "Console"}, {"type": "console", "x": 11.67, "y": 12.4, "w": 3.01, "h": 27.4, "label": "AUX"}, {"type": "console", "x": 11.67, "y": 42.5, "w": 3.01, "h": 27.4, "label": "CONSOLE", "cap": "bottom"}, {"type": "mgmt", "x": 15.95, "y": 17.7, "w": 2.85, "h": 27.4, "label": "MGMT"}, {"type": "usb", "x": 16.02, "y": 54.0, "w": 2.69, "h": 14.2, "count": 1, "variant": "a", "first": 2}, {"type": "vent", "x": 22.6, "y": 15.0, "w": 25.98, "h": 75.2}, {"type": "plate", "x": 50.71, "y": 19.5, "w": 12.67, "h": 61.9, "label": "Cisco", "names": ["ISR 4331"]}, {"type": "vent", "x": 65.76, "y": 15.0, "w": 15.28, "h": 75.2}, {"type": "power", "x": 83.74, "y": 17.7, "w": 5.86, "h": 61.1, "label": "AC"}, {"type": "switch", "x": 92.45, "y": 22.1, "w": 2.22, "h": 54.9}], "rear": [{"type": "nic", "x": 6.05, "y": 20.4, "w": 3.33, "h": 26.5, "count": 1, "rows": 1, "first": 1, "names": ["0/0/0"]}, {"type": "nic", "x": 6.05, "y": 52.2, "w": 3.33, "h": 26.5, "count": 1, "rows": 1, "first": 2, "names": ["0/0/1"], "cap": "bottom"}, {"type": "sfp", "x": 10.16, "y": 20.4, "w": 3.01, "h": 58.4, "count": 2, "rows": 2, "names": ["0/0/2", "0/0/3"]}, {"type": "slot", "x": 14.12, "y": 6.2, "w": 17.74, "h": 69.0, "label": "NIM 1"}, {"type": "slot", "x": 32.5, "y": 6.2, "w": 18.37, "h": 69.0, "label": "NIM 2"}, {"type": "slot", "x": 52.93, "y": 4.4, "w": 39.6, "h": 90.3, "label": "SM-X 1"}]}
+{
+  "front": [
+    {"type": "usb", "x": 7.71, "y": 44.25, "w": 1.74, "h": 11.5, "count": 1, "variant": "mini", "title": "Console"},
+    {"type": "console", "x": 11.67, "y": 21.25, "w": 3.01, "h": 27.4, "label": "AUX"},
+    {"type": "console", "x": 11.67, "y": 51.35, "w": 3.01, "h": 27.4, "label": "CONSOLE", "cap": "bottom"},
+    {"type": "mgmt", "x": 15.95, "y": 24.75, "w": 2.85, "h": 27.4, "label": "MGMT"},
+    {"type": "usb", "x": 16.02, "y": 61.05, "w": 2.69, "h": 14.2, "count": 1, "variant": "a", "first": 2},
+    {"type": "vent", "x": 22.6, "y": 15.0, "w": 25.98, "h": 75.2},
+    {"type": "plate", "x": 50.71, "y": 19.05, "w": 12.67, "h": 61.9, "label": "Cisco", "names": ["ISR 4331"]},
+    {"type": "vent", "x": 65.76, "y": 15.0, "w": 15.28, "h": 75.2},
+    {"type": "power", "x": 83.74, "y": 19.45, "w": 5.86, "h": 61.1, "label": "AC"},
+    {"type": "switch", "x": 92.45, "y": 22.55, "w": 2.22, "h": 54.9}
+  ],
+  "rear": [
+    {"type": "nic", "x": 6.05, "y": 20.85, "w": 3.33, "h": 26.5, "count": 1, "rows": 1, "first": 1, "names": ["0/0/0"]},
+    {"type": "nic", "x": 6.05, "y": 52.65, "w": 3.33, "h": 26.5, "count": 1, "rows": 1, "first": 2, "names": ["0/0/1"], "cap": "bottom"},
+    {"type": "sfp", "x": 10.16, "y": 20.8, "w": 3.01, "h": 58.4, "count": 2, "rows": 2, "names": ["0/0/2", "0/0/3"]},
+    {"type": "slot", "x": 14.12, "y": 15.5, "w": 17.74, "h": 69.0, "label": "NIM 1"},
+    {"type": "slot", "x": 32.5, "y": 15.5, "w": 18.37, "h": 69.0, "label": "NIM 2"},
+    {"type": "slot", "x": 52.93, "y": 4.85, "w": 39.6, "h": 90.3, "label": "SM-X 1"}
+  ],
+  "ears": ["front", "rear"]
+}

@@ -5,7 +5,6 @@
 import { useEffect, useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { RefreshCw, Radar } from 'lucide-react'
-import InfoHint from '@/components/InfoHint'
 import type { FwEvent } from '@/app/api/firewall/events/route'
 
 const KINDS = ['all', 'in', 'fwd', 'ban', 'scan'] as const
@@ -39,7 +38,6 @@ export default function EventsPanel({ onError }: { onError: (e: string | null) =
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <Radar size={16} className="ic-security" />
-        <InfoHint text={t('hint')} />
         <div role="radiogroup" aria-label={t('kind')} className="inline-flex rounded-lg border border-border/60 p-0.5 text-xs">
           {KINDS.map(k => (
             <button key={k} type="button" role="radio" aria-checked={kind === k} onClick={() => setKind(k)}

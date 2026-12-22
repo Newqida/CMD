@@ -1,58 +1,12 @@
 {
   "front": [
-    {
-      "type": "power",
-      "x": 3.5,
-      "y": 10,
-      "w": 6.5,
-      "h": 40,
-      "variant": "dc",
-      "label": "DC 12-28V"
-    },
-    {
-      "type": "button",
-      "x": 14,
-      "y": 44,
-      "w": 4,
-      "h": 22,
-      "label": "Reset"
-    },
-    {
-      "type": "plate",
-      "x": 16.5,
-      "y": 4,
-      "w": 13,
-      "h": 28,
-      "label": "MikroTik",
-      "names": [
-        "hAP ax2"
-      ]
-    },
-    {
-      "type": "nic",
-      "x": 32,
-      "y": 4,
-      "w": 66,
-      "h": 64,
-      "count": 5,
-      "first": 1,
-      "names": [
-        "Internet",
-        "2",
-        "3",
-        "4",
-        "5"
-      ]
-    }
+    {"type": "power", "x": 3.5, "y": 10, "w": 6.5, "h": 40, "variant": "dc", "label": "DC 12-28V"},
+    {"type": "button", "x": 14, "y": 59.0, "w": 4, "h": 22, "label": "Reset"},
+    {"type": "plate", "x": 16.5, "y": 19.0, "w": 13, "h": 28, "label": "MikroTik", "names": ["hAP ax2"]},
+    {"type": "nic", "x": 32, "y": 18.0, "w": 66, "h": 64, "count": 5, "first": 1, "names": ["Internet", "2", "3", "4", "5"]}
   ],
   "rear": [
-    {
-      "type": "vent",
-      "x": 6,
-      "y": 10,
-      "w": 88,
-      "h": 80
-    }
+    {"type": "vent", "x": 6, "y": 10, "w": 88, "h": 80}
   ],
   "aspect": 3.243,
   "aspectRear": 3.243

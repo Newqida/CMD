@@ -304,6 +304,9 @@
         "h": 14,
         "label": "PCIe 3"
       }
+    ],
+    "ears": [
+      "front"
     ]
   }
 }

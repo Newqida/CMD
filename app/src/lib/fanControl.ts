@@ -1,4 +1,5 @@
-// Fan speed of a server, set through its management controller by the collector of its site (agent/fans.go).
+// Fan speed of a server, set through its management controller (agent/fans.go): by the agent on that very server, which
+// asks the controller from inside, or by the collector of its site over the network. Which of the two — the one that can.
 //
 // The hub never reaches the controller itself: it writes down what an admin asked for, the collector takes it with its
 // next round — seconds — and says what came of it. Off for every server until an admin turns it on, and the machine
@@ -16,6 +17,11 @@ export interface FanControl {
   /** no-source — its iDRAC / iLO is not among the sources; waiting — asked, no answer yet; old — the collector's agent
    *  does not know how; silent — the controller or the collector does not answer now; the rest is agent/fans.go's */
   state: 'no-source' | 'off' | 'waiting' | 'old' | 'silent' | FanReport['state']
+  /** found out beforehand: it would work; it would not, and `why`; nothing heard yet */
+  able: 'yes' | 'no' | 'unknown'
+  why: 'unsupported' | 'refused' | 'not-allowed' | 'error' | 'silent' | null
+  /** the agent on the server itself does it, not a collector over the network */
+  inside: boolean
   on: boolean
   /** what is asked for, 0 — automatic */
   percent: number
@@ -27,7 +33,7 @@ export interface FanControl {
   set: number
 }
 
-const FAN_STATES = ['auto', 'manual', 'hot', 'not-allowed', 'unsupported', 'refused', 'error'] as const
+const FAN_STATES = ['ready', 'auto', 'manual', 'hot', 'not-allowed', 'unsupported', 'refused', 'error'] as const
 export function normalizeFans(v: unknown): FanReport | undefined {
   const o = (v && typeof v === 'object' ? v : {}) as Record<string, unknown>
   const state = FAN_STATES.find((s) => s === o.state)
@@ -53,19 +59,56 @@ export function fanState(s: Row, last: FanReport | undefined, now: number): Pick
   if (!last) return { state: fresh ? 'waiting' : 'old', ...plain }
   // the answer to the asking before this one
   if (fresh && (last.state === 'auto' || last.state === 'manual') && last.percent !== s.fansPercent && !last.floor) return { state: 'waiting', ...plain }
+  // the answer from before the switch was turned on
+  if (last.state === 'ready') return { state: fresh ? 'waiting' : 'silent', ...plain }
   return { state: last.state, floor: last.floor, detail: last.detail }
 }
 
-const pick = { id: true, status: true, fansOn: true, fansPercent: true, fansSetAt: true, collector: { select: { hostname: true, name: true } } } as const
-const sourceOf = (agentId: string) => prisma.source.findFirst({ where: { hostId: agentId, kind: 'bmc' }, orderBy: { createdAt: 'asc' }, select: pick })
+const pick = { id: true, hostId: true, address: true, status: true, fansOn: true, fansPercent: true, fansSetAt: true, collector: { select: { hostname: true, name: true } } } as const
+const GOOD = ['ready', 'auto', 'manual', 'hot']
+
+type Way = { row: { id: string; address: string; status: string; fansOn: boolean; fansPercent: number; fansSetAt: Date | null; collector: { hostname: string; name: string | null } }; last: FanReport | undefined }
+
+/** Of the ways to one server's controller, the one to use: one that is on and works, then one that works, from inside first. */
+export function bestWay<T extends Way>(ways: T[]): T | undefined {
+  const rank = ({ row, last }: Way) => {
+    const works = ['ok', 'limited'].includes(row.status) && GOOD.includes(last?.state ?? '')
+    return (works ? 0 : 4) + (row.fansOn ? 0 : 2) + (row.address.startsWith('local:') ? 0 : 1)
+  }
+  return [...ways].sort((a, b) => rank(a) - rank(b))[0]
+}
+
+function control({ row: s, last }: Way): FanControl {
+  const answers = ['ok', 'limited'].includes(s.status)
+  const able = !answers || !last ? 'unknown' : GOOD.includes(last.state) ? 'yes' : 'no'
+  return {
+    ...fanState(s, last, Date.now()), able,
+    why: able === 'no' ? last!.state as FanControl['why'] : able === 'unknown' && !answers && s.status !== 'waiting' ? 'silent' : null,
+    // said while the switch is off as well: Modules shows why there is none
+    ...(able === 'no' && last?.detail ? { detail: last.detail } : {}),
+    inside: s.address.startsWith('local:'), on: s.fansOn, percent: s.fansPercent, collector: s.collector.name?.trim() || s.collector.hostname, set: s.fansSetAt?.getTime() ?? 0,
+  }
+}
+
+const NONE: FanControl = { state: 'no-source', able: 'unknown', why: null, inside: false, on: false, percent: 0, floor: false, detail: '', collector: '', set: 0 }
+
+async function waysTo(hostId?: string): Promise<Map<string, Way[]>> {
+  const out = new Map<string, Way[]>()
+  for (const row of await prisma.source.findMany({ where: { kind: 'bmc', hostId: hostId ?? { not: null } }, orderBy: { createdAt: 'asc' }, select: pick })) {
+    out.set(row.hostId!, [...(out.get(row.hostId!) ?? []), { row, last: (await readSource(row.id))?.fans }])
+  }
+  return out
+}
 
 export async function fansOf(agentId: string): Promise<FanControl> {
-  const s = await sourceOf(agentId)
-  if (!s) return { state: 'no-source', on: false, percent: 0, floor: false, detail: '', collector: '', set: 0 }
-  return {
-    ...fanState(s, (await readSource(s.id))?.fans, Date.now()),
-    on: s.fansOn, percent: s.fansPercent, collector: s.collector.name?.trim() || s.collector.hostname, set: s.fansSetAt?.getTime() ?? 0,
-  }
+  const way = bestWay((await waysTo(agentId)).get(agentId) ?? [])
+  return way ? control(way) : NONE
+}
+
+/** The same for every server; one that has no controller to ask answers as such. */
+export async function fansOfAll(): Promise<{ get(id: string): FanControl }> {
+  const ways = await waysTo()
+  return { get: (id) => { const way = bestWay(ways.get(id) ?? []); return way ? control(way) : NONE } }
 }
 
 /** What a person may ask for: the switch, or a speed while it is on. */
@@ -78,8 +121,11 @@ export function validFans(body: unknown): { on: boolean; percent: number } | nul
 }
 
 export async function setFans(agentId: string, ask: { on: boolean; percent: number }, by: string): Promise<FanControl | null> {
-  const s = await sourceOf(agentId)
-  if (!s) return null
-  await prisma.source.update({ where: { id: s.id }, data: { fansOn: ask.on, fansPercent: ask.percent, fansSetAt: new Date(), fansBy: by } })
+  const ways = (await waysTo(agentId)).get(agentId) ?? [], way = bestWay(ways)
+  if (!way) return null
+  const at = { fansSetAt: new Date(), fansBy: by }
+  // one hand at a time: whoever held the fans before lets go of them
+  await prisma.source.updateMany({ where: { id: { in: ways.filter((w) => w !== way && w.row.fansOn).map((w) => w.row.id) } }, data: { fansOn: false, fansPercent: 0, ...at } })
+  await prisma.source.update({ where: { id: way.row.id }, data: { fansOn: ask.on, fansPercent: ask.percent, ...at } })
   return fansOf(agentId)
 }

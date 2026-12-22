@@ -152,7 +152,7 @@ if [ "$PWD" != "$KEEP" ]; then
   for f in cmd-agent.service cmd-agent.timer cmd-agent-disks.service cmd-agent-disks.timer cmd-agent-power.service cmd-agent-power.timer \
            cmd-vmagent.service vmagent-scrape.yml README.md setup-terminal.sh \
            install-node-exporter.sh install-hw-exporters.sh update.sh \
-           cmd-agent-update.service cmd-agent-update.timer cmd-agent-sources.service cleanup.sh setup-proxmox.sh; do
+           cmd-agent-update.service cmd-agent-update.timer cmd-agent-update.path cmd-agent-sources.service cleanup.sh setup-proxmox.sh; do
     [ -e "$f" ] && install -m 644 "$f" "$KEEP/$f"
   done
   install -m 755 "$binary" "$KEEP/dist/$(basename "$binary")"
@@ -284,7 +284,9 @@ if command -v systemctl >/dev/null; then
   if [ -f update.sh ]; then
     install -m 755 update.sh /usr/local/bin/cmd-agent-update
     install -m 644 cmd-agent-update.service cmd-agent-update.timer /etc/systemd/system/
+    [ ! -f cmd-agent-update.path ] || install -m 644 cmd-agent-update.path /etc/systemd/system/
     systemctl daemon-reload
+    [ ! -f cmd-agent-update.path ] || systemctl -q enable --now cmd-agent-update.path
     case "$autoupdate" in
       1) /usr/local/bin/cmd-agent-update --auto on ;;
       0) /usr/local/bin/cmd-agent-update --auto off ;;

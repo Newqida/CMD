@@ -7,7 +7,7 @@ export default async function SiteLayout({ children }: { children: React.ReactNo
   const t = await getTranslations('pages')
   return (
     <>
-      <PageHeading english={t('site')} hint={t('hint.site')} guide="setup" kanji="拠点" />
+      <PageHeading english={t('site')} kanji="拠点" />
       <div className="grid grid-cols-1 lg:grid-cols-[230px_1fr] gap-4">
         <aside className="min-w-0">
           <SetupNav />

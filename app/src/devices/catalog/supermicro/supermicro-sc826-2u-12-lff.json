@@ -262,6 +262,9 @@
         "label": "PCIe 7",
         "variant": "low"
       }
+    ],
+    "ears": [
+      "rear"
     ]
   }
 }

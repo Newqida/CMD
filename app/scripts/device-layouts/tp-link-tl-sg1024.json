@@ -1,1 +1,16 @@
-{"aspect": 10.0, "aspectRear": 10.0, "front": [{"type": "plate", "x": 3.5, "y": 15, "w": 13, "h": 55, "label": "tp-link", "names": ["TL-SG1024"]}, {"type": "nic", "x": 52.3, "y": 12, "w": 13.6, "h": 72, "count": 8, "rows": 2, "first": 1, "variant": "flip"}, {"type": "nic", "x": 66.9, "y": 12, "w": 13.6, "h": 72, "count": 8, "rows": 2, "first": 9, "variant": "flip"}, {"type": "nic", "x": 81.4, "y": 12, "w": 12.8, "h": 72, "count": 8, "rows": 2, "first": 17, "variant": "flip"}], "rear": [{"type": "vent", "x": 5, "y": 30, "w": 67, "h": 42}, {"type": "power", "x": 84, "y": 25, "w": 5.5, "h": 50}], "widthMm": 440}
+{
+  "aspect": 10.0,
+  "aspectRear": 10.0,
+  "front": [
+    {"type": "plate", "x": 3.5, "y": 22.5, "w": 13, "h": 55, "label": "tp-link", "names": ["TL-SG1024"]},
+    {"type": "nic", "x": 52.3, "y": 14.0, "w": 13.6, "h": 72, "count": 8, "rows": 2, "first": 1, "variant": "flip"},
+    {"type": "nic", "x": 66.9, "y": 14.0, "w": 13.6, "h": 72, "count": 8, "rows": 2, "first": 9, "variant": "flip"},
+    {"type": "nic", "x": 81.4, "y": 14.0, "w": 12.8, "h": 72, "count": 8, "rows": 2, "first": 17, "variant": "flip"}
+  ],
+  "rear": [
+    {"type": "vent", "x": 5, "y": 30, "w": 67, "h": 42},
+    {"type": "power", "x": 84, "y": 25, "w": 5.5, "h": 50}
+  ],
+  "widthMm": 440,
+  "ears": ["rear"]
+}

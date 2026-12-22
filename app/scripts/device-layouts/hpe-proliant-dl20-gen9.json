@@ -1,1 +1,24 @@
-{"front": [{"type": "bays", "x": 6, "y": 20, "w": 44.5, "h": 76, "count": 2, "cols": 2, "rows": 1, "first": 1, "orientation": "horizontal"}, {"type": "usb", "x": 58, "y": 45, "w": 3, "h": 40, "count": 2, "orientation": "vertical"}, {"type": "vent", "x": 69, "y": 12, "w": 26, "h": 86}, {"type": "panel", "x": 61.5, "y": 40, "w": 2, "h": 50}, {"type": "button", "x": 63.8, "y": 78, "w": 2, "h": 16, "label": "UID"}, {"type": "button", "x": 66.5, "y": 72, "w": 2, "h": 20, "label": "power"}], "rear": [{"type": "slot", "x": 9, "y": 10, "w": 17, "h": 30, "label": "PCIe 1"}, {"type": "slot", "x": 26.57, "y": 10, "w": 24.87, "h": 30, "label": "PCIe 2"}, {"type": "usb", "x": 8.5, "y": 68, "w": 6.5, "h": 26, "count": 2}, {"type": "nic", "x": 22.5, "y": 66, "w": 3, "h": 32, "count": 1, "label": "1"}, {"type": "vga", "x": 27, "y": 68, "w": 5, "h": 26}, {"type": "nic", "x": 35.5, "y": 66, "w": 3, "h": 32, "count": 1, "label": "2"}, {"type": "button", "x": 41.5, "y": 70, "w": 2, "h": 20, "label": "UID"}, {"type": "tile", "x": 74, "y": 4, "w": 25, "h": 94}, {"type": "label", "label": "PSU", "x": 75.75, "y": 8.7, "w": 21.5, "h": 18.8}, {"type": "vent", "variant": "round", "x": 75.5, "y": 32.2, "w": 9.5, "h": 58.28}, {"type": "power", "side": "right", "variant": "flat-left", "x": 86, "y": 32.2, "w": 11.5, "h": 58.28}]}
+{
+  "front": [
+    {"type": "bays", "x": 6, "y": 20, "w": 44.5, "h": 76, "count": 2, "cols": 2, "rows": 1, "first": 1, "orientation": "horizontal"},
+    {"type": "usb", "x": 58, "y": 45, "w": 3, "h": 40, "count": 2, "orientation": "vertical"},
+    {"type": "vent", "x": 69, "y": 12, "w": 26, "h": 86},
+    {"type": "panel", "x": 61.5, "y": 40, "w": 2, "h": 50},
+    {"type": "button", "x": 63.8, "y": 78, "w": 2, "h": 16, "label": "UID"},
+    {"type": "button", "x": 66.5, "y": 72, "w": 2, "h": 20, "label": "power"}
+  ],
+  "rear": [
+    {"type": "slot", "x": 9, "y": 10, "w": 17, "h": 30, "label": "PCIe 1"},
+    {"type": "slot", "x": 26.57, "y": 10, "w": 24.87, "h": 30, "label": "PCIe 2"},
+    {"type": "usb", "x": 8.5, "y": 68, "w": 6.5, "h": 26, "count": 2},
+    {"type": "nic", "x": 22.5, "y": 66, "w": 3, "h": 32, "count": 1, "label": "1"},
+    {"type": "vga", "x": 27, "y": 68, "w": 5, "h": 26},
+    {"type": "nic", "x": 35.5, "y": 66, "w": 3, "h": 32, "count": 1, "label": "2"},
+    {"type": "button", "x": 41.5, "y": 70, "w": 2, "h": 20, "label": "UID"},
+    {"type": "tile", "x": 74, "y": 4, "w": 25, "h": 94},
+    {"type": "label", "label": "PSU", "x": 75.75, "y": 8.7, "w": 21.5, "h": 18.8},
+    {"type": "vent", "variant": "round", "x": 75.5, "y": 32.2, "w": 9.5, "h": 58.28},
+    {"type": "power", "side": "right", "variant": "flat-left", "x": 86, "y": 32.2, "w": 11.5, "h": 58.28}
+  ],
+  "ears": ["front"]
+}

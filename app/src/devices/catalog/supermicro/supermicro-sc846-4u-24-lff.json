@@ -253,6 +253,10 @@
         "h": 67.49,
         "label": "PCIe 7"
       }
+    ],
+    "ears": [
+      "front",
+      "rear"
     ]
   }
 }

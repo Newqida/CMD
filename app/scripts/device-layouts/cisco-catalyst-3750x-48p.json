@@ -1,1 +1,33 @@
-{"front": [{"type": "button", "x": 6.23, "y": 3.7, "w": 1.21, "h": 13.9, "label": "Mode"}, {"type": "usb", "x": 8.24, "y": 5.6, "w": 1.77, "h": 10.2, "count": 1, "variant": "mini"}, {"type": "nic", "x": 5.75, "y": 23.1, "w": 17.3, "h": 58.3, "count": 12, "rows": 2, "first": 1, "variant": "flip"}, {"type": "nic", "x": 24.41, "y": 23.1, "w": 17.3, "h": 58.3, "count": 12, "rows": 2, "first": 13, "variant": "flip"}, {"type": "nic", "x": 43.08, "y": 23.1, "w": 17.3, "h": 58.3, "count": 12, "rows": 2, "first": 25, "variant": "flip"}, {"type": "nic", "x": 61.75, "y": 23.1, "w": 17.3, "h": 58.3, "count": 12, "rows": 2, "first": 37, "variant": "flip"}, {"type": "sfp", "x": 81.62, "y": 50.0, "w": 12.87, "h": 29.6, "count": 4, "rows": 1, "first": 49, "title": "network module"}], "rear": [{"type": "console", "x": 14.28, "y": 5.8, "w": 3.22, "h": 29.1, "label": "", "names": ["CON"]}, {"type": "mgmt", "x": 18.22, "y": 5.8, "w": 3.22, "h": 29.1}, {"type": "usb", "x": 21.76, "y": 12.6, "w": 3.22, "h": 18.4, "count": 1, "variant": "a"}, {"type": "tile", "x": 6.95, "y": 42.7, "w": 8.05, "h": 46.6}, {"type": "label", "x": 7.27, "y": 46.6, "w": 7.4, "h": 38.8, "label": "STACK 1"}, {"type": "tile", "x": 17.41, "y": 42.7, "w": 8.45, "h": 46.6}, {"type": "label", "x": 17.73, "y": 46.6, "w": 7.8, "h": 38.8, "label": "STACK 2"}, {"type": "fan", "x": 28.52, "y": 2.9, "w": 8.37, "h": 94.2, "label": "Fan 1", "fans": 1}, {"type": "fan", "x": 37.77, "y": 2.9, "w": 8.37, "h": 94.2, "label": "Fan 2", "fans": 1}, {"type": "tile", "x": 51.05, "y": 5.8, "w": 6.44, "h": 88.3}, {"type": "label", "x": 51.37, "y": 9.7, "w": 5.79, "h": 80.6, "label": "StackPower"}, {"type": "tile", "x": 57.97, "y": 3.9, "w": 17.86, "h": 93.2}, {"type": "label", "x": 59.22, "y": 8.5, "w": 15.36, "h": 15.8, "label": "PSU 1"}, {"type": "vent", "x": 59.25, "y": 27.2, "w": 6.6, "h": 66.0, "variant": "round"}, {"type": "power", "x": 66.82, "y": 27.2, "w": 6.76, "h": 66.0, "variant": "flat-bottom"}, {"type": "tile", "x": 76.79, "y": 3.9, "w": 18.99, "h": 93.2}, {"type": "label", "x": 78.12, "y": 8.5, "w": 16.33, "h": 15.8, "label": "PSU 2"}, {"type": "vent", "x": 78.56, "y": 27.2, "w": 6.6, "h": 66.0, "variant": "round"}, {"type": "power", "x": 86.29, "y": 27.2, "w": 6.76, "h": 66.0, "variant": "flat-bottom"}]}
+{
+  "front": [
+    {"type": "button", "x": 6.23, "y": 2, "w": 1.21, "h": 13.9, "label": "Mode"},
+    {"type": "usb", "x": 8.24, "y": 4.65, "w": 1.77, "h": 10.2, "count": 1, "variant": "mini"},
+    {"type": "nic", "x": 5.75, "y": 20.85, "w": 17.3, "h": 58.3, "count": 12, "rows": 2, "first": 1, "variant": "flip"},
+    {"type": "nic", "x": 24.41, "y": 20.85, "w": 17.3, "h": 58.3, "count": 12, "rows": 2, "first": 13, "variant": "flip"},
+    {"type": "nic", "x": 43.08, "y": 20.85, "w": 17.3, "h": 58.3, "count": 12, "rows": 2, "first": 25, "variant": "flip"},
+    {"type": "nic", "x": 61.75, "y": 20.85, "w": 17.3, "h": 58.3, "count": 12, "rows": 2, "first": 37, "variant": "flip"},
+    {"type": "sfp", "x": 81.62, "y": 35.2, "w": 12.87, "h": 29.6, "count": 4, "rows": 1, "first": 49}
+  ],
+  "rear": [
+    {"type": "console", "x": 14.28, "y": 5.8, "w": 3.22, "h": 29.1, "label": "", "names": ["CON"]},
+    {"type": "mgmt", "x": 18.22, "y": 5.8, "w": 3.22, "h": 29.1},
+    {"type": "usb", "x": 21.76, "y": 12.6, "w": 3.22, "h": 18.4, "count": 1, "variant": "a"},
+    {"type": "tile", "x": 6.95, "y": 42.7, "w": 8.05, "h": 46.6},
+    {"type": "label", "x": 6.95, "y": 46.6, "w": 8.05, "h": 38.8, "label": "STACK 1"},
+    {"type": "tile", "x": 17.41, "y": 42.7, "w": 8.45, "h": 46.6},
+    {"type": "label", "x": 17.41, "y": 46.6, "w": 8.45, "h": 38.8, "label": "STACK 2"},
+    {"type": "fan", "x": 28.52, "y": 2.9, "w": 8.37, "h": 94.2, "label": "Fan 1", "fans": 1},
+    {"type": "fan", "x": 37.77, "y": 2.9, "w": 8.37, "h": 94.2, "label": "Fan 2", "fans": 1},
+    {"type": "tile", "x": 51.05, "y": 5.8, "w": 6.44, "h": 88.3},
+    {"type": "label", "x": 51.05, "y": 9.65, "w": 6.44, "h": 80.6, "label": "StackPower"},
+    {"type": "tile", "x": 57.97, "y": 3.9, "w": 17.86, "h": 93.2},
+    {"type": "label", "x": 59.22, "y": 8.5, "w": 15.36, "h": 15.8, "label": "PSU 1"},
+    {"type": "vent", "x": 59.25, "y": 27.2, "w": 6.6, "h": 66.0, "variant": "round"},
+    {"type": "power", "x": 66.82, "y": 17.0, "w": 6.76, "h": 66.0, "variant": "flat-bottom"},
+    {"type": "tile", "x": 76.79, "y": 3.9, "w": 18.99, "h": 93.2},
+    {"type": "label", "x": 78.12, "y": 8.5, "w": 16.33, "h": 15.8, "label": "PSU 2"},
+    {"type": "vent", "x": 78.56, "y": 27.2, "w": 6.6, "h": 66.0, "variant": "round"},
+    {"type": "power", "x": 86.29, "y": 17.0, "w": 6.76, "h": 66.0, "variant": "flat-bottom"}
+  ],
+  "ears": ["front", "rear"]
+}

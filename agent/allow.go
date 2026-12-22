@@ -1,7 +1,8 @@
 package main
 
-// What CMD may do from this machine besides reading is the word of the machine's own administrator, given here and
-// nowhere else: `cmd-agent fans on`, `cmd-agent backups on`.
+// What CMD may do from this machine besides reading. Everything here is off in CMD itself until an admin turns it on for
+// a server or makes a plan; nothing has to be typed on the machine for that. The machine's own administrator has the last
+// word all the same: `cmd-agent fans off`, `cmd-agent backups off`, `cmd-agent update off` forbid it, whatever CMD asks.
 
 import (
 	"fmt"
@@ -14,7 +15,7 @@ type allowance struct{ setting, note, on, off string }
 var allowances = map[string]allowance{
 	"fans": {
 		fansSetting, "CMD may set the fan speed of the servers this machine reads (agent/fans.go)",
-		"allowed: CMD may set the fan speed of the servers this machine reads. Turn it on for a server in CMD, on its Fans card.",
+		"allowed: CMD may set the fan speed of the servers this machine reads. Turn it on for a server in CMD, Setup → Modules.",
 		"no longer allowed: fans held by CMD go back to automatic within half a minute",
 	},
 	"backups": {
@@ -22,17 +23,23 @@ var allowances = map[string]allowance{
 		"allowed: CMD may start the backups planned on its Backups page on the Proxmox hosts this machine reads.",
 		"no longer allowed: CMD starts no more backups from here; the copies already made stay",
 	},
+	"update": {
+		updateSetting, "CMD may have this machine fetch a newer agent from its hub (agent/selfupdate.go)",
+		"allowed: an admin may update this agent from CMD (Settings → Agents).",
+		"no longer allowed: this agent is updated by hand only (/usr/local/bin/cmd-agent-update)",
+	},
 }
 
 // allowedHere is asked every round, so that the command takes effect without a restart. The file decides over the
-// environment: the service got its environment when it started.
+// environment: the service got its environment when it started. Nothing said at all is a yes.
 func allowedHere(cfg *Config, setting string) bool {
 	if file, err := readKeyValues(cfg.ConfigFile); err == nil {
 		if v, ok := file[setting]; ok {
-			return truthy(v)
+			return v == "" || truthy(v)
 		}
 	}
-	return truthy(os.Getenv(setting))
+	v := os.Getenv(setting)
+	return v == "" || truthy(v)
 }
 
 func setAllowed(cfg *Config, what string, words []string) error {

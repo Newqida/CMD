@@ -12,7 +12,12 @@ export interface Cable { id: string; from: CableEnd; to: CableEnd; color: string
 
 interface Drawn { id: string; d: string; c: Cable }
 
-export default function CableLayer({ cables, hover, children }: { cables: Cable[]; hover: Hover; children: ReactNode }) {
+export default function CableLayer({ cables, view = '', hover, children }: {
+  cables: Cable[]
+  /** which side of the devices is drawn: turned round, the ports are elsewhere and the ends are looked for again */
+  view?: string
+  hover: Hover; children: ReactNode
+}) {
   const box = useRef<HTMLDivElement>(null)
   const [drawn, setDrawn] = useState<Drawn[]>([])
   const key = cables.map(c => `${c.id}|${c.color}|${c.opacity}`).join(';')
@@ -23,25 +28,28 @@ export default function CableLayer({ cables, hover, children }: { cables: Cable[
     const measure = () => {
       const r = root.getBoundingClientRect()
       const k = root.offsetWidth ? r.width / root.offsetWidth : 1
-      const point = (e: CableEnd, fallbackX?: number) => {
+      const find = (e: CableEnd) => {
         const dev = root.querySelector<HTMLElement>(`[data-dev="${CSS.escape(e.dev)}"]`)
         const names = e.anchor === undefined ? [] : Array.isArray(e.anchor) ? e.anchor : [e.anchor]
-        const found = names.map(a => dev?.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(a)}"]`)).find(Boolean)
-        const el = names.length && !(e.fallback && !found) ? found : dev?.querySelector<HTMLElement>('[data-chassis]') ?? dev
+        const port = names.map(a => dev?.querySelector<HTMLElement>(`[data-anchor="${CSS.escape(a)}"]`)).find(Boolean)
+        const el = names.length && !(e.fallback && !port) ? port : dev?.querySelector<HTMLElement>('[data-chassis]') ?? dev
         if (!el) return null
         const b = el.getBoundingClientRect()
-        const x = fallbackX ?? (b.left + b.width / 2 - r.left) / k
-        const y = ((e.edge === 'top' ? b.top : e.edge === 'center' ? b.top + b.height / 2 : b.bottom) - r.top) / k
-        return { x, y }
+        return { x: (b.left + b.width / 2 - r.left) / k, top: (b.top - r.top) / k, bottom: (b.bottom - r.top) / k, hidden: names.length > 0 && !port }
       }
       const out: Drawn[] = []
       for (const c of cables) {
-        const a = point(c.from)
-        if (!a) continue
-        const b = point(c.to, c.vertical ? a.x : undefined)
-        if (!b) continue
-        const dy = Math.max(30, Math.abs(b.y - a.y) * 0.5)
-        out.push({ id: c.id, c, d: c.vertical ? `M ${a.x} ${a.y} L ${b.x} ${b.y}` : `M ${a.x} ${a.y} C ${a.x} ${a.y + dy}, ${b.x} ${b.y - dy}, ${b.x} ${b.y}` })
+        const a = find(c.from), b = find(c.to)
+        // both plugs are on the side turned away: the cable is seen from there
+        if (!a || !b || (a.hidden && b.hidden)) continue
+        const at = (p: typeof a, edge: CableEnd['edge']) => (edge === 'top' ? p.top : edge === 'center' ? (p.top + p.bottom) / 2 : p.bottom)
+        if (c.vertical) { out.push({ id: c.id, c, d: `M ${a.x} ${at(a, c.from.edge)} L ${a.x} ${at(b, c.to.edge)}` }); continue }
+        // it leaves the upper box downwards and enters the lower one from above, whichever end was written first;
+        // between two boxes standing side by side it hangs below them
+        const [up, low] = a.top <= b.top ? [a, b] : [b, a]
+        const beside = low.top < up.bottom
+        const y1 = up.bottom, y2 = beside ? low.bottom : low.top, dy = Math.max(30, Math.abs(y2 - y1) * 0.5)
+        out.push({ id: c.id, c, d: `M ${up.x} ${y1} C ${up.x} ${y1 + dy}, ${low.x} ${beside ? y2 + dy : y2 - dy}, ${low.x} ${y2}` })
       }
       setDrawn(out)
     }
@@ -50,7 +58,7 @@ export default function CableLayer({ cables, hover, children }: { cables: Cable[
     ro.observe(root)
     return () => ro.disconnect()
     // eslint-disable-next-line react-hooks/exhaustive-deps -- cables are compared by their key
-  }, [key])
+  }, [key, view])
 
   return (
     <div ref={box} className="relative">

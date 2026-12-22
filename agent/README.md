@@ -263,14 +263,16 @@ this machine is a collector.
 
 `cmd-agent sources --check` says whether this agent has anything to do there.
 
-### What it may do: fans and backups
+### What it may do: fans, backups, its own update
 
-Off until root of the collector allows it. The word is read every round, so no restart is needed; `off` takes it back.
+Each is off in CMD until an admin turns it on there; nothing has to be typed on the machine. Its root has the last word all
+the same: `off` forbids it whatever CMD asks, `on` allows it again. The word is read every round, so no restart is needed.
 
-| Command | What CMD may then do | Setting it writes |
+| Command that forbids it | What CMD may do otherwise | Setting it writes |
 |---|---|---|
-| `cmd-agent fans on` | set the fan speed of a server whose iDRAC / iLO / BMC this collector reads, once an admin turned it on on the Fans card | `CMD_AGENT_FANS` |
-| `cmd-agent backups on` | start the backups planned on the Backups page on a Proxmox this collector reads | `CMD_AGENT_BACKUPS` |
+| `/usr/local/bin/cmd-agent fans off` | set the fan speed of a server whose iDRAC / iLO / BMC this machine reads, once an admin turned it on in Setup → Modules | `CMD_AGENT_FANS` |
+| `/usr/local/bin/cmd-agent backups off` | start the backups planned on the Backups page on a Proxmox this collector reads | `CMD_AGENT_BACKUPS` |
+| `/usr/local/bin/cmd-agent update off` | have this machine fetch a newer agent from its hub (the *Update* button in Settings → Agents) | `CMD_AGENT_REMOTE_UPDATE` |
 
 **Fans.** At least 20 %. They go back to automatic when the switch is turned off, on overheating, when the sensors
 cannot be read three times in a row, when the hub is silent for five minutes and when the service stops. The login of
@@ -319,8 +321,9 @@ found. On Windows ordinary disks are read by its own cmdlets, and those behind a
 | `CMD_AGENT_POWER` | `0` | `on` lets this collector carry out power requests for the BMCs it reads. Without it the agent never even asks the hub whether one is waiting |
 | `CMD_AGENT_POWER_INTERVAL` | `30` | seconds between those questions in `run` mode; the `cmd-agent-power.timer` does the same without a daemon |
 | `CMD_AGENT_SOURCES` | `on` | `off` keeps this collector from reading the sources listed in CMD |
-| `CMD_AGENT_FANS` | `off` | `on` lets CMD set the fan speed of the servers this collector reads; `cmd-agent fans on` writes it |
-| `CMD_AGENT_BACKUPS` | `off` | `on` lets CMD start backups on the Proxmox hosts this collector reads; `cmd-agent backups on` writes it |
+| `CMD_AGENT_FANS` | `on` | `off` forbids CMD to set the fan speed of the servers this machine reads; `/usr/local/bin/cmd-agent fans off` writes it |
+| `CMD_AGENT_BACKUPS` | `on` | `off` forbids CMD to start backups on the Proxmox hosts this collector reads; `/usr/local/bin/cmd-agent backups off` writes it |
+| `CMD_AGENT_REMOTE_UPDATE` | `on` | `off` forbids updating this agent from the hub; `/usr/local/bin/cmd-agent update off` writes it |
 | `CMD_RAID_TOOL` | — | the path of `storcli`, `perccli` or `ssacli` when it is not where it usually is |
 
 Every key can also be given as an environment variable or a flag; the flag wins.
@@ -426,8 +429,10 @@ and back.
 
 ## Updating
 
-A new CMD on the hub does not reach the servers by itself: the agent takes no commands, so nothing can be
-pushed to it. The server asks instead. Settings → Agents marks the servers that are behind and shows the line:
+A new CMD on the hub does not reach the servers by itself: nothing can be pushed to an agent, it asks. Settings → Agents
+marks the servers that are behind; the *Update* button there leaves a wish that the agent picks up with its next report and
+carries out by `cmd-agent-update.path`, with the same script and the same checks as by hand. Agents before 0.7.0 do not know
+it; for them, and by hand:
 
 ```bash
 curl -fsSL https://cmd.example.com/install | sh -s -- --update   # any enrolled Linux server, however old its agent

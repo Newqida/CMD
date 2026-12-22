@@ -154,6 +154,9 @@
         "variant": "8088",
         "spread": true
       }
+    ],
+    "ears": [
+      "front"
     ]
   }
 }

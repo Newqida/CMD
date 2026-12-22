@@ -1,7 +1,6 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import InfoHint from '@/components/InfoHint'
 import { useTranslations } from 'next-intl'
 import { useServerEntry } from './ServerContext'
 import { Thermometer, AlertTriangle } from 'lucide-react'
@@ -43,6 +42,15 @@ function groupByChip(temps: HostTemp[]): Map<string, HostTemp[]> {
 // CPU chips: Intel coretemp, AMD k10temp / zenpower. The driver name comes from node_hwmon_chip_names;
 // older data without it — by the chip id ("platform_coretemp_0").
 const isCpuChip = (chip: string, name = '') => /coretemp|k10temp|zenpower/.test(name || chip)
+
+// What this card is about: the air, the processors, the board, a graphics card. A chip of a network card measures nothing
+// a person acts on here (its place is on the Network page one day), an NVMe disk has its row among the disks, and the
+// sensor of ACPI speaks only where nothing better does.
+const isBoardChip = (name: string) => /nct|smsc|it87|w83|f71|lm\d|dell_smm|asus|gigabyte|thinkpad|amdgpu|nouveau|radeon/.test(name)
+function worthShowing(temps: HostTemp[]): HostTemp[] {
+  const kept = temps.filter((x) => isCpuChip(x.chip, x.chipName) || isBoardChip(x.chipName || x.chip))
+  return kept.length ? kept : temps.filter((x) => /acpi/.test(x.chipName || x.chip))
+}
 
 // A readable chip name for the group: CPU chips are numbered in socket order (CPU 0, CPU 1 — one or two,
 // whatever the server has; a new socket shows up on the next poll), the rest — by their driver.
@@ -90,7 +98,7 @@ const ChipName = ({ children }: { children: ReactNode }) => <div className="text
 
 function SensorRow({ s, width }: { s: HostTemp; width: string }) {
   return (
-    <div className="flex-1 flex items-center gap-2 max-h-9 py-[3px] font-mono text-body">
+    <div className="flex items-center gap-2 py-[3px] font-mono text-body">
       <span className="shrink-0 text-text-muted truncate text-xs" style={{ width }} title={s.label || s.sensor}>{sensorName(s)}</span>
       <span className="h-1.5 flex-1 rounded-full bg-background overflow-hidden"><Fill value={s.value} /></span>
       <span className={`w-10 shrink-0 text-right ${tempColor(s.value)}`}>{s.value.toFixed(0)}°C</span>
@@ -128,7 +136,7 @@ export default function TemperatureCard() {
   }
 
   const ipmiTemps = ipmi?.temps ?? []
-  const hostTemps = host?.temps ?? []
+  const hostTemps = worthShowing(host?.temps ?? [])
   const nothing = ipmiTemps.length === 0 && hostTemps.length === 0
 
   const maxTemp = Math.max(
@@ -146,7 +154,9 @@ export default function TemperatureCard() {
   const isWide = ([chip, ss]: [string, HostTemp[]]) => isCpuChip(chip, ss[0]?.chipName) && ss.length > 9
   const wide = ordered.filter(isWide), columns = ordered.filter((x) => !isWide(x))
   // negative BMC readings are a margin to the threshold, not a temperature: not shown
-  const air = airNames(ipmiTemps.filter((x) => x.value >= 0))
+  // and the processor is told once: core by core when the system says so, as one figure of the controller otherwise
+  const byCore = hostTemps.some((x) => isCpuChip(x.chip, x.chipName))
+  const air = airNames(ipmiTemps.filter((x) => x.value >= 0)).filter((x) => !byCore || !/^cpu\s*\d*(\s*temp)?$/i.test(x.name))
 
   return (
     <div className="bg-surface border border-border rounded-xl p-4 h-full flex flex-col">
@@ -155,14 +165,12 @@ export default function TemperatureCard() {
         <span className="text-text-primary  text-sm font-medium">
           {t('title')}
         </span>
-        <InfoHint text={tu('hint.temp')} />
         {maxTemp >= 65 && (
           <AlertTriangle size={12} className="text-yellow-400 ml-1" />
         )}
       </div>
 
-      {/* the rows of the sensors share the height of the card, which its neighbours decide */}
-      <div className="flex-1 flex flex-col gap-4">
+      <div className="flex flex-col gap-4">
       {nothing && (
         <div className="text-xs text-text-muted py-6 text-center">
           {t('noData')}
@@ -190,11 +198,11 @@ export default function TemperatureCard() {
       {wide.map(([chip, sensors]) => {
         const pkg = sensors.filter((x) => /package|tctl|tdie/i.test(x.label)), cores = sensors.filter((x) => !pkg.includes(x))
         return (
-          <div key={chip} className="flex-1 flex flex-col">
+          <div key={chip}>
             <ChipName>{labels.get(chip)}</ChipName>
             {pkg.map((x) => <SensorRow key={x.sensor} s={x} width={labelWidth(sensors)} />)}
             {cores.length <= 20 && wide.length === 1 ? (
-              <div className="flex-1 grid grid-flow-col grid-cols-2 gap-x-6" style={{ gridTemplateRows: `repeat(${Math.ceil(cores.length / 2)}, 1fr)` }}>
+              <div className="grid grid-flow-col grid-cols-2 gap-x-6" style={{ gridTemplateRows: `repeat(${Math.ceil(cores.length / 2)}, auto)` }}>
                 {cores.map((x) => <SensorRow key={x.sensor} s={x} width={labelWidth(cores)} />)}
               </div>
             ) : (
@@ -210,7 +218,7 @@ export default function TemperatureCard() {
 
       {/* a column per chip, its name centred above it; as many side by side as the card has room for */}
       {columns.length > 0 && (
-        <div className={`${wide.length ? '' : 'flex-1'} grid gap-x-8 gap-y-4 grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]`}>
+        <div className={`grid gap-x-8 gap-y-4 grid-cols-[repeat(auto-fit,minmax(9rem,1fr))]`}>
           {columns.map(([chip, sensors]) => (
             <div key={chip} className="min-w-0 flex flex-col">
               <ChipName>{labels.get(chip)}</ChipName>

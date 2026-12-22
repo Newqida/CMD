@@ -16,11 +16,13 @@ import ScaleToFit from '@/components/ScaleToFit'
 import DeviceFace, { TowerFace, type LivePorts } from '@/components/registry/DeviceFace'
 import type { DeviceRow } from '@/components/registry/api'
 import type { FaceState } from '@/components/hw/Face'
-import { TEMPLATES } from '@/lib/devices'
+import { TEMPLATES, quartersOf } from '@/lib/devices'
+import { pathFrom } from '@/lib/registry/cablePath'
 import { faceLayout } from '@/lib/face/auto'
 import type { InfraLocation, InfraMachine, InfraRack } from '@/lib/infraLocations'
 import { anchorsOf, bayStates, recordedCards, livePorts, type DrawComponent, type DrawIface } from '@/lib/rackDrawing'
-import LiveFace, { hasFace } from './LiveFace'
+import { placeCards, type PlacedCard } from '@/lib/wires'
+import LiveFace, { hasFace, ShelfFace } from './LiveFace'
 import CableLayer, { type Cable } from './CableLayer'
 import { CHASSIS, DevHeader, Row, Tag, TipBody, type Hover } from './HardwareRackParts'
 import { liveBays, liveServer } from './liveState'
@@ -113,6 +115,47 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     }
   }
 
+  /** the cards in a machine's slots: its own word, and what Inventory records */
+  const cardsOf = (deviceId: number | null, m: InfraMachine | undefined, templateId: string | null) => {
+    const tpl = templateId ? TEMPLATES[templateId] : undefined
+    return placeCards(m?.live, recordedCards(deviceId === null ? [] : wiring.components.filter((c) => c.deviceId === deviceId), deviceId === null ? [] : siblingsOf(deviceId)),
+      tpl?.kind === 'server' ? tpl.back.slots : [])
+  }
+
+  // ── cables the machines tell of themselves; between two devices Inventory has a cable for, Inventory is believed ──
+  const wireTips = new Map<string, string>()
+  const wiresOut = new Map<string, string[]>()
+  const isDrawn = (key: string) => (key.startsWith('dev:') ? drawn.has(Number(key.slice(4))) : beside.some((m) => m.key === key))
+  // a cable through a patch panel joins what stands at its two ends: the switch hears the server, not the panel
+  const pathPorts = wiring.ifaces.map((i) => ({ id: i.id, name: i.name, device: { id: i.deviceId, name: '', role: devById.get(i.deviceId)?.role ?? '' } }))
+  const recorded = new Set(wiring.cables.flatMap((c) => {
+    const kind = c.kind === 'sas' ? 'sas' : 'copper'
+    return [c.aInterfaceId, c.bInterfaceId].flatMap((from) => {
+      const a = ifaceById.get(from)?.deviceId
+      return pathFrom(from, pathPorts, wiring.cables).flatMap((x) => [`dev:${a}|dev:${x.device.id}|${kind}`, `dev:${x.device.id}|dev:${a}|${kind}`])
+    })
+  }))
+  for (const m of l.machines) for (const [i, w] of (m.wires ?? []).entries()) {
+    if (!isDrawn(m.key)) continue
+    const deviceId = m.key.startsWith('dev:') ? Number(m.key.slice(4)) : null
+    const card = w.card && Object.values(cardsOf(deviceId, m, m.templateId)).find((c) => c.bus === w.card?.bus)
+    const anchor = w.anchor ?? (card && w.card && card.ports[w.card.port - 1] ? `sas:${card.ports[w.card.port - 1].name}` : undefined)
+    const port = w.kind === 'sas' ? [card?.name ?? 'SAS', w.card?.port].filter(Boolean).join(' · ') : m.live?.nics[Number(w.anchor?.slice(4)) - 1]?.name ?? ''
+    if (anchor) wireTips.set(`${m.key}|${anchor}`, [w.toName, w.toPort].filter(Boolean).join(' · '))
+    if (recorded.has(`${m.key}|${w.to}|${w.kind}`)) continue
+    if (isDrawn(w.to)) cables.push({
+      id: `w${m.key}-${i}`, color: CABLE_COLOR[w.kind],
+      from: { dev: m.key, anchor, edge: 'bottom', fallback: true }, to: { dev: w.to, anchor: w.toAnchors, edge: 'top', fallback: true },
+      tip: (
+        <TipBody title={`${m.name} · ${port}`} health="ok" healthLabel={t('linkUp')}>
+          <Row k={tr('to', { device: w.toName, iface: w.toPort })} v="" />
+          <div className="text-xs text-text-muted pt-1">{t(w.kind === 'sas' ? 'wireSas' : 'wireNet')}</div>
+        </TipBody>
+      ),
+    })
+    else wiresOut.set(m.key, [...(wiresOut.get(m.key) ?? []), `${port} → ${w.toName}${w.toPort ? ` · ${w.toPort}` : ''}`])
+  }
+
   const stateOf = (deviceId: number | null, m: InfraMachine | undefined, templateId: string | null): FaceState => {
     const tpl = templateId ? TEMPLATES[templateId] : undefined
     const bays = (tpl ? faceLayout(tpl)?.front ?? [] : []).filter((e) => e.type === 'bays')
@@ -140,19 +183,15 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     for (const n of hidden) if (bayState[n]?.h === 'ok') tips[`bay:${n}`] = <TipBody title={t('bay', { n })} sub={t('hiddenDisk')} health="ok" healthLabel={t('disk.ok')} />
     // a shelf: the drawing says which bay, SMART says the rest
     if (m?.bays?.some((b) => b.disk)) Object.assign(bayState, liveBays(m.bays.filter((b) => b.disk), th, false, tips))
-    // the cards the machine itself reports in its slots: name, kind, and the link of a network card's ports
+    // the cards in the slots: what the machine reports, under the name a person recorded when there is one
     const slots: NonNullable<FaceState['slots']> = {}
-    for (const [n, c] of Object.entries(m?.live?.cards ?? {})) {
-      const net = c.class === 'ethernet'
-      slots[`PCIe ${n}`] = { name: c.name, ports: net ? c.ports.map((p) => ({ name: p.name, h: p.up ? 'ok' as const : 'empty' as const, kind: 'rj45' as const })) : [] }
-      tips[`slot:PCIe ${n}`] = <TipBody title={`PCIe ${n} · ${c.name}`} sub={c.ports.map((p) => p.name).join(', ') || undefined} health="ok" healthLabel={t('disk.ok')} />
-    }
-    // a card a person recorded: its name wins, its SAS ports are lit by their cables
-    for (const [n, c] of Object.entries(recordedCards(comps, deviceId === null ? [] : siblingsOf(deviceId)))) {
+    for (const [n, c] of Object.entries(cardsOf(deviceId, m, templateId))) {
       const key = `PCIe ${n}`
       const cabled = deviceId === null ? undefined : linked.get(deviceId)
-      slots[key] = { name: c.name, ports: c.sas.length ? c.sas.map((p) => ({ name: p, h: cabled?.[`sas:${p}`]?.up ? 'ok' as const : 'empty' as const, kind: 'sas' as const })) : slots[key]?.ports ?? [] }
-      tips[`slot:${key}`] = <TipBody title={`${key} · ${c.name}`} health="ok" healthLabel={t('disk.ok')} />
+      const up = (p: PlacedCard['ports'][number]) => p.up || (p.kind === 'sas' && cabled?.[`sas:${p.name}`]?.up === true)
+      slots[key] = { name: c.name, ports: c.ports.map((p) => ({ name: p.name, h: up(p) ? 'ok' as const : 'empty' as const, kind: p.kind })) }
+      tips[`slot:${key}`] = <TipBody title={`${key} · ${c.name}`} sub={c.guessed ? t('slotGuessed') : undefined} health="ok" healthLabel={t('disk.ok')} />
+      for (const p of c.ports) if (p.kind === 'sas') tips[`sas:${p.name}`] ??= <TipBody title={th('hbaPort', { name: c.name, port: p.name })} sub={wireTips.get(`${m?.key}|sas:${p.name}`)} health={up(p) ? 'ok' : 'empty'} healthLabel={up(p) ? t('linkUp') : t('linkDown')} />
     }
     const plain: FaceState = { ports, bays: bayState, tips, hover, slots }
     // the iron's sensors, when the server's exporters report them: the same drawing state the single-site
@@ -189,17 +228,18 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
       {(deviceId !== undefined ? outside.get(deviceId) ?? [] : []).map((o, i) => (
         <Link key={i} href={o.href} className="hover:opacity-80"><Tag>{o.iface} → {o.far} · {o.farIface}</Tag></Link>
       ))}
+      {(m ? wiresOut.get(m.key) ?? [] : []).map((x) => <Tag key={x}>{x}</Tag>)}
     </>
   )
   /** the lamp before the name; a thing nobody reads (a patch panel, a UPS typed in by hand) has none */
   const lampOf = (m: InfraMachine | undefined) => (m && (m.reporting || m.live) ? <StatusDot on={m.reporting} /> : null)
 
   /** one device drawn at full width: its template face, or a plain panel when the template has none for this side */
-  const face = (key: string, name: string, templateId: string | null, role: string, m: InfraMachine | undefined, deviceId: number | null, extra?: ReactNode, slot?: number | null) => {
+  const face = (key: string, name: string, templateId: string | null, role: string, m: InfraMachine | undefined, deviceId: number | null, extra?: ReactNode) => {
     const tpl = templateId ? TEMPLATES[templateId] : undefined
     const chips = chipsOf(m, extra, deviceId ?? undefined, tpl?.kind === 'server' && tpl.front.lcd)
     if (tpl && hasFace(tpl, side)) {
-      const drawn = <LiveFace key={key} devKey={key} tpl={tpl} side={side} name={name} state={stateOf(deviceId, m, templateId)} lead={lampOf(m)} href={m?.href} chips={chips} slot={slot ?? 0} />
+      const drawn = <LiveFace key={key} devKey={key} tpl={tpl} side={side} name={name} state={stateOf(deviceId, m, templateId)} lead={lampOf(m)} href={m?.href} chips={chips} />
       // the fan modules inside, behind the drive cage, when the BMC reports them
       if (side === 'front' && tpl.kind === 'server' && m?.hw?.fans.length && tpl.front.fanModules > 0) {
         return <div key={key}>{drawn}<InsideFans srv={m.hw} modules={tpl.front.fanModules} hover={hover} className="mx-[4%]" /></div>
@@ -219,13 +259,27 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
   const rackBody = (r: InfraRack) => {
     const list = inRack(r)
     const placed = list.filter((d) => d.positionU !== null).sort((a, b) => (b.positionU as number) + unitsOf(b.templateId) - ((a.positionU as number) + unitsOf(a.templateId)))
+    // boxes narrower than the rack that stand in one unit share its shelf
+    const onShelf = (d: DeviceRow) => { const tpl = d.templateId ? TEMPLATES[d.templateId] : undefined; return !!tpl && quartersOf(tpl.id) < 4 && hasFace(tpl, side) }
+    const rows: DeviceRow[][] = []
+    for (const d of placed) {
+      const mate = onShelf(d) ? rows.find((r) => onShelf(r[0]) && r[0].positionU === d.positionU) : undefined
+      if (mate) mate.push(d); else rows.push([d])
+    }
     const noU = list.filter((d) => d.positionU === null)
     return (
       <div className="space-y-3">
-        {placed.map((d) => {
+        {rows.map((row) => {
+          const [d] = row
           const top = (d.positionU as number) + unitsOf(d.templateId) - 1
-          const u = top > (d.positionU as number) ? `U${d.positionU}–${top}` : `U${d.positionU}`
-          return face(`dev:${d.id}`, d.name, d.templateId, d.role, machineOf.get(`dev:${d.id}`), d.id, <Tag>{u}</Tag>, d.rackSlot)
+          const u = <Tag>{top > (d.positionU as number) ? `U${d.positionU}–${top}` : `U${d.positionU}`}</Tag>
+          if (!onShelf(d)) return face(`dev:${d.id}`, d.name, d.templateId, d.role, machineOf.get(`dev:${d.id}`), d.id, u)
+          return (
+            <ShelfFace key={`shelf:${d.positionU}`} side={side} items={row.map((x) => {
+              const m = machineOf.get(`dev:${x.id}`)
+              return { tpl: TEMPLATES[x.templateId as string], devKey: `dev:${x.id}`, name: x.name, slot: x.rackSlot ?? 0, state: stateOf(x.id, m, x.templateId), lead: lampOf(m), href: m?.href ?? `/inventory/${x.id}`, chips: chipsOf(m, u, x.id) }
+            })} />
+          )
         })}
         {noU.length > 0 && <p className="text-xs text-text-muted">{t('noU', { names: noU.map((d) => d.name).join(', ') })}</p>}
       </div>
@@ -242,7 +296,7 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
         return (
           <div key={m.key} data-dev={m.key} className="flex items-end gap-4">
             <div data-chassis className="shrink-0">
-              {m.role === 'laptop' ? <Laptop reporting={m.reporting} /> : <TowerFace name={m.name} sub={m.sub} templateId={m.templateId} side={side} caption={false} />}
+              {m.role === 'laptop' ? <Laptop reporting={m.reporting} /> : <TowerFace name={m.name} sub={m.sub} templateId={m.templateId} side={side} size={tpl?.kind === 'tower' ? 'lg' : 'sm'} caption={false} state={stateOf(deviceId, m, m.templateId)} />}
             </div>
             <div className="min-w-0 pb-1">
               <div className="flex items-center gap-1.5 text-xs text-text-primary">{lampOf(m)}<Link href={m.href} className="hover:text-accent">{m.name}</Link></div>
@@ -264,7 +318,7 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
       {open && (
         <div className="p-4 space-y-4">
             <ScaleToFit width={1180} minScale={0.45}>
-              <CableLayer cables={cables} hover={hover}>
+              <CableLayer cables={cables} view={side} hover={hover}>
                 <div className="space-y-5">
                   {l.racks.map((r) => {
                     const key = `rack:${r.id}`

@@ -730,10 +730,14 @@ cards) and cables between interfaces. Every change is journaled and can be rolle
   and a rack draw the diagram on Infrastructure, and their MACs label the switch ports. Until the registry has such
   devices, `site.json` is used — the move has no downtime.
 - **Discovery.** CMD compares what it sees with what is recorded: disks in shelf and backplane bays, the Proxmox host
-  disks, switch ports with exactly one learned MAC (→ cables), and host snapshots (below). *Discovered* lists what is
-  new, missing for 3 days, or recorded differently. In the automatic mode (admin, on that tab) it is applied by itself
-  and journaled as `discovery:<source>`. Discovery never deletes, never touches a field a person edited, and never
-  changes a manual cable.
+  disks, switch ports with exactly one learned MAC (→ cables), and host snapshots (below). Parts, ports and cables are
+  recorded by themselves and journaled as `discovery:<source>`; a disk not seen for 3 days, while its server is read, is
+  marked removed. Discovery never deletes, never touches a field a person edited, and never changes a manual cable. A new
+  *device* is announced at the top of Inventory, and a person says where it stands.
+- **Places.** Two devices cannot take one unit; boxes narrower than the rack share a shelf. A device with no position stands
+  beside the rack.
+- **Patch panels.** Every port has a front (`port5`) and a rear (`rear5`); a connection is followed through the panel to the
+  device behind it.
 - **Rack view** — `/inventory/rack/<id>`: front and rear by U; heights come from the device templates.
 
 - **Disk shelves.** A shelf joined to a server by SAS (HPE D3710 and alike) is a device of its own: the agent reads which
@@ -775,8 +779,9 @@ that architecture was never built, the command stops with "run agent/build.sh al
 something.
 
 **Updating servers later.** After the hub itself is updated, Settings → Agents marks the servers that are
-behind. On each of them, as root and with no invitation: `curl -fsSL https://cmd.example.com/install | sh -s --
---update`; from then on `cmd-agent-update`, or `cmd-agent-update --auto on` for once a day (agent/README.md,
+behind, and its *Update* button updates them (agents from 0.7.0). An older one is updated once on the server itself, as root
+and with no invitation: `/usr/local/bin/cmd-agent-update`, or `curl -fsSL https://cmd.example.com/install | sh -s --
+--update` when it is too old to have that command. A server can refuse updates from the hub: `cmd-agent update off`. By hand: `cmd-agent-update`, or `cmd-agent-update --auto on` for once a day (agent/README.md,
 "Updating"). A server in another
 network updates through the private link; the page shows it the line for that.
 
@@ -1012,8 +1017,14 @@ Redfish where it has it, over IPMI 2.0 (UDP 623) where it does not — iDRAC6, i
 the controller and keep the password within 20 characters; IPMI is weak by design (whoever can reach the controller can
 obtain a hash of a user's password to guess at), so give CMD a user and a password used nowhere else and keep
 controllers in a network of their own. CMD reads them and nothing more, with two exceptions that
-stay off until root of the collector allows them there: fan speed (`cmd-agent fans on`, then the switch on the server's
-Fans card; the controller's login must be an administrator) and backups (`cmd-agent backups on`, see "Own backups").
+stay off until an admin turns them on in CMD: fan speed (Setup → Modules, a switch for each server; the controller's login must
+be an administrator) and backups (see "Own backups"). Nothing has to be typed on the collector; root there can forbid either:
+`/usr/local/bin/cmd-agent fans off`, `/usr/local/bin/cmd-agent backups off`.
+
+**Where a figure comes from when a server has both a controller and an agent.** Every figure has one source. Temperatures, fans and
+power: the controller over the network (it answers with the system off), else the sensors inside the system. Disks: whoever sees
+the disk itself, and the other adds only what is missing. Processor, memory, pools and guests: the system. An agent on the server
+itself also asks its controller from inside (`/dev/ipmi0`), which needs no address and no password.
 
 The password is encrypted for that one collector the moment it is saved (X25519, AES-256-GCM). The hub cannot open it,
 does not show it again, and a copy of its database does not give it away. The certificate of a Proxmox or a controller is remembered at
@@ -1173,7 +1184,7 @@ pveum acl modify / --users cmd@pve --roles CMDBackup
 
 | How CMD reaches this Proxmox | What else |
 |---|---|
-| through a collector (Settings → Sources) | on the collector, as root: `cmd-agent backups on` |
+| through a collector (Settings → Sources) | nothing |
 | through the agent's tunnel | instead of the two commands above, on the host: `cmd-agent-setup-proxmox --backups` |
 | itself, by `PROXMOX_HOST` in `.env` | give the role to the user of `PROXMOX_POWER_TOKEN_ID`, or of `PROXMOX_TOKEN_ID` when there is no second token |
 

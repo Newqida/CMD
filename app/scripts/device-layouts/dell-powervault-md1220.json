@@ -1,1 +1,21 @@
-{"front": [{"type": "panel", "variant": "status", "x": 1, "y": 3, "w": 4.5, "h": 92}, {"type": "bays", "x": 7.5, "y": 3, "w": 87.5, "h": 90, "count": 24, "cols": 24, "rows": 1, "first": 0, "orientation": "vertical"}], "rear": [{"type": "tile", "x": 0.5, "y": 3, "w": 23.5, "h": 94}, {"type": "label", "label": "PSU 1", "x": 1.7, "y": 7, "w": 6, "h": 14}, {"type": "power", "variant": "flat-left", "x": 1.33, "y": 25, "w": 5, "h": 33}, {"type": "switch", "x": 2.6, "y": 63, "w": 3.6, "h": 28}, {"type": "vent", "variant": "round", "x": 7.7, "y": 5, "w": 15.6, "h": 90}, {"type": "tile", "x": 76, "y": 3, "w": 23.5, "h": 94}, {"type": "label", "label": "PSU 2", "x": 77.2, "y": 7, "w": 6, "h": 14}, {"type": "power", "variant": "flat-left", "x": 76.77, "y": 25, "w": 4.91, "h": 33}, {"type": "switch", "x": 78.1, "y": 63, "w": 3.6, "h": 28}, {"type": "vent", "variant": "round", "x": 83.2, "y": 5, "w": 15.6, "h": 90}, {"type": "io", "x": 26, "y": 10, "w": 48, "h": 38, "label": "I/O A", "names": ["debug", "IN", "OUT"], "variant": "8088", "spread": true}, {"type": "io", "x": 26, "y": 56, "w": 48, "h": 38, "label": "I/O B", "names": ["debug", "IN", "OUT"], "variant": "8088", "spread": true}]}
+{
+  "front": [
+    {"type": "panel", "variant": "status", "x": 1, "y": 3, "w": 4.5, "h": 92},
+    {"type": "bays", "x": 7.5, "y": 3, "w": 87.5, "h": 90, "count": 24, "cols": 24, "rows": 1, "first": 0, "orientation": "vertical"}
+  ],
+  "rear": [
+    {"type": "tile", "x": 0.5, "y": 3, "w": 23.5, "h": 94},
+    {"type": "label", "label": "PSU 1", "x": 1.7, "y": 7, "w": 6, "h": 14},
+    {"type": "power", "variant": "flat-left", "x": 1.33, "y": 25, "w": 5, "h": 33},
+    {"type": "switch", "x": 2.6, "y": 63, "w": 3.6, "h": 28},
+    {"type": "vent", "variant": "round", "x": 7.7, "y": 5, "w": 15.6, "h": 90},
+    {"type": "tile", "x": 76, "y": 3, "w": 23.5, "h": 94},
+    {"type": "label", "label": "PSU 2", "x": 77.2, "y": 7, "w": 6, "h": 14},
+    {"type": "power", "variant": "flat-left", "x": 76.77, "y": 25, "w": 4.91, "h": 33},
+    {"type": "switch", "x": 78.1, "y": 63, "w": 3.6, "h": 28},
+    {"type": "vent", "variant": "round", "x": 83.2, "y": 5, "w": 15.6, "h": 90},
+    {"type": "io", "x": 26, "y": 10, "w": 48, "h": 38, "label": "I/O A", "names": ["debug", "IN", "OUT"], "variant": "8088", "spread": true},
+    {"type": "io", "x": 26, "y": 56, "w": 48, "h": 38, "label": "I/O B", "names": ["debug", "IN", "OUT"], "variant": "8088", "spread": true}
+  ],
+  "ears": ["front"]
+}

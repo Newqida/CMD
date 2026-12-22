@@ -3,15 +3,18 @@ package main
 // Sources: what stands at this site and is read over the network with a login an administrator typed into CMD —
 // a Proxmox host, a switch, a server's management controller. Only a collector does this, and all it does is read.
 //
+// One source needs no login and no collector: the controller of the machine this runs on, read from inside
+// (ipmilocal_linux.go). Every server that has one reads its own.
+//
 // The login never travels or rests in the open. This collector makes a key pair of its own and tells the hub the
 // public half; the hub seals the password to it the moment it is typed, keeps only the sealed form, and cannot
 // open it again. The address and the user name are bound into the seal, so nobody who can edit the hub's database
 // can send a stored password somewhere else.
 //
 // What a source may be asked is fixed in this program (sources_proxmox.go, sources_snmp.go, sources_bmc.go). The hub names an
-// address and a kind; it cannot name a question. Nothing is changed on the other end, with two exceptions, each only
-// where the administrator of this machine allowed it: the speed of a server's fans (fans.go) and a backup of a Proxmox
-// guest (backups.go).
+// address and a kind; it cannot name a question. Nothing is changed on the other end, with two exceptions, each off in
+// CMD until an admin turns it on there, and refused where this machine forbids it (allow.go): the speed of a server's
+// fans (fans.go) and a backup of a Proxmox guest (backups.go).
 // CMD_AGENT_SOURCES=off keeps a collector out of this altogether.
 
 import (
@@ -48,6 +51,7 @@ const (
 	sourceAtOnce   = 4                      // sources read at the same time
 	sourceDeadline = 90 * time.Second
 	sourceKeyInfo  = "cmd-source-v1"
+	localAddress   = "local" // the controller of the machine this runs on
 )
 
 // Source is one line of the hub's answer.
@@ -164,12 +168,13 @@ type sourceSlot struct {
 type sourcesReply struct {
 	Sources []Source `json:"sources"`
 	Error   string   `json:"error"`
+	Update  string   `json:"update"`
 }
 
 // errStopped: the system asked this program to end, and it has put everything in order
 var errStopped = errors.New("stopped")
 
-var errNotCollector = errors.New("this agent is not a collector — sources are read by the collector of a site")
+var errNotCollector = errors.New("this agent is not a collector, and this machine has no controller of its own to read")
 
 // sourcesLoop asks the hub what to read, reads it, and says what came of it, until stopped. A hub that does not
 // answer changes nothing: the sources already known go on being read, and the newest answer of each waits.
@@ -361,6 +366,12 @@ func (f failedReader) read(time.Time) *SourceResult {
 }
 
 func newSourceReader(cfg *Config, key *ecdh.PrivateKey, s Source) sourceReader {
+	if s.Kind == "bmc" && s.Address == localAddress {
+		if !localBMC() { // the hub's word alone does not make this machine one with a controller
+			return failedReader{&sourceError{"no-answer", "this machine has no controller of its own"}}
+		}
+		return newLocalBMCReader(cfg, s)
+	}
 	if err := checkSourceAddress(s.Address); err != nil {
 		return failedReader{&sourceError{"error", err.Error()}}
 	}
@@ -410,6 +421,7 @@ func exchangeSources(cfg *Config, token string, key *ecdh.PrivateKey, results []
 	body, err := json.Marshal(map[string]any{
 		"publicKey": base64.RawURLEncoding.EncodeToString(key.PublicKey().Bytes()),
 		"results":   results,
+		"localBmc":  localBMC(),
 	})
 	if err != nil {
 		return nil, err
@@ -428,6 +440,7 @@ func exchangeSources(cfg *Config, token string, key *ecdh.PrivateKey, results []
 	case status/100 != 2:
 		return nil, fmt.Errorf("the hub did not hand out sources (HTTP %d%s)", status, reason(parsed.Error))
 	}
+	noteUpdate(cfg, parsed.Update)
 	return parsed.Sources, nil
 }
 

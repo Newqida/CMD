@@ -86,12 +86,16 @@
       {
         "type": "power",
         "x": 82.71,
-        "y": 17.4,
+        "y": 16.95,
         "w": 6.94,
         "h": 66.1,
         "label": "AC",
         "variant": "flat-bottom"
       }
+    ],
+    "ears": [
+      "front",
+      "rear"
     ]
   }
 }

@@ -392,6 +392,9 @@
         "h": 68,
         "label": "PCIe 1"
       }
+    ],
+    "ears": [
+      "front"
     ]
   }
 }

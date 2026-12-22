@@ -1,6 +1,5 @@
 'use client'
 
-import InfoHint from '@/components/InfoHint'
 import { useEffect, useState } from 'react'
 import { useTranslations } from 'next-intl'
 
@@ -54,7 +53,7 @@ export default function NotificationsSection() {
   return (
     <div className="bg-surface border border-border rounded-sm divide-y divide-border">
       <div className="px-4 py-3">
-        <p className="text-text-primary text-body flex items-center gap-2">{t('title')} <InfoHint text={t('hint')} /></p>
+        <p className="text-text-primary text-body flex items-center gap-2">{t('title')}</p>
       </div>
 
       <div className="px-4 py-3 flex items-center justify-between gap-4">

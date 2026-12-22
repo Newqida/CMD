@@ -8,7 +8,6 @@
 // The domain list builds itself: DNS records from Cloudflare (slow.dnsNames) + names in our zones seen by nginx in 24 h
 // + site.json → services. site.json only says where a domain leads (CT/VM, host, static).
 
-import InfoHint from '@/components/InfoHint'
 import { type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
 import { MonitorSmartphone, Cloud, Router, Shield, ShieldCheck, Server, Box, FileText, ExternalLink, BarChart3, HelpCircle } from 'lucide-react'
@@ -125,7 +124,6 @@ export default function ArchitectureView() {
       <div className="bg-surface border border-border rounded-xl p-4">
         <div className="flex flex-wrap items-center gap-2 mb-1">
           <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
-          <InfoHint text={`${t('subtitle')} ${t('note')}`} />
           <span className="ml-auto"><DataStatus status={hwS} compact /></span>
         </div>
         <div className="mb-3" />
@@ -174,7 +172,7 @@ export default function ArchitectureView() {
 
       {/* where CMD takes data from: directly from Prometheus and Loki; Grafana is a separate branch, not a hop */}
       <div className="bg-surface border border-border rounded-xl p-4">
-        <div className="text-text-primary mb-3 flex items-center gap-2 text-sm font-medium">{t('pipelineTitle')}<InfoHint text={t('pipelineNote')} /></div>
+        <div className="text-text-primary mb-3 flex items-center gap-2 text-sm font-medium">{t('pipelineTitle')}</div>
         <div className="flex items-center gap-0 overflow-x-auto">
           <Hop icon={<Server size={14} />} title={t('exporters')} sub={tgD && 'total' in tgD ? t('targets', { up: tgD.up, total: tgD.total }) : '—'} state={tgD && 'total' in tgD ? (tgD.up === tgD.total ? 'ok' : 'bad') : 'na'} />
           <Link live broken={false} />

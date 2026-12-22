@@ -5,7 +5,6 @@
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { AlertTriangle, Database, HardDriveDownload, Loader2, Pencil, Play, Plus, Server, Trash2 } from 'lucide-react'
-import InfoHint from '@/components/InfoHint'
 import type { BackupsPage, PlanRow, RunRow } from '@/lib/backupPage'
 import PlanForm from './PlanForm'
 import { formatBytes } from './bytes'
@@ -43,7 +42,6 @@ export default function OwnBackups({ data, reload }: { data: BackupsPage; reload
       <header className="px-4 py-3 flex flex-wrap items-center gap-2">
         <HardDriveDownload size={16} className="ic-storage" />
         <h2 className="text-text-primary text-sm font-medium">{t('title')}</h2>
-        <InfoHint text={t('hint')} guide="backups" />
         <span className={`text-xs ${on ? 'text-accent' : 'text-text-muted'}`}>{on ? t('on') : t('off')}</span>
         <span className="ml-auto flex items-center gap-3">
           {on && mayAdd && (
@@ -113,7 +111,7 @@ export default function OwnBackups({ data, reload }: { data: BackupsPage; reload
     const now = list.find((r) => r.state === 'running')
     if (stuck) return (
       <p className="text-xs text-warn flex items-start gap-1.5"><AlertTriangle size={12} className="mt-0.5 shrink-0" />
-        <span>{t(`reason.${stuck.state}`, { name: stuck.collector })} <code className="font-mono text-text-primary">{stuck.state === 'old' ? '/usr/local/bin/cmd-agent-update' : 'cmd-agent backups on'}</code></span>
+        <span>{t(`reason.${stuck.state}`, { name: stuck.collector })}</span>
       </p>
     )
     return <p className="text-xs text-accent">{now ? t('running', { name: now.kind === 'database' ? t('database') : now.guest ?? String(now.vmid), left: list.length - 1 }) : t('queued', { n: list.length, at: at(list[list.length - 1].at) })}</p>

@@ -5,7 +5,6 @@
 // refreshed every 15 s. Power controls — the same PowerActions as in the grid.
 
 import { useNow } from '@/lib/useNow'
-import InfoHint from '@/components/InfoHint'
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 import { useTranslations } from 'next-intl'
@@ -255,7 +254,7 @@ export default function GuestDetailView({ vmid, remote }: { vmid: number; remote
 
       {/* connections — what a gateway's flow-exporter counted; a guest of another server only when its site has one */}
       {(!remote || d.flowsNote === 'ok') && <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card icon={<ArrowUpRight size={14} />} title={t('outTitle')} right={<span className="flex items-center gap-2 text-xs text-text-muted">{t('day')}<InfoHint align="right" text={d.flowsNote === 'no-ip' ? t('flowsNoIp') : t('flowsHint')} /></span>}>
+        <Card icon={<ArrowUpRight size={14} />} title={t('outTitle')} right={<span className="flex items-center gap-2 text-xs text-text-muted">{t('day')}</span>}>
           <FlowList rows={d.outbound} t={t} dir="out" />
         </Card>
         <Card icon={<ArrowDownLeft size={14} />} title={t('inTitle')} right={<span className="text-xs text-text-muted">{t('day')}</span>}>

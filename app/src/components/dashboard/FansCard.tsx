@@ -1,11 +1,9 @@
 'use client'
 import { useRole } from '@/hooks/useRole'
 
-import Link from 'next/link'
 import { useState } from 'react'
 import { useLocale, useTranslations } from 'next-intl'
 import { useServer, useServerEntry } from './ServerContext'
-import InfoHint from '@/components/InfoHint'
 import type { FanControl } from '@/lib/fanControl'
 import { Wind, Gauge, AlertTriangle, Loader2, Zap } from 'lucide-react'
 
@@ -70,14 +68,13 @@ function FanIcon({ rpm, size }: { rpm: number; size?: number }) {
   )
 }
 
-// large — the card has no speed control below, the readings take its place
-function FanCell({ f, large }: { f: FanReading; large?: boolean }) {
+function FanCell({ f }: { f: FanReading }) {
   // the site's language, not the browser's: the server renders this too
   const locale = useLocale()
   return (
-    <div className={`flex items-center justify-between gap-2 border-b border-border/40 last:border-b-0 text-body ${large ? 'flex-1 py-2' : 'py-1'}`}>
+    <div className="flex items-center justify-between gap-2 border-b border-border/40 last:border-b-0 text-body py-1.5">
       <span className={`flex items-center gap-1.5 ${rpmColor(f.rpm)}`}>
-        <FanIcon rpm={f.rpm} size={large ? 15 : 12} />
+        <FanIcon rpm={f.rpm} size={12} />
         <span className="text-text-muted font-mono text-xs">{shortName(f.name)}</span>
       </span>
       <span className={`font-mono whitespace-nowrap ${rpmColor(f.rpm)}`}>
@@ -159,9 +156,8 @@ function HostFans() {
   )
 }
 
+/** Any other server whose fan control is on (Setup → Modules): the speed, and what keeps it from being set (lib/fanControl.ts). */
 const TROUBLE = ['hot', 'not-allowed', 'unsupported', 'refused', 'error', 'old', 'silent'] as const
-
-/** Any other server, through its iDRAC / iLO / BMC: the switch, and the speed while it is on (lib/fanControl.ts). */
 function BmcFans({ server, told }: { server: string; told: FanControl }) {
   const t = useTranslations('dashboard.fans')
   const [busy, setBusy] = useState<number | null>(null)
@@ -171,49 +167,32 @@ function BmcFans({ server, told }: { server: string; told: FanControl }) {
   const fans = own && own.set > told.set ? own : told
   const trouble = TROUBLE.find((x) => x === fans.state)
 
-  const ask = async (body: { on: false } | { on: true; percent: number }) => {
-    setBusy(body.on ? body.percent : -1)
+  const ask = async (percent: number) => {
+    setBusy(percent)
     setFailed(false)
-    const res = await fetch(`/api/servers/${encodeURIComponent(server)}/fans`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => null)
+    const res = await fetch(`/api/servers/${encodeURIComponent(server)}/fans`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ on: true, percent }) }).catch(() => null)
     const j = res?.ok ? await res.json().catch(() => null) as { fans: FanControl } | null : null
     if (j) setOwn(j.fans)
     else setFailed(true)
     setBusy(null)
   }
 
-  if (fans.state === 'no-source') return (
-    <p className={`${BOX} text-xs text-text-muted`}>{t('noSource')} <Link href="/settings?tab=sources" className="text-accent hover:underline whitespace-nowrap">{t('toSources')}</Link></p>
-  )
-  const running = fans.state === 'auto' || fans.state === 'manual' || fans.state === 'waiting'
   return (
     <div className={BOX}>
-      <div className="flex items-center gap-2 flex-wrap">
+      <div className="flex items-center gap-2 mb-2 flex-wrap">
         <Gauge size={12} className="text-text-muted" />
-        <span className="text-text-muted text-xs">{t('control')}</span>
-        <InfoHint text={t('controlHint')} />
-        {running && (
+        <span className="text-text-muted text-xs">{t('fanSpeed')}</span>
+        {!trouble && (
           <span className={`text-xs ${fans.state === 'waiting' ? 'text-text-muted' : 'text-accent'}`}>
-            {fans.state === 'waiting' ? t('waiting') : fans.state === 'auto' ? t('auto').toLowerCase() : fans.floor ? t('floor', { p: fans.percent }) : `${fans.percent}%`}
+            {fans.state === 'waiting' ? t('waiting') : fans.percent === 0 ? t('auto').toLowerCase() : fans.floor ? t('floor', { p: fans.percent }) : `${fans.percent}%`}
           </span>
         )}
-        <button type="button" role="switch" aria-checked={fans.on} aria-label={t('control')} disabled={busy !== null}
-          onClick={() => void ask(fans.on ? { on: false } : { on: true, percent: 0 })}
-          className={`ml-auto relative h-5 w-9 shrink-0 rounded-full border transition-colors disabled:opacity-50 ${fans.on ? 'bg-accent/30 border-accent/50' : 'bg-background border-border'}`}>
-          <span className={`absolute top-0.5 h-3.5 w-3.5 rounded-full transition-all ${fans.on ? 'left-[18px] bg-accent' : 'left-0.5 bg-text-muted'}`} />
-        </button>
       </div>
-      {fans.on && !['unsupported', 'not-allowed', 'old'].includes(fans.state) && (
-        <div className="mt-2"><SpeedButtons active={fans.percent} busy={busy} onSet={(percent) => void ask({ on: true, percent })} /></div>
-      )}
+      <SpeedButtons active={fans.percent} busy={busy} onSet={(percent) => void ask(percent)} />
       {trouble && (
         <p className={`mt-2 text-xs flex items-start gap-1.5 ${trouble === 'hot' ? 'text-red-400' : 'text-warn'}`}>
           <AlertTriangle size={12} className="mt-0.5 shrink-0" />
-          <span className="min-w-0">
-            {t(`state.${trouble}`, { name: fans.collector })}
-            {trouble === 'not-allowed' && <> <code className="font-mono text-text-primary">cmd-agent fans on</code></>}
-            {trouble === 'old' && <> <code className="font-mono text-text-primary">/usr/local/bin/cmd-agent-update</code></>}
-            {fans.detail && <span className="block text-text-muted font-mono break-words">{fans.detail}</span>}
-          </span>
+          <span className="min-w-0">{t(`state.${trouble}`, { name: fans.collector })}</span>
         </p>
       )}
       {failed && <p className="mt-2 text-xs text-red-400">{t('state.failed')}</p>}
@@ -222,7 +201,6 @@ function BmcFans({ server, told }: { server: string; told: FanControl }) {
 }
 
 export default function FansCard() {
-  const tuH = useTranslations('ui')
   const t = useTranslations('dashboard.fans')
   const { status, data } = useServerEntry<{
     temperatures: { name: string; celsius: number; status: string }[]
@@ -234,7 +212,6 @@ export default function FansCard() {
   const { isAdmin } = useRole()
   // an agent's server: through its management controller, for an admin who may act on that server
   const bmc = isAdmin ? current?.fans : undefined
-  const control = own || !!bmc?.on
 
   const fans = data?.fans ?? null
   const loading = status.loading
@@ -272,21 +249,17 @@ export default function FansCard() {
       <div className="flex items-center gap-2 mb-3">
         <Wind size={16} className="ic-air" />
         <span className="text-text-primary  text-sm font-medium">{t('title')}</span>
-        <InfoHint text={tuH('hint.fans')} />
       </div>
 
-      {/* the rows share the height of the card, which its neighbours decide */}
-      <div className="flex-1 flex flex-col justify-center">
-      <div className={`grid grid-cols-2 gap-x-6 gap-y-3 ${control ? '' : 'flex-1'}`}>
+      <div className="grid grid-cols-2 gap-x-6">
         {columns.map((list, i) => (
           <div key={i} className="flex flex-col min-w-0">
-            {list.map(f => <FanCell key={f.name} f={f} large={!control} />)}
+            {list.map(f => <FanCell key={f.name} f={f} />)}
           </div>
         ))}
       </div>
 
-      {own ? <HostFans /> : bmc && current && <BmcFans server={current.device} told={bmc} />}
-      </div>
+      {own ? <HostFans /> : bmc?.on && current && <BmcFans server={current.device} told={bmc} />}
     </div>
   )
 }

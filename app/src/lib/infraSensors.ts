@@ -8,6 +8,7 @@
 
 import { sameSerial } from '@/lib/diskReadings'
 import { query, type PromInstantResult } from '@/lib/collect/prom'
+import { oneVoice } from '@/lib/ironVoice'
 import { rate } from '@/lib/collect/rate'
 import { prometheusConfigured } from '@/lib/inventory'
 import { collectSmart, type SmartDisk } from '@/lib/collect/collectors/monitoring'
@@ -47,13 +48,13 @@ export async function sensorsOf(hosts: SensorHost[]): Promise<Map<string, HwServ
   const sel = `cmd_host=~"${hosts.map((h) => esc(h.host)).join('|')}"`
   const q = (expr: string) => query(expr).catch(() => [] as PromInstantResult[])
   const [fan, fanSt, amps, volts, temps, watts, chassis, cpu, mem, nicUp, nicSpeed, rx, tx, nicInfo, rio, wio, smart] = await Promise.all([
-    q(`ipmi_fan_speed_rpm{${sel}}`),
-    q(`ipmi_fan_speed_state{${sel}}`),
-    q(`ipmi_current_amperes{${sel}}`),
-    q(`ipmi_voltage_volts{${sel},name=~"(?i).*(psu|ps[0-9]|voltage [0-9]).*"}`),
-    q(`ipmi_temperature_celsius{${sel}}`),
-    q(`ipmi_power_watts{${sel}}`),
-    q(`ipmi_chassis_power_state{${sel}}`),
+    q(`ipmi_fan_speed_rpm{${sel}}`).then(oneVoice),
+    q(`ipmi_fan_speed_state{${sel}}`).then(oneVoice),
+    q(`ipmi_current_amperes{${sel}}`).then(oneVoice),
+    q(`ipmi_voltage_volts{${sel},name=~"(?i).*(psu|ps[0-9]|voltage [0-9]).*"}`).then(oneVoice),
+    q(`ipmi_temperature_celsius{${sel}}`).then(oneVoice),
+    q(`ipmi_power_watts{${sel}}`).then(oneVoice),
+    q(`ipmi_chassis_power_state{${sel}}`).then(oneVoice),
     q(`1 - avg by (cmd_host) (${rate(`node_cpu_seconds_total{${sel},mode="idle"}`, 'now')}) or max by (cmd_host) (cmd_node_cpu_percent{${sel}}) / 100`),
     q(`1 - node_memory_MemAvailable_bytes{${sel}} / node_memory_MemTotal_bytes{${sel}}`),
     q(`node_network_up{${sel}}`),

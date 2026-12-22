@@ -8,6 +8,14 @@ type Enclosure struct {
 	Vendor string `json:"vendor"`
 	Model  string `json:"model"`
 	Bays   []Bay  `json:"bays"`
+	// the ports of this server's cards it is cabled to: one for each cable; none for the server's own bays
+	Paths []Path `json:"paths,omitempty"`
+}
+
+// Path is one cable to a shelf: the card by its PCI address, and which of its external ports, from 1.
+type Path struct {
+	Bus  string `json:"bus"`
+	Port int    `json:"port"`
 }
 
 // Bay is one place for a disk. At counts from zero in the order the box numbers its bays, because the numbers

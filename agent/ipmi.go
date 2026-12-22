@@ -69,6 +69,12 @@ type ipmiSession struct {
 	aes      cipher.Block
 }
 
+// ipmiTalk is a conversation with a controller: over the network (ipmiSession) or from inside the server (ipmilocal_linux.go).
+type ipmiTalk interface {
+	ask(netFn, cmd byte, data ...byte) ([]byte, error)
+	close()
+}
+
 // ipmiRefusal is a completion code other than "done".
 type ipmiRefusal struct{ code byte }
 
@@ -108,11 +114,7 @@ func ipmiUnpack(p []byte) (kind byte, session, seq uint32, payload []byte, ok bo
 	return p[5], binary.LittleEndian.Uint32(p[6:10]), binary.LittleEndian.Uint32(p[10:14]), p[16 : 16+n], true
 }
 
-// ipmiDial opens a session, with the best cipher suite the controller takes.
-func ipmiDial(address, user, password string) (*ipmiSession, error) {
-	return ipmiDialAs(address, user, password, ipmiUser)
-}
-
+// ipmiDialAs opens a session with this privilege and the best cipher suite the controller takes.
 func ipmiDialAs(address, user, password string, level byte) (*ipmiSession, error) {
 	if len(user) > 16 || len(password) > 20 {
 		return nil, &sourceError{"wrong-login", "IPMI takes a user name of up to 16 characters and a password of up to 20"}

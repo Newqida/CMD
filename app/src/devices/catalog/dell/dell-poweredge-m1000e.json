@@ -327,136 +327,490 @@
         "label": "Fan 9"
       },
       {
-        "type": "io",
+        "type": "tile",
+        "x": 20,
+        "y": 9.5,
+        "w": 6,
+        "h": 64.5
+      },
+      {
+        "type": "label",
         "x": 20,
         "y": 10,
         "w": 6,
-        "h": 64,
-        "label": "I/O A1",
+        "h": 2.6,
+        "label": "A1"
+      },
+      {
+        "type": "sas",
+        "x": 20.5,
+        "y": 14,
+        "w": 5,
+        "h": 4.6,
         "names": [
-          "STK 1",
-          "STK 2",
-          "17",
-          "18",
-          "19",
-          "20",
-          "SFP 21",
-          "SFP 22",
-          "SFP 23",
-          "SFP 24",
-          "CONSOLE"
+          "",
+          ""
         ],
         "variant": "hd"
       },
       {
-        "type": "io",
+        "type": "nic",
+        "x": 20.4,
+        "y": 20,
+        "w": 5.2,
+        "h": 8.6,
+        "count": 4,
+        "rows": 2,
+        "first": 17,
+        "orientation": "vertical",
+        "names": [
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 21.4,
+        "y": 31.5,
+        "w": 3.2,
+        "h": 8.6,
+        "count": 2,
+        "first": 21,
+        "orientation": "vertical",
+        "names": [
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 21.4,
+        "y": 44.5,
+        "w": 3.2,
+        "h": 8.6,
+        "count": 2,
+        "first": 23,
+        "orientation": "vertical",
+        "names": [
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "console",
+        "x": 21.4,
+        "y": 60.5,
+        "w": 3.2,
+        "h": 4.2,
+        "orientation": "vertical",
+        "label": "CON"
+      },
+      {
+        "type": "tile",
+        "x": 26.5,
+        "y": 9.5,
+        "w": 6,
+        "h": 64.5
+      },
+      {
+        "type": "label",
         "x": 26.5,
         "y": 10,
         "w": 6,
-        "h": 64,
-        "label": "I/O B1",
+        "h": 2.6,
+        "label": "B1"
+      },
+      {
+        "type": "sas",
+        "x": 27.0,
+        "y": 14,
+        "w": 5,
+        "h": 4.6,
         "names": [
-          "STK 1",
-          "STK 2",
-          "17",
-          "18",
-          "19",
-          "20",
-          "SFP 21",
-          "SFP 22",
-          "SFP 23",
-          "SFP 24",
-          "CONSOLE"
+          "",
+          ""
         ],
         "variant": "hd"
       },
       {
-        "type": "io",
+        "type": "nic",
+        "x": 26.9,
+        "y": 20,
+        "w": 5.2,
+        "h": 8.6,
+        "count": 4,
+        "rows": 2,
+        "first": 17,
+        "orientation": "vertical",
+        "names": [
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 27.9,
+        "y": 31.5,
+        "w": 3.2,
+        "h": 8.6,
+        "count": 2,
+        "first": 21,
+        "orientation": "vertical",
+        "names": [
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 27.9,
+        "y": 44.5,
+        "w": 3.2,
+        "h": 8.6,
+        "count": 2,
+        "first": 23,
+        "orientation": "vertical",
+        "names": [
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "console",
+        "x": 27.9,
+        "y": 60.5,
+        "w": 3.2,
+        "h": 4.2,
+        "orientation": "vertical",
+        "label": "CON"
+      },
+      {
+        "type": "tile",
+        "x": 33,
+        "y": 9.5,
+        "w": 6,
+        "h": 64.5
+      },
+      {
+        "type": "label",
         "x": 33,
         "y": 10,
         "w": 6,
-        "h": 64,
-        "label": "I/O C1",
+        "h": 2.6,
+        "label": "C1"
+      },
+      {
+        "type": "sas",
+        "x": 33.5,
+        "y": 14,
+        "w": 5,
+        "h": 4.6,
         "names": [
-          "STK 1",
-          "STK 2",
-          "17",
-          "18",
-          "19",
-          "20",
-          "SFP 21",
-          "SFP 22",
-          "SFP 23",
-          "SFP 24",
-          "CONSOLE"
+          "",
+          ""
         ],
         "variant": "hd"
       },
       {
-        "type": "io",
+        "type": "nic",
+        "x": 33.4,
+        "y": 20,
+        "w": 5.2,
+        "h": 8.6,
+        "count": 4,
+        "rows": 2,
+        "first": 17,
+        "orientation": "vertical",
+        "names": [
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 34.4,
+        "y": 31.5,
+        "w": 3.2,
+        "h": 8.6,
+        "count": 2,
+        "first": 21,
+        "orientation": "vertical",
+        "names": [
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 34.4,
+        "y": 44.5,
+        "w": 3.2,
+        "h": 8.6,
+        "count": 2,
+        "first": 23,
+        "orientation": "vertical",
+        "names": [
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "console",
+        "x": 34.4,
+        "y": 60.5,
+        "w": 3.2,
+        "h": 4.2,
+        "orientation": "vertical",
+        "label": "CON"
+      },
+      {
+        "type": "tile",
+        "x": 60,
+        "y": 9.5,
+        "w": 6,
+        "h": 64.5
+      },
+      {
+        "type": "label",
         "x": 60,
         "y": 10,
         "w": 6,
-        "h": 64,
-        "label": "I/O C2",
+        "h": 2.6,
+        "label": "C2"
+      },
+      {
+        "type": "sas",
+        "x": 60.5,
+        "y": 14,
+        "w": 5,
+        "h": 4.6,
         "names": [
-          "STK 1",
-          "STK 2",
-          "17",
-          "18",
-          "19",
-          "20",
-          "SFP 21",
-          "SFP 22",
-          "SFP 23",
-          "SFP 24",
-          "CONSOLE"
+          "",
+          ""
         ],
         "variant": "hd"
       },
       {
-        "type": "io",
+        "type": "nic",
+        "x": 60.4,
+        "y": 20,
+        "w": 5.2,
+        "h": 8.6,
+        "count": 4,
+        "rows": 2,
+        "first": 17,
+        "orientation": "vertical",
+        "names": [
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 61.4,
+        "y": 31.5,
+        "w": 3.2,
+        "h": 8.6,
+        "count": 2,
+        "first": 21,
+        "orientation": "vertical",
+        "names": [
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 61.4,
+        "y": 44.5,
+        "w": 3.2,
+        "h": 8.6,
+        "count": 2,
+        "first": 23,
+        "orientation": "vertical",
+        "names": [
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "console",
+        "x": 61.4,
+        "y": 60.5,
+        "w": 3.2,
+        "h": 4.2,
+        "orientation": "vertical",
+        "label": "CON"
+      },
+      {
+        "type": "tile",
+        "x": 66.5,
+        "y": 9.5,
+        "w": 6,
+        "h": 64.5
+      },
+      {
+        "type": "label",
         "x": 66.5,
         "y": 10,
         "w": 6,
-        "h": 64,
-        "label": "I/O B2",
+        "h": 2.6,
+        "label": "B2"
+      },
+      {
+        "type": "sas",
+        "x": 67.0,
+        "y": 14,
+        "w": 5,
+        "h": 4.6,
         "names": [
-          "STK 1",
-          "STK 2",
-          "17",
-          "18",
-          "19",
-          "20",
-          "SFP 21",
-          "SFP 22",
-          "SFP 23",
-          "SFP 24",
-          "CONSOLE"
+          "",
+          ""
         ],
         "variant": "hd"
       },
       {
-        "type": "io",
+        "type": "nic",
+        "x": 66.9,
+        "y": 20,
+        "w": 5.2,
+        "h": 8.6,
+        "count": 4,
+        "rows": 2,
+        "first": 17,
+        "orientation": "vertical",
+        "names": [
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 67.9,
+        "y": 31.5,
+        "w": 3.2,
+        "h": 8.6,
+        "count": 2,
+        "first": 21,
+        "orientation": "vertical",
+        "names": [
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 67.9,
+        "y": 44.5,
+        "w": 3.2,
+        "h": 8.6,
+        "count": 2,
+        "first": 23,
+        "orientation": "vertical",
+        "names": [
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "console",
+        "x": 67.9,
+        "y": 60.5,
+        "w": 3.2,
+        "h": 4.2,
+        "orientation": "vertical",
+        "label": "CON"
+      },
+      {
+        "type": "tile",
+        "x": 73,
+        "y": 9.5,
+        "w": 6,
+        "h": 64.5
+      },
+      {
+        "type": "label",
         "x": 73,
         "y": 10,
         "w": 6,
-        "h": 64,
-        "label": "I/O A2",
+        "h": 2.6,
+        "label": "A2"
+      },
+      {
+        "type": "sas",
+        "x": 73.5,
+        "y": 14,
+        "w": 5,
+        "h": 4.6,
         "names": [
-          "STK 1",
-          "STK 2",
-          "17",
-          "18",
-          "19",
-          "20",
-          "SFP 21",
-          "SFP 22",
-          "SFP 23",
-          "SFP 24",
-          "CONSOLE"
+          "",
+          ""
         ],
         "variant": "hd"
+      },
+      {
+        "type": "nic",
+        "x": 73.4,
+        "y": 20,
+        "w": 5.2,
+        "h": 8.6,
+        "count": 4,
+        "rows": 2,
+        "first": 17,
+        "orientation": "vertical",
+        "names": [
+          "",
+          "",
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 74.4,
+        "y": 31.5,
+        "w": 3.2,
+        "h": 8.6,
+        "count": 2,
+        "first": 21,
+        "orientation": "vertical",
+        "names": [
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "nic",
+        "x": 74.4,
+        "y": 44.5,
+        "w": 3.2,
+        "h": 8.6,
+        "count": 2,
+        "first": 23,
+        "orientation": "vertical",
+        "names": [
+          "",
+          ""
+        ]
+      },
+      {
+        "type": "console",
+        "x": 74.4,
+        "y": 60.5,
+        "w": 3.2,
+        "h": 4.2,
+        "orientation": "vertical",
+        "label": "CON"
       },
       {
         "type": "io",
@@ -498,6 +852,9 @@
           "COM"
         ]
       }
+    ],
+    "ears": [
+      "front"
     ]
   }
 }

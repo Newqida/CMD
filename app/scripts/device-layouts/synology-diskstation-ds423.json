@@ -1,1 +1,18 @@
-{"aspect": 1.22, "aspectRear": 1.24, "front": [{"type": "bays", "x": 13.0, "y": 10.0, "w": 64.0, "h": 78, "count": 4, "cols": 4, "rows": 1, "first": 1, "orientation": "vertical"}, {"type": "usb", "x": 90.5, "y": 66.0, "w": 5.0, "h": 12.0, "count": 1, "variant": "a90"}, {"type": "button", "x": 89.5, "y": 83.0, "w": 6.0, "h": 9.0, "label": "power"}], "rear": [{"type": "fan", "x": 3.0, "y": 4.0, "w": 47.0, "h": 54.0, "label": "Fan 1"}, {"type": "fan", "x": 51.0, "y": 4.0, "w": 46.0, "h": 54.0, "label": "Fan 2"}, {"type": "nic", "x": 10, "y": 63, "w": 13.8, "h": 13, "count": 2, "label": "LAN", "first": 1, "orientation": "vertical", "rows": 2}, {"type": "usb", "x": 10, "y": 77, "w": 7.5, "h": 5, "count": 1}, {"type": "power", "x": 10, "y": 84, "w": 7, "h": 7.5}], "widthMm": 199}
+{
+  "aspect": 1.22,
+  "aspectRear": 1.24,
+  "front": [
+    {"type": "bays", "x": 13.0, "y": 10.0, "w": 64.0, "h": 78, "count": 4, "cols": 4, "rows": 1, "first": 1, "orientation": "vertical"},
+    {"type": "usb", "x": 90.5, "y": 66.0, "w": 5.0, "h": 12.0, "count": 1, "variant": "a90"},
+    {"type": "button", "x": 89.5, "y": 83.0, "w": 6.0, "h": 9.0, "label": "power"}
+  ],
+  "rear": [
+    {"type": "fan", "x": 3.0, "y": 4.0, "w": 47.0, "h": 54.0, "label": "Fan 1"},
+    {"type": "fan", "x": 51.0, "y": 4.0, "w": 46.0, "h": 54.0, "label": "Fan 2"},
+    {"type": "nic", "x": 10, "y": 63, "w": 13.8, "h": 13, "count": 2, "label": "LAN", "first": 1, "orientation": "vertical", "rows": 2},
+    {"type": "usb", "x": 10, "y": 77, "w": 7.5, "h": 5, "count": 1},
+    {"type": "power", "x": 10, "y": 84, "w": 7, "h": 7.5}
+  ],
+  "widthMm": 199,
+  "ears": ["front", "rear"]
+}

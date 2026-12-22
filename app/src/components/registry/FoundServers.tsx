@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { PackagePlus, X } from 'lucide-react'
+import { mountable } from '@/lib/registry/rackSpace'
 import type { InfraLocation, InfraMachine } from '@/lib/infraLocations'
 
 const HIDDEN_KEY = 'inventory.foundHidden'
@@ -15,13 +16,14 @@ const readHidden = (): string[] => {
 
 /** what the device form starts with for this server */
 export function presetOf(m: InfraMachine, l: InfraLocation): Record<string, unknown> {
+  // one rack there is no question; the unit is the person's to say
+  const rack = l.racks.length === 1 && ['server', 'switch', 'storage', 'ups', 'pdu'].includes(m.role) && mountable(m.templateId) ? l.racks[0].id : ''
   return {
     name: m.name, slug: m.found?.slug ?? m.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 64),
     role: m.role === 'laptop' ? 'pc' : m.role, templateId: m.templateId ?? '', monitored: true,
     manufacturer: m.found?.vendor ?? '', model: m.found?.model ?? '', serial: m.found?.serial ?? '',
     locationId: l.key.startsWith('loc:') ? Number(l.key.slice(4)) : '',
-    // one rack there is no question; the unit is the person's to say
-    rackId: l.racks.length === 1 && ['server', 'switch', 'storage'].includes(m.role) ? l.racks[0].id : '',
+    rackId: rack,
   }
 }
 
@@ -50,7 +52,7 @@ export default function FoundServers({ places, onPlace }: { places: InfraLocatio
             <div className="min-w-0 flex-1 basis-60">
               <div className="text-sm text-text-primary">{m.name}</div>
               <div className="text-xs text-text-muted">
-                {[m.sub || t('noModel'), m.found?.serial && `S/N ${m.found.serial}`, l.name, t(m.role === 'switch' ? 'ports' : m.role === 'storage' ? 'disks' : 'parts', { disks: m.found?.disks ?? 0, nics: m.found?.nics ?? 0 })].filter(Boolean).join(' · ')}
+                {[m.sub || t('noModel'), m.found?.serial && `S/N ${m.found.serial}`, l.name, (m.found?.disks || m.found?.nics) ? t(m.role === 'switch' ? 'ports' : m.role === 'storage' ? 'disks' : 'parts', { disks: m.found.disks, nics: m.found.nics }) : ''].filter(Boolean).join(' · ')}
               </div>
             </div>
             <button type="button" onClick={() => onPlace(m, l)} className="rounded-md border border-accent/40 bg-accent/10 px-3 py-1.5 text-xs text-accent hover:bg-accent/20">{t('place')}</button>

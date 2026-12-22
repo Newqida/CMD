@@ -54,7 +54,9 @@ type bmcReader struct {
 	// …and one that did not is asked again now and then: its firmware may have been brought up to date
 	notRedfish time.Time
 	// kept between rounds: opening a session costs a controller more than all its sensors
-	session *ipmiSession
+	session ipmiTalk
+	// the controller of this very machine, asked through the kernel (ipmilocal_linux.go)
+	local bool
 
 	records   []*ipmiSensor
 	recordsAt time.Time
@@ -65,6 +67,11 @@ type bmcReader struct {
 
 	drives  []DiskReading
 	disksAt time.Time
+}
+
+// newLocalBMCReader reads the controller of the machine this runs on.
+func newLocalBMCReader(cfg *Config, s Source) *bmcReader {
+	return &bmcReader{certPin: certPin{cfg: cfg, src: s}, secret: &sourceSecret{}, local: true}
 }
 
 func newBMCReader(cfg *Config, s Source, secret *sourceSecret) *bmcReader {
@@ -114,6 +121,9 @@ func (r *bmcReader) read(now time.Time) *SourceResult {
 }
 
 func (r *bmcReader) gather(now time.Time) (*BMCReport, error) {
+	if r.local {
+		return r.readIPMI(now)
+	}
 	look := r.notRedfish.IsZero() || now.Sub(r.notRedfish) > bmcRecords
 	if look {
 		has, err := r.hasRedfish()
@@ -146,6 +156,17 @@ func (r *bmcReader) close() {
 
 // ── IPMI ──
 
+func (r *bmcReader) dial(level byte) (ipmiTalk, error) {
+	if r.local {
+		return ipmiOpenLocal()
+	}
+	s, err := ipmiDialAs(r.ipmi, r.src.Username, r.secret.Password, level)
+	if err != nil {
+		return nil, err // not s: a nil session inside an interface is not nil
+	}
+	return s, nil
+}
+
 func (r *bmcReader) readIPMI(now time.Time) (*BMCReport, error) {
 	if r.session != nil {
 		if rep, err := r.readSensors(r.session, now); err == nil {
@@ -154,7 +175,7 @@ func (r *bmcReader) readIPMI(now time.Time) (*BMCReport, error) {
 		// the controller restarted, or gave the session to somebody else: once more from the start
 		r.close()
 	}
-	s, err := ipmiDial(r.ipmi, r.src.Username, r.secret.Password)
+	s, err := r.dial(ipmiUser)
 	if err != nil {
 		return nil, err
 	}
@@ -166,7 +187,7 @@ func (r *bmcReader) readIPMI(now time.Time) (*BMCReport, error) {
 	return rep, err
 }
 
-func (r *bmcReader) readSensors(s *ipmiSession, now time.Time) (*BMCReport, error) {
+func (r *bmcReader) readSensors(s ipmiTalk, now time.Time) (*BMCReport, error) {
 	if r.records == nil || now.Sub(r.recordsAt) > bmcRecords {
 		list, err := ipmiRecords(s)
 		if err != nil {
@@ -177,6 +198,9 @@ func (r *bmcReader) readSensors(s *ipmiSession, now time.Time) (*BMCReport, erro
 		r.about.Vendor, r.about.Model, r.about.Serial = ipmiFRU(s)
 		if d, err := s.ask(0x06, 0x01); err == nil && len(d) >= 4 {
 			r.about.Firmware = bcdVersion(d[2], d[3])
+			if r.about.Vendor == "" {
+				r.about.Vendor = ipmiMaker(d) // an iDRAC6 leaves the maker out of the inventory record
+			}
 		}
 	}
 	rep := r.about

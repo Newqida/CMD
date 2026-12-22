@@ -1,6 +1,6 @@
 'use client'
 
-// The "Monitoring" block of a device page: its ICMP check (Prometheus pings the address, job blackbox-icmp-cmd)
+// The "Monitoring" block of a device page: its ICMP check (CMD pings the address from the hub, lib/pinger.ts)
 // and the CMD alert rules made for it. Editors set the check and add ready-made rules; viewers only see them.
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
@@ -24,7 +24,9 @@ const PRESETS = [
 
 export default function DeviceMonitoring({ device, ips, canEdit }: { device: { id: number; name: string }; ips: string[]; canEdit: boolean }) {
   const t = useTranslations('registry.mon')
-  const probes = useAggEntry<{ probes: Probe[] }>('normal.probes').data?.probes ?? []
+  const own = useAggEntry<{ probes: Probe[] }>('normal.pings').data?.probes ?? []
+  const others = useAggEntry<{ probes: Probe[] }>('normal.probes').data?.probes ?? []
+  const probes = [...own, ...others]
   const live = useAggEntry<CmdAlertsSnapshot>('normal.cmdAlerts').data
   const [mine, setMine] = useState<IcmpProbe | null | undefined>(undefined)
   const [rules, setRules] = useState<AlertRule[]>([])
@@ -80,6 +82,8 @@ export default function DeviceMonitoring({ device, ips, canEdit }: { device: { i
           </span>
         ) : <span className="text-text-muted">{mine ? t('waiting') : t('none')}</span>}
       </div>
+
+      {mine && <p className="text-xs text-text-muted">{t('fromHub')}</p>}
 
       {canEdit && mine !== undefined && (
         <div className="flex flex-wrap items-center gap-2">

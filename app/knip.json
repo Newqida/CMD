@@ -5,6 +5,6 @@
     "duplicates": "warn"
   },
   "ignoreExportsUsedInFile": true,
-  "ignoreBinaries": ["openssl"],
+  "ignoreBinaries": ["openssl", "ping"],
   "ignoreUnresolved": ["./.next/types/routes.d.ts", "./.next/types/root-params.d.ts"]
 }

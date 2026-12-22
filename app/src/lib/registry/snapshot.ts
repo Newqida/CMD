@@ -3,7 +3,8 @@
 // dmidecode and SMART health per disk) and the older shell script (deploy/host/cmd-sync → /api/sync/snapshot,
 // v4). v5 and v4 are taken as sent, the older v3 is reduced to the same facts.
 // The latest one per host lives in SNAPSHOTS_DIR; discovery reads it (lib/registry/discovery.ts).
-import { readdir, readFile } from 'fs/promises'
+import { readdir } from 'fs/promises'
+import { readJson } from '@/lib/wholeFile'
 import { join } from 'path'
 import { normalizeDisks, sameSerial, type DiskReading } from '@/lib/diskReadings'
 
@@ -193,10 +194,10 @@ export async function readSnapshots(): Promise<HostSnapshot[]> {
   const files = await readdir(SNAPSHOTS_DIR).catch(() => [] as string[])
   const out: HostSnapshot[] = []
   for (const f of files.filter((x) => x.endsWith('.json'))) {
-    const s = normalizeSnapshot(JSON.parse(await readFile(join(SNAPSHOTS_DIR, f), 'utf-8').catch(() => 'null')) as unknown)
+    const s = normalizeSnapshot(await readJson(join(SNAPSHOTS_DIR, f)))
     if (!s) continue
     const beside = files.includes(bmcDisksFile(s.host.hostname))
-      ? JSON.parse(await readFile(join(SNAPSHOTS_DIR, bmcDisksFile(s.host.hostname)), 'utf-8').catch(() => 'null')) as { at?: number; disks?: unknown; parts?: unknown } | null
+      ? await readJson(join(SNAPSHOTS_DIR, bmcDisksFile(s.host.hostname))) as { at?: number; disks?: unknown; parts?: unknown } | null
       : null
     if (!beside || Date.now() - Number(beside.at) >= BMC_DISKS_GOOD_MS) { out.push(s); continue }
     const whole = withBmcDisks(s, normalizeDisks(beside.disks)), told = s.host.virt ? [] : normalizeParts(beside.parts)

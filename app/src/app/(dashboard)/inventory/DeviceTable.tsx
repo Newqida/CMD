@@ -56,10 +56,9 @@ export default function DeviceTable({ devices, where, canEdit, isAdmin, onEdit, 
     serial: (d) => <span className="font-mono text-xs">{d.serial ?? '—'}</span>,
     where: (d) => <span className="text-xs whitespace-nowrap">{where(d)}</span>,
     status: (d) => (
-      <span className="inline-flex items-center gap-1.5 text-xs">
+      <span className="inline-flex items-center gap-1.5 text-xs" title={d.monitored ? t('monitored') : undefined}>
         <span className={`w-1.5 h-1.5 rounded-full ${d.status === 'active' ? 'status-dot-up' : d.status === 'offline' ? 'status-dot-down' : 'status-dot-idle'}`} />
         {t(`v.${d.status}` as 'v.active')}
-        {d.monitored && <span className="text-accent" title={t('monitored')}>●</span>}
       </span>
     ),
   }

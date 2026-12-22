@@ -144,8 +144,8 @@ export default function AlertsView({ canEdit, initialAlerts, initialGroups, init
       {/* CMD's own rules */}
       <CmdRules canEdit={canEdit} />
 
-      {/* Prometheus rules */}
-      <section className="bg-surface rounded-lg border border-border">
+      {/* the rules of a Prometheus of one's own: shown where there is one */}
+      {groups.length > 0 && <section className="bg-surface rounded-lg border border-border">
         <header className="px-4 py-2 border-b border-border flex items-center justify-between">
           <h2 className="text-text-primary text-sm font-medium">{t('rules.title')}</h2>
           <span className="text-xs text-text-muted">
@@ -165,7 +165,7 @@ export default function AlertsView({ canEdit, initialAlerts, initialGroups, init
             />
           ))}
         </div>
-      </section>
+      </section>}
 
       {/* Silence modal */}
       {silenceTarget && (

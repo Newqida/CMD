@@ -97,8 +97,19 @@ Network names come from \`site.json → gateway.zones\`.`,
   },
   {
     id: 'events', title: 'Events: alerts, metrics, logs',
-    md: `- **Alerts** — what is firing now. Normally the list is empty. You can add your own PromQL rules and silences.
-- **Metrics** — who sends metrics: "down" means the exporter did not answer.
+    md: `**Alerts** — what is wrong right now. CMD compares the figures with the rules itself every 15 seconds; no Prometheus of your own is needed. While there are no rules, the list is empty even if something broke.
+
+**To make a rule:**
+- on a device page: turn the ping on and press “If unreachable”;
+- here: the **Rule** button and a ready template (processor, memory, disk, “a source is silent”).
+
+A rule has a threshold and a duration. When the condition holds longer than that, the rule fires; when it is gone, the alert leaves by itself.
+
+**Messages to Telegram or Discord** come when the channel is set up (**Settings → Notifications**) and ticked in the rule. Otherwise the alert is seen only here.
+
+**Events of a server** (“What happened” on its page) are history, not an alarm: a disk is gone, a cable was pulled, a new card appeared. The agent sends them, and they need no rules.
+
+- **Metrics** — who sends figures: “down” means the source did not answer.
 - **Logs** — the live log stream of CMD containers.`,
   },
   {

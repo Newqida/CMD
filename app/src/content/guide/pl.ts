@@ -97,8 +97,19 @@ Nazwy sieci pochodzą z \`site.json → gateway.zones\`.`,
   },
   {
     id: 'events', title: 'Zdarzenia: alerty, metryki, logi',
-    md: `- **Alerty** — co się teraz pali. Normalnie lista jest pusta. Można dodać własne reguły PromQL i wyciszenia.
-- **Metryki** — kto przysyła metryki: „down” znaczy, że eksporter nie odpowiedział.
+    md: `**Alerty** — co jest nie tak w tej chwili. CMD sam co 15 sekund porównuje wskazania z regułami; osobny Prometheus nie jest potrzebny. Dopóki nie ma reguł, lista jest pusta, nawet gdy coś się zepsuło.
+
+**Utworzenie reguły:**
+- na karcie urządzenia: włącz ping i kliknij „Gdy nie odpowiada”;
+- tutaj: przycisk **Reguła** i gotowy szablon (procesor, pamięć, dysk, „źródło milczy”).
+
+Reguła ma próg i czas. Gdy warunek trwa dłużej, reguła się uruchamia; gdy minie, alert znika sam.
+
+**Wiadomości do Telegrama lub Discorda** przychodzą, gdy kanał jest skonfigurowany (**Ustawienia → Powiadomienia**) i zaznaczony w regule. Bez tego alert widać tylko tutaj.
+
+**Zdarzenia serwera** („Co się działo” na jego stronie) to historia, a nie alarm: dysk zniknął, wyjęto kabel, pojawiła się nowa karta. Przysyła je agent, reguły nie są potrzebne.
+
+- **Metryki** — kto przysyła wskazania: „down” znaczy, że źródło nie odpowiedziało.
 - **Logi** — strumień logów kontenerów CMD na żywo.`,
   },
   {

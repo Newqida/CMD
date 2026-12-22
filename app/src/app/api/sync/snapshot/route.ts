@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { mkdir, writeFile } from 'fs/promises'
+import { mkdir } from 'fs/promises'
+import { writeWhole } from '@/lib/wholeFile'
 import { join } from 'path'
 import { timingSafeEqual } from 'crypto'
 import { logger } from '@/lib/logger'
@@ -28,7 +29,7 @@ export async function POST(req: NextRequest) {
   try {
     await mkdir(SNAPSHOTS_DIR, { recursive: true })
     const json = JSON.stringify(snap)
-    await writeFile(join(SNAPSHOTS_DIR, `${snap.host.hostname}.json`), json, 'utf-8')
+    await writeWhole(join(SNAPSHOTS_DIR, `${snap.host.hostname}.json`), json)
     return NextResponse.json({ ok: true, hostname: snap.host.hostname, bytes: json.length })
   } catch (e) {
     logger.warn({ audit: 'snapshot', hostname: snap.host.hostname, error: (e as Error).message }, 'snapshot write failed')

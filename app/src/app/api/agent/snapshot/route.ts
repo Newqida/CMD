@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { mkdir, writeFile } from 'fs/promises'
+import { mkdir } from 'fs/promises'
+import { writeWhole } from '@/lib/wholeFile'
 import { join } from 'path'
 import { logger } from '@/lib/logger'
 import { normalizeSnapshot, SNAPSHOTS_DIR } from '@/lib/registry/snapshot'
@@ -59,7 +60,7 @@ export async function POST(req: NextRequest) {
   try {
     await mkdir(SNAPSHOTS_DIR, { recursive: true })
     const json = JSON.stringify(snap)
-    await writeFile(join(SNAPSHOTS_DIR, `${snap.host.hostname}.json`), json, 'utf-8')
+    await writeWhole(join(SNAPSHOTS_DIR, `${snap.host.hostname}.json`), json)
     // which system and files a server runs is its own to say (the system changes too: an upgrade, a better name); what a collector reads elsewhere carries the collector's
     await touchAgent(agent.id, { version: snap.agent?.version, ip: callerIp(req.headers), ...(forSelf ? { os: snap.host.os ?? undefined, revision: snap.agent?.revision ?? null } : {}) })
     // The iron behind this server: its serial binds it to its registry device, so nobody types CMD_DEVICE

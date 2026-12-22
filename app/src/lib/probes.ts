@@ -1,5 +1,5 @@
-// ICMP checks that CMD asks Prometheus to run: one per inventory device. Stored in app_settings;
-// Prometheus reads them through /api/sync/probes (http_sd_configs, job blackbox-icmp-cmd).
+// ICMP checks set on device pages: one per inventory device. Stored in app_settings. CMD pings them itself (lib/pinger.ts);
+// a site with a Prometheus of its own may read them through /api/sync/probes instead (http_sd_configs, job blackbox-icmp-cmd).
 import { prisma } from '@/lib/prisma'
 import { logger } from '@/lib/logger'
 

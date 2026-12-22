@@ -2,7 +2,8 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 const update = vi.hoisted(() => vi.fn())
 vi.mock('@/lib/prisma', () => ({ prisma: { agent: { update } } }))
-vi.mock('fs/promises', async (real) => ({ ...(await real<object>()), mkdir: vi.fn(), writeFile: vi.fn() }))
+vi.mock('fs/promises', async (real) => ({ ...(await real<object>()), mkdir: vi.fn() }))
+vi.mock('@/lib/wholeFile', async (real) => ({ ...(await real<object>()), writeWhole: vi.fn() }))
 vi.mock('@/lib/agentAuth', () => ({ authenticateAgent: vi.fn(async () => ({ ok: true, agent: { id: 'a1', hostname: 'pve1', site: null, siteRefId: null, isCollector: true } })) }))
 vi.mock('@/lib/agents', async (real) => ({ ...(await real<object>()), recordCollectedHost: vi.fn(async () => ({ id: 'a2', created: false })) }))
 vi.mock('@/lib/agentIdentity', () => ({ noteChassis: vi.fn(async () => ({})) }))

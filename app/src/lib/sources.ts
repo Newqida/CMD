@@ -8,7 +8,8 @@
 // The collector's word is trusted as far as its site goes and no further: it answers only for the sources given to
 // it, and what it says never lands on a server that reports for itself.
 
-import { mkdir, rm, writeFile } from 'fs/promises'
+import { mkdir, rm } from 'fs/promises'
+import { writeWhole } from '@/lib/wholeFile'
 import { join } from 'path'
 import { randomBytes } from 'crypto'
 import { prisma } from '@/lib/prisma'
@@ -312,7 +313,7 @@ async function writeIfNew(dir: string, file: string, body: object, said: string)
   const path = join(dir, file), had = written.get(path)
   if (had?.said === said && Date.now() - had.at < 60_000) return
   await mkdir(dir, { recursive: true })
-  await writeFile(path, JSON.stringify(body), 'utf-8')
+  await writeWhole(path, JSON.stringify(body))
   written.set(path, { said, at: Date.now() })
 }
 

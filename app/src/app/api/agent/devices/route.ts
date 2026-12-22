@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { mkdir, writeFile } from 'fs/promises'
+import { mkdir } from 'fs/promises'
+import { writeWhole } from '@/lib/wholeFile'
 import { join } from 'path'
 import { logger } from '@/lib/logger'
 import { touchAgent, callerIp } from '@/lib/agents'
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
 
   try {
     await mkdir(DEVICE_REPORTS_DIR, { recursive: true })
-    await writeFile(join(DEVICE_REPORTS_DIR, `${agent.id}.json`), json, 'utf-8')
+    await writeWhole(join(DEVICE_REPORTS_DIR, `${agent.id}.json`), json)
     await touchAgent(agent.id, { ip: callerIp(req.headers) })
     return NextResponse.json({ ok: true, devices: devices.length })
   } catch (e) {

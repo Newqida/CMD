@@ -21,6 +21,7 @@ import { collectHardware } from './collectors/hardware'
 import { collectStorageLayout } from './storageLayout'
 import { collectGatewayBase } from './collectors/gatewayBase'
 import { evaluateRules } from '@/lib/alertRules'
+import { pingsItself, pingTick } from '@/lib/pinger'
 import { backupTick } from '@/lib/backupPlans'
 import { registryTick } from '@/lib/registry/discovery'
 import { logger } from '@/lib/logger'
@@ -47,7 +48,7 @@ interface Collector {
 // Core collectors that take data from the Proxmox API / the disk and work without Prometheus ("level 0").
 // The others need Prometheus: if its address is not set, they are not polled. Module collectors say it in
 // their module.json (needsPrometheus).
-const NO_PROMETHEUS = new Set(['servers', 'storage-layout', 'guests', 'guest-rrd', 'storages', 'tasks', 'backups', 'backup-plans', 'host-status', 'snapshot-age', 'registry'])
+const NO_PROMETHEUS = new Set(['servers', 'storage-layout', 'guests', 'guest-rrd', 'storages', 'tasks', 'backups', 'backup-plans', 'host-status', 'snapshot-age', 'registry', 'pings'])
 
 
 const INTERVALS: Record<CollectorLevel, number> = {
@@ -84,6 +85,8 @@ const CORE: Collector[] = [
   { name: 'alerts-full', level: 'normal', storeKey: 'normal.alertsFull', run: collectAlertsFull, intervalMs: UNHURRIED, needs: alertmanagerConfigured },
   // CMD's own alert rules (Events → Alerts): PromQL against Prometheus, the state lives in process memory
   { name: 'cmd-alerts', level: 'normal', storeKey: 'normal.cmdAlerts', run: evaluateRules, intervalMs: UNHURRIED },
+  // the addresses set on device pages, pinged from here (lib/pinger.ts)
+  { name: 'pings', level: 'normal', storeKey: 'normal.pings', run: pingTick, intervalMs: UNHURRIED, needs: pingsItself },
   { name: 'snapshot-age', level: 'slow', storeKey: 'slow.snapshot', run: collectSnapshotAge },
   // Physical hardware for the diagram on /infrastructure (server, shelf, switch; checks the enclosure and switch modules itself)
   { name: 'hardware', level: 'normal', storeKey: 'normal.hardware', run: collectHardware, intervalMs: UNHURRIED },

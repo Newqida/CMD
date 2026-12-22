@@ -62,6 +62,14 @@ export function partsOf(s: HostSnapshot): PartSeen[] {
     const slot = sl.number > 0 ? `PCIe ${sl.number}` : sl.card.bus ? `PCI ${sl.card.bus}` : ''
     if (slot) parts.push({ kind: sl.card.class === 'ethernet' ? 'nic' : 'card', slot, manufacturer: null, model: sl.card.name, serial: null, sizeBytes: null })
   }
+  // many a board writes the name of the supply where its place should be, the same one for both: they are counted then
+  const supplies = parts.filter((p) => p.kind === 'psu')
+  if (supplies.some((p) => !/\d\s*$/.test(p.slot) || p.slot.includes(',')) || new Set(supplies.map((p) => p.slot)).size < supplies.length) {
+    supplies.forEach((p, i) => {
+      if (p.slot && !p.model?.includes(p.slot)) p.model = [p.slot, p.model].filter(Boolean).join(' ')
+      p.slot = `PSU${i + 1}`
+    })
+  }
   // two parts under one name would fight for one record every round
   const seen = new Set<string>()
   return parts.filter((p) => { const k = `${p.kind}|${p.slot}`; if (!p.slot || seen.has(k)) return false; seen.add(k); return true })

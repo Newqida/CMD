@@ -71,6 +71,14 @@ describe('parts', () => {
     const card = { kind: 'card' as const, slot: 'PCIe 2', manufacturer: null, model: 'SAS9300-8e', serial: null, sizeBytes: null }
     expect(partChanges(5, [card], [rec({ kind: 'card', slot: '2', model: 'SAS9300-8e', serial: null })])).toEqual([])
   })
+  it('two supplies a board calls by one name are two, and the one recorded first keeps its record', () => {
+    const psus = [1, 2].map((n) => ({ kind: 'psu', slot: 'PWR SPLY,750W,RDNT,LTON', model: '0W8R3CA00 750 W', serial: `CN${n}` }))
+    const seen = partsOf(normalizeSnapshot({ version: 5, capturedAt: '2026-12-22T10:00:00Z', host: { hostname: 'r630' }, interfaces: [], disks: [], parts: psus })!)
+    expect(seen.map((p) => [p.slot, p.serial])).toEqual([['PSU1', 'CN1'], ['PSU2', 'CN2']])
+    expect(seen[0].model).toBe('PWR SPLY,750W,RDNT,LTON 0W8R3CA00 750 W')
+    const changes = partChanges(5, seen, [rec({ slot: 'PWR SPLY,750W,RDNT,LTON', model: '0W8R3CA00 750 W' })])
+    expect(changes.map((c) => [c.id, c.data.slot])).toEqual([[1, 'PSU1'], [undefined, 'PSU2']])
+  })
   it('a snapshot tells of parts and cards, a virtual machine of none', () => {
     const body = { version: 5, capturedAt: '2026-12-22T10:00:00Z', host: { hostname: 'r630' }, interfaces: [], disks: [],
       parts: [{ kind: 'ram', slot: 'A1', model: 'DDR4', sizeBytes: 2 ** 34 }, { kind: 'soul', slot: 'x' }, { kind: 'cpu' }],

@@ -164,6 +164,7 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
     for (const [k, v] of Object.entries(ports)) if (!(k in rich.ports!)) rich.ports![k] = v
     for (const [k, v] of Object.entries(tips)) if (!k.startsWith('bay:') && !(k in rich.tips!)) rich.tips![k] = v
     // a card from the rack's records (with its SAS links) wins; the rest come from the machine
+    for (const k of Object.keys(slots)) if (!rich.slots?.[k]) rich.tips![`slot:${k}`] = tips[`slot:${k}`]
     rich.slots = { ...slots, ...rich.slots }
     return rich
   }

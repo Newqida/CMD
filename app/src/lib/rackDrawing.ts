@@ -104,4 +104,18 @@ export function bayStates(firstBay: number, bayCount: number, components: DrawCo
   return out
 }
 
+/**
+ * The cards the registry records in the expansion slots, by slot number ("2", "PCIe 2"): for a server whose firmware
+ * nobody can read, such as one read over the network. The server's SAS interfaces are the ports of its card when
+ * there is one card only; with several, nothing says whose they are.
+ */
+export function recordedCards(components: DrawComponent[], ifaces: DrawIface[]): Record<number, { name: string; sas: string[] }> {
+  const placed = components.flatMap((c) => {
+    const n = c.kind === 'card' && c.status !== 'removed' && c.model ? /(\d+)\s*$/.exec(c.slot ?? '') : null
+    return n ? [{ n: Number(n[1]), name: c.model as string }] : []
+  })
+  const sas = placed.length === 1 ? ifaces.flatMap((i) => /^sas:(\S+)$/i.exec(i.name.trim())?.[1].toLowerCase() ?? []).sort(byName) : []
+  return Object.fromEntries(placed.map((c) => [c.n, { name: c.name, sas }]))
+}
+
 export const size = (b: number | null) => !b ? '' : b >= 1e12 ? `${(b / 1e12).toFixed(1)} TB` : b >= 1e9 ? `${Math.round(b / 1e9)} GB` : `${Math.round(b / 1e6)} MB`

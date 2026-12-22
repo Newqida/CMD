@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest'
-import { anchorsOf, bayStates, liveOf, livePorts, physicalNic } from '@/lib/rackDrawing'
+import { anchorsOf, bayStates, liveOf, livePorts, physicalNic, recordedCards } from '@/lib/rackDrawing'
 import type { HostSnapshot } from '@/lib/registry/snapshot'
 
 // The hardware drawing on /infrastructure lights what the agents and the registry know: which socket on the
@@ -75,6 +75,18 @@ describe('what stands in the bays', () => {
 
   test('never more disks than bays', () => {
     expect(Object.keys(bayStates(1, 1, [], live))).toEqual(['1'])
+  })
+})
+
+describe('cards the registry records in the slots', () => {
+  const card = (slot: string | null, model: string, kind = 'card', status = 'active') => ({ deviceId: 1, kind, slot, status, model, sizeBytes: null })
+  const sas = ['sas:2', 'sas:1', 'eno1'].map((name, id) => ({ id, deviceId: 1, name, kind: name === 'eno1' ? 'ethernet' : 'sas' }))
+  test('a card stands in its slot with the SAS interfaces as its ports', () => {
+    expect(recordedCards([card('2', 'LSI 9300-8e')], sas)).toEqual({ 2: { name: 'LSI 9300-8e', sas: ['1', '2'] } })
+  })
+  test('with two cards the ports belong to neither; removed ones, other parts and cards without a slot are left out', () => {
+    expect(recordedCards([card('PCIe 1', 'A'), card('2', 'B'), card('3', 'C', 'card', 'removed'), card('1', 'D', 'disk'), card(null, 'E')], sas))
+      .toEqual({ 1: { name: 'A', sas: [] }, 2: { name: 'B', sas: [] } })
   })
 })
 

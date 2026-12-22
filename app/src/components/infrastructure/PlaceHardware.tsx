@@ -19,7 +19,7 @@ import type { FaceState } from '@/components/hw/Face'
 import { TEMPLATES } from '@/lib/devices'
 import { faceLayout } from '@/lib/face/auto'
 import type { InfraLocation, InfraMachine, InfraRack } from '@/lib/infraLocations'
-import { anchorsOf, bayStates, livePorts, type DrawComponent, type DrawIface } from '@/lib/rackDrawing'
+import { anchorsOf, bayStates, recordedCards, livePorts, type DrawComponent, type DrawIface } from '@/lib/rackDrawing'
 import LiveFace, { hasFace } from './LiveFace'
 import CableLayer, { type Cable } from './CableLayer'
 import { CHASSIS, DevHeader, Row, Tag, TipBody, type Hover } from './HardwareRackParts'
@@ -146,6 +146,13 @@ export default function PlaceHardware({ l, devices, wiring, side, hover, isOpen,
       const net = c.class === 'ethernet'
       slots[`PCIe ${n}`] = { name: c.name, ports: net ? c.ports.map((p) => ({ name: p.name, h: p.up ? 'ok' as const : 'empty' as const, kind: 'rj45' as const })) : [] }
       tips[`slot:PCIe ${n}`] = <TipBody title={`PCIe ${n} · ${c.name}`} sub={c.ports.map((p) => p.name).join(', ') || undefined} health="ok" healthLabel={t('disk.ok')} />
+    }
+    // a card a person recorded: its name wins, its SAS ports are lit by their cables
+    for (const [n, c] of Object.entries(recordedCards(comps, deviceId === null ? [] : siblingsOf(deviceId)))) {
+      const key = `PCIe ${n}`
+      const cabled = deviceId === null ? undefined : linked.get(deviceId)
+      slots[key] = { name: c.name, ports: c.sas.length ? c.sas.map((p) => ({ name: p, h: cabled?.[`sas:${p}`]?.up ? 'ok' as const : 'empty' as const, kind: 'sas' as const })) : slots[key]?.ports ?? [] }
+      tips[`slot:${key}`] = <TipBody title={`${key} · ${c.name}`} health="ok" healthLabel={t('disk.ok')} />
     }
     const plain: FaceState = { ports, bays: bayState, tips, hover, slots }
     // the iron's sensors, when the server's exporters report them: the same drawing state the single-site
